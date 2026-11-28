@@ -3,9 +3,16 @@
 Loaded when working in `objectives/`. Project-wide rules are in the top-level `CLAUDE.md`. Design: the design
 doc's "NPC AI: first pass" section.
 
-How orders pass down a chain of command, to NPCs and (later) players. `Objective` is one order, plain data;
-`ObjectiveBoard` (`WorldState.objectives`, `Galaxy.state.objectives`) holds a world's and is the only thing
-that changes them. Server only for now; the board's `changed` signal is there for replication and saves.
+How orders pass down a chain of command, to NPCs and players. `Objective` is one order, plain data
+(`to_data`/`from_data`); `ObjectiveBoard` (`WorldState.objectives`, `Galaxy.state.objectives`) holds a
+world's and is the only thing that changes them on the server.
+
+- **Players** (`WorldReplicator`): once a second each player's client is sent what concerns it
+  (`relevant_for`: open postings for its side, its claims and assignments) when new or changed, and told to
+  forget the rest. A client's own board is that mirror (`apply`/`forget`), read by the HUD's
+  `ObjectivesPanel` (Accept, Drop). Accept and Drop are RPCs; the pilot and side come from the connection,
+  the board checks the claim; one claim per player, as for NPCs. A filled posting isn't sent to anyone
+  who didn't claim it, so in the playtest (3 NPCs fill the patrol at once) players see none.
 
 - **Posted or assigned.** A posting has `slots` any character on its faction's side, or a side below it
   (its wings), may claim; never a side above the issuer's. It is FILLED once every slot is claimed and opens

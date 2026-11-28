@@ -43,6 +43,20 @@ func assign(type: Objective.Type, issuer_id: int, assignee_id: int, faction_id: 
 	return _add(o)
 
 
+## Client mirror: takes or updates an objective the server sent
+## (Objective.to_data). Never on the server's own board.
+func apply(data: Dictionary) -> void:
+	var o := Objective.from_data(data)
+	_objectives[o.id] = o
+	changed.emit(o)
+
+
+## Client mirror: drops objective [param id] (the server says it no longer
+## concerns this player).
+func forget(id: int) -> void:
+	_objectives.erase(id)
+
+
 func get_objective(id: int) -> Objective:
 	return _objectives.get(id)
 

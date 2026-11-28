@@ -1,0 +1,102 @@
+class_name ObjectivesPanel
+extends VBoxContainer
+## Client: the player's objectives, top right on the HUD (HudLayer). Their
+## current objective with Drop, then the postings open to their side with
+## Accept. Read from this machine's objective board: on a client the mirror
+## WorldReplicator keeps; on a host, the world's own. Accept and Drop go to the
+## server (WorldReplicator.request_claim / request_release), which checks them.
+
+signal accept_requested(id: int)
+signal drop_requested(id: int)
+
+## How often it looks for changes, in seconds.
+const INTERVAL := 0.5
+
+var _galaxy: Galaxy
+var _since := 0.0
+var _shown_hash := 0
+
+
+func _init() -> void:
+	name = "ObjectivesPanel"
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	position = Vector2(-320, 16)
+	custom_minimum_size = Vector2(300, 0)
+	_galaxy = Galaxy.find_for(self)
+	if _galaxy:
+		accept_requested.connect(_galaxy.replicator.request_claim)
+		drop_requested.connect(_galaxy.replicator.request_release)
+	set_process(_galaxy != null and DisplayServer.get_name() != "headless")
+
+
+func _process(delta: float) -> void:
+	_since += delta
+	if _since < INTERVAL:
+		return
+	_since = 0.0
+	var character := _galaxy.zones.player_character(LocalGameManager.player_id)
+	if character == null:
+		_show_nothing()
+		return
+	refresh(_galaxy.state.objectives, character, _galaxy.factions)
+
+
+## Shows [param character]'s objectives from [param board]: rebuilt only when
+## something it shows changed, so buttons stay put under the mouse.
+func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegistry) -> void:
+	var mine := board.claimed_by(character.pilot_id)
+	var open: Array[Objective] = []
+	if mine.is_empty() and character.faction:
+		open = board.open_for(character.faction, registry)
+	var h := var_to_str([mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
+			open.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
+	if h == _shown_hash and get_child_count() > 0:
+		return
+	_shown_hash = h
+	_clear()
+	visible = not (mine.is_empty() and open.is_empty())
+	for o in mine:
+		_title("Objective")
+		_row(o, "Drop", drop_requested)
+	if not open.is_empty():
+		_title("Open for your side")
+		for o in open:
+			_row(o, "Accept", accept_requested)
+
+
+func _show_nothing() -> void:
+	if get_child_count() > 0:
+		_clear()
+	_shown_hash = 0
+	visible = false
+
+
+func _title(text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	add_child(label)
+
+
+func _row(o: Objective, action: String, requested: Signal) -> void:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(label)
+	var button := Button.new()
+	button.name = "%s%d" % [action, o.id]
+	button.text = action
+	button.pressed.connect(func() -> void: requested.emit(o.id))
+	row.add_child(button)
+	add_child(row)
+
+
+func _clear() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()

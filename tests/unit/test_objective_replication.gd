@@ -1,0 +1,139 @@
+extends GutTest
+## Players and objectives (slice 6): the server tells each player's client the
+## objectives that concern it (open postings for its side, its own claims and
+## assignments), as they change; the client keeps them in its own board, a
+## mirror the HUD reads. Players accept and drop through RPCs, checked on the
+## server like any claim; the pilot comes from the connection, never the call.
+
+var galaxy: Galaxy
+var system: System
+var b5: Faction
+var zeta: Faction
+var narn: Faction
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	var ea := galaxy.factions.create("Earth Alliance")
+	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
+	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	narn = galaxy.factions.create("Narn Regime", false, true)
+	system = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "epsilon"
+	galaxy.zones.add_system(system)
+
+
+func _carrier() -> Ship:
+	var hyperion: Ship = Content.instantiate(&"b5:hyperion")
+	hyperion.ship_id = galaxy.ids.next_ship()
+	system.add_ship(hyperion)
+	hyperion.faction_id = b5.faction_id
+	return hyperion
+
+
+## A logged-in player on peer [param peer] with a character aboard [param ship].
+func _player(ship: Ship, player_name: String, faction: Faction, peer: int) -> Character:
+	var players: Players = galaxy.get_node("Players")
+	players.check_player(player_name, "pw", peer)
+	var player: Player = players.find_player_by_netid(peer)
+	# The spawner itself: spawn_crew would send camera RPCs to a peer that isn't there.
+	return ship.get_node("CrewMultiplayerSpawner").spawn(Character.pilot_data(player_name,
+			faction.faction_id, peer, galaxy.ids.next_pilot(), player.player_id))
+
+
+func _patrol(anchor: Ship) -> Objective:
+	return CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, anchor, 3, 20000.0)
+
+
+func test_an_objective_survives_the_trip_as_plain_data() -> void:
+	var patrol := _patrol(_carrier())
+	patrol.claims.append(42)
+	var data := patrol.to_data()
+	for key in data:
+		assert_false(data[key] is Object, "%s is plain data" % key)
+	var copy := Objective.from_data(data)
+	assert_eq(copy.to_data(), data)
+	assert_eq(copy.claims, [42])
+	assert_eq(copy.params.route, patrol.params.route)
+
+
+func test_a_mirror_takes_and_forgets_objectives() -> void:
+	var patrol := _patrol(_carrier())
+	var mirror := ObjectiveBoard.new(WorldIds.new())
+	mirror.apply(patrol.to_data())
+	assert_eq(mirror.get_objective(patrol.id).description, patrol.description)
+	patrol.claims.append(7)
+	mirror.apply(patrol.to_data())
+	assert_eq(mirror.get_objective(patrol.id).claims, [7], "updated in place")
+	assert_eq(mirror.size(), 1)
+	mirror.forget(patrol.id)
+	assert_null(mirror.get_objective(patrol.id))
+
+
+func test_what_concerns_a_player() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var me := _player(carrier, "Ivanova", zeta, 5)
+	var narn_player := _player(carrier, "GKar", narn, 6)
+	var order := galaxy.state.objectives.assign(Objective.Type.PATROL, 99, me.pilot_id, b5.faction_id, {}, "Just you")
+	var mine := galaxy.replicator.relevant_for(me)
+	assert_has(mine, patrol, "open for my side")
+	assert_has(mine, order, "assigned to me")
+	assert_does_not_have(galaxy.replicator.relevant_for(narn_player), patrol, "not their side")
+	galaxy.state.objectives.claim(patrol.id, 77, zeta, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, 78, zeta, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, me.pilot_id, zeta, galaxy.factions)
+	assert_has(galaxy.replicator.relevant_for(me), patrol, "filled, but mine")
+
+
+func test_a_player_claims_through_their_connection() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var me := _player(carrier, "Ivanova", zeta, 5)
+	assert_eq(galaxy.replicator.claim_for_peer(5, patrol.id), "")
+	assert_has(patrol.claims, me.pilot_id, "their own pilot, from the peer")
+	assert_ne(galaxy.replicator.claim_for_peer(5, patrol.id), "", "already claimed")
+	assert_ne(galaxy.replicator.claim_for_peer(9, patrol.id), "", "a peer with no player")
+	galaxy.replicator.release_for_peer(5, patrol.id)
+	assert_does_not_have(patrol.claims, me.pilot_id)
+
+
+func test_another_side_cannot_claim() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	_player(carrier, "GKar", narn, 6)
+	assert_ne(galaxy.replicator.claim_for_peer(6, patrol.id), "")
+
+
+func test_changes_are_sent_once_and_withdrawals_forgotten() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var me := _player(carrier, "Ivanova", zeta, 5)
+	var sent := galaxy.replicator.objective_updates_for(5, me)
+	assert_eq(sent.send.map(func(d: Dictionary) -> int: return d.id), [patrol.id], "new: sent")
+	assert_eq(sent.forget, [])
+	assert_eq(galaxy.replicator.objective_updates_for(5, me).send, [], "unchanged: not again")
+	galaxy.state.objectives.claim(patrol.id, 77, zeta, galaxy.factions)
+	assert_eq(galaxy.replicator.objective_updates_for(5, me).send.size(), 1, "changed: again")
+	galaxy.state.objectives.cancel(patrol.id)
+	assert_eq(galaxy.replicator.objective_updates_for(5, me).forget, [patrol.id], "over: forgotten")
+
+
+func test_the_hud_lists_postings_and_accepts() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var me := _player(carrier, "Ivanova", zeta, 5)
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	var requested := []
+	panel.accept_requested.connect(func(id: int) -> void: requested.append(id))
+	panel.refresh(galaxy.state.objectives, me, galaxy.factions)
+	var accept := panel.find_child("Accept%d" % patrol.id, true, false) as Button
+	assert_not_null(accept, "an Accept button for the posting")
+	accept.pressed.emit()
+	assert_eq(requested, [patrol.id])
+	galaxy.state.objectives.claim(patrol.id, me.pilot_id, zeta, galaxy.factions)
+	panel.refresh(galaxy.state.objectives, me, galaxy.factions)
+	assert_not_null(panel.find_child("Drop%d" % patrol.id, true, false), "now mine: Drop")
+	assert_null(panel.find_child("Accept%d" % patrol.id, true, false))

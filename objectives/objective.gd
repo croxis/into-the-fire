@@ -58,6 +58,32 @@ var state := State.OPEN
 var expires_tick := 0
 
 
+## This objective as plain data (to send to a client; later, to save).
+func to_data() -> Dictionary:
+	return {"id": id, "type": type, "description": description, "issuer_id": issuer_id,
+		"faction_id": faction_id, "audience": audience, "assignee_id": assignee_id, "slots": slots,
+		"claims": Array(claims), "params": params.duplicate(true), "state": state,
+		"expires_tick": expires_tick}
+
+
+## An objective from [method to_data] output.
+static func from_data(data: Dictionary) -> Objective:
+	var o := Objective.new()
+	o.id = data.get("id", 0)
+	o.type = data.get("type", Type.CUSTOM)
+	o.description = data.get("description", "")
+	o.issuer_id = data.get("issuer_id", 0)
+	o.faction_id = data.get("faction_id", FactionRegistry.NO_FACTION)
+	o.audience = data.get("audience", Audience.POSTED)
+	o.assignee_id = data.get("assignee_id", 0)
+	o.slots = data.get("slots", 1)
+	o.claims.assign(data.get("claims", []))
+	o.params = data.get("params", {}).duplicate(true)
+	o.state = data.get("state", State.OPEN)
+	o.expires_tick = data.get("expires_tick", 0)
+	return o
+
+
 ## True when it is over and takes no more claims.
 func is_closed() -> bool:
 	return state in [State.COMPLETED, State.CANCELLED, State.EXPIRED]

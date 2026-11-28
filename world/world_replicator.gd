@@ -6,20 +6,29 @@ extends Node
 ## whole; it is never patched from client data. A child of Galaxy on server and
 ## clients alike, since an RPC needs the same node path on both.
 ##
-## Events after the snapshot: none yet. The only world data clients hold are
-## factions, and nothing they read from them changes after the world is built
-## (members and leaders change, but only the server reads them). A change
-## clients must see goes here as an event, so this stays the one place that
-## decides what each peer is told about the world.
+## After the snapshot, factions send no events: nothing clients read from them
+## changes once the world is built (members and leaders change, but only the
+## server reads them). Objectives do change: once a second each player's
+## client is sent those that concern it (relevant_for: open postings for its
+## side, its claims and assignments) when new or changed, and told to forget
+## those that no longer do. Clients keep them in their own board, a mirror the
+## HUD reads; players accept and drop through RPCs checked here.
 
 ## Bumped whenever the snapshot's layout changes: a client refuses another one.
 const SNAPSHOT_VERSION := 1
 
 ## Client: a snapshot arrived and replaced the local world copy.
 signal snapshot_received()
+## Client: the objectives mirror changed.
+signal objectives_received()
+
+## How often each player's objectives are brought up to date, in seconds.
+const OBJECTIVE_INTERVAL := 1.0
 
 var _galaxy: Galaxy
 var _synced := false  # Client: a snapshot has arrived.
+var _sent := {}  # Server: peer -> {objective id: hash of what was sent}.
+var _since_objectives := 0.0
 
 
 func _init(galaxy: Galaxy) -> void:
@@ -63,3 +72,135 @@ func apply_snapshot(data: Dictionary) -> void:
 	_synced = true
 	Log.log(["Received ", _galaxy.factions.size(), " factions from server"], Log.MessageType.INFO)
 	snapshot_received.emit()
+
+
+# Objectives ------------------------------------------------------------------
+
+func _ready() -> void:
+	multiplayer.peer_disconnected.connect(func(peer: int) -> void: _sent.erase(peer))
+
+
+func _process(delta: float) -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	_since_objectives += delta
+	if _since_objectives < OBJECTIVE_INTERVAL:
+		return
+	_since_objectives = 0.0
+	for peer in multiplayer.get_peers():
+		var character := _character_of(peer)
+		if character == null:
+			continue  # In the join menu: no side yet.
+		var updates := objective_updates_for(peer, character)
+		if not updates.send.is_empty() or not updates.forget.is_empty():
+			_receive_objectives.rpc_id(peer, updates.send, updates.forget)
+
+
+## Server: the objectives that concern [param character]: postings open to its
+## side, and what it has claimed or been assigned.
+func relevant_for(character: Character) -> Array[Objective]:
+	var board := _galaxy.state.objectives
+	var out: Array[Objective] = board.claimed_by(character.pilot_id)
+	for o in board.assigned_to(character.pilot_id):
+		if not o in out:
+			out.append(o)
+	if character.faction:
+		for o in board.open_for(character.faction, _galaxy.factions):
+			if not o in out:
+				out.append(o)
+	return out
+
+
+## Server: what peer [param peer] (playing [param character]) must be sent now:
+## {"send": [Objective.to_data, ...] new or changed since last time,
+## "forget": [id, ...] no longer relevant}. Remembers what it sent.
+func objective_updates_for(peer: int, character: Character) -> Dictionary:
+	var sent: Dictionary = _sent.get_or_add(peer, {})
+	var send: Array[Dictionary] = []
+	var now := {}
+	for o in relevant_for(character):
+		var data := o.to_data()
+		var h := var_to_str(data).hash()
+		now[o.id] = h
+		if sent.get(o.id) != h:
+			send.append(data)
+	var forget: Array[int] = []
+	for id: int in sent:
+		if not now.has(id):
+			forget.append(id)
+	_sent[peer] = now
+	return {"send": send, "forget": forget}
+
+
+## Client: the server's objective updates for this player, into the mirror.
+@rpc("authority", "call_remote", "reliable")
+func _receive_objectives(send: Array, forget: Array) -> void:
+	var mirror := _galaxy.state.objectives
+	for data: Dictionary in send:
+		mirror.apply(data)
+	for id: int in forget:
+		mirror.forget(id)
+	Log.log(["Objectives: ", send.size(), " new or changed, ", forget.size(), " withdrawn"],
+			Log.MessageType.INFO)
+	objectives_received.emit()
+
+
+## Client: asks to take objective [param id] (on a host, at once).
+func request_claim(id: int) -> void:
+	if multiplayer.is_server():
+		claim_for_peer(multiplayer.get_unique_id(), id)
+	else:
+		_request_claim.rpc_id(1, id)
+
+
+## Client: asks to give up objective [param id].
+func request_release(id: int) -> void:
+	if multiplayer.is_server():
+		release_for_peer(multiplayer.get_unique_id(), id)
+	else:
+		_request_release.rpc_id(1, id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_claim(id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var refusal := claim_for_peer(multiplayer.get_remote_sender_id(), id)
+	if refusal:
+		Log.log(["Claim of objective ", id, " refused for peer ", multiplayer.get_remote_sender_id(),
+				": ", refusal], Log.MessageType.WARNING)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_release(id: int) -> void:
+	if multiplayer.is_server():
+		release_for_peer(multiplayer.get_remote_sender_id(), id)
+
+
+## Server: the player on [param peer] takes objective [param id]. Their pilot
+## and side come from the connection; the board checks the rest. Returns why
+## not ("" when claimed). A player holds one claim at a time, as NPCs do.
+func claim_for_peer(peer: int, id: int) -> String:
+	var character := _character_of(peer)
+	if character == null:
+		return "no character for that peer"
+	var board := _galaxy.state.objectives
+	if not board.claimed_by(character.pilot_id).is_empty():
+		return "already holds an objective"
+	var refusal := board.claim(id, character.pilot_id, character.faction, _galaxy.factions)
+	if not refusal:
+		Log.log([character.name, " took ", board.get_objective(id)], Log.MessageType.INFO)
+	return refusal
+
+
+## Server: the player on [param peer] gives up objective [param id].
+func release_for_peer(peer: int, id: int) -> void:
+	var character := _character_of(peer)
+	if character:
+		_galaxy.state.objectives.release(id, character.pilot_id)
+
+
+## Server: the living character of the player on [param peer], or null.
+func _character_of(peer: int) -> Character:
+	var player: Player = _galaxy.get_node("Players").find_player_by_netid(peer)
+	return _galaxy.zones.player_character(player.player_id) if player else null
