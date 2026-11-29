@@ -41,6 +41,12 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 
 # For now just hold owned ships in the top level faction
 # TODO: Have better ownership tracking
+## Server only: the ships hostile to this faction its side last saw
+## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "position":
+## Vector3, "system": name}. This faction's own, not the top faction's:
+## hostility differs within a side (arena wings).
+var contact_memory := {}
+
 var owned_ships: Array[Ship] = []:
 	get:
 		if parent_faction:
@@ -76,6 +82,17 @@ func get_inherited_standings() -> Dictionary:
 	for key in relations.keys():
 		inherited[key] = relations[key]
 	return inherited
+
+
+## This faction's doctrine, or the nearest one above it (a wing follows its
+## parent's), or null.
+func get_doctrine() -> FactionDoctrine:
+	var f := self
+	while f:
+		if f.doctrine:
+			return f.doctrine
+		f = f.parent_faction
+	return null
 
 
 func get_wings() -> Array[Faction]:

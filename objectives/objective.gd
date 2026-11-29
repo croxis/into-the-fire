@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## General objectives (capture a system, maximise trade) and specific ones (buy
 ## 50 food here, fly this route) are the same record; what differs is the type
-## and whether any NPC has behaviour for it. First pass: PATROL only.
+## and whether any NPC has behaviour for it. NPCs carry out PATROL, INTERCEPT
+## and DOCK so far (CrewOrders).
 
 enum Type {
 	CAPTURE,
@@ -25,6 +26,7 @@ enum Type {
 	REPAIR,
 	RETREAT,
 	TRADE,
+	INTERCEPT,  # Last, not in order: types are sent as numbers, so new ones go at the end.
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -51,7 +53,9 @@ var slots := 1
 var claims: Array[int] = []
 ## What to do, by type: PATROL has "route" (Array of Vector3, relative to the
 ## ship "anchor_ship_id" in its frame without scale: PatrolRoute.from_anchor)
-## and "system" (the system's name).
+## and "system" (the system's name). INTERCEPT has "position" (where the side
+## last saw the contact, system space), "contact_ship_id", "anchor_ship_id" (the
+## issuer's ship) and "system".
 var params := {}
 var state := State.OPEN
 ## The server tick it expires at; 0 for never.

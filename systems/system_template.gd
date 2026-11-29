@@ -4,6 +4,9 @@ class_name System
 ## physics space, audio); ships, bolts and spawners sit directly under it. It is
 ## never shown itself: ZoneView draws the viewed zone in the main window.
 
+## An arena: its wings fight each other (Hostility). Set on test_system only.
+@export var arena := false
+
 var ship_scan_timer := Timer.new()
 ## The shots flying here (weapons netcode).
 var shots := ShotField.new(self)

@@ -8,7 +8,14 @@ class_name FactionDoctrine
 ## Extra fighters wanted per unit of threat (ThreatAssessment).
 @export var fighters_per_threat: int = 0
 ## How far from their ship a commander's patrol flies, and fighters within it
-## count as out, in metres.
+## count as out, in metres. Hostile contacts remembered within it draw
+## intercepts (CommanderIntercept).
 @export var patrol_radius: float = 20000.0
+## Fighters a commander sends to intercept each hostile contact; 0 sends none.
+@export var fighters_per_contact: int = 0
 @export var retreat_when_hull_percent: float = 0
+## The farthest its NPCs engage a hostile on their own, in metres from their
+## own ship: an NPC pilot takes an intercept only when the contact's last known
+## position is this close (CrewOrders.can_do), and breaks off a patrol for it.
+## Farther ones are left to players or to an order given outright.
 @export var intercept_range: float = 5000

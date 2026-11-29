@@ -9,7 +9,15 @@ an AI pilot flies the helm. LimboAI is an engine module here.
 
 - **Commander** (`roles/command.tres`, on the Command capability, `ship_systems/workstations/command.tscn`):
   whoever sits at a Command console as an NPC (Babylon 5's `StationCommand`). Once a second: `AssessThreat`
-  (`ThreatAssessment.threat_to`, always 0 this pass), `EvaluateFighterNeed` (doctrine), `PostPatrolObjective`.
+  (`ThreatAssessment.observe` then `threat_to`: hostile contacts the side's ships detect, remembered 60 s on
+  the top faction, decaying; hostility from `factions/hostility.gd`, arena rule only), `EvaluateFighterNeed`
+  (doctrine), `PostPatrolObjective`, `PostInterceptObjectives` (`CommanderIntercept`: one INTERCEPT per
+  remembered contact in its system within `patrol_radius`, `fighters_per_contact` slots, at the last known
+  position, never the real one; follows moves over 250 m; forgotten: claimants rejoin the patrol if it has
+  room, else are recalled; posting cancelled). Doctrine `intercept_range` (owner, 2026-11-29) is how far
+  NPCs engage on their own, from their own ship: a posted intercept beyond it is left to players, one
+  assigned outright is followed anyway. Wings use their parent's doctrine (`Faction.get_doctrine`).
+  In the arena B5 is neutral to its wings, so its commander sees no threat there (owner, 2026-11-29).
   The logic is in `CommanderPatrol` (no nodes; the tasks are thin), tested in `test_commander_patrol.gd`.
 - **Counting and recall**: only pilots who accepted the patrol count (a player flying nearby displaces
   nobody, owner 2026-11-29). When fewer are wanted than have accepted, the commander releases the surplus's
@@ -32,7 +40,8 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   (claim, then fly it). Both think once a second (wait first). One claim per pilot, kept on the board by
   pilot ID, so it survives the move from carrier to fighter. Choice: `UtilityScorer` multiplies
   `UtilityConsideration`s (an input 0..1 through a `Curve`, with a weight); `CrewOrders.can_do` lets only
-  wing pilots PATROL. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
+  wing pilots PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
+  `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.

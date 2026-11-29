@@ -116,6 +116,16 @@ func set_slots(id: int, slots: int) -> void:
 	changed.emit(o)
 
 
+## Merges [param changes] into objective [param id]'s params (an intercept's
+## contact seen somewhere new).
+func set_params(id: int, changes: Dictionary) -> void:
+	var o := get_objective(id)
+	if o == null or o.is_closed():
+		return
+	o.params.merge(changes.duplicate(true), true)
+	changed.emit(o)
+
+
 func complete(id: int) -> void:
 	_close(id, Objective.State.COMPLETED)
 

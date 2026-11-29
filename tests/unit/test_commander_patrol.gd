@@ -48,9 +48,9 @@ func test_doctrine_says_how_many_fighters_to_want() -> void:
 	assert_eq(CommanderPatrol.wanted_fighters(null, 0.0), 0, "no doctrine, no patrol")
 
 
-func test_no_threat_yet() -> void:
+func test_no_threat_without_hostile_contacts() -> void:
 	var station := _ship(&"b5:hyperion", b5)
-	assert_eq(ThreatAssessment.threat_to(station), 0.0, "threat assessment is a later pass")
+	assert_eq(ThreatAssessment.threat_to(station, 0.0), 0.0, "nothing seen, nothing remembered")
 
 
 func test_fighters_out_are_own_side_crewed_fighters_in_the_radius() -> void:

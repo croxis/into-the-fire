@@ -49,7 +49,7 @@ static func fighters_out(anchor: Ship, radius: float) -> Array[Ship]:
 ## posting, or null when none is needed or posted.
 static func keep_patrol_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wanted: int,
 		radius: float) -> Objective:
-	var posting := _posting_of(board, issuer_id, anchor)
+	var posting := posting_of(board, issuer_id, anchor)
 	if posting == null:
 		if wanted <= 0:
 			return null
@@ -65,20 +65,20 @@ static func keep_patrol_posted(board: ObjectiveBoard, issuer_id: int, anchor: Sh
 		board.set_slots(posting.id, wanted)
 		Log.log([anchor.name, " wants more on patrol: ", posting], Log.MessageType.INFO)
 	elif wanted <= 0:
-		_recall(board, issuer_id, anchor, posting, posting.claims.size())
+		recall(board, issuer_id, anchor, posting, posting.claims.size())
 		board.cancel(posting.id)  # None wanted: no patrol.
 		Log.log([anchor.name, " stands its patrol down"], Log.MessageType.INFO)
 		return null
 	elif wanted < posting.slots:
 		if posting.claims.size() > wanted:
-			_recall(board, issuer_id, anchor, posting, posting.claims.size() - wanted)
+			recall(board, issuer_id, anchor, posting, posting.claims.size() - wanted)
 		board.set_slots(posting.id, wanted)
 	return posting
 
 
 ## Sends [param count] of [param posting]'s claimants home: NPCs before players,
 ## and pilots no longer in the world (their claims just go) before either.
-static func _recall(board: ObjectiveBoard, issuer_id: int, anchor: Ship, posting: Objective,
+static func recall(board: ObjectiveBoard, issuer_id: int, anchor: Ship, posting: Objective,
 		count: int) -> void:
 	var galaxy := Galaxy.find_for(anchor)
 	var system := System.find_for(anchor)
@@ -99,7 +99,7 @@ static func _recall(board: ObjectiveBoard, issuer_id: int, anchor: Ship, posting
 
 
 ## The open or filled patrol [param issuer_id] posted round [param anchor].
-static func _posting_of(board: ObjectiveBoard, issuer_id: int, anchor: Ship) -> Objective:
+static func posting_of(board: ObjectiveBoard, issuer_id: int, anchor: Ship) -> Objective:
 	for o in board.issued_by(issuer_id):
 		if o.type == Objective.Type.PATROL and o.audience == Objective.Audience.POSTED \
 				and o.params.get("anchor_ship_id") == anchor.ship_id:

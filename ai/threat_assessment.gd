@@ -3,12 +3,70 @@ extends RefCounted
 ## How threatened a ship (a station, a capital ship) is: what its commander
 ## sizes its patrol by (CommanderPatrol.wanted_fighters, through doctrine).
 ##
-## Always 0 in the first NPC AI pass: threat assessment is its own later pass.
-## Planned (design doc, "NPC AI: first pass"): a memory of last known contacts
-## from the side's sensors (fog of war) that decays over time, each hostile
-## (faction relations below 0) weighted by its class and how close it is.
+## Server. observe() runs once a second from the commander: every ship its side
+## detects now (the top faction's ships share one sensor picture) that is
+## hostile to the commander's own faction is remembered on that faction
+## (Faction.contact_memory) with where it was seen. Each faction keeps its own
+## memory because hostility is its own: in an arena two wings of one side are
+## hostile to each other, so what one remembers is the other's friend.
+## threat_to() sums those memories, each weighted down as it ages, until
+## MEMORY_SECONDS have passed. Weighting by class and distance is a later step.
+
+## How long a contact stays in memory after it was last seen.
+const MEMORY_SECONDS := 60.0
 
 
-## The threat to [param ship]; 0 means none.
-static func threat_to(_ship: Ship) -> float:
-	return 0.0
+## Remembers the hostile ships [param commander_ship]'s side sees at [param now]
+## (seconds), and forgets those past MEMORY_SECONDS or no longer in the world.
+static func observe(commander_ship: Ship, now: float) -> void:
+	var side := commander_ship.faction
+	if side == null:
+		return
+	var system := System.find_for(commander_ship)
+	var arena := system != null and system.arena
+	# Untyped loops: a freed ship can still be listed in both (owned_ships until
+	# its faction lets go, detected_ships until the next sensor scan).
+	for owned in side.top_faction.owned_ships:
+		if not is_instance_valid(owned):
+			continue
+		for seen in owned.detected_ships:
+			if not is_instance_valid(seen) or seen.is_queued_for_deletion() or seen.faction == null:
+				continue
+			if Hostility.hostile(side, seen.faction, arena):
+				var where := System.find_for(seen)
+				side.contact_memory[seen.ship_id] = {"seen": now, "position": seen.global_position,
+						"system": String(where.name) if where else ""}
+	var alive: Variant = _ship_ids_in_world(commander_ship)  # A set, or null outside a Galaxy.
+	for id: int in side.contact_memory.keys():
+		if now - side.contact_memory[id]["seen"] > MEMORY_SECONDS \
+				or (alive != null and not alive.has(id)):
+			side.contact_memory.erase(id)
+
+
+## The threat to [param ship] at [param now] (seconds): the sum over its
+## faction's remembered hostile contacts of how fresh each is, from 1 (just
+## seen) down to 0.
+static func threat_to(ship: Ship, now: float) -> float:
+	var side := ship.faction
+	if side == null:
+		return 0.0
+	var threat := 0.0
+	for id: int in side.contact_memory:
+		var age: float = now - side.contact_memory[id]["seen"]
+		if age < MEMORY_SECONDS:
+			threat += 1.0 - age / MEMORY_SECONDS
+	return threat
+
+
+## IDs of every ship still in [param ship]'s world (a set), or null outside a
+## Galaxy. A destroyed contact is forgotten at once: its pilots saw it go.
+static func _ship_ids_in_world(ship: Ship) -> Variant:
+	var galaxy := Galaxy.find_for(ship)
+	if galaxy == null:
+		return null
+	var ids := {}
+	for system in galaxy.zones.systems():
+		for s in system.get_ships():
+			if not s.is_queued_for_deletion():
+				ids[s.ship_id] = true
+	return ids

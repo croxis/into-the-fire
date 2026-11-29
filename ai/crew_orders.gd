@@ -6,7 +6,7 @@ extends RefCounted
 ## claimed it asks to launch, as a player would (launch_for_orders); at a
 ## fighter's helm it flies the patrol (fly_orders).
 ##
-## First pass: PATROL only, for wing pilots. A character holds at most one
+## PATROL and INTERCEPT, for wing pilots; DOCK for anyone in a small craft. A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
 
@@ -19,6 +19,12 @@ static func can_do(character: Character, objective: Objective) -> bool:
 	match objective.type:
 		Objective.Type.PATROL:
 			return character.faction != null and character.faction.is_wing
+		Objective.Type.INTERCEPT:
+			if character.faction == null or not character.faction.is_wing:
+				return false
+			# Taken on its own only within the doctrine's intercept_range; an
+			# intercept assigned to this pilot outright is followed wherever.
+			return objective.audience == Objective.Audience.ASSIGNED or in_engage_range(character, objective)
 		Objective.Type.DOCK:
 			var ship := character.current_ship
 			return ship != null and not ship.is_station and not ship.is_capital
@@ -49,56 +55,105 @@ static func score(character: Character, objective: Objective, galaxy: Galaxy) ->
 	return UtilityScorer.score(considerations(), inputs)
 
 
+## Whether [param objective]'s position (an intercept's last known one) is
+## within [param character]'s doctrine intercept_range of its ship, in the same
+## system. No doctrine: it engages nothing on its own.
+static func in_engage_range(character: Character, objective: Objective) -> bool:
+	var doctrine := character.faction.get_doctrine() if character.faction else null
+	var ship := character.current_ship
+	var here := System.find_for(ship) if ship else null
+	if doctrine == null or here == null or String(here.name) != objective.params.get("system", ""):
+		return false
+	var at: Vector3 = objective.params.get("position", Vector3.INF)
+	return ship.global_position.distance_to(at) <= doctrine.intercept_range
+
+
 ## The objective [param character] has claimed, or claims now the best it can
-## do (scored). Null when there is nothing for it.
+## do (scored). A pilot on patrol breaks off for an intercept it can take (in
+## range). Null when there is nothing for it.
 static func claim_best(character: Character, galaxy: Galaxy) -> Objective:
 	var board := galaxy.state.objectives
 	var held := board.claimed_by(character.pilot_id)
 	if not held.is_empty():
-		return held[0]
-	var best: Objective = null
-	var best_score := 0.0
+		if held[0].type != Objective.Type.PATROL:
+			return held[0]
+		var engage := _best_of(character, board.open_for(character.faction, galaxy.factions).filter(
+				func(o: Objective) -> bool: return o.type == Objective.Type.INTERCEPT), galaxy)
+		if engage == null:
+			return held[0]
+		board.release(held[0].id, character.pilot_id)
+		Log.log([character.name, " breaks off ", held[0], " to intercept"], Log.MessageType.INFO)
+		var taken := _claim(character, engage, galaxy)
+		return taken if taken else _claim(character, held[0], galaxy)  # Couldn't: back to the patrol.
 	# An order given to this character comes before anything posted.
 	var options: Array[Objective] = board.assigned_to(character.pilot_id).filter(
 			func(o: Objective) -> bool: return can_do(character, o))
 	if options.is_empty() and character.faction:
 		options = board.open_for(character.faction, galaxy.factions)
-	for o in options:
+	var best := _best_of(character, options, galaxy)
+	return _claim(character, best, galaxy) if best else null
+
+
+## The best scored of [param options] for [param character], or null when it
+## can do none.
+static func _best_of(character: Character, options: Array, galaxy: Galaxy) -> Objective:
+	var best: Objective = null
+	var best_score := 0.0
+	for o: Objective in options:
 		var s := score(character, o, galaxy)
 		if s > best_score:
 			best = o
 			best_score = s
-	if best == null:
-		return null
-	var refusal := board.claim(best.id, character.pilot_id, character.faction, galaxy.factions)
-	if refusal:
-		Log.log([character.name, " could not claim ", best, ": ", refusal], Log.MessageType.WARNING)
-		return null
-	Log.log([character.name, " took ", best, ": ", best.description], Log.MessageType.INFO)
 	return best
 
 
-## Aboard a carrier, with a claimed patrol: launch in a fighter (ShipLaunch,
-## the same path as a player's). Returns why not ("" when launched).
+## Claims [param objective] for [param character]; null when refused.
+static func _claim(character: Character, objective: Objective, galaxy: Galaxy) -> Objective:
+	var refusal := galaxy.state.objectives.claim(objective.id, character.pilot_id, character.faction,
+			galaxy.factions)
+	if refusal:
+		Log.log([character.name, " could not claim ", objective, ": ", refusal], Log.MessageType.WARNING)
+		return null
+	Log.log([character.name, " took ", objective, ": ", objective.description], Log.MessageType.INFO)
+	return objective
+
+
+## Aboard a carrier, with a claimed patrol or intercept: launch in a fighter
+## (ShipLaunch, the same path as a player's). Returns why not ("" when launched).
 static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
-	if held.is_empty() or held[0].type != Objective.Type.PATROL:
-		return "no patrol to fly"
+	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT]:
+		return "nothing to fly out for"
 	var carrier := character.current_ship
 	if carrier == null or character.current_console != null:
 		return "not a passenger"
 	return ShipLaunch.launch(carrier, character, galaxy.ids)
 
 
-## At a helm, with a claimed patrol or dock order: hand it to the AI pilot (a
-## patrol's route round its anchor, or the way into the carrier's bay); once,
-## and again only for a different objective. True when it is flying one.
+## At a helm, with a claimed patrol, intercept or dock order: hand it to the AI
+## pilot (a patrol's route round its anchor, an intercept's last known position,
+## or the way into the carrier's bay); once, and again only for a different
+## objective or when an intercept's position moves. True when it is flying one.
 static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
 	if held.is_empty():
 		return false
 	var objective := held[0]
-	if character.get_meta(&"flying_objective", 0) == objective.id and character.ai_pilot.has_orders():
+	# get_meta's default can't be null (it counts as none), so ask has_meta.
+	var flying_to: Variant = character.get_meta(&"flying_to") if character.has_meta(&"flying_to") else null
+	if character.get_meta(&"flying_objective", 0) == objective.id and character.ai_pilot.has_orders() \
+			and flying_to == objective.params.get("position"):
+		return true
+	character.remove_meta(&"flying_to")
+	if objective.type == Objective.Type.INTERCEPT:
+		var here := System.find_for(character.current_ship) if character.current_ship else null
+		if here == null or String(here.name) != objective.params.get("system", ""):
+			return false
+		var at: Vector3 = objective.params.get("position", Vector3.ZERO)
+		character.ai_pilot.fly_to(at)
+		character.set_meta(&"flying_objective", objective.id)
+		character.set_meta(&"flying_to", at)
+		Log.log([character.name, " intercepting at ", at], Log.MessageType.INFO)
 		return true
 	if objective.type == Objective.Type.DOCK:
 		var carrier := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
@@ -145,7 +200,9 @@ static func _distance_km(character: Character, objective: Objective, galaxy: Gal
 		return FAR_KM
 	if System.find_for(anchor) != System.find_for(here):
 		return FAR_KM  # Another system: far, for now.
-	return here.global_position.distance_to(anchor.global_position) / 1000.0
+	# An intercept is as far as where the contact was seen, not its issuer.
+	var target: Vector3 = objective.params.get("position", anchor.global_position)
+	return here.global_position.distance_to(target) / 1000.0
 
 
 static func _ship_by_id(galaxy: Galaxy, system_name: String, ship_id: int) -> Ship:
