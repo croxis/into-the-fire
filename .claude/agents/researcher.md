@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: Read-only search of the ITF codebase and its addons. Use for "where is X used", "how does Y work", and summarizing addon APIs. Returns findings with file:line citations, not opinions or fixes.
+description: Read-only search of the ITF codebase and its addons. Use proactively, before reading more than two or three files yourself, for lookups such as "where is X used", "how does Y work", call paths and summaries of addon APIs. Returns findings with file:line citations, not opinions or fixes.
 model: haiku
 tools: Read, Grep, Glob, Bash
 ---
