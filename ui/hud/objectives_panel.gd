@@ -1,8 +1,8 @@
 class_name ObjectivesPanel
 extends VBoxContainer
 ## Client: the player's objectives, top right on the HUD (HudLayer). Their
-## current objective with Drop, then the postings open to their side with
-## Accept. Read from this machine's objective board: on a client the mirror
+## current objective with Drop, then orders given to them and the postings open
+## to their side, with Accept. Read from this machine's objective board: on a client the mirror
 ## WorldReplicator keeps; on a host, the world's own. Accept and Drop go to the
 ## server (WorldReplicator.request_claim / request_release), which checks them.
 
@@ -53,19 +53,26 @@ func _process(delta: float) -> void:
 ## something it shows changed, so buttons stay put under the mouse.
 func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegistry) -> void:
 	var mine := board.claimed_by(character.pilot_id)
+	var orders: Array[Objective] = board.assigned_to(character.pilot_id).filter(
+			func(o: Objective) -> bool: return not o in mine)
 	var open: Array[Objective] = []
 	if mine.is_empty() and character.faction:
 		open = board.open_for(character.faction, registry)
 	var h := var_to_str([mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
+			orders.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			open.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
 	if h == _shown_hash and get_child_count() > 0:
 		return
 	_shown_hash = h
 	_clear()
-	visible = not (mine.is_empty() and open.is_empty())
+	visible = not (mine.is_empty() and orders.is_empty() and open.is_empty())
 	for o in mine:
 		_title("Objective")
 		_row(o, "Drop", drop_requested)
+	if not orders.is_empty() and mine.is_empty():
+		_title("Orders")
+		for o in orders:
+			_row(o, "Accept", accept_requested)
 	if not open.is_empty():
 		_title("Open for your side")
 		for o in open:

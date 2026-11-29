@@ -26,7 +26,9 @@ world's and is the only thing that changes them on the server.
   for. First pass: PATROL: `params.route` (Array of Vector3 relative to the ship `params.anchor_ship_id`, so a
   moving carrier's patrol moves with it; `PatrolRoute.from_anchor`) and `params.system`. Default routes are
   `PatrolRoute` nodes (Marker3D waypoints) under a ship scene's `PatrolRoutes`; `PatrolRoute.pick` takes one
-  that fits a radius, else builds a ring. A character holds no copy
+  that fits a radius, else builds a ring. DOCK (an order home: `params.carrier_id`, `params.system`): the
+  pilot flies into the carrier's bay (`AiPilot.dock`); docking there completes it (`CrewOrders.docked`). An
+  order assigned to a character comes before any posting (`CrewOrders.claim_best`). A character holds no copy
   of its objectives: ask `claimed_by(pilot_id)` / `assigned_to(pilot_id)`.
 - Replaces the old `orders/` resources (removed 2026-11-27); its typed array of itself kept a script alive
   at exit.

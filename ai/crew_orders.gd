@@ -19,6 +19,9 @@ static func can_do(character: Character, objective: Objective) -> bool:
 	match objective.type:
 		Objective.Type.PATROL:
 			return character.faction != null and character.faction.is_wing
+		Objective.Type.DOCK:
+			var ship := character.current_ship
+			return ship != null and not ship.is_station and not ship.is_capital
 	return false
 
 
@@ -55,9 +58,11 @@ static func claim_best(character: Character, galaxy: Galaxy) -> Objective:
 		return held[0]
 	var best: Objective = null
 	var best_score := 0.0
-	var options: Array[Objective] = board.assigned_to(character.pilot_id)
-	if character.faction:
-		options.append_array(board.open_for(character.faction, galaxy.factions))
+	# An order given to this character comes before anything posted.
+	var options: Array[Objective] = board.assigned_to(character.pilot_id).filter(
+			func(o: Objective) -> bool: return can_do(character, o))
+	if options.is_empty() and character.faction:
+		options = board.open_for(character.faction, galaxy.factions)
 	for o in options:
 		var s := score(character, o, galaxy)
 		if s > best_score:
@@ -85,16 +90,27 @@ static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 	return ShipLaunch.launch(carrier, character, galaxy.ids)
 
 
-## At a helm, with a claimed patrol: hand its route to the AI pilot, round the
-## anchor ship (once; again only for a different objective). True when it is
-## flying one.
+## At a helm, with a claimed patrol or dock order: hand it to the AI pilot (a
+## patrol's route round its anchor, or the way into the carrier's bay); once,
+## and again only for a different objective. True when it is flying one.
 static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
-	if held.is_empty() or held[0].type != Objective.Type.PATROL:
+	if held.is_empty():
 		return false
-	var patrol := held[0]
-	if character.get_meta(&"flying_objective", 0) == patrol.id and character.ai_pilot.has_orders():
+	var objective := held[0]
+	if character.get_meta(&"flying_objective", 0) == objective.id and character.ai_pilot.has_orders():
 		return true
+	if objective.type == Objective.Type.DOCK:
+		var carrier := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
+		if carrier == null or character.current_ship == null \
+				or not character.ai_pilot.dock(carrier, character.current_ship.global_position):
+			return false
+		character.set_meta(&"flying_objective", objective.id)
+		Log.log([character.name, " heading home to ", carrier.name], Log.MessageType.INFO)
+		return true
+	if objective.type != Objective.Type.PATROL:
+		return false
+	var patrol := objective
 	var anchor := _ship_by_id(galaxy, patrol.params.get("system", ""), patrol.params.get("anchor_ship_id", 0))
 	if anchor == null:
 		return false
@@ -108,8 +124,22 @@ static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 	return true
 
 
+## Server: the pilots in [param pilot_ids] are aboard [param carrier] now
+## (DockingPolicy): their DOCK orders to it are done.
+static func docked(carrier: Ship, pilot_ids: Array[int]) -> void:
+	var galaxy := carrier.galaxy
+	if galaxy == null:
+		return
+	var board := galaxy.state.objectives
+	for id in pilot_ids:
+		for o in board.claimed_by(id) + board.assigned_to(id):
+			if o.type == Objective.Type.DOCK and o.params.get("carrier_id") == carrier.ship_id:
+				board.complete(o.id)
+
+
 static func _distance_km(character: Character, objective: Objective, galaxy: Galaxy) -> float:
-	var anchor := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("anchor_ship_id", 0))
+	var anchor := _ship_by_id(galaxy, objective.params.get("system", ""),
+			objective.params.get("anchor_ship_id", objective.params.get("carrier_id", 0)))
 	var here := character.current_ship
 	if anchor == null or here == null:
 		return FAR_KM

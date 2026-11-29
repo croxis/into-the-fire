@@ -6,8 +6,9 @@ extends RefCounted
 ## already out within the patrol radius (fighters_out) and keeps one patrol
 ## posting with enough slots for the rest (keep_patrol_posted).
 ##
-## First pass: it only adds fighters. A posting never loses slots and is never
-## cancelled, since nothing can recall a fighter until docking exists.
+## When fewer are wanted than are claimed or out, it recalls the surplus: their
+## claims released, each assigned a DOCK order home (NPCs before players), and
+## the posting shrunk to what is wanted.
 
 
 ## How many fighters [param doctrine] wants out at [param threat].
@@ -48,9 +49,17 @@ static func fighters_out(anchor: Ship, radius: float) -> Array[Ship]:
 static func keep_patrol_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wanted: int,
 		radius: float) -> Objective:
 	var posting := _posting_of(board, issuer_id, anchor)
+	# Pilots already ordered home are on their way, not on patrol.
+	var going_home := {}
+	for o in board.issued_by(issuer_id):
+		if o.type == Objective.Type.DOCK and o.params.get("carrier_id") == anchor.ship_id:
+			going_home[o.assignee_id] = true
 	var unclaimed_out := 0
 	for ship in fighters_out(anchor, radius):
-		if posting == null or not _crew_ids(ship).any(func(id: int) -> bool: return id in posting.claims):
+		var crew := _crew_ids(ship)
+		if crew.any(func(id: int) -> bool: return going_home.has(id)):
+			continue
+		if posting == null or not crew.any(func(id: int) -> bool: return id in posting.claims):
 			unclaimed_out += 1
 	var slots := wanted - unclaimed_out
 	if posting == null:
@@ -67,7 +76,33 @@ static func keep_patrol_posted(board: ObjectiveBoard, issuer_id: int, anchor: Sh
 	if slots > posting.slots:
 		board.set_slots(posting.id, slots)
 		Log.log([anchor.name, " wants more on patrol: ", posting], Log.MessageType.INFO)
+	elif posting.claims.size() + unclaimed_out > wanted:
+		_recall(board, issuer_id, anchor, posting, posting.claims.size() + unclaimed_out - wanted)
+		if slots < posting.slots:
+			board.set_slots(posting.id, slots)
 	return posting
+
+
+## Sends [param count] of [param posting]'s claimants home: NPCs before players,
+## and pilots no longer in the world (their claims just go) before either.
+static func _recall(board: ObjectiveBoard, issuer_id: int, anchor: Ship, posting: Objective,
+		count: int) -> void:
+	var galaxy := Galaxy.find_for(anchor)
+	var system := System.find_for(anchor)
+	var order := posting.claims.duplicate()
+	var rank := func(id: int) -> int:
+		var c := galaxy.zones.character_by_pilot_id(id) if galaxy else null
+		return 0 if c == null else (2 if c.is_player() else 1)
+	order.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
+	for id: int in order.slice(0, mini(count, order.size())):
+		board.release(posting.id, id)
+		if rank.call(id) == 0:
+			continue  # Not in the world: nobody to send home.
+		var dock := board.assign(Objective.Type.DOCK, issuer_id, id, anchor.faction_id, {
+			"carrier_id": anchor.ship_id,
+			"system": String(system.name) if system else "",
+		}, "Return to %s" % anchor.name)
+		Log.log([anchor.name, " recalls pilot ", id, ": ", dock], Log.MessageType.INFO)
 
 
 ## The open or filled patrol [param issuer_id] posted round [param anchor].

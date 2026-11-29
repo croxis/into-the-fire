@@ -2,8 +2,7 @@ extends GutTest
 ## The commander's patrol: from the threat to its ship (0 for now), doctrine
 ## says how many fighters it wants out; it counts its side's fighters already
 ## out within the patrol radius and keeps one patrol posting with enough slots
-## for the rest. In this pass it only ever adds fighters (no recall without
-## docking).
+## for the rest. Fewer wanted: it recalls the surplus (DOCK orders), NPCs first.
 
 var galaxy: Galaxy
 var system: System
@@ -105,15 +104,61 @@ func test_claimed_slots_count_whether_or_not_their_fighters_are_out_yet() -> voi
 	assert_eq(posting.slots, 3)
 
 
-func test_more_wanted_adds_slots_fewer_wanted_recalls_nobody() -> void:
+func test_more_wanted_adds_slots() -> void:
 	var anchor := _ship(&"b5:hyperion", b5)
 	var board := galaxy.state.objectives
 	var posting := CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
 	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 5, 20000.0)
 	assert_eq(posting.slots, 5)
+
+
+## Three fighters out on [param anchor]'s patrol, each pilot holding a claim.
+func _patrol_of_three(anchor: Ship) -> Dictionary:
+	var board := galaxy.state.objectives
+	var posting := CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
+	var pilots: Array[Character] = []
+	for i in 3:
+		var fighter := _ship(&"b5:aurora_starfury", zeta, 3000 + i * 1000, "Alpha %d" % (i + 1))
+		var pilot: Character = fighter.get_crew()[0]
+		board.claim(posting.id, pilot.pilot_id, zeta, galaxy.factions)
+		pilots.append(pilot)
+	return {"posting": posting, "pilots": pilots}
+
+
+func test_fewer_wanted_recalls_the_surplus() -> void:
+	# Docking exists, so the commander may now send fighters home (owner).
+	var anchor := _ship(&"b5:hyperion", b5)
+	var board := galaxy.state.objectives
+	var patrol := _patrol_of_three(anchor)
+	var posting: Objective = patrol.posting
 	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 1, 20000.0)
-	assert_eq(posting.slots, 5, "only adds in this pass")
-	assert_false(posting.is_closed())
+	assert_eq(posting.slots, 1, "the posting shrinks to what is wanted")
+	assert_eq(posting.claims.size(), 1, "one stays on patrol")
+	var recalled := 0
+	for pilot: Character in patrol.pilots:
+		var orders := board.assigned_to(pilot.pilot_id)
+		if pilot.pilot_id in posting.claims:
+			assert_eq(orders, [], "%s keeps patrolling" % pilot.name)
+		else:
+			recalled += 1
+			assert_eq(orders.size(), 1, "%s is ordered home" % pilot.name)
+			assert_eq(orders[0].type, Objective.Type.DOCK)
+			assert_eq(orders[0].params.carrier_id, anchor.ship_id)
+	assert_eq(recalled, 2)
+	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 1, 20000.0)
+	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK).size(), 2,
+			"recalled once, not again each second")
+
+
+func test_npcs_are_recalled_before_players() -> void:
+	var anchor := _ship(&"b5:hyperion", b5)
+	var board := galaxy.state.objectives
+	var patrol := _patrol_of_three(anchor)
+	var player: Character = patrol.pilots[0]
+	player._player_pilot_id = 42  # Alpha 1 is a player.
+	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 1, 20000.0)
+	assert_has((patrol.posting as Objective).claims, player.pilot_id, "the player keeps flying")
+	assert_eq(board.assigned_to(player.pilot_id), [])
 
 
 func test_nothing_is_posted_when_enough_are_out() -> void:

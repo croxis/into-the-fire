@@ -2,7 +2,7 @@
 extends BTAction
 ## Commander: keeps one patrol posting round its ship with slots for the
 ## fighters wanted that aren't out yet (CommanderPatrol.keep_patrol_posted).
-## Pilots claim it themselves. Only adds fighters in the first NPC AI pass.
+## Pilots claim it themselves; when fewer are wanted it recalls the surplus.
 
 @export var fighters_wanted_var: StringName = &"fighters_wanted"
 

@@ -66,6 +66,15 @@ func player_character(player_id: int) -> Character:
 	return SpawnService.find_player_character(self, player_id)
 
 
+## The living character with pilot ID [param pilot_id] in any zone, or null.
+func character_by_pilot_id(pilot_id: int) -> Character:
+	for node in find_children("*", "", true, false):
+		var c := node as Character
+		if c and c.pilot_id == pilot_id and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
 ## Every player character played from [param peer], in any zone (a character
 ## stays in the world while its player is away).
 func characters_of_peer(peer: int) -> Array[Character]:

@@ -46,9 +46,12 @@ static func try_dock(carrier: Ship, ship: Ship) -> String:
 	if why:
 		return why
 	Log.log([ship.name, " docked on ", carrier.name], Log.MessageType.INFO)
+	var pilots: Array[int] = []
 	for c in ship.get_crew():
+		pilots.append(c.pilot_id)
 		carrier.spawn_crew(c.serialize())
 	ship.queue_free()
+	CrewOrders.docked(carrier, pilots)  # Orders to come home here are done.
 	return ""
 
 

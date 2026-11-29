@@ -183,3 +183,67 @@ func _commander_id(world: Galaxy) -> int:
 			if c.current_console and c.current_console.get_capability(CommandCapability):
 				return c.pilot_id
 	return -1
+
+
+# Going home ----------------------------------------------------------------
+
+func _recalled_fighter(carrier: Ship) -> Character:
+	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	_patrol(carrier)
+	CrewOrders.claim_best(pilot, galaxy)
+	ShipLaunch.launch(carrier, pilot, galaxy.ids)
+	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
+	var seated: Character = fighter.get_crew()[0]
+	# The commander sends it home (CommanderPatrol does this when fewer are wanted).
+	var board := galaxy.state.objectives
+	board.release_all(seated.pilot_id)
+	board.assign(Objective.Type.DOCK, 99, seated.pilot_id, b5.faction_id,
+			{"carrier_id": carrier.ship_id, "system": "epsilon"}, "Return to %s" % carrier.name)
+	return seated
+
+
+func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	var order := CrewOrders.claim_best(seated, galaxy)
+	assert_not_null(order)
+	assert_eq(order.type, Objective.Type.DOCK, "an order beats any posting")
+	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position)
+	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "to the bay's approach first")
+
+
+func test_docking_completes_the_order() -> void:
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	var order := CrewOrders.claim_best(seated, galaxy)
+	var fighter := seated.current_ship
+	fighter.is_spawning = false  # Clear of the bay (a launch takes 2 s).
+	fighter.linear_velocity = carrier.linear_velocity
+	assert_eq(DockingPolicy.try_dock(carrier, fighter), "")
+	assert_eq(order.state, Objective.State.COMPLETED, "home")
+	assert_eq(galaxy.state.objectives.claimed_by(seated.pilot_id), [])
+
+
+func test_the_playtest_commander_recalls_when_it_wants_fewer() -> void:
+	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(world)
+	assert_true(world.start_new_world())
+	for i in 20:
+		await wait_physics_frames(30)
+		if _patrol_fighters(world).size() >= 3 and _patrol_fighters(world).all(
+				func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
+			break
+	assert_eq(_patrol_fighters(world).size(), 3, "three out on patrol")
+	world.factions.find_by_name("Babylon 5").doctrine.minimum_patrol_fighters = 1
+	var homeward := []
+	for i in 10:
+		await wait_physics_frames(30)  # The commander thinks once a second, the pilots too.
+		homeward = _patrol_fighters(world).filter(func(f: Ship) -> bool:
+				var held := world.state.objectives.claimed_by(f.get_crew()[0].pilot_id)
+				return not held.is_empty() and held[0].type == Objective.Type.DOCK)
+		if homeward.size() >= 2:
+			break
+	assert_eq(homeward.size(), 2, "two ordered home, and taking the order")
+	for f: Ship in homeward:
+		assert_true(f.get_crew()[0].ai_pilot.has_orders(), "flying home")
