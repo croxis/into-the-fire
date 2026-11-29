@@ -190,3 +190,17 @@ func test_the_approach_is_on_the_pilots_side_of_the_bay() -> void:
 	assert_lt(west[0].x, carrier.global_position.x, "from -X: the -X opening")
 	assert_gt(east[0].x, carrier.global_position.x, "from +X: the +X opening")
 	assert_almost_eq(west[0].distance_to(west[1]), 400.0, 1.0, "lined up with its own box")
+
+
+func test_small_craft_use_babylon_5s_own_port() -> void:
+	# Owner: the port under rotation is for sub-capital craft; the root one is
+	# meant for capital ships (it takes small craft, but AI pilots don't aim for it).
+	var pilot := _npc_fighter()
+	var station: Ship = Content.instantiate(&"b5:babylon_5")
+	System.find_for(pilot.current_ship).add_ship(station)
+	var capital_port := station.get_node("Area3DDock/CollisionShape3D") as Node3D
+	var near_capital_port := capital_port.global_position + Vector3(2000, 0, 0)
+	var way := AiPilot.approach_to(station, near_capital_port)
+	var small_port := station.get_node("rotation/Area3DDockRotate/CollisionShape3D") as Node3D
+	assert_almost_eq(way[1], small_port.global_position, Vector3.ONE * 0.5, "into the sub-capital port")
+	assert_gt(way[0].x, way[1].x, "from out on +X")

@@ -2,11 +2,11 @@ class_name CommanderPatrol
 extends RefCounted
 ## Server: a commander's patrol, without nodes of its own (the commander tree's
 ## tasks call these). From the threat to its ship, doctrine says how many
-## fighters it wants out (wanted_fighters); it counts its side's fighters
-## already out within the patrol radius (fighters_out) and keeps one patrol
-## posting with enough slots for the rest (keep_patrol_posted).
+## fighters it wants out (wanted_fighters); it keeps one patrol posting with
+## that many slots (keep_patrol_posted), counting only the pilots who accepted
+## it. fighters_out lists its side's fighters near it, for whoever needs them.
 ##
-## When fewer are wanted than are claimed or out, it recalls the surplus: their
+## When fewer are wanted than have accepted, it recalls the surplus: their
 ## claims released, each assigned a DOCK order home (NPCs before players), and
 ## the posting shrunk to what is wanted.
 
@@ -42,44 +42,37 @@ static func fighters_out(anchor: Ship, radius: float) -> Array[Ship]:
 
 
 ## Keeps one patrol posting by [param issuer_id] round [param anchor] with
-## slots for [param wanted] fighters, less those out already that hold no
-## claim on it. Posts it when it is needed and there is none; adds slots when
-## more are wanted; never removes any. Returns the posting, or null when none
-## is needed or posted.
+## slots for [param wanted] fighters. Only pilots who accepted it count: a
+## fighter out without a claim (a player flying nearby) displaces nobody
+## (owner, 2026-11-29). Posts it when it is needed and there is none; adds
+## slots when more are wanted; when fewer, recalls the surplus. Returns the
+## posting, or null when none is needed or posted.
 static func keep_patrol_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wanted: int,
 		radius: float) -> Objective:
 	var posting := _posting_of(board, issuer_id, anchor)
-	# Pilots already ordered home are on their way, not on patrol.
-	var going_home := {}
-	for o in board.issued_by(issuer_id):
-		if o.type == Objective.Type.DOCK and o.params.get("carrier_id") == anchor.ship_id:
-			going_home[o.assignee_id] = true
-	var unclaimed_out := 0
-	for ship in fighters_out(anchor, radius):
-		var crew := _crew_ids(ship)
-		if crew.any(func(id: int) -> bool: return going_home.has(id)):
-			continue
-		if posting == null or not crew.any(func(id: int) -> bool: return id in posting.claims):
-			unclaimed_out += 1
-	var slots := wanted - unclaimed_out
 	if posting == null:
-		if slots <= 0:
+		if wanted <= 0:
 			return null
 		var system := System.find_for(anchor)
-		posting = board.post(Objective.Type.PATROL, issuer_id, anchor.faction_id, slots, {
+		posting = board.post(Objective.Type.PATROL, issuer_id, anchor.faction_id, wanted, {
 			"route": PatrolRoute.pick(anchor, radius),
 			"anchor_ship_id": anchor.ship_id,
 			"system": String(system.name) if system else "",
 		}, "Patrol within %d km of %s" % [roundi(radius / 1000.0), anchor.name])
 		Log.log([anchor.name, " posted ", posting, ": ", posting.description], Log.MessageType.INFO)
 		return posting
-	if slots > posting.slots:
-		board.set_slots(posting.id, slots)
+	if wanted > posting.slots:
+		board.set_slots(posting.id, wanted)
 		Log.log([anchor.name, " wants more on patrol: ", posting], Log.MessageType.INFO)
-	elif posting.claims.size() + unclaimed_out > wanted:
-		_recall(board, issuer_id, anchor, posting, posting.claims.size() + unclaimed_out - wanted)
-		if slots < posting.slots:
-			board.set_slots(posting.id, slots)
+	elif wanted <= 0:
+		_recall(board, issuer_id, anchor, posting, posting.claims.size())
+		board.cancel(posting.id)  # None wanted: no patrol.
+		Log.log([anchor.name, " stands its patrol down"], Log.MessageType.INFO)
+		return null
+	elif wanted < posting.slots:
+		if posting.claims.size() > wanted:
+			_recall(board, issuer_id, anchor, posting, posting.claims.size() - wanted)
+		board.set_slots(posting.id, wanted)
 	return posting
 
 

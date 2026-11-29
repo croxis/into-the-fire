@@ -84,7 +84,17 @@ func dock(carrier: Ship, from: Vector3) -> bool:
 static func approach_to(carrier: Ship, from: Vector3) -> Array[Vector3]:
 	var best_area: Area3D = null
 	var bay := Vector3.INF
-	for area in DockingPolicy.bays_of(carrier):
+	var areas := DockingPolicy.bays_of(carrier)
+	# A small craft's own bays, when the carrier names them (Babylon 5's root
+	# port is for capital ships).
+	var own: Array[Area3D] = []
+	for path in carrier.small_craft_bays:
+		var named := carrier.get_node_or_null(path) as Area3D
+		if named and named in areas:
+			own.append(named)
+	if not own.is_empty():
+		areas = own
+	for area in areas:
 		for p in _boxes(area):
 			if bay == Vector3.INF or p.distance_to(from) < bay.distance_to(from):
 				bay = p

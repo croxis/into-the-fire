@@ -1,8 +1,9 @@
 extends GutTest
 ## The commander's patrol: from the threat to its ship (0 for now), doctrine
-## says how many fighters it wants out; it counts its side's fighters already
-## out within the patrol radius and keeps one patrol posting with enough slots
-## for the rest. Fewer wanted: it recalls the surplus (DOCK orders), NPCs first.
+## says how many fighters it wants out; it keeps one patrol posting with that
+## many slots. Only pilots who accepted it count (a fighter out without
+## accepting it doesn't). Fewer wanted: it recalls the surplus with DOCK
+## orders, NPCs first.
 
 var galaxy: Galaxy
 var system: System
@@ -75,7 +76,7 @@ func test_a_patrol_is_posted_for_the_fighters_missing() -> void:
 	assert_eq(posting.audience, Objective.Audience.POSTED)
 	assert_eq(posting.faction_id, b5.faction_id, "for the station's side and its wings")
 	assert_eq(posting.issuer_id, 7)
-	assert_eq(posting.slots, 2, "3 wanted, 1 already out")
+	assert_eq(posting.slots, 3, "3 wanted: a fighter out without accepting the patrol doesn't count (owner)")
 	assert_eq(posting.params.anchor_ship_id, anchor.ship_id)
 	assert_eq(posting.params.system, "epsilon")
 	assert_eq(posting.params.route, PatrolRoute.pick(anchor, 20000.0), "the Hyperion's own route")
@@ -161,11 +162,16 @@ func test_npcs_are_recalled_before_players() -> void:
 	assert_eq(board.assigned_to(player.pilot_id), [])
 
 
-func test_nothing_is_posted_when_enough_are_out() -> void:
+func test_a_fighter_out_without_accepting_displaces_nobody() -> void:
+	# Playtest 2026-11-29: a player flying near Babylon 5 counted as one of its
+	# patrol, so an NPC was sent home. Only those who accepted the patrol count.
 	var anchor := _ship(&"b5:hyperion", b5)
-	_ship(&"b5:aurora_starfury", zeta, 5000, "Alpha 1")
-	assert_null(CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 7, anchor, 1, 20000.0))
-	assert_eq(galaxy.state.objectives.size(), 0)
+	var board := galaxy.state.objectives
+	var patrol := _patrol_of_three(anchor)
+	_ship(&"b5:aurora_starfury", zeta, 4000, "Player out flying")
+	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
+	assert_eq((patrol.posting as Objective).claims.size(), 3, "nobody recalled")
+	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK), [])
 
 
 func test_the_babylon_5_commander_posts_a_patrol_from_the_playtest() -> void:
@@ -186,3 +192,13 @@ func test_the_babylon_5_commander_posts_a_patrol_from_the_playtest() -> void:
 	assert_eq(patrol.params.route.size(), 5, "Babylon 5's Inner route")
 	await wait_physics_frames(3)
 	assert_eq(world.state.objectives.size(), 1, "still one, a second later or not")
+
+
+func test_none_wanted_stands_the_patrol_down() -> void:
+	var anchor := _ship(&"b5:hyperion", b5)
+	var board := galaxy.state.objectives
+	var patrol := _patrol_of_three(anchor)
+	assert_null(CommanderPatrol.keep_patrol_posted(board, 7, anchor, 0, 20000.0))
+	assert_eq((patrol.posting as Objective).state, Objective.State.CANCELLED)
+	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK).size(), 3,
+			"everyone ordered home")

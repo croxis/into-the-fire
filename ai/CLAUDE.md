@@ -11,10 +11,10 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   whoever sits at a Command console as an NPC (Babylon 5's `StationCommand`). Once a second: `AssessThreat`
   (`ThreatAssessment.threat_to`, always 0 this pass), `EvaluateFighterNeed` (doctrine), `PostPatrolObjective`.
   The logic is in `CommanderPatrol` (no nodes; the tasks are thin), tested in `test_commander_patrol.gd`.
-- **Recall**: when fewer are wanted than are claimed or out, the commander releases the surplus's claims and
-  assigns each a DOCK order home (NPCs first; pilots no longer in the world just lose the claim), then
-  shrinks the posting. Fighters out = own-side crewed non-capital ships within
-  `FactionDoctrine.patrol_radius`, not counting those already ordered home; claimants count as slots.
+- **Counting and recall**: only pilots who accepted the patrol count (a player flying nearby displaces
+  nobody, owner 2026-11-29). When fewer are wanted than have accepted, the commander releases the surplus's
+  claims and assigns each a DOCK order home (NPCs first; pilots no longer in the world just lose the
+  claim), then shrinks the posting; none wanted cancels it. AI small craft dock at `Ship.small_craft_bays`.
 - **Patrol routes** (`patrol_route.gd`): Marker3D waypoints under a ship scene's `PatrolRoutes`, relative to
   the ship without scale. Babylon 5 has Inner (10-12 km), the Hyperion Escort (4 km).
 - **AI pilot** (`ai_pilot.gd`, `Character.ai_pilot`): an NPC's helm input on the server

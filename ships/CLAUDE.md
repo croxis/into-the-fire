@@ -92,7 +92,10 @@ check is in `refusal` (`Ship.accepts_docking`, `max_docking_speed` relative to t
 top-level side; not a station or capital; room aboard), so a later request/clearance flow is one more check.
 Carriers recheck their bays every 15 ticks (`check_bays`), so a ship that slows inside docks then. AI pilots
 come in from `Approach*` Marker3Ds in the dock area (`AiPilot.approach_to`): Babylon 5's bays open on +X
-(ships come in along -X), the Hyperion's three boxes on both +X and -X (owner, 2026-11-29).
+(ships come in along -X), the Hyperion's three boxes on both +X and -X (owner, 2026-11-29). AI small craft
+use `Ship.small_craft_bays` when set: Babylon 5's sub-capital port is `rotation/Area3DDockRotate`; its root
+`Area3DDock` takes small craft too but is meant for capital ships (capital-to-station docking, X4-style,
+is a future feature; `DockingPolicy` refuses capitals for now).
 
 ## Health
 

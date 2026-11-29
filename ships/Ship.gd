@@ -123,6 +123,11 @@ var is_spawning := false
 @export var accepts_docking := true
 ## How fast a ship may be moving, relative to this one, to dock in its bays (m/s).
 @export var max_docking_speed := 30.0
+## The bays (dock areas) small craft dock at; empty: any. Others accept small
+## craft too but are meant for capital ships (Babylon 5: small craft at
+## rotation/Area3DDockRotate; its root Area3DDock is the capital ships' port,
+## for capital docking, a later feature).
+@export var small_craft_bays: Array[NodePath] = []
 
 ## Set to treat this ship as predicted on this machine (unit tests).
 var prediction_forced := false

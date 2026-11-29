@@ -71,6 +71,7 @@ max_health = 20000
 is_station = true
 has_spawn_points = true
 sensor = SubResource("Resource_y8ph0")
+small_craft_bays = Array[NodePath]([NodePath("rotation/Area3DDockRotate")])
 
 [node name="Crew" parent="." index="3" unique_id=1064126352]
 max_crew = 250000
