@@ -116,3 +116,77 @@ func test_route_points_can_follow_a_moving_anchor() -> void:
 	await get_tree().process_frame
 	assert_almost_eq(pilot.ai_pilot.current_target(), Vector3(1000, 0, -500), Vector3.ONE * 0.01,
 			"where it last was, once the anchor is gone")
+
+
+# Docking ---------------------------------------------------------------------
+
+## An NPC fighter and a Hyperion in one zone, [param apart] metres apart.
+func _fighter_and_carrier(apart: float, carrier_velocity := Vector3.ZERO) -> Array:
+	var pilot := _npc_fighter()
+	var system := System.find_for(pilot.current_ship)
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	system.add_ship(carrier)
+	carrier.place(Transform3D(Basis(), Vector3(apart, 0, 0)))
+	carrier.linear_velocity = carrier_velocity
+	return [pilot, carrier]
+
+
+func _docked(pilot_ship: Variant) -> bool:  # Untyped: it may have been freed.
+	return not is_instance_valid(pilot_ship) or pilot_ship.is_queued_for_deletion()
+
+
+func test_docks_at_a_carrier() -> void:
+	var pair := _fighter_and_carrier(1500.0)
+	var pilot: Character = pair[0]
+	var carrier: Ship = pair[1]
+	var fighter := pilot.current_ship
+	pilot.ai_pilot.dock(carrier, fighter.global_position)
+	for i in 120:  # Up to 60 s.
+		await Ticks.run(30, 0, FAST)
+		if _docked(fighter):
+			break
+	assert_true(_docked(fighter), "it flew in and docked")
+	assert_eq(carrier.get_crew().filter(func(c: Character) -> bool: return c.name == &"Alpha 1").size(), 1,
+			"its pilot is aboard the carrier")
+	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
+
+
+func test_docks_at_a_moving_carrier() -> void:
+	# A carrier under way: the pilot matches its velocity (docking is checked
+	# relative to the carrier).
+	var pair := _fighter_and_carrier(1500.0, Vector3(0, 0, -40))
+	var pilot: Character = pair[0]
+	var carrier: Ship = pair[1]
+	var fighter := pilot.current_ship
+	pilot.ai_pilot.dock(carrier, fighter.global_position)
+	for i in 120:
+		await Ticks.run(30, 0, FAST)
+		if _docked(fighter):
+			break
+	assert_true(_docked(fighter), "docked while the carrier moved")
+	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
+
+
+func test_holding_near_a_moving_anchor_moves_with_it() -> void:
+	var pair := _fighter_and_carrier(800.0, Vector3(0, 0, -30))
+	var pilot: Character = pair[0]
+	var carrier: Ship = pair[1]
+	var route: Array[Vector3] = [Vector3(0, 300, 0)]
+	pilot.ai_pilot.follow(route, false, carrier)
+	await Ticks.run(1800, 0, FAST)  # 30 s.
+	var relative := pilot.current_ship.linear_velocity - carrier.linear_velocity
+	assert_lt(relative.length(), 3.0, "keeping station with it")
+	assert_lt(pilot.current_ship.global_position.distance_to(pilot.ai_pilot.current_target()),
+			AiPilot.HOLD_RADIUS * 2.0)
+	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
+
+
+func test_the_approach_is_on_the_pilots_side_of_the_bay() -> void:
+	# The Hyperion's boxes open both ways (+X and -X): come in from where you are.
+	var pair := _fighter_and_carrier(1500.0)
+	var carrier: Ship = pair[1]
+	var west := AiPilot.approach_to(carrier, carrier.global_position + Vector3(-2000, 0, 0))
+	var east := AiPilot.approach_to(carrier, carrier.global_position + Vector3(2000, 0, 0))
+	assert_lt(west[0].x, carrier.global_position.x, "from -X: the -X opening")
+	assert_gt(east[0].x, carrier.global_position.x, "from +X: the +X opening")
+	assert_almost_eq(west[0].distance_to(west[1]), 400.0, 1.0, "lined up with its own box")

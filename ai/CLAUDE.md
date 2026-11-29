@@ -22,7 +22,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   velocity it can still brake from on reverse thrust (80%), closing in at 0.25/s of the distance near a hold
   point, points the nose at the velocity change and thrusts each axis toward it. Accelerations are measured
   from the ship's engines (rated thruster forces don't add up: many are angled); a Starfury: 37.5 m/s²
-  forward, 14.2 reverse, 4.2 sideways. No weapons. Flight tests run 4 ticks per frame and excuse the known
+  forward, 14.2 reverse, 4.2 sideways. No weapons. Near an anchor it adds the anchor's velocity (keeps station
+  with a carrier under way), and within 300 m of a hold point settles gently. `dock(carrier, from)`: to the
+  bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s. Flight tests run 4 ticks per frame and excuse the known
   Jolt job pool warning (`Ticks.excuse_jolt_job_pool`).
 - **Crew and pilots** (`CrewOrders`, thin tasks in `tasks/crew/`): `roles/crew.tres` runs in the brain's
   IdleState (an NPC with no console: claim, then launch for it); `roles/pilot.tres` on the Helm capability

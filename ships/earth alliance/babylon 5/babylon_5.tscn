@@ -79,6 +79,9 @@ max_crew = 250000
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4017.94, 339.964, 0)
 shape = SubResource("BoxShape3D_v4i4k")
 
+[node name="Approach" type="Marker3D" parent="Area3DDock" parent_id_path=PackedInt32Array(1243728702) index="1" unique_id=705177066]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4617.94, 339.964, 0)
+
 [node name="Reactor_Section" parent="." index="6" unique_id=1233224168 instance=ExtResource("3_y8ph0")]
 transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, -2870.98, 0.0349213, -0.00405432)
 
@@ -119,6 +122,9 @@ current = true
 [node name="CollisionShape3D" type="CollisionShape3D" parent="rotation/Area3DDockRotate" index="0" unique_id=2099955525]
 transform = Transform3D(1, 0, 0, 0, 0.707108, -0.707108, 0, 0.707108, 0.707108, 3910.17, 0.699404, -0.363874)
 shape = SubResource("BoxShape3D_v4i4k")
+
+[node name="Approach" type="Marker3D" parent="rotation/Area3DDockRotate" index="1" unique_id=1659047200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4510.17, 0.699404, -0.363874)
 
 [node name="Cobra_Bays" parent="rotation" index="5" unique_id=628257355 instance=ExtResource("10_6fysb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3529.62, 0, 0)

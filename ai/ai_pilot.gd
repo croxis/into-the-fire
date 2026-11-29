@@ -31,6 +31,17 @@ const TURN_GAIN := 2.0
 const SPIN_DAMPING := 1.0
 ## Below this velocity change (m/s) it points at the target instead.
 const SETTLE_SPEED := 5.0
+## Docking: the approach point is this far out from a bay (m), along the line
+## from the carrier's centre through it, and the last leg in is flown no faster
+## than this relative to the carrier (m/s; DockingPolicy allows 30).
+const DOCK_APPROACH := 500.0
+const DOCK_SPEED := 15.0
+## Within this distance of a point to hold it settles gently: nose on the
+## target, small thrust (HOLD_RESPONSE seconds to close a velocity difference)
+## instead of turning to chase each small change, which overshoots round a
+## moving anchor.
+const SETTLE_DISTANCE := 300.0
+const HOLD_RESPONSE := 1.0
 
 ## The waypoint being flown to (follow).
 var waypoint_index := 0
@@ -40,11 +51,63 @@ var _loop := false
 var _anchor: WeakRef = null  # Route points are relative to it when set.
 var _last_anchor_frame := Transform3D()
 var _active := false
+var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
 
 
 ## Fly to [param point] (system space) and hold there.
 func fly_to(point: Vector3) -> void:
 	follow([point], false)
+
+
+## Fly into [param carrier]'s bay nearest [param from]: to its approach point,
+## then in slowly, matching the carrier's velocity; DockingPolicy takes the
+## ship in once it is inside and slow. False when the carrier has no bay.
+func dock(carrier: Ship, from: Vector3) -> bool:
+	var way := approach_to(carrier, from)
+	if way.is_empty():
+		return false
+	var to_local := PatrolRoute.anchor_frame(carrier).affine_inverse()
+	var route: Array[Vector3] = [to_local * way[0], to_local * way[1]]
+	follow(route, false, carrier)
+	_final_speed = DOCK_SPEED
+	return true
+
+
+## [approach point, bay middle] (system space) for [param carrier]'s bay nearest
+## [param from], or [] when it has none. Approach points are Marker3Ds named
+## Approach* in the bay's dock area, placed in the carrier's scene where a
+## pilot really goes in (Babylon 5: out on +X; the Hyperion: both sides, +X and
+## -X, of each of its three boxes). A marker belongs to the box nearest it; of
+## the bay's own, the one on the pilot's side ([param from]) is used. Without
+## one: DOCK_APPROACH out along the line from the carrier's centre through the
+## bay, a guess that a hull can be in the way of.
+static func approach_to(carrier: Ship, from: Vector3) -> Array[Vector3]:
+	var best_area: Area3D = null
+	var bay := Vector3.INF
+	for area in DockingPolicy.bays_of(carrier):
+		for p in _boxes(area):
+			if bay == Vector3.INF or p.distance_to(from) < bay.distance_to(from):
+				bay = p
+				best_area = area
+	if best_area == null:
+		return []
+	var boxes := _boxes(best_area)
+	var approach := Vector3.INF
+	for marker in best_area.find_children("Approach*", "Marker3D", true, false):
+		var p: Vector3 = (marker as Marker3D).global_position
+		var own_box := boxes[0]
+		for b in boxes:
+			if b.distance_to(p) < own_box.distance_to(p):
+				own_box = b
+		if not own_box.is_equal_approx(bay):
+			continue
+		if approach == Vector3.INF or p.distance_to(from) < approach.distance_to(from):
+			approach = p
+	if approach == Vector3.INF:
+		var out := bay - carrier.global_position
+		out = out.normalized() if out.length() > 1.0 else carrier.global_basis.y.normalized()
+		approach = bay + out * DOCK_APPROACH
+	return [approach, bay]
 
 
 ## Fly [param route] (system space, or relative to [param anchor] when given:
@@ -53,6 +116,7 @@ func fly_to(point: Vector3) -> void:
 func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_route = route.duplicate()
 	_loop = loop
+	_final_speed = 0.0
 	_anchor = weakref(anchor) if anchor else null
 	if anchor:
 		_last_anchor_frame = PatrolRoute.anchor_frame(anchor)
@@ -80,6 +144,13 @@ func is_done() -> bool:
 var _arrived_at_last := false
 
 
+## The anchor's own velocity (zero without one, or for one that isn't a body).
+func _anchor_velocity() -> Vector3:
+	var anchor: Object = _anchor.get_ref() if _anchor else null
+	var body := anchor as RigidBody3D
+	return body.linear_velocity if body and body.is_inside_tree() else Vector3.ZERO
+
+
 ## Where it is flying to now, in system space.
 func current_target() -> Vector3:
 	if _route.is_empty():
@@ -102,8 +173,12 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var holding := last and not _loop
 	var to_target := target - ship.global_position
 	var distance := to_target.length()
-	# Next waypoint once this one is passed.
-	if not holding and distance < PASS_RADIUS:
+	# Next waypoint once this one is passed; a docking approach point only once
+	# slow there, ready for the way in.
+	var relative_speed := (ship.linear_velocity - _anchor_velocity()).length()
+	var lined_up := _final_speed <= 0.0 or waypoint_index != _route.size() - 2 \
+			or relative_speed <= _final_speed * 2.0
+	if not holding and distance < PASS_RADIUS and lined_up:
 		waypoint_index = (waypoint_index + 1) % _route.size()
 		target = current_target()
 		to_target = target - ship.global_position
@@ -116,25 +191,35 @@ func steer(ship: Ship) -> Array[Vector3]:
 	# The speed it can still brake from (to a stop when holding, to half cruise
 	# when passing through).
 	var end_speed := 0.0 if holding else CRUISE_SPEED * 0.5
+	# Docking: the approach point is reached slowly, ready for the way in.
+	if not holding and _final_speed > 0.0 and waypoint_index == _route.size() - 2:
+		end_speed = _final_speed
 	var brake: float = a.reverse * BRAKE_MARGIN
 	var reach := maxf(distance - (HOLD_RADIUS * 0.5 if holding else 0.0), 0.0)
 	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * brake * reach))
 	if holding:
 		speed = minf(speed, distance * APPROACH_RATE)
+	if last and _final_speed > 0.0:
+		speed = minf(speed, _final_speed)  # The way in (from the approach point), slowly.
 	var wanted := to_target.normalized() * speed if distance > 0.01 else Vector3.ZERO
+	# Relative to a moving anchor (a carrier under way): it keeps up with it.
+	wanted += _anchor_velocity()
 	var change := wanted - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
-	return [_throttle(to_local * change, a), _turn(ship, to_local, change, to_target)]
+	var settling := holding and distance < SETTLE_DISTANCE
+	var response := HOLD_RESPONSE if settling else RESPONSE
+	var aim := to_target if settling else change
+	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
 
 
 ## Per-axis throttle toward the velocity change [param change_local].
-static func _throttle(change_local: Vector3, a: Dictionary) -> Vector3:
+static func _throttle(change_local: Vector3, a: Dictionary, response := RESPONSE) -> Vector3:
 	var t := Vector3.ZERO
-	t.x = clampf(change_local.x / (a.lateral * RESPONSE), -1.0, 1.0) if a.lateral > 0.0 else 0.0
-	t.y = clampf(change_local.y / (a.vertical * RESPONSE), -1.0, 1.0) if a.vertical > 0.0 else 0.0
+	t.x = clampf(change_local.x / (a.lateral * response), -1.0, 1.0) if a.lateral > 0.0 else 0.0
+	t.y = clampf(change_local.y / (a.vertical * response), -1.0, 1.0) if a.vertical > 0.0 else 0.0
 	# -Z is forward: the main engines push toward -Z, the reverse ones toward +Z.
 	var along: float = a.forward if change_local.z < 0.0 else a.reverse
-	t.z = clampf(change_local.z / (along * RESPONSE), -1.0, 1.0) if along > 0.0 else 0.0
+	t.z = clampf(change_local.z / (along * response), -1.0, 1.0) if along > 0.0 else 0.0
 	return t
 
 
@@ -184,3 +269,12 @@ static func accelerations(ship: Ship) -> Dictionary:
 static func _push(engines: Node, direction: Vector3, mass: float) -> float:
 	engines.request_thrust(direction, Vector3.ZERO)
 	return maxf(engines.linear_force.dot(direction), 0.0) / mass
+
+
+## The middles of [param area]'s shapes (its boxes), in system space.
+static func _boxes(area: Area3D) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for shape in area.get_children():
+		if shape is CollisionShape3D:
+			out.append((shape as CollisionShape3D).global_position)
+	return out

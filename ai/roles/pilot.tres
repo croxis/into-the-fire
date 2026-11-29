@@ -1,4 +1,4 @@
-[gd_resource type="BehaviorTree" format=3]
+[gd_resource type="BehaviorTree" format=3 uid="uid://berd2hxxfpfuf"]
 
 [ext_resource type="Script" uid="uid://dm088bki4q5ko" path="res://ai/tasks/crew/claim_objective.gd" id="1_claim"]
 [ext_resource type="Script" uid="uid://btt15bxcqyolu" path="res://ai/tasks/crew/fly_objective.gd" id="2_fly"]

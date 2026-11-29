@@ -90,7 +90,9 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
 is in; its crew come aboard through the carrier's spawner (never reparented) and the ship is freed. Every
 check is in `refusal` (`Ship.accepts_docking`, `max_docking_speed` relative to the carrier, 30 m/s; same
 top-level side; not a station or capital; room aboard), so a later request/clearance flow is one more check.
-Carriers recheck their bays every 15 ticks (`check_bays`), so a ship that slows inside docks then.
+Carriers recheck their bays every 15 ticks (`check_bays`), so a ship that slows inside docks then. AI pilots
+come in from `Approach*` Marker3Ds in the dock area (`AiPilot.approach_to`): Babylon 5's bays open on +X
+(ships come in along -X), the Hyperion's three boxes on both +X and -X (owner, 2026-11-29).
 
 ## Health
 
