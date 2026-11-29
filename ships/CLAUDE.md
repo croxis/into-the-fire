@@ -84,6 +84,14 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
 - Test lag with `tests/lag/lag_run.sh` (a UDP delay proxy between `--server` and `--testplayer`; see
   `documentation/testing.md`).
 
+## Docking
+
+`DockingPolicy` (`docking_policy.gd`, server): a ship flies into a carrier's bay (`Area3DDock*`) slowly and it
+is in; its crew come aboard through the carrier's spawner (never reparented) and the ship is freed. Every
+check is in `refusal` (`Ship.accepts_docking`, `max_docking_speed` relative to the carrier, 30 m/s; same
+top-level side; not a station or capital; room aboard), so a later request/clearance flow is one more check.
+Carriers recheck their bays every 15 ticks (`check_bays`), so a ship that slows inside docks then.
+
 ## Health
 
 `Ship.health` starts at the scene's `max_health` (set in `_ready`; a client's spawn carries the server's).

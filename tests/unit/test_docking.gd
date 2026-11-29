@@ -52,3 +52,78 @@ func test_a_full_carrier_turns_a_ship_away() -> void:
 	assert_false(fighter.is_queued_for_deletion(), "it stays outside")
 	assert_eq(_crew_names(fighter), ["Alpha 2"], "with its pilot")
 	assert_does_not_have(_crew_names(carrier), "Alpha 2")
+
+
+# Flying in (owner, 2026-11-28: ships fly into a bay slowly and they are in) --
+
+const Ticks := preload("res://tests/unit/ticks.gd")
+
+
+func _factions() -> Dictionary:
+	var ea := galaxy.factions.create("Earth Alliance")
+	var zeta := galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	var narn := galaxy.factions.create("Narn Regime")
+	return {"ea": ea, "zeta": zeta, "narn": narn}
+
+
+func _hyperion(faction: Faction) -> Ship:
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	system.add_ship(carrier)
+	carrier.faction_id = faction.faction_id
+	return carrier
+
+
+## A crewed fighter of [param faction] in [param carrier]'s dock area, moving
+## at [param speed] m/s relative to it.
+func _in_bay(carrier: Ship, faction: Faction, speed: float) -> Ship:
+	var fighter := _fighter_with_pilot("Alpha 1")
+	fighter.faction_id = faction.faction_id
+	var bay := carrier.get_node("Area3DDock").get_child(0) as Node3D
+	fighter.place(Transform3D(Basis(), bay.global_position))  # In Jolt at once (Ship.place).
+	fighter.linear_velocity = carrier.linear_velocity + Vector3(0, 0, speed)
+	return fighter
+
+
+func test_the_policy_says_who_may_dock() -> void:
+	var f := _factions()
+	var carrier := _hyperion(f.ea)
+	assert_eq(DockingPolicy.refusal(carrier, _in_bay(carrier, f.zeta, 5.0)), "", "own side, slow")
+	assert_ne(DockingPolicy.refusal(carrier, _in_bay(carrier, f.zeta, 80.0)), "", "too fast")
+	assert_ne(DockingPolicy.refusal(carrier, _in_bay(carrier, f.narn, 5.0)), "", "another side")
+	assert_ne(DockingPolicy.refusal(carrier, _hyperion(f.ea)), "", "a capital ship doesn't dock")
+	assert_ne(DockingPolicy.refusal(carrier, carrier), "", "not into itself")
+	carrier.accepts_docking = false
+	assert_ne(DockingPolicy.refusal(carrier, _in_bay(carrier, f.zeta, 5.0)), "", "the carrier turns ships away")
+
+
+func test_speed_is_relative_to_the_carrier() -> void:
+	var f := _factions()
+	var carrier := _hyperion(f.ea)
+	carrier.linear_velocity = Vector3(0, 0, -200)
+	var fighter := _in_bay(carrier, f.zeta, 5.0)  # 195 m/s, but 5 m/s faster than the carrier.
+	assert_eq(DockingPolicy.refusal(carrier, fighter), "")
+
+
+func test_flying_in_slowly_docks() -> void:
+	var f := _factions()
+	var carrier := _hyperion(f.ea)
+	var fighter := _in_bay(carrier, f.zeta, 2.0)
+	await Ticks.run(20)
+	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(), "docked")
+	assert_has(_crew_names(carrier), "Alpha 1")
+	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
+
+
+func test_flying_in_fast_does_not_until_it_slows() -> void:
+	var f := _factions()
+	var carrier := _hyperion(f.ea)
+	var fighter := _in_bay(carrier, f.zeta, 0.0)
+	fighter.linear_velocity = Vector3(0, 0, 60.0)  # Through the bay at 60 m/s.
+	fighter.freeze = true  # Held where it is, so it stays inside while it's "fast".
+	await Ticks.run(20)
+	assert_false(fighter.is_queued_for_deletion(), "too fast to dock")
+	fighter.linear_velocity = Vector3(0, 0, 3.0)
+	await Ticks.run(20)
+	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(),
+			"docked once slow, while still inside")
+	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.

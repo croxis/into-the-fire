@@ -119,6 +119,10 @@ var start_velocity := Vector3(0, 0, 0)
 		return angular_velocity * global_basis
 
 var is_spawning := false
+## Ships may dock here: fly into a bay slowly (DockingPolicy).
+@export var accepts_docking := true
+## How fast a ship may be moving, relative to this one, to dock in its bays (m/s).
+@export var max_docking_speed := 30.0
 
 ## Set to treat this ship as predicted on this machine (unit tests).
 var prediction_forced := false
@@ -377,6 +381,9 @@ func _rollback_tick(dt, tick, is_fresh):
 		reconciler.prediction.record(tick, helms.map(func(h: HelmCapability) -> Dictionary: return h.input_record()))
 	for helm in helms:
 		helm._rollback_tick(dt, tick, is_fresh)
+	if accepts_docking and tick % DockingPolicy.CHECK_TICKS == 0 \
+			and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+		DockingPolicy.check_bays(self)
 	if is_station:
 		return
 	if custom_integrator and not freeze:  # Frozen: held by a launch arm.
@@ -562,31 +569,13 @@ func find_free_spawner() -> Array:
 	return $Spawner.find_free_spawner()
 
 
-## Server only: a ship entering this one's dock area boards its crew here and is
-## freed (replicated as a despawn). A client docking its own copy would free a
-## ship the server still has. The crew come aboard through this ship's
-## CrewMultiplayerSpawner (spawn_crew), as for respawns and launches: moving the
-## characters across would leave them untracked by any spawner, so clients would
-## lose them with the docked ship. A ship whose crew don't all fit stays outside.
+## Server only: a ship entering one of this one's bays docks if it may
+## (DockingPolicy: slow, own side, room aboard). One that may not yet is
+## checked again while it stays inside (check_bays, from the tick). A client
+## docking its own copy would free a ship the server still has.
 func _on_area_3d_dock_body_entered(body) -> void:
-	if not multiplayer.is_server():
-		return
-	if body == self:
-		#can't dock with self, silly
-		return
-	if body is not Ship:
-		return
-	if body.is_spawning:
-		return
-	var crew: Array[Character] = body.get_crew()
-	if $Crew.get_child_count() + crew.size() > $Crew.max_crew:
-		Log.log([body, " can't dock on ", name, ": no room for its ", crew.size(), " crew"],
-				Log.MessageType.WARNING)
-		return
-	Log.log([body, " ship entered dock on ", name], Log.MessageType.INFO)
-	for c in crew:
-		spawn_crew(c.serialize())
-	body.queue_free()  # Its crew go with it, on every machine.
+	if multiplayer.is_server() and body is Ship:
+		DockingPolicy.try_dock(self, body)
 
 
 func _on_capital_ui_request_launch() -> void:
