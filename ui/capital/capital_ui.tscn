@@ -5,6 +5,7 @@
 
 [node name="CapitalUI" type="HBoxContainer" unique_id=2017818990]
 anchors_preset = 15
+mouse_filter = 2
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_bottom = -991.0

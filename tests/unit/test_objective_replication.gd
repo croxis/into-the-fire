@@ -137,3 +137,30 @@ func test_the_hud_lists_postings_and_accepts() -> void:
 	panel.refresh(galaxy.state.objectives, me, galaxy.factions)
 	assert_not_null(panel.find_child("Drop%d" % patrol.id, true, false), "now mine: Drop")
 	assert_null(panel.find_child("Accept%d" % patrol.id, true, false))
+
+
+func test_accept_can_be_clicked_with_the_passenger_hud_up() -> void:
+	# Playtest 2026-11-27: Accept did nothing aboard Babylon 5. The panel was
+	# placed off the left of the screen, and the passenger HUD, a container
+	# spanning the top of the screen above the panel, kept the clicks there.
+	# (A click can't be simulated here: GUT's own window is above the game's.)
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var me := _player(carrier, "Ivanova", zeta, 5)
+	var hud := galaxy.hud
+	hud.show_passenger(carrier, func() -> void: pass)
+	var panel := hud.get_node("ObjectivesPanel") as ObjectivesPanel
+	panel.refresh(galaxy.state.objectives, me, galaxy.factions)
+	await wait_process_frames(2)  # Laid out.
+	var screen := get_viewport().get_visible_rect()
+	assert_true(screen.encloses(panel.get_global_rect()), "the panel is on screen")
+	assert_gt(panel.get_global_rect().position.x, screen.size.x / 2.0, "on the right")
+	var accept := panel.find_child("Accept%d" % patrol.id, true, false) as Button
+	var blocking := []
+	for node in hud.find_children("*", "Control", true, false):
+		var c := node as Control
+		if c == panel or panel.is_ancestor_of(c) or not c.is_visible_in_tree():
+			continue
+		if c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_global_rect().intersects(accept.get_global_rect()):
+			blocking.append(c.name)
+	assert_eq(blocking, [], "nothing else on the HUD takes the mouse over Accept")

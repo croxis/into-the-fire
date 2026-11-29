@@ -23,9 +23,13 @@ func _init() -> void:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 300 px wide, 16 px in from the top-right corner. Offsets from the anchor,
+	# not position: position counts from the top-left, which put it off screen.
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	position = Vector2(-320, 16)
-	custom_minimum_size = Vector2(300, 0)
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	offset_left = -316.0
+	offset_right = -16.0
+	offset_top = 16.0
 	_galaxy = Galaxy.find_for(self)
 	if _galaxy:
 		accept_requested.connect(_galaxy.replicator.request_claim)
