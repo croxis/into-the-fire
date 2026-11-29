@@ -1,0 +1,267 @@
+extends GutTest
+## NPC pilots fight on their own (Engagement): the nearest ship hostile to
+## their faction that their side sees, within their doctrine's intercept_range,
+## never while retreating; the AI pilot aims where its bolts will meet the
+## target and pulls the trigger the players' way, so its shots are fire events
+## and the server decides hits.
+
+const Ticks := preload("res://tests/unit/ticks.gd")
+
+var galaxy: Galaxy
+var system: System
+var b5: Faction
+var alpha: Faction
+var zeta: Faction
+var narn: Faction
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	var ea := galaxy.factions.create("Earth Alliance")
+	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
+	b5.doctrine = FactionDoctrine.new()
+	b5.doctrine.intercept_range = 5000.0
+	b5.doctrine.retreat_when_hull_percent = 0.25
+	alpha = galaxy.factions.create("Alpha Wing", true, true, false, b5)
+	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	narn = galaxy.factions.create("Narn Regime")
+	system = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "arena"
+	system.arena = true
+	galaxy.zones.add_system(system)
+
+
+func _ship(id: StringName, faction: Faction, at := Vector3.ZERO) -> Ship:
+	var ship: Ship = Content.instantiate(id)
+	ship.ship_id = galaxy.ids.next_ship()
+	system.add_ship(ship)
+	ship.faction_id = faction.faction_id
+	ship.place(Transform3D(Basis(), at))
+	return ship
+
+
+## A Zeta NPC at the controls of a Starfury at [param at] (launched from a
+## carrier, the way NPCs reach a fighter), nose along -z.
+func _npc_fighter(at: Vector3) -> Character:
+	var carrier := _ship(&"b5:hyperion", b5, Vector3(0, 0, -60000))
+	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	assert_eq(ShipLaunch.launch(carrier, pilot, galaxy.ids), "")
+	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]  # The only other ship yet.
+	fighter.place(Transform3D(Basis(), at))
+	return fighter.get_crew()[0]
+
+
+# Aiming ----------------------------------------------------------------------
+
+func test_a_still_target_is_aimed_at_directly() -> void:
+	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000), Vector3.ZERO, 765.0)
+	assert_almost_eq(lead, Vector3(0, 0, -1000), Vector3.ONE * 0.001)
+
+
+func test_a_crossing_target_is_led_so_the_bolt_meets_it() -> void:
+	var at := Vector3(0, 0, -1000)
+	var v := Vector3(100, 0, 0)
+	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, at, v, 765.0)
+	var t := lead.length() / 765.0  # The bolt's flight to the lead point...
+	assert_almost_eq(lead, at + v * t, Vector3.ONE * 0.01, "...is the target's flight there")
+	assert_gt(lead.x, 0.0, "ahead of it")
+
+
+func test_the_shooters_own_velocity_is_in_the_bolt() -> void:
+	# Both flying the same way at the same speed: no lead, as bolts carry it.
+	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3(200, 0, 0), Vector3(0, 0, -1000),
+			Vector3(200, 0, 0), 765.0)
+	assert_almost_eq(lead, Vector3(0, 0, -1000), Vector3.ONE * 0.01)
+
+
+func test_an_uncatchable_target_is_aimed_at_where_it_is() -> void:
+	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000),
+			Vector3(0, 0, -2000), 765.0)
+	assert_eq(lead, Vector3(0, 0, -1000))
+
+
+# Choosing a target -------------------------------------------------------------
+
+func test_the_nearest_hostile_its_side_sees_in_range_is_picked() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var near := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -2000))
+	var far := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -4000))
+	me.current_ship.detected_ships.append_array([far, near])
+	assert_eq(Engagement.pick_target(me), near)
+
+
+func test_arena_enemies_are_known_without_sensors_but_only_fought_in_range() -> void:
+	# The arena's wings are one side, and a side knows all its own ships (fog of
+	# war): intercept_range, not detection, decides.
+	var me := _npc_fighter(Vector3.ZERO)
+	var undetected := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -3000))
+	assert_eq(Engagement.pick_target(me), undetected)
+	undetected.place(Transform3D(Basis(), Vector3(0, 0, -6000)))
+	assert_null(Engagement.pick_target(me), "past 5 km")
+
+
+func test_out_of_range_friendly_and_neutral_ships_are_not() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var far := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -6000))  # Past 5 km.
+	var wingman := _ship(&"b5:aurora_starfury", zeta, Vector3(0, 0, -1000))
+	var station := _ship(&"b5:hyperion", b5, Vector3(0, 0, -3000))  # B5: neutral to wings.
+	var narn_ship := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -1000))  # No relations yet.
+	me.current_ship.detected_ships.append_array([far, wingman, station, narn_ship])
+	assert_null(Engagement.pick_target(me))
+
+
+func test_what_another_ship_of_the_side_sees_counts() -> void:
+	# A covert wing's ship is known to the side only through detections, so a
+	# wingman's sensors are what bring it into this pilot's picture.
+	var delta := galaxy.factions.create("Delta Wing", true, true, false, b5)
+	delta.excluded_from_picture = true
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", delta, Vector3(0, 0, -2000))
+	var picket := _ship(&"b5:aurora_starfury", zeta, Vector3(0, 0, -1500))
+	assert_null(Engagement.pick_target(me))
+	picket.detected_ships.append(enemy)
+	assert_eq(Engagement.pick_target(me), enemy, "the side's shared picture")
+
+
+func test_it_keeps_its_target_over_a_nearer_one() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var first := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -3000))
+	var nearer := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000))
+	me.current_ship.detected_ships.append_array([first, nearer])
+	assert_eq(Engagement.pick_target(me, first), first, "no flipping between two")
+
+
+func test_no_fight_while_retreating_or_without_doctrine() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	me.current_ship.detected_ships.append(_ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000)))
+	me.current_ship.health = int(me.current_ship.max_health * 0.2)
+	assert_null(Engagement.pick_target(me), "hull under 25%: survival first")
+	me.current_ship.health = me.current_ship.max_health
+	b5.doctrine = null
+	assert_null(Engagement.pick_target(me), "no doctrine: engages nothing on its own")
+
+
+func test_think_engages_and_breaks_off() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000))
+	me.current_ship.detected_ships.append(enemy)
+	assert_true(Engagement.think(me))
+	assert_eq(me.ai_pilot.engaged_target(), enemy)
+	enemy.place(Transform3D(Basis(), Vector3(0, 0, -6000)))
+	assert_false(Engagement.think(me), "out of range")
+	assert_null(me.ai_pilot.engaged_target())
+
+
+func test_the_pilot_tree_fights_before_flying_orders() -> void:
+	var tree: BehaviorTree = load("res://ai/roles/pilot.tres")
+	var act: BTTask = tree.root_task.get_child(1)
+	assert_true(act is BTSelector, "fight, else fly orders")
+	assert_eq(act.get_child(0).get_script(), preload("res://ai/tasks/crew/engage_hostiles.gd"))
+
+
+# Firing ------------------------------------------------------------------------
+
+func test_an_npc_fires_its_guns_the_players_way_and_hits() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var fighter := me.current_ship
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -600))  # Dead ahead.
+	var gun := fighter.get_node("Guns").get_child(0) as Gun
+	watch_signals(gun)
+	me.ai_pilot.engage(enemy)
+	var before := enemy.health
+	await Ticks.run(90, 1000, 3)
+	assert_signal_emitted(gun, "fired", "through WeaponsCapability.trigger")
+	assert_lt(enemy.health, before, "the server's ShotField decided a hit")
+	Ticks.excuse_jolt_job_pool(get_errors())
+
+
+func test_a_covert_wing_is_fought_only_once_detected() -> void:
+	# A wing kept out of the shared picture (FogOfWar) is unknown to the rest of
+	# its side until their own sensors find it.
+	var delta := galaxy.factions.create("Delta Wing", true, true, false, b5)
+	delta.excluded_from_picture = true
+	var me := _npc_fighter(Vector3.ZERO)
+	var covert := _ship(&"b5:aurora_starfury", delta, Vector3(0, 0, -1500))
+	assert_null(Engagement.pick_target(me), "not in the shared picture")
+	me.current_ship.detected_ships.append(covert)
+	assert_eq(Engagement.pick_target(me), covert, "seen by its own sensors")
+
+
+func test_a_recalled_pilot_goes_home_instead_of_fighting() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	me.current_ship.detected_ships.append(_ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000)))
+	galaxy.state.objectives.assign(Objective.Type.DOCK, 99, me.pilot_id, b5.faction_id, {}, "Return")
+	assert_null(Engagement.pick_target(me))
+
+
+func test_targets_elsewhere_and_capital_ships_dont_fight() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var other: System = preload("res://systems/system_template.tscn").instantiate()
+	other.name = "elsewhere"
+	galaxy.zones.add_system(other)
+	var away: Ship = Content.instantiate(&"b5:aurora_starfury")
+	away.ship_id = galaxy.ids.next_ship()
+	other.add_ship(away)
+	away.faction_id = alpha.faction_id
+	me.current_ship.detected_ships.append(away)
+	assert_null(Engagement.pick_target(me), "another system")
+	me.current_ship.is_capital = true
+	me.current_ship.detected_ships.append(_ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000)))
+	assert_null(Engagement.pick_target(me), "capital ships wait for turrets")
+
+
+func test_a_target_leaving_range_is_dropped() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var first := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -6000))  # Past 5 km now.
+	var near := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000))
+	me.current_ship.detected_ships.append_array([first, near])
+	assert_eq(Engagement.pick_target(me, first), near)
+
+
+func test_no_fire_through_a_wingman() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1200))
+	_ship(&"b5:aurora_starfury", zeta, Vector3(0, 0, -600))  # In the line of fire.
+	me.ai_pilot.engage(enemy)
+	me.ai_pilot.steer(me.current_ship)
+	assert_false(me.ai_pilot.wants_fire())
+
+
+func test_no_fire_out_of_range() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -(AiPilot.FIRE_RANGE + 500.0)))
+	me.ai_pilot.engage(enemy)
+	me.ai_pilot.steer(me.current_ship)
+	assert_false(me.ai_pilot.wants_fire())
+	enemy.place(Transform3D(Basis(), Vector3(0, 0, -1000)))
+	me.ai_pilot.steer(me.current_ship)
+	assert_true(me.ai_pilot.wants_fire(), "in range, on target, clear: fire")
+
+
+func test_a_destroyed_target_leaves_it_on_its_route() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -1000))
+	me.ai_pilot.fly_to(Vector3(5000, 0, 0))
+	me.ai_pilot.engage(enemy)
+	enemy.free()
+	me.ai_pilot.steer(me.current_ship)
+	assert_null(me.ai_pilot.engaged_target())
+	assert_false(me.ai_pilot.wants_fire())
+	assert_eq(me.ai_pilot.current_target(), Vector3(5000, 0, 0), "back to its orders")
+
+
+func test_a_target_as_fast_as_the_bolt_is_still_led() -> void:
+	# The equation's square term vanishes: the linear case.
+	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000),
+			Vector3(0, 0, 765.0), 765.0)
+	var t := lead.length() / 765.0
+	assert_almost_eq(lead, Vector3(0, 0, -1000) + Vector3(0, 0, 765.0) * t, Vector3.ONE * 0.01)
+
+
+func test_no_fire_when_the_target_is_behind() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, 600))  # Behind.
+	me.ai_pilot.engage(enemy)
+	me.ai_pilot.steer(me.current_ship)
+	assert_false(me.ai_pilot.wants_fire())

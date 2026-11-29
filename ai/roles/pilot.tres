@@ -2,11 +2,15 @@
 
 [ext_resource type="Script" uid="uid://dm088bki4q5ko" path="res://ai/tasks/crew/claim_objective.gd" id="1_claim"]
 [ext_resource type="Script" uid="uid://btt15bxcqyolu" path="res://ai/tasks/crew/fly_objective.gd" id="2_fly"]
+[ext_resource type="Script" uid="uid://cvrvjvhg1tpab" path="res://ai/tasks/crew/engage_hostiles.gd" id="3_engage"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
 [sub_resource type="BTWait" id="BTWait_think"]
 custom_name = "Think every 1 s"
+
+[sub_resource type="BTAction" id="BTAction_engage"]
+script = ExtResource("3_engage")
 
 [sub_resource type="BTAction" id="BTAction_claim"]
 script = ExtResource("1_claim")
@@ -14,9 +18,17 @@ script = ExtResource("1_claim")
 [sub_resource type="BTAction" id="BTAction_fly"]
 script = ExtResource("2_fly")
 
-[sub_resource type="BTSequence" id="BTSequence_pilot"]
+[sub_resource type="BTSequence" id="BTSequence_orders"]
 custom_name = "Fly orders"
-children = [SubResource("BTWait_think"), SubResource("BTAction_claim"), SubResource("BTAction_fly")]
+children = [SubResource("BTAction_claim"), SubResource("BTAction_fly")]
+
+[sub_resource type="BTSelector" id="BTSelector_act"]
+custom_name = "Fight, else fly orders"
+children = [SubResource("BTAction_engage"), SubResource("BTSequence_orders")]
+
+[sub_resource type="BTSequence" id="BTSequence_pilot"]
+custom_name = "Pilot"
+children = [SubResource("BTWait_think"), SubResource("BTSelector_act")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_pilot")

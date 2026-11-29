@@ -246,7 +246,10 @@ func _apply_input(_dt: float, tick: int) -> void:
 		r = InputChannel.make_record(tick, Vector3.ZERO, Vector3.ZERO)  # Away: hands off.
 	elif source == InputSource.AI:
 		var throttles := ai_pilot.steer(current_ship)
-		r = InputChannel.make_record(tick, throttles[0], throttles[1])
+		# Its trigger goes the players' way (WeaponsCapability.trigger below), so
+		# its shots are fire events like theirs.
+		r = InputChannel.make_record(tick, throttles[0], throttles[1], false, false, false,
+				ai_pilot.wants_fire())
 	elif source == InputSource.CHANNEL:
 		r = input_channel.next()
 		if not _first_remote_input_logged and input_channel.last_applied_tick >= 0:

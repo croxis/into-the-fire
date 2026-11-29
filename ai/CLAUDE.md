@@ -31,7 +31,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   velocity it can still brake from on reverse thrust (80%), closing in at 0.25/s of the distance near a hold
   point, points the nose at the velocity change and thrusts each axis toward it. Accelerations are measured
   from the ship's engines (rated thruster forces don't add up: many are angled); a Starfury: 37.5 m/s²
-  forward, 14.2 reverse, 4.2 sideways. No weapons. Near an anchor it adds the anchor's velocity (keeps station
+  forward, 14.2 reverse, 4.2 sideways. `engage(ship)`: holds `STANDOFF` (800 m) matching the target's
+  velocity, nose on `lead_point` (bolts carry the shooter's velocity), `wants_fire` within `FIRE_RANGE`
+  (2 km) when a bolt would pass within 15 m (placeholders; tuning is the owner's). Near an anchor it adds the anchor's velocity (keeps station
   with a carrier under way), and within 300 m of a hold point settles gently. `dock(carrier, from)`: to the
   bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s. Flight tests run 4 ticks per frame and excuse the known
   Jolt job pool warning (`Ticks.excuse_jolt_job_pool`).
@@ -42,6 +44,14 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   `UtilityConsideration`s (an input 0..1 through a `Curve`, with a weight); `CrewOrders.can_do` lets only
   wing pilots PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
+- **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then
+  EngageHostiles, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot's faction
+  in its player's fog-of-war picture (`FogOfWar.view_of`), within doctrine `intercept_range` of its own ship,
+  keeping its current target while that qualifies; none while the hull is under `retreat_when_hull_percent`
+  or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,
+  not sensors, decides there. Orders wait while it fights. Its trigger rides in its input record
+  (`Character._apply_input`), so NPC shots are the players' fire events and the server decides hits. It
+  turns its guns (not nose) on the lead point and holds fire when any other hull is near the line.
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.

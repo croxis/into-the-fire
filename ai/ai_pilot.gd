@@ -42,6 +42,15 @@ const DOCK_SPEED := 15.0
 ## moving anchor.
 const SETTLE_DISTANCE := 300.0
 const HOLD_RESPONSE := 1.0
+## Engaging (engage): the distance it keeps from its target, how fast it closes
+## or opens it (share of the gap per second), the farthest it fires from, and
+## how close to the target a bolt must pass, at the target's range, to fire.
+## Placeholders for gun tuning (owner's): a Starfury bolt is half its damage at
+## 1.5 km.
+const STANDOFF := 800.0
+const CLOSING_RATE := 0.5
+const FIRE_RANGE := 2000.0
+const FIRE_MISS := 15.0
 
 ## The waypoint being flown to (follow).
 var waypoint_index := 0
@@ -52,6 +61,8 @@ var _anchor: WeakRef = null  # Route points are relative to it when set.
 var _last_anchor_frame := Transform3D()
 var _active := false
 var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
+var _target: WeakRef = null  # Engaging: the ship it fights; its route waits.
+var _fire := false  # Engaging: whether this tick's aim is good enough to fire.
 
 
 ## Fly to [param point] (system space) and hold there.
@@ -173,9 +184,37 @@ func current_target() -> Vector3:
 	return _route[waypoint_index]
 
 
+## Fight [param target]: keep STANDOFF from it, nose on where its bolts will
+## meet it, and fire when they would hit (wants_fire). Its route, if any, waits
+## until it disengages or the target is gone.
+func engage(target: Ship) -> void:
+	_target = weakref(target)
+
+
+## Stop fighting: back to its route, if any.
+func disengage() -> void:
+	_target = null
+	_fire = false
+
+
+## The ship it is fighting, or null (none, or destroyed).
+func engaged_target() -> Ship:
+	var t: Ship = _target.get_ref() if _target else null
+	return t if t and t.is_inside_tree() and not t.is_queued_for_deletion() else null
+
+
+## Whether it wants to pull the trigger this tick (set by steer while engaging).
+func wants_fire() -> bool:
+	return _fire
+
+
 ## [throttle, rotation throttle] for [param ship] this tick: what a pilot's
 ## controls would set at its helm. Zero without orders.
 func steer(ship: Ship) -> Array[Vector3]:
+	_fire = false
+	var target_ship := engaged_target() if ship else null
+	if target_ship:
+		return _steer_engaging(ship, target_ship)
 	if not _active or ship == null:
 		return [Vector3.ZERO, Vector3.ZERO]
 	var target := current_target()
@@ -220,6 +259,106 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var response := HOLD_RESPONSE if settling else RESPONSE
 	var aim := to_target if settling else change
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
+
+
+## Engaging [param enemy]: match its velocity, close to (or open out to)
+## STANDOFF, point the nose at the lead point and fire when on it.
+func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
+	var a := accelerations(ship)
+	var to_enemy := enemy.global_position - ship.global_position
+	var distance := to_enemy.length()
+	var gap := distance - STANDOFF
+	var closing := clampf(gap * CLOSING_RATE, -CRUISE_SPEED, CRUISE_SPEED)
+	# No faster in than it can still brake from to the target's speed by STANDOFF.
+	if gap > 0.0:
+		closing = minf(closing, sqrt(2.0 * a.reverse * BRAKE_MARGIN * gap))
+	var wanted := enemy.linear_velocity + (to_enemy / maxf(distance, 0.01)) * closing
+	var change := wanted - ship.linear_velocity
+	var to_local := ship.global_basis.orthonormalized().transposed()
+	var guns := gun_axis(ship)
+	var lead := lead_point(ship.global_position, ship.linear_velocity, enemy.global_position,
+			enemy.linear_velocity, guns.speed) - ship.global_position
+	# The guns on the lead point, not the velocity change: _turn points the nose,
+	# so it is given the lead turned by however far the guns sit off the nose.
+	var nose := -ship.global_basis.z.normalized()
+	var aim := lead
+	var off := guns.axis.angle_to(nose) as float
+	if off > 0.001 and off < PI - 0.001:
+		aim = Quaternion(guns.axis, nose) * lead
+	var rotation := _turn(ship, to_local, aim, aim)
+	if guns.speed > 0.0 and distance <= FIRE_RANGE and lead.length() > 0.01:
+		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
+		_fire = guns.axis.dot(lead) > 0.0 and miss <= FIRE_MISS \
+				and line_clear(ship, enemy, guns.axis, distance)
+	return [_throttle(to_local * change, a, RESPONSE), rotation]
+
+
+## Whether no ship but [param enemy] lies along [param axis] from [param ship]
+## within [param distance] (its hull, ShipSensors.reach, plus FIRE_MISS): bolts
+## hit anything, friend or not, so it holds fire rather than shoot through one.
+static func line_clear(ship: Ship, enemy: Ship, axis: Vector3, distance: float) -> bool:
+	var system := System.find_for(ship)
+	if system == null:
+		return true
+	for other in system.get_ships():
+		if other == ship or other == enemy or other.is_queued_for_deletion():
+			continue
+		var rel := other.global_position - ship.global_position
+		var along := rel.dot(axis)
+		var size := ShipSensors.reach(other) + FIRE_MISS
+		if along < -size or along > distance + size:
+			continue
+		if (rel - axis * along).length() < size:
+			return false
+	return true
+
+
+## Where to aim from [param from] (moving at [param from_velocity]) to hit a
+## target at [param at] moving at [param velocity] with bolts of [param speed]
+## m/s that carry the shooter's velocity: the target's position when a bolt
+## meets it. Where no bolt can catch it, its position now.
+static func lead_point(from: Vector3, from_velocity: Vector3, at: Vector3, velocity: Vector3,
+		speed: float) -> Vector3:
+	if speed <= 0.0:
+		return at
+	var r := at - from
+	var v := velocity - from_velocity  # The bolt carries the shooter's velocity.
+	# |r + v t| = speed t: (v.v - s²) t² + 2 (r.v) t + r.r = 0, smallest t > 0.
+	var qa := v.dot(v) - speed * speed
+	var qb := 2.0 * r.dot(v)
+	var qc := r.dot(r)
+	var t := -1.0
+	if absf(qa) < 0.000001:
+		t = -qc / qb if absf(qb) > 0.000001 else -1.0
+	else:
+		var disc := qb * qb - 4.0 * qa * qc
+		if disc >= 0.0:
+			var root := sqrt(disc)
+			var t1 := (-qb - root) / (2.0 * qa)
+			var t2 := (-qb + root) / (2.0 * qa)
+			t = minf(t1, t2) if minf(t1, t2) > 0.0 else maxf(t1, t2)
+	if t <= 0.0:
+		return at
+	return from + r + v * t
+
+
+## {"axis": the direction [param ship]'s guns fire (unit, system space; +z of
+## its Gun nodes), "speed": their bolt speed} from its Guns node, or speed 0
+## when it has none.
+static func gun_axis(ship: Ship) -> Dictionary:
+	var guns := ship.get_node_or_null("Guns")
+	var axis := Vector3.ZERO
+	var speed := 0.0
+	var count := 0
+	if guns:
+		for g in guns.get_children():
+			if g is Gun:
+				axis += g.global_basis.z.normalized()
+				speed += g.speed
+				count += 1
+	if count == 0:
+		return {"axis": -ship.global_basis.z.normalized(), "speed": 0.0}
+	return {"axis": axis.normalized(), "speed": speed / count}
 
 
 ## Per-axis throttle toward the velocity change [param change_local].

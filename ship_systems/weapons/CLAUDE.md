@@ -35,7 +35,7 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   that know the ship (`ShipSnapshots.recipients`), except its pilot's. Those clients fly it (`Ship._shot_fired`).
 - The pilot's own client fires its copy at once (`Ship.is_predicted_here`): `Shot.predicted`, its tick this
   client's, drawn at this machine's tick with the predicted ship (`Bolt.drawn_tick`). Other shots are drawn at
-  `Galaxy.shown_tick`, the moment the shooter is drawn. Clients fire no other guns (an NPC's synced trigger).
+  `Galaxy.shown_tick`, the moment the shooter is drawn. Clients fire no other guns: an NPC's trigger exists only on the server.
 
 ## Favour the shooter (W4)
 
@@ -63,4 +63,6 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   drawn at or after its fire tick, so another ship's shot is heard as it is seen (no bolts, no sound, when
   headless). `ZoneView` lets the window's camera hear the viewed zone. Polyphony x cooldown must cover the
   sound (Starfury: 5 x 0.25 s, 1.08 s).
-- Not netcode, so a future weapons feature (design doc): NPC and turret fire, beams, gun tuning.
+- NPC fire (2026-11-29): an NPC pilot's AiPilot sets fire_primary in its input record on the server
+  (`ai/CLAUDE.md`, Fighting), so its shots go the players' way: trigger, cooldowns, fire events, server hits.
+- Not netcode, so a future weapons feature (design doc): turret fire, beams, gun tuning.
