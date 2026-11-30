@@ -34,6 +34,9 @@ func find_free_spawner() -> Array:
 func spawn_ship(ship: Ship) -> void:
 	var carrier := get_parent() as RigidBody3D
 	var at := _launch_bay.global_position if _launch_bay else global_position
-	ship.global_transform = Transform3D(global_basis.orthonormalized(), at)
+	# The carrier's facing, not this node's: the spawner is turned with the
+	# model's bays (2026-11-29), and the carrier's own -Z is its forward.
+	var facing := carrier.global_basis if carrier else global_basis
+	ship.global_transform = Transform3D(facing.orthonormalized(), at)
 	if carrier:
 		ship.linear_velocity = carrier.linear_velocity

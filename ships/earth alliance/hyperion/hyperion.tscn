@@ -32,61 +32,67 @@ is_capital = true
 has_spawn_points = true
 sensor = SubResource("Resource_vdalf")
 
-[node name="Hyperion Turret" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="0" unique_id=1522148336 instance=ExtResource("2_e1fw0")]
+[node name="Guns" parent="." index="1" unique_id=1852529481]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
+
+[node name="Hyperion Turret" parent="Guns" index="0" unique_id=1522148336 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 1.13347, 132.085, 70.999)
 
-[node name="Hyperion Turret9" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="1" unique_id=654908699 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret9" parent="Guns" index="1" unique_id=654908699 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(-4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0, 0, 1, 72.7733, -14.3058, 244.336)
 
-[node name="Hyperion Turret10" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="2" unique_id=1487873184 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret10" parent="Guns" index="2" unique_id=1487873184 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, -72.773, -14.306, 244.336)
 
-[node name="Hyperion Turret2" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="3" unique_id=628941054 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret2" parent="Guns" index="3" unique_id=628941054 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60.7536, 244.389)
 
-[node name="Hyperion Turret3" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="4" unique_id=1588153865 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret3" parent="Guns" index="4" unique_id=1588153865 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 64.3715, -174.829)
 
-[node name="Hyperion Turret4" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="5" unique_id=1673083278 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret4" parent="Guns" index="5" unique_id=1673083278 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.20923, 67.7246, -392.399)
 
-[node name="Hyperion Turret5" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="6" unique_id=1925871143 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret5" parent="Guns" index="6" unique_id=1925871143 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(-1, 7.64274e-15, 8.74228e-08, 0, -1, 8.74228e-08, 8.74228e-08, 8.74228e-08, 1, -1.50009, -68.6809, -392.399)
 
-[node name="Hyperion Turret6" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="7" unique_id=951372049 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret6" parent="Guns" index="7" unique_id=951372049 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(-1, 7.64274e-15, 8.74228e-08, 0, -1, 8.74228e-08, 8.74228e-08, 8.74228e-08, 1, -1.50009, -19.5501, -174.589)
 
-[node name="Hyperion Turret7" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="8" unique_id=1982284123 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret7" parent="Guns" index="8" unique_id=1982284123 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(-0.95, 1.43446e-07, 8.30516e-08, -1.43446e-07, -0.95, 8.30516e-08, 8.30516e-08, 8.30516e-08, 0.95, 0.867165, -132.247, 104.847)
 
-[node name="Hyperion Turret8" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="9" unique_id=2045171460 instance=ExtResource("2_e1fw0")]
+[node name="Hyperion Turret8" parent="Guns" index="9" unique_id=2045171460 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(0.95, -1.43446e-07, -1.43446e-07, -1.43446e-07, -0.95, -1.78818e-21, -1.43446e-07, 2.16597e-14, -0.95, 1.16637, -132.143, 70.6877)
 
-[node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=1261964367 instance=ExtResource("3_gm65t")]
+[node name="Engines" parent="." index="2" unique_id=1588031376]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
+
+[node name="Thruster" parent="Engines" index="0" unique_id=1261964367 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 0, -2.03283, -456.706)
 max_force = 2657300000.0
 
-[node name="Thruster2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=1937290545 instance=ExtResource("3_gm65t")]
+[node name="Thruster2" parent="Engines" index="1" unique_id=1937290545 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 72.8579, 4.89849, -456.706)
 max_force = 2657300000.0
 
-[node name="Thruster3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=1264559809 instance=ExtResource("3_gm65t")]
+[node name="Thruster3" parent="Engines" index="2" unique_id=1264559809 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, -72.858, 4.898, -456.706)
 max_force = 2657300000.0
 
-[node name="Thruster4" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=1319138669 instance=ExtResource("3_gm65t")]
+[node name="Thruster4" parent="Engines" index="3" unique_id=1319138669 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.7509, -32.3958, 83.3093)
 max_force = 265730000.0
 
-[node name="Thruster5" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="4" unique_id=1126020942 instance=ExtResource("3_gm65t")]
+[node name="Thruster5" parent="Engines" index="4" unique_id=1126020942 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.5397, -50.2495, 83.3093)
 max_force = 265730000.0
 
-[node name="Thruster6" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="5" unique_id=2135841167 instance=ExtResource("3_gm65t")]
+[node name="Thruster6" parent="Engines" index="5" unique_id=2135841167 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -76.751, -32.3958, 83.3093)
 max_force = 265730000.0
 
-[node name="Thruster7" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="6" unique_id=2074384926 instance=ExtResource("3_gm65t")]
+[node name="Thruster7" parent="Engines" index="6" unique_id=2074384926 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -76.751, -50.2495, 83.3093)
 max_force = 265730000.0
 
@@ -94,6 +100,7 @@ max_force = 265730000.0
 max_crew = 1000
 
 [node name="Area3DDock" parent="." index="5" unique_id=1243728702]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 monitorable = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3DDock" index="0" unique_id=962956675]
@@ -127,6 +134,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 39.7158, -91.0883)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 39.7158, -91.0883)
 
 [node name="Spawner" parent="." index="6" unique_id=316759190]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 script = ExtResource("4_nbv42")
 
 [node name="Bay1" type="Area3D" parent="Spawner" index="0" unique_id=289351936]
@@ -170,9 +178,10 @@ ship = NodePath("../../..")
 system_node_path = NodePath("../../../Engines")
 
 [node name="Hyperion" parent="." index="9" unique_id=842105098 instance=ExtResource("4_2gmgv")]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 
 [node name="Camera3D" type="Camera3D" parent="." index="10" unique_id=332382720]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 118.699, 179.595)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 118.699, -179.55277516040715)
 near = 0.1
 far = 50000.0
 

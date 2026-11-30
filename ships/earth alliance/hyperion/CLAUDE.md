@@ -4,8 +4,11 @@ Loaded when working here. Project-wide rules: top-level `CLAUDE.md`; ships in ge
 
 The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`).
 
-- **Orientation**: its model faces +Z, but every system treats -Z as forward; the owner is turning it to
-  -Z in the editor (2026-11-29). Until then its main engines count as reverse thrusters.
+- **Orientation**: forward is -Z, as for every ship. Its model faced +Z; the owner turned it (2026-11-29)
+  by turning the root's children half a turn (hull `Hyperion`, `Guns`, `Engines`, `Area3DDock`,
+  `Spawner`; camera moved), never the root (that turns the ship's own frame with it). The spawner faces
+  launched fighters with the carrier's basis, not its own node's. `PatrolRoutes/Escort` (a ring) wasn't
+  turned. `test_capital_thrust.gd` checks nose, main engines and launch facing.
 - **Engines** (owner, 2026-11-29): 2 g at most with all thrusters together, and no reverse thrust: it
   brakes by flip and burn (autobreak turns the main axis into the motion and burns within 10 degrees,
   `HelmCapability.flip_and_burn`). Three main engines and four small thrusters keep the owner's 10:1

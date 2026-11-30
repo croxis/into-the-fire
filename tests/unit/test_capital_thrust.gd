@@ -27,6 +27,25 @@ func before_each() -> void:
 	helm = (hyperion.get_node("Consoles/Helm") as Console).get_capability(HelmCapability) as HelmCapability
 
 
+func test_its_nose_and_main_engines_face_forward() -> void:
+	# The model was turned to the -Z-forward convention (owner, 2026-11-29).
+	assert_eq(engines.main_axis(), Vector3.FORWARD, "its main engines push it forward (-Z)")
+	var front: Vector3 = hyperion.get_node("Area3DDock/ApproachFrontPort").global_position
+	var rear: Vector3 = hyperion.get_node("Area3DDock/ApproachRearPort").global_position
+	var to_front := hyperion.global_basis.inverse() * (front - rear)
+	assert_lt(to_front.z, 0.0, "its front bays are toward -Z")
+
+
+func test_a_launched_fighter_faces_the_way_it_does() -> void:
+	var spawner: Node3D = hyperion.get_node("Spawner")
+	var spawn: Array = spawner.find_free_spawner()
+	assert_false(spawn.is_empty())
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	add_child_autofree(fighter)
+	spawn[0].spawn_ship(fighter)
+	assert_almost_eq(-fighter.global_basis.z, -hyperion.global_basis.z, Vector3.ONE * 0.001)
+
+
 func test_its_main_engines_give_two_g() -> void:
 	var main: Vector3 = engines.main_axis()
 	assert_almost_eq(engines.max_force_along(main) / hyperion.mass, 2.0 * G, 0.1)
