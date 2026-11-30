@@ -53,7 +53,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,
   not sensors, decides there. Orders wait while it fights. Its trigger rides in its input record
   (`Character._apply_input`), so NPC shots are the players' fire events and the server decides hits. It
-  turns its guns (not nose) on the lead point and holds fire unless the first hull along them is the
+  Players see the same rule: `ContactBrackets` draws hostile ships red. It turns its guns (not nose) on the lead point and holds fire unless the first hull along them is the
   target's (`AiPilot.line_clear`: one physics ray, past its own bodies; a bounding-sphere check per ship
   per tick was too coarse near Babylon 5 and slowed the server to a third of real time).
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with

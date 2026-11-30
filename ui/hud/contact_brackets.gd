@@ -3,20 +3,23 @@ extends Control
 ## Client: a bracket on the HUD for every other ship in the zone the player is
 ## viewing, with its name and distance, visible however far away it is (a
 ## Starfury 10 km out is smaller than a pixel). A ship off screen gets an arrow
-## at the edge pointing to it. Green for the player's side (the same top-level
-## faction), amber for anyone else; hostility comes with threat assessment.
+## at the edge pointing to it. Red for ships hostile to the player's faction
+## (Hostility: in an arena, the other wings, though they share the side), green
+## for the rest of the player's side (the same top-level faction), amber for
+## anyone else.
 ##
 ## Only ships this client knows are drawn, so fog of war (network/) already
 ## decides what shows. Part of HudLayer; drawn only where something renders.
 
-enum Side { OWN, OTHER }
+enum Side { OWN, OTHER, HOSTILE }
 
 ## How far in from the screen's edge arrows sit, in pixels.
 const EDGE_MARGIN := 28.0
 ## Half a bracket's width, in pixels.
 const BRACKET := 14.0
 const CORNER := 6.0
-const COLORS := {Side.OWN: Color(0.35, 1.0, 0.45, 0.9), Side.OTHER: Color(1.0, 0.75, 0.2, 0.9)}
+const COLORS := {Side.OWN: Color(0.35, 1.0, 0.45, 0.9), Side.OTHER: Color(1.0, 0.75, 0.2, 0.9),
+		Side.HOSTILE: Color(1.0, 0.25, 0.2, 0.95)}
 
 var _galaxy: Galaxy
 
@@ -43,10 +46,13 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var size := get_viewport_rect().size
-	var own := _own_ship()
+	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
+	var own := me.current_ship if me else null
+	var mine := me.faction if me else null
+	var arena := (_galaxy.zone_view.zone as System).arena if _galaxy.zone_view.zone is System else false
 	var font := get_theme_default_font()
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
-		var color: Color = COLORS[side_of(ship, own.faction if own else null)]
+		var color: Color = COLORS[side_of(ship, mine, arena)]
 		var mark := place(camera, ship.global_position, size)
 		if mark.on_screen:
 			_draw_bracket(mark.position, color)
@@ -68,12 +74,6 @@ func _draw_arrow(at: Vector2, angle: float, color: Color) -> void:
 	var side := forward.orthogonal()
 	draw_colored_polygon(PackedVector2Array([at + forward * 12.0, at - forward * 6.0 + side * 8.0,
 			at - forward * 6.0 - side * 8.0]), color)
-
-
-## The ship the local player is aboard, or null.
-func _own_ship() -> Ship:
-	var character := _galaxy.zones.player_character(LocalGameManager.player_id)
-	return character.current_ship if character else null
 
 
 ## Where [param point] (world space) goes on a screen of [param size] seen by
@@ -110,11 +110,14 @@ static func contacts_in(zone: Node, own: Ship) -> Array[Ship]:
 	return out
 
 
-## Whether [param ship] is on the side of [param mine] (a faction; null: none).
-static func side_of(ship: Ship, mine: Faction) -> int:
+## How [param ship] stands to [param mine] (the player's faction; null: none)
+## in a system that is or isn't an [param arena]: hostile first, then side.
+static func side_of(ship: Ship, mine: Faction, arena := false) -> int:
 	var theirs := ship.faction
 	if mine == null or theirs == null:
 		return Side.OTHER
+	if Hostility.hostile(mine, theirs, arena):
+		return Side.HOSTILE
 	return Side.OWN if theirs.top_faction == mine.top_faction else Side.OTHER
 
 

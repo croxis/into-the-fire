@@ -54,10 +54,12 @@ func _world() -> Dictionary:
 	var ea := galaxy.factions.create("Earth Alliance")
 	var b5 := galaxy.factions.create("Babylon 5", false, false, false, ea)
 	var zeta := galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	var alpha := galaxy.factions.create("Alpha Wing", true, true, false, b5)
 	var narn := galaxy.factions.create("Narn Regime")
 	var system: System = preload("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
-	return {"galaxy": galaxy, "system": system, "ea": ea, "zeta": zeta, "narn": narn}
+	return {"galaxy": galaxy, "system": system, "ea": ea, "b5": b5, "zeta": zeta, "alpha": alpha,
+		"narn": narn}
 
 
 func _ship(w: Dictionary, faction: Faction, pilot := "") -> Ship:
@@ -76,6 +78,31 @@ func test_sides_by_top_level_faction() -> void:
 			"the side above my wing is my side")
 	assert_eq(ContactBrackets.side_of(_ship(w, w.narn), mine.faction), ContactBrackets.Side.OTHER)
 	assert_eq(ContactBrackets.side_of(_ship(w, w.narn), null), ContactBrackets.Side.OTHER, "no side of my own")
+
+
+func test_in_an_arena_the_other_wings_are_hostile() -> void:
+	var w := _world()
+	var mine: Faction = w.zeta
+	assert_eq(ContactBrackets.side_of(_ship(w, w.alpha), mine, true), ContactBrackets.Side.HOSTILE,
+			"another wing, though the same side")
+	assert_eq(ContactBrackets.side_of(_ship(w, w.b5), mine, true), ContactBrackets.Side.OWN,
+			"Babylon 5 is neutral to its wings: still my side")
+	assert_eq(ContactBrackets.side_of(_ship(w, w.zeta), mine, true), ContactBrackets.Side.OWN, "my own wing")
+	assert_eq(ContactBrackets.side_of(_ship(w, w.alpha), mine, false), ContactBrackets.Side.OWN,
+			"outside an arena, wings are friends")
+	assert_ne(ContactBrackets.COLORS[ContactBrackets.Side.HOSTILE],
+			ContactBrackets.COLORS[ContactBrackets.Side.OWN])
+	# A client's factions are a copy from the server (WorldReplicator): wings and
+	# parents must survive it for the rule to hold there.
+	var copy := FactionRegistry.from_data((w.galaxy as Galaxy).factions.to_data())
+	assert_true(Hostility.hostile(copy.find_by_name("Zeta Wing"), copy.find_by_name("Alpha Wing"), true),
+			"on a client's copy too")
+
+
+func test_the_test_system_is_an_arena() -> void:
+	var system: System = Content.instantiate(&"b5:test_system")
+	autofree(system)
+	assert_true(system.arena, "where the wings fight each other")
 
 
 func test_every_other_ship_in_the_zone_is_a_contact() -> void:
