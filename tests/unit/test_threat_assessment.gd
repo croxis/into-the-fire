@@ -47,6 +47,63 @@ func test_the_parent_is_neutral_to_its_wings() -> void:
 	assert_false(Hostility.hostile(alpha, b5, true))
 
 
+func test_a_negative_standing_makes_both_sides_hostile() -> void:
+	narn.relations[b5.top_faction.faction_id] = -5  # The Narn toward the Earth Alliance.
+	assert_true(Hostility.hostile(narn, alpha, false), "toward a faction covers those below it")
+	assert_true(Hostility.hostile(alpha, narn, false), "both ways: the attacked see a threat too")
+	assert_true(Hostility.hostile(b5, narn, false))
+	narn.relations[b5.top_faction.faction_id] = 0
+	assert_false(Hostility.hostile(alpha, narn, false), "0 is neutral")
+
+
+func test_babylon_5_sees_a_hostile_narn_ship_as_a_threat_and_intercepts_it() -> void:
+	# Outside an arena, relations drive the commander: the Narn contact its side
+	# detects is remembered, threatens, and draws an intercept from its wings.
+	system.arena = false
+	narn.relations[b5.top_faction.faction_id] = -10
+	var station := _ship(&"b5:hyperion", b5)
+	var cruiser := _ship(&"b5:hyperion", narn)
+	cruiser.place(Transform3D(Basis(), Vector3(9000, 0, 0)))
+	station.detected_ships.append(cruiser)
+	ThreatAssessment.observe(station, 0.0)
+	assert_almost_eq(ThreatAssessment.threat_to(station, 0.0), 1.0, 0.001)
+	var board := ObjectiveBoard.new(galaxy.ids)
+	var posted := CommanderIntercept.keep_intercepts_posted(board, 99, station, 2, 20000.0)
+	assert_eq(posted.size(), 1)
+	assert_eq(posted[0].params.contact_ship_id, cruiser.ship_id)
+
+
+func test_relations_survive_the_copy_sent_to_clients() -> void:
+	# Keys are faction IDs (ints); a copy that made them strings would make
+	# every standing 0 on clients, and the HUD would show no enemies.
+	narn.relations[b5.top_faction.faction_id] = -10
+	var copy := FactionRegistry.from_data(galaxy.factions.to_data())
+	var their_alpha := copy.find_by_name("Alpha Wing")
+	var their_narn := copy.find_by_name("Narn Regime")
+	assert_true(Hostility.hostile(their_alpha, their_narn, false))
+	assert_eq(ContactBrackets.side_of(_ship_of(their_narn), their_alpha), ContactBrackets.Side.HOSTILE,
+			"the HUD marks it hostile")
+
+
+## A ship of [param faction] from another registry (a client's copy).
+func _ship_of(faction: Faction) -> Ship:
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	autofree(ship)
+	ship.faction_registry = faction.registry.get_ref()
+	ship.faction_id = faction.faction_id
+	return ship
+
+
+func test_the_most_specific_standing_wins_and_wings_inherit() -> void:
+	var ea := b5.top_faction
+	ea.relations[narn.faction_id] = -5
+	b5.relations[narn.faction_id] = 2  # Babylon 5 keeps talking to them.
+	assert_true(Hostility.hostile(ea, narn, false))
+	assert_false(Hostility.hostile(b5, narn, false), "its own entry beats its parent's")
+	assert_false(Hostility.hostile(alpha, narn, false), "its wings inherit Babylon 5's")
+	assert_eq(Hostility.standing(alpha, narn), 2)
+
+
 func test_nothing_is_hostile_to_itself_or_to_no_faction() -> void:
 	assert_false(Hostility.hostile(alpha, alpha, true))
 	assert_false(Hostility.hostile(alpha, null, true))

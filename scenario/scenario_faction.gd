@@ -13,3 +13,6 @@ extends Resource
 @export var doctrine: FactionDoctrine
 ## Kept out of its top-level faction's shared picture (see Faction).
 @export var excluded_from_picture := false
+## Its standing toward other factions, by their names here: -10..10, below 0
+## hostile (Hostility). Covers the factions below each; its own wings inherit it.
+@export var relations: Dictionary[String, int] = {}

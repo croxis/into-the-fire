@@ -92,6 +92,26 @@ Why it is built this way:
 Not sent to clients: the AI doctrine (only the server's AI uses it), the server-only lists of
 owned and detected ships, and `excluded_from_picture` (which wings are covert is the server's to know).
 
+## Hostility and relations
+
+`Hostility.hostile(a, b, arena)` (`factions/hostility.gd`) decides who fights whom: NPC pilots
+(`ai/engagement.gd`), commanders' threat memory (`ai/threat_assessment.gd`) and the HUD's red marks
+(`ContactBrackets`) all ask it. Two rules:
+
+- **Relations.** `Faction.relations` maps faction IDs to a standing from -10 to 10. Two factions are
+  hostile when either one's standing toward the other is below 0, so a side that is attacked counts
+  its attacker as a threat too. A standing toward a faction covers the factions below it, and a
+  faction inherits its parent's standings with its own overriding them (`get_inherited_standings`);
+  within one faction's lookup the most specific entry wins (`Hostility.standing`), but across the two
+  any negative wins: a friendly standing can't cancel the other side's hostility. Scenarios can't set
+  a relation between a faction and one above or below it. Scenarios set them by faction name
+  (`ScenarioFaction.relations`; the playtest's Narn Regime is -10 toward the Earth Alliance), and
+  they reach clients with the rest of the faction data.
+- **Arena.** In a system marked `arena` (test_system), the wings under one parent are hostile to each
+  other; the parent stays neutral to its wings and they to it.
+
+Nothing changes relations during play yet.
+
 ## Fog of war
 
 A top-level faction's ships share one sensor picture: each player is told about the ships their side

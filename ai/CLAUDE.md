@@ -9,8 +9,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
 
 - **Commander** (`roles/command.tres`, on the Command capability, `ship_systems/workstations/command.tscn`):
   whoever sits at a Command console as an NPC (Babylon 5's `StationCommand`). Once a second: `AssessThreat`
-  (`ThreatAssessment.observe` then `threat_to`: hostile contacts the side's ships detect, remembered 60 s on
-  the top faction, decaying; hostility from `factions/hostility.gd`, arena rule only), `EvaluateFighterNeed`
+  (`ThreatAssessment.observe` then `threat_to`: contacts hostile to the commander's faction that the side's
+  ships detect, remembered 60 s on that faction, decaying; hostility from `factions/hostility.gd`: faction
+  relations, plus the arena rule), `EvaluateFighterNeed`
   (doctrine), `PostPatrolObjective`, `PostInterceptObjectives` (`CommanderIntercept`: one INTERCEPT per
   remembered contact in its system within `patrol_radius`, `fighters_per_contact` slots, at the last known
   position, never the real one; follows moves over 250 m; forgotten: claimants rejoin the patrol if it has

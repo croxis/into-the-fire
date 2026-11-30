@@ -136,6 +136,35 @@ func test_exclusions_from_the_shared_picture_are_loaded() -> void:
 	assert_true(ships[1].excluded_from_picture)
 
 
+func test_relations_are_loaded_by_faction_id() -> void:
+	var s := _scenario()
+	s.factions.append(_faction("Narn Regime"))
+	s.factions[3].relations = {"Earth Alliance": -10}
+	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray())
+	var registry := ScenarioLoader.build_factions(s)
+	var ea := registry.find_by_name("Earth Alliance")
+	assert_eq(registry.find_by_name("Narn Regime").relations, {ea.faction_id: -10})
+
+
+func test_bad_relations_are_reported() -> void:
+	var s := _scenario()
+	s.factions.append(_faction("Narn Regime"))
+	s.factions[3].relations = {"Vorlons": -10, "Narn Regime": 3, "Earth Alliance": 11}
+	assert_eq(ScenarioLoader.validate(s, content).size(), 3, "unknown, itself, out of range")
+
+
+func test_no_relations_along_one_line_of_command() -> void:
+	# A parent and its wings never fight: neither way, nor across generations.
+	var s := _scenario()
+	s.factions[0].relations = {"Zeta Wing": -5}  # Earth Alliance toward its grand-child.
+	s.factions[2].relations = {"Babylon 5": -5}  # Zeta Wing toward its parent.
+	assert_eq(ScenarioLoader.validate(s, content).size(), 2)
+	var siblings := _scenario()
+	siblings.factions.append(_faction("Alpha Wing", "Babylon 5", true))
+	siblings.factions[3].relations = {"Zeta Wing": -3}  # Rival wings: allowed.
+	assert_eq(ScenarioLoader.validate(siblings, content), PackedStringArray())
+
+
 func test_parent_may_be_listed_after_child() -> void:
 	var s := Scenario.new()
 	s.factions.assign([_faction("Zeta Wing", "Babylon 5", true), _faction("Babylon 5")])
@@ -233,6 +262,9 @@ func test_playtest_scenario_is_valid() -> void:
 	var playtest := load(registry.path_of(&"b5:playtest")) as Scenario
 	assert_not_null(playtest)
 	assert_eq(ScenarioLoader.validate(playtest, registry), PackedStringArray())
+	# Its enemy is one: the Narn are hostile to the Earth Alliance and all below it.
+	var factions := ScenarioLoader.build_factions(playtest)
+	assert_true(Hostility.hostile(factions.find_by_name("Zeta Wing"), factions.find_by_name("Narn Regime"), false))
 
 
 func test_world_ids_start_at_one_and_never_repeat() -> void:

@@ -20,9 +20,33 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 		elif names.has(f.name):
 			errors.append("faction '%s' is listed twice" % f.name)
 		names[f.name] = true
+	var parents := {}
+	for f in scenario.factions:
+		parents[f.name] = f.parent
+	# Whether faction [param above] is [param below] or an ancestor of it (loops stop).
+	var in_line := func(above: String, below: String) -> bool:
+		var seen := {}
+		var n := below
+		while n != "" and not seen.has(n):
+			if n == above:
+				return true
+			seen[n] = true
+			n = parents.get(n, "")
+		return false
 	for f in scenario.factions:
 		if f.parent and not names.has(f.parent):
 			errors.append("faction '%s' has unknown parent '%s'" % [f.name, f.parent])
+		for other: String in f.relations:
+			if not names.has(other):
+				errors.append("faction '%s' has a relation with unknown faction '%s'" % [f.name, other])
+			elif other == f.name:
+				errors.append("faction '%s' has a relation with itself" % f.name)
+			elif in_line.call(other, f.name) or in_line.call(f.name, other):
+				# A parent and its wings are one chain of command (Hostility).
+				errors.append("faction '%s' has a relation with '%s', above or below it" % [f.name, other])
+			elif absi(f.relations[other]) > 10:
+				errors.append("faction '%s': relation with '%s' is %d, outside -10..10" % [
+						f.name, other, f.relations[other]])
 
 	for id in scenario.systems:
 		if not content.has(id):
@@ -80,6 +104,11 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 				faction.doctrine = f.doctrine.duplicate()
 			faction.excluded_from_picture = f.excluded_from_picture
 			pending.erase(f)
+	# Relations by name become relations by faction ID, now that every ID exists.
+	for f in scenario.factions:
+		var faction := registry.find_by_name(f.name)
+		for other_name: String in f.relations:
+			faction.relations[registry.find_by_name(other_name).faction_id] = f.relations[other_name]
 	return registry
 
 

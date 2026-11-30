@@ -22,7 +22,9 @@ The Babylon 5 playtest is `content/scenarios/playtest.tres`, registered as `b5:p
 players join) and a Narn cruiser (a Hyperion hull standing in, faction Narn Regime, closed to players) 80 km
 out, beyond every Earth Alliance sensor at the start (a Hyperion-sized hull is seen at 1 degree from about
 59 km), so fog of war has something to hide.
-`test_playtest_has_an_enemy_its_players_cannot_see_at_first` checks that.
+`test_playtest_has_an_enemy_its_players_cannot_see_at_first` checks that. It is an enemy by relations: the
+Narn Regime's standing toward the Earth Alliance is -10 (`ScenarioFaction.relations`, by faction name;
+`documentation/factions.md`, Hostility and relations).
 
 ## How things refer to each other
 
