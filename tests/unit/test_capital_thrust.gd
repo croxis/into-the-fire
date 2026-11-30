@@ -97,6 +97,19 @@ func test_a_ship_with_reverse_thrust_brakes_as_before() -> void:
 	assert_eq(cockpit_helm.flip_and_burn(Vector3(0, 0, -100), Vector3.ZERO), {}, "it has reverse thrusters")
 
 
+func test_the_torque_applied_turns_it_the_way_commanded() -> void:
+	# Ship.thrust applies the push. Its lever arms ignored the Engines node's own
+	# turn (the Hyperion's is turned half a turn), so every turn came out
+	# reversed: the right thrusters fired and it turned the other way.
+	var com := Vector3.ZERO
+	for dir in [1.0, -1.0]:
+		engines.request_thrust(Vector3.ZERO, Vector3(0, dir, 0))
+		var applied: Vector3 = hyperion.thrust(com, Basis())[1]
+		assert_gt(applied.y * dir, 0.0, "yaw %s: applied torque turns it that way" % dir)
+		assert_almost_eq(applied, engines.torque_force, Vector3.ONE * engines.torque_force.length() * 0.001,
+				"what is applied is what the thrusters were chosen for")
+
+
 func test_rotation_fires_the_thrusters_whose_torque_turns_it_that_way() -> void:
 	# Yaw: the two outer main engines turn it opposite ways.
 	for dir in [1.0, -1.0]:

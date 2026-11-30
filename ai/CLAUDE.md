@@ -36,7 +36,8 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   velocity, nose on `lead_point` (bolts carry the shooter's velocity), `wants_fire` within `FIRE_RANGE`
   (2 km) when a bolt would pass within 15 m (placeholders; tuning is the owner's). Spin is damped toward
   the line of sight's own turn (`_turn`'s `aim_spin`): damped to zero, it trailed a crossing target by
-  2.5 degrees and never fired. Near an anchor it adds the anchor's velocity (keeps station
+  2.5 degrees and never fired. An integral of the aim error (`AIM_INTEGRAL_GAIN`, capped) cancels a
+  steady push (side thrusters turn a Starfury slightly: its engines sit 1.3 m aft). Near an anchor it adds the anchor's velocity (keeps station
   with a carrier under way), and within 300 m of a hold point settles gently. `dock(carrier, from)`: to the
   bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s. Flight tests run 4 ticks per frame and excuse the known
   Jolt job pool warning (`Ticks.excuse_jolt_job_pool`).

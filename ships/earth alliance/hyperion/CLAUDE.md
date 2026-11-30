@@ -14,7 +14,9 @@ The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`
   `HelmCapability.flip_and_burn`). Three main engines and four small thrusters keep the owner's 10:1
   `max_force` ratio; a thruster pushes `max_force` x its node's scale (20 and 5 here), so `max_force` is
   2.657e9 and 2.657e8 N. Values need tuning.
-- **Rotation**: each thruster fires by its own torque (`Engines.request_thrust`). All seven push along one
+- **Rotation**: each thruster fires by its own torque (`Engines.request_thrust`). `Ship.thrust` measures
+  lever arms with the `Engines` node's transform: without it (until 2026-11-29) its turned `Engines`
+  mirrored every arm and it turned opposite the key (`test_capital_thrust.gd`). All seven push along one
   axis, so it can't roll and pitches one way only: more maneuvering thrusters are content to add.
 - **Inertia** is set (`inertia`) from its 255 x 270 x 1017 m hull as a solid box of its 8.4e9 kg; Jolt's
   default was the mass itself, which would spin it at tens of rad/s². A main-engine yaw turns it about

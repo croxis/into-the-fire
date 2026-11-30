@@ -40,9 +40,12 @@ class OldThrusters extends RefCounted:
 	var ship: Ship
 
 	func push(_dt: float, _tick: int) -> void:
-		for thruster in ship.get_node("Engines").thrusters:
+		var engines: Node3D = ship.get_node("Engines")
+		for thruster in engines.thrusters:
+			# Where it sits in the ship's frame, Engines' own transform included
+			# (as Ship.thrust: it had been left out, reversing the Hyperion's turns).
 			ship.apply_force(ship.global_transform.basis * thruster.force_vector,
-					ship.global_transform.basis * thruster.position)
+					ship.global_transform.basis * (engines.transform * thruster.position))
 
 
 func test_ships_use_the_integrator_and_stations_do_not() -> void:

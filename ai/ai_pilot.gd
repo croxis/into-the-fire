@@ -54,6 +54,12 @@ const STANDOFF := 800.0
 const CLOSING_RATE := 0.5
 const FIRE_RANGE := 2000.0
 const FIRE_MISS := 15.0
+## Engaging: the aim also corrects for how long it has been off (an integral of
+## the aim error, per second, capped), cancelling a steady push that would
+## hold it off target: the side thrusters matching the target's velocity also
+## turn the ship a little (the Starfury's engines sit 1.3 m behind its centre).
+const AIM_INTEGRAL_GAIN := 2.0
+const AIM_INTEGRAL_MAX := 0.25
 
 ## The waypoint being flown to (follow).
 var waypoint_index := 0
@@ -66,6 +72,7 @@ var _active := false
 var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
 var _target: WeakRef = null  # Engaging: the ship it fights; its route waits.
 var _fire := false  # Engaging: whether this tick's aim is good enough to fire.
+var _aim_integral := Vector3.ZERO  # Engaging: aim error over time (ship-local turn axes).
 
 
 ## Fly to [param point] (system space) and hold there.
@@ -192,12 +199,14 @@ func current_target() -> Vector3:
 ## until it disengages or the target is gone.
 func engage(target: Ship) -> void:
 	_target = weakref(target)
+	_aim_integral = Vector3.ZERO
 
 
 ## Stop fighting: back to its route, if any.
 func disengage() -> void:
 	_target = null
 	_fire = false
+	_aim_integral = Vector3.ZERO
 
 
 ## The ship it is fighting, or null (none, or destroyed).
@@ -305,6 +314,14 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	if lead.length_squared() > 1.0:
 		los_spin = lead.cross(enemy.linear_velocity - ship.linear_velocity) / lead.length_squared()
 	var rotation := _turn(ship, to_local, aim, aim, los_spin)
+	# The integral: how far off the nose has been, and for how long, on pitch and yaw.
+	var want := (to_local * aim).normalized() if aim.length() > 0.01 else Vector3.FORWARD
+	var aim_error := Vector3.FORWARD.cross(want)
+	if aim_error.length() > 0.000001:
+		aim_error = aim_error.normalized() * Vector3.FORWARD.angle_to(want)
+	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) / 60.0).clamp(
+			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX)
+	rotation = (rotation + _aim_integral * AIM_INTEGRAL_GAIN).clamp(-Vector3.ONE, Vector3.ONE)
 	if guns.speed > 0.0 and distance <= FIRE_RANGE and lead.length() > 0.01:
 		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
 		_fire = guns.axis.dot(lead) > 0.0 and miss <= FIRE_MISS \

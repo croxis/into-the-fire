@@ -474,10 +474,15 @@ func replay_thrust(inputs: Variant, s: FlightIntegrator.FlightState) -> Array[Ve
 func thrust(center_of_mass: Vector3, basis: Basis) -> Array[Vector3]:
 	var force := Vector3.ZERO
 	var torque := Vector3.ZERO
-	for thruster in $Engines.thrusters:
+	var engines: Node3D = $Engines
+	for thruster in engines.thrusters:
 		var f: Vector3 = basis * thruster.force_vector
 		force += f
-		torque += (basis * thruster.position - center_of_mass).cross(f)
+		# Where it sits in the ship's frame, with the Engines node's own transform:
+		# the Hyperion's is turned half a turn, and its position alone mirrored
+		# every lever arm, so each turn came out reversed (2026-11-29).
+		var at: Vector3 = engines.transform * thruster.position
+		torque += (basis * at - center_of_mass).cross(f)
 	return [force, torque]
 
 
