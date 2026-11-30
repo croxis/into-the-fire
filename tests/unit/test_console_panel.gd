@@ -20,8 +20,10 @@ func before_each() -> void:
 	ship.ship_id = galaxy.ids.next_ship()
 	system.add_ship(ship)
 	ship.faction_id = ea.faction_id
-	# The Hyperion's own ready room would seat arriving players: tested in test_ready_room.
-	ship.get_node("Consoles/ReadyRoom").free()
+	# A blank test ship: the Hyperion's own consoles (bridge, helm, ready room) are
+	# tested in test_capital_consoles and test_ready_room.
+	for c in ship.get_node("Consoles").get_children():
+		c.free()
 
 
 func _console(console_name: String, min_rank := 0, seats := 1) -> Console:

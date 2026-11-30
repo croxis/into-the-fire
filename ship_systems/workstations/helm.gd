@@ -11,6 +11,18 @@ class_name HelmCapability
 @export var rotation_throttle := Vector3()
 @export var throttle := Vector3()
 
+## Flip and burn (autobreak without reverse thrust): below this speed (m/s) it
+## doesn't bother; it flips when its thrust against the motion is under this
+## share of its main engines'; it burns once its main axis is within this
+## angle (radians) of the way to push; turn gain per radian and spin damping;
+## seconds to close the speed at full burn.
+const FLIP_MIN_SPEED := 1.0
+const FLIP_SHARE := 0.05
+const FLIP_ALIGNED := 0.17
+const FLIP_TURN_GAIN := 2.0
+const FLIP_SPIN_DAMPING := 1.0
+const FLIP_RESPONSE := 0.5
+
 
 ## Called by the ship each tick, before it flies (Ship._rollback_tick), so the
 ## thruster power set here moves the ship on the same tick.
@@ -61,6 +73,16 @@ func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
 		if abs(input_rotation.z) <= deadzone:
 			rotation.z = $PIDS/PID_rotate_break_Z._update(0.0 - local_spin.z, dt)
 
+	# A ship that can't push against its motion (no reverse thrusters, like the
+	# Hyperion) brakes by turning its main engines into it and burning.
+	if input.autobreak and linear == Vector3.ZERO:
+		var flip := flip_and_burn(local_velocity, local_spin)
+		if not flip.is_empty():
+			for i in 3:
+				if abs(input_rotation[i]) <= 0.001:  # The pilot's own steering wins.
+					rotation[i] = flip.rotation[i]
+			return [flip.linear, rotation]
+
 	if input.autobreak:
 		if linear.x == 0:
 			linear.x = $PIDS/PID_X._update(0.0 - local_velocity.x, dt)
@@ -75,6 +97,36 @@ func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
 			if abs(linear.z) < 0.02:
 				linear.z = 0.0
 	return [linear, rotation]
+
+
+## Autobreak for a ship with no reverse thrust (under FLIP_SHARE of its main
+## engines' force backwards, like the Hyperion): {"rotation": turn its main
+## axis into the motion, "linear": burn the main engines once within
+## FLIP_ALIGNED of it}, or {} for a ship that brakes directly (reverse
+## thrusters) or is (nearly) still. A function of the state and the engines
+## only, so replays agree.
+func flip_and_burn(local_velocity: Vector3, local_spin: Vector3) -> Dictionary:
+	var engines := system
+	if engines == null or not engines.has_method(&"main_axis") or local_velocity.length() < FLIP_MIN_SPEED:
+		return {}
+	var main: Vector3 = engines.main_axis()
+	var main_force: float = engines.max_force_along(main)
+	if main_force <= 0.0 or engines.max_force_along(-main) >= main_force * FLIP_SHARE:
+		return {}  # It has reverse thrusters: the per-axis autobreak brakes it.
+	var need := -local_velocity.normalized()  # Push this way to slow down.
+	var axis := main.cross(need)
+	var angle := main.angle_to(need)
+	var turn := Vector3.ZERO
+	if axis.length() > 0.0001:
+		turn = axis.normalized() * angle * FLIP_TURN_GAIN
+	elif angle > 1.0:
+		turn = Vector3.UP * angle * FLIP_TURN_GAIN  # Straight the wrong way: turn either way.
+	turn -= local_spin * FLIP_SPIN_DAMPING
+	var linear := Vector3.ZERO
+	if angle < FLIP_ALIGNED:
+		var accel: float = main_force / ship.mass if ship and ship.mass > 0.0 else 1.0
+		linear = main * clampf(local_velocity.length() / (accel * FLIP_RESPONSE), 0.0, 1.0)
+	return {"rotation": turn.clamp(-Vector3.ONE, Vector3.ONE), "linear": linear}
 
 
 func toggle_autospin() -> bool:

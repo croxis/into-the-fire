@@ -1,0 +1,21 @@
+# ships/earth alliance/hyperion/
+
+Loaded when working here. Project-wide rules: top-level `CLAUDE.md`; ships in general: `ships/CLAUDE.md`.
+
+The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`).
+
+- **Orientation**: its model faces +Z, but every system treats -Z as forward; the owner is turning it to
+  -Z in the editor (2026-11-29). Until then its main engines count as reverse thrusters.
+- **Engines** (owner, 2026-11-29): 2 g at most with all thrusters together, and no reverse thrust: it
+  brakes by flip and burn (autobreak turns the main axis into the motion and burns within 10 degrees,
+  `HelmCapability.flip_and_burn`). Three main engines and four small thrusters keep the owner's 10:1
+  `max_force` ratio; a thruster pushes `max_force` x its node's scale (20 and 5 here), so `max_force` is
+  2.657e9 and 2.657e8 N. Values need tuning.
+- **Rotation**: each thruster fires by its own torque (`Engines.request_thrust`). All seven push along one
+  axis, so it can't roll and pitches one way only: more maneuvering thrusters are content to add.
+- **Inertia** is set (`inertia`) from its 255 x 270 x 1017 m hull as a solid box of its 8.4e9 kg; Jolt's
+  default was the mass itself, which would spin it at tens of rad/s². A main-engine yaw turns it about
+  0.3 deg/s², a 180 degree flip in about 50 s.
+- **Consoles**: Bridge (min rank 5), Helm (3, bound to `Engines`), ReadyRoom
+  (`ship_systems/workstations/CLAUDE.md`). Tests: `test_capital_consoles.gd`, `test_capital_thrust.gd`.
+- Turrets: 10 under `Guns`, unarmed (no `Gun` children); the turret work comes after consoles slice 2.

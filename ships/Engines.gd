@@ -50,6 +50,30 @@ func calculate_thrusters():
 		thruster.calculate_vectors()
 
 
+## The force (newtons) its thrusters can push the ship along [param direction]
+## (a unit vector in the ship's own frame) at full power: each thruster counts
+## for the part of its push along it. A ship with no reverse thrusters (the
+## Hyperion) has none backwards.
+func max_force_along(direction: Vector3) -> float:
+	var total := 0.0
+	for thruster in thrusters:
+		total += maxf(0.0, thruster.max_force_vector.dot(direction))
+	return total
+
+
+## The way its main engines push (a unit axis of the ship's own frame): the one
+## of the six with the most force behind it.
+func main_axis() -> Vector3:
+	var best := Vector3.FORWARD
+	var most := -1.0
+	for axis in [Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT]:
+		var f := max_force_along(axis)
+		if f > most:
+			most = f
+			best = axis
+	return best
+
+
 func request_thrust(linear_throttle: Vector3, rotation_throttle: Vector3):
 	# NOTE: I am cheating here. We're just summing up the appropriate vectors
 	# instead of modeling actual ship orientation software

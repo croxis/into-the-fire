@@ -6,7 +6,9 @@
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_gm65t"]
 [ext_resource type="PackedScene" uid="uid://bcyhqn6r6h3a5" path="res://ships/earth alliance/hyperion/hyperion_ship.tscn" id="4_2gmgv"]
 [ext_resource type="Script" uid="uid://cxlmehy0n2s54" path="res://ships/earth alliance/hyperion/spawner.gd" id="4_nbv42"]
+[ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="7_qukkt"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="7_vdalf"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_helm.tscn" id="8_j3hfg"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 
 [sub_resource type="Resource" id="Resource_vdalf"]
@@ -22,6 +24,7 @@ size = Vector3(28.2473, 15.9736, 21.8272)
 [node name="Ship" unique_id=689458804 groups=["capital"] instance=ExtResource("1_5mf3n")]
 mass = 8400000000.0
 gravity_scale = 0.0
+inertia = Vector3(775000000000000, 770000000000000, 96300000000000)
 camera_path = NodePath("Camera3D")
 ship_class = "Hyperion"
 max_health = 1000
@@ -61,24 +64,31 @@ transform = Transform3D(0.95, -1.43446e-07, -1.43446e-07, -1.43446e-07, -0.95, -
 
 [node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=1261964367 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 0, -2.03283, -456.706)
+max_force = 2657300000.0
 
 [node name="Thruster2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=1937290545 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 72.8579, 4.89849, -456.706)
+max_force = 2657300000.0
 
 [node name="Thruster3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=1264559809 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, -72.858, 4.898, -456.706)
+max_force = 2657300000.0
 
 [node name="Thruster4" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=1319138669 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.7509, -32.3958, 83.3093)
+max_force = 265730000.0
 
 [node name="Thruster5" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="4" unique_id=1126020942 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.5397, -50.2495, 83.3093)
+max_force = 265730000.0
 
 [node name="Thruster6" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="5" unique_id=2135841167 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -76.751, -32.3958, 83.3093)
+max_force = 265730000.0
 
 [node name="Thruster7" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="6" unique_id=2074384926 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -76.751, -50.2495, 83.3093)
+max_force = 265730000.0
 
 [node name="Crew" parent="." index="3" unique_id=1064126352]
 max_crew = 1000
@@ -140,6 +150,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.034, -30.9941)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.77002, 0.866997)
 shape = SubResource("BoxShape3D_aqub1")
 
+[node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1388021740 instance=ExtResource("40_ready")]
+
+[node name="Bridge" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=1280124941 instance=ExtResource("7_qukkt")]
+min_rank = 5
+priority = 10
+camera_path = NodePath("../../Camera3D")
+
+[node name="CapabilityCommand" parent="Consoles/Bridge" index="0" unique_id=1583432735 node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+
+[node name="Helm" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=1988268283 instance=ExtResource("8_j3hfg")]
+min_rank = 3
+priority = 8
+camera_path = NodePath("../../Camera3D")
+
+[node name="Helm" parent="Consoles/Helm" index="0" node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+system_node_path = NodePath("../../../Engines")
+
 [node name="Hyperion" parent="." index="9" unique_id=842105098 instance=ExtResource("4_2gmgv")]
 
 [node name="Camera3D" type="Camera3D" parent="." index="10" unique_id=332382720]
@@ -164,4 +193,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4000, 0, 0)
 [node name="Waypoint4" type="Marker3D" parent="PatrolRoutes/Escort" index="3" unique_id=756033341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -500, -4000)
 
-[node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1388021740 instance=ExtResource("40_ready")]
+[editable path="Consoles/Bridge"]
+[editable path="Consoles/Helm"]

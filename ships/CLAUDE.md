@@ -13,6 +13,9 @@ velocities from it each tick (`Ship._fly`), using Jolt's mass and inertia; Jolt 
 contacts. Stations keep Jolt's own integration. It clamps to Jolt's speed limits
 (`physics/jolt_physics_3d/limits/*`), so replays match Jolt.
 
+Thrust is `max_force` x the thruster node's scale (the Starfury is tuned so). No reverse thrust: flip and
+burn (`HelmCapability.flip_and_burn`). Hyperion: `earth alliance/hyperion/CLAUDE.md`.
+
 Thrust uses the ship's basis for both force direction and thruster lever arms (`Ship.thrust`), so a scaled
 ship thrusts differently. Place ships with position and rotation only (`orthonormalized()`): Babylon 5's
 launch-arm spawn points sit at a global scale of 0.81. `FlightIntegrator.step` keeps any scale when it turns

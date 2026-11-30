@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ge70v8wdc5r4" path="res://ship_systems/workstations/console.gd" id="1_console"]
+[ext_resource type="PackedScene" uid="uid://6u6jlqx8yil3" path="res://ship_systems/workstations/helm.tscn" id="2_helm"]
+
+[node name="ConsoleHelm" type="Node3D"]
+script = ExtResource("1_console")
+metadata/_custom_type_script = "uid://ge70v8wdc5r4"
+
+[node name="Helm" parent="." instance=ExtResource("2_helm")]

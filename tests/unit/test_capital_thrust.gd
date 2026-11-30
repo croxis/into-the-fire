@@ -1,0 +1,89 @@
+extends GutTest
+## The Hyperion's engines (owner, 2026-11-29): its main engines give it 2 g at
+## most; it has no reverse thrusters, so autobreak flips it to burn its main
+## engines against its motion; rotation uses each thruster's own torque.
+## Axis-independent: its model is being turned to face -Z.
+
+const G := 9.80665
+
+var galaxy: Galaxy
+var hyperion: Ship
+var engines: Node
+var helm: HelmCapability
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	var ea := galaxy.factions.create("Earth Alliance")
+	var system: System = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "epsilon"
+	galaxy.zones.add_system(system)
+	hyperion = Content.instantiate(&"b5:hyperion")
+	hyperion.ship_id = galaxy.ids.next_ship()
+	system.add_ship(hyperion)
+	hyperion.faction_id = ea.faction_id
+	engines = hyperion.get_node("Engines")
+	helm = (hyperion.get_node("Consoles/Helm") as Console).get_capability(HelmCapability) as HelmCapability
+
+
+func test_its_main_engines_give_two_g() -> void:
+	var main: Vector3 = engines.main_axis()
+	assert_almost_eq(engines.max_force_along(main) / hyperion.mass, 2.0 * G, 0.1)
+
+
+func test_it_has_no_reverse_thrust() -> void:
+	assert_eq(engines.max_force_along(-engines.main_axis()), 0.0)
+
+
+func test_it_has_the_inertia_of_its_hull() -> void:
+	# About a solid box of its size (255 x 270 x 1017 m), not Jolt's default.
+	assert_gt(hyperion.inertia.x, 1e14)
+	assert_gt(hyperion.inertia.y, 1e14)
+
+
+func _autobreak(velocity: Vector3, spin := Vector3.ZERO) -> Array:
+	return helm.assist({"throttle": Vector3.ZERO, "rotation": Vector3.ZERO, "autospin": false,
+			"autobreak": true}, velocity, spin, 1.0 / 60.0)
+
+
+func test_autobreak_turns_its_main_engines_into_its_motion_first() -> void:
+	var main: Vector3 = engines.main_axis()
+	# Moving the way its main engines push: burning them would speed it up.
+	var out := _autobreak(main * 100.0)
+	assert_ne(out[1], Vector3.ZERO, "it turns")
+	assert_eq(out[0], Vector3.ZERO, "no burn while it points the wrong way")
+
+
+func test_autobreak_burns_its_main_engines_once_turned() -> void:
+	var main: Vector3 = engines.main_axis()
+	# Turned: it moves against its main engines, so burning them slows it.
+	var out := _autobreak(-main * 100.0)
+	assert_eq(out[1], Vector3.ZERO, "no turning needed")
+	assert_almost_eq(out[0].normalized(), main, Vector3.ONE * 0.001, "it burns them")
+	assert_eq(_autobreak(-main * 0.5), [Vector3.ZERO, Vector3.ZERO], "nearly still: nothing")
+
+
+func test_the_pilots_own_steering_wins() -> void:
+	var main: Vector3 = engines.main_axis()
+	var out := helm.assist({"throttle": Vector3.ZERO, "rotation": Vector3(0, 0.5, 0), "autospin": false,
+			"autobreak": true}, main * 100.0, Vector3.ZERO, 1.0 / 60.0)
+	assert_eq(out[1].y, 0.5, "yaw stays the pilot's")
+
+
+func test_a_ship_with_reverse_thrust_brakes_as_before() -> void:
+	var starfury: Ship = Content.instantiate(&"b5:aurora_starfury")
+	add_child_autofree(starfury)
+	var cockpit_helm := (starfury.get_node("Consoles/Cockpit") as Console).get_capability(HelmCapability) as HelmCapability
+	assert_eq(cockpit_helm.flip_and_burn(Vector3(0, 0, -100), Vector3.ZERO), {}, "it has reverse thrusters")
+
+
+func test_rotation_fires_the_thrusters_whose_torque_turns_it_that_way() -> void:
+	# Yaw: the two outer main engines turn it opposite ways.
+	for dir in [1.0, -1.0]:
+		engines.request_thrust(Vector3.ZERO, Vector3(0, dir, 0))
+		var torque: Vector3 = engines.torque_force
+		assert_gt(torque.y * dir, 0.0, "yaw %s gives torque that way" % dir)
+		for t in engines.thrusters:
+			if t.power > 0.0:
+				assert_gt(t.max_torque_vector.y * dir, 0.0, "%s turns it that way" % t.name)

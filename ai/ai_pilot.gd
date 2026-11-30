@@ -20,6 +20,9 @@ const PASS_RADIUS := 200.0
 const CRUISE_SPEED := 250.0
 ## Share of the reverse thrust it plans its braking with.
 const BRAKE_MARGIN := 0.8
+## A ship without reverse thrust brakes with its main engines after a turn:
+## it plans with this share of their acceleration.
+const FLIP_BRAKE_SHARE := 0.5
 ## Close in, it slows to this share of the remaining distance per second, so it
 ## settles on a point instead of circling it (the braking curve alone is too
 ## fast for a pilot that must turn first).
@@ -249,7 +252,12 @@ func steer(ship: Ship) -> Array[Vector3]:
 	# Docking: the approach point is reached slowly, ready for the way in.
 	if not holding and _final_speed > 0.0 and waypoint_index == _route.size() - 2:
 		end_speed = _final_speed
-	var brake: float = a.reverse * BRAKE_MARGIN
+	# No reverse thrust (the Hyperion): it brakes by turning its main engines
+	# into its motion (the nose follows the velocity change), slower for the turn.
+	var reverse: float = a.reverse
+	if reverse < a.forward * HelmCapability.FLIP_SHARE:
+		reverse = a.forward * FLIP_BRAKE_SHARE
+	var brake: float = reverse * BRAKE_MARGIN
 	var reach := maxf(distance - (HOLD_RADIUS * 0.5 if holding else 0.0), 0.0)
 	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * brake * reach))
 	if holding:
