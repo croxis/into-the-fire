@@ -63,7 +63,29 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 		for crew in ship.crew:
 			if crew.faction and not names.has(crew.faction):
 				errors.append("crew '%s' on '%s': unknown faction '%s'" % [crew.name, label, crew.faction])
+			elif crew.rank:
+				var ladder := _ladder_of(scenario, crew.faction if crew.faction else ship.faction)
+				if crew.rank not in ladder:
+					errors.append("crew '%s' on '%s': rank '%s' is not in its faction's ladder" % [
+							crew.name, label, crew.rank])
 	return errors
+
+
+## The rank ladder faction [param faction_name] uses in [param scenario]: its
+## own, else the nearest above it (as Faction.get_ranks), else empty.
+static func _ladder_of(scenario: Scenario, faction_name: String) -> PackedStringArray:
+	var by_name := {}
+	for f in scenario.factions:
+		by_name[f.name] = f
+	var seen := {}
+	var n := faction_name
+	while by_name.has(n) and not seen.has(n):
+		seen[n] = true
+		var f: ScenarioFaction = by_name[n]
+		if not f.ranks.is_empty():
+			return f.ranks
+		n = f.parent
+	return PackedStringArray()
 
 
 ## Every scene the scenario needs: its systems in order, then each kind of
@@ -103,6 +125,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			if f.doctrine:
 				faction.doctrine = f.doctrine.duplicate()
 			faction.excluded_from_picture = f.excluded_from_picture
+			faction.ranks = f.ranks.duplicate()
 			pending.erase(f)
 	# Relations by name become relations by faction ID, now that every ID exists.
 	for f in scenario.factions:
@@ -148,7 +171,9 @@ static func _spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
 		registry: FactionRegistry, ids: WorldIds, peer_id: int) -> void:
 	var faction := registry.find_by_name(crew.faction) if crew.faction else ship_faction
 	var faction_id := faction.faction_id if faction else FactionRegistry.NO_FACTION
-	var pilot := ship.spawn_crew(Character.pilot_data(crew.name, faction_id, peer_id, ids.next_pilot()))
+	var rank := maxi(0, faction.get_ranks().find(crew.rank)) if faction and crew.rank else 0
+	var pilot := ship.spawn_crew(Character.pilot_data(crew.name, faction_id, peer_id, ids.next_pilot(),
+			0, rank))
 	if pilot == null:
 		return
 	if faction:

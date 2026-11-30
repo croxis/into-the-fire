@@ -1,7 +1,24 @@
 extends Node3D
 class_name Console
+## A place aboard a ship or station where crew work: its capabilities (Helm,
+## Weapons, Command, ...) decide what it does and, through their behaviour
+## trees, what an NPC sitting here does (consoles slice 1, 2026-11-29).
+##
+## Seats: [member seats] characters at once (0: any number, a ready room).
+## Access: a character must be aboard this console's ship, on its side, and
+## hold at least [member min_rank] in its faction's ladder (refusal). A player
+## who qualifies takes a full console from an NPC (take): the NPC steps aside.
+## Players never displace players. NPC crew fill empty consoles by
+## [member priority] (CrewConsoles).
 
-var occupant: Character
+## How many may sit here at once; 0 for any number (a ready room).
+@export var seats := 1
+## The lowest rank allowed here: an index into the character's faction's
+## ladder (Faction.get_ranks). A higher rank may always take a lower console.
+@export var min_rank := 0
+## NPC crew fill empty consoles highest priority first (bridge and helm high).
+@export var priority := 0
+
 @export_node_path("Camera3D") var camera_path: NodePath
 @onready var camera: Camera3D = get_node_or_null(camera_path)
 ## Shown in the main window while a player sits here (see HudLayer). Optional:
@@ -10,6 +27,13 @@ var occupant: Character
 @export var hud_scene: PackedScene
 ## Set this to use a HUD layer directly (unit tests). Otherwise Galaxy.hud.
 var hud_layer: HudLayer
+
+## Who sits here now, in the order they sat (server).
+var occupants: Array[Character] = []
+## The first to sit here, or null: the occupant of a one-seat console.
+var occupant: Character:
+	get:
+		return occupants[0] if not occupants.is_empty() else null
 
 var capabilities: Array[ConsoleCapability]:
 	get():
@@ -20,11 +44,97 @@ var capabilities: Array[ConsoleCapability]:
 		return c
 
 
+## The ship or station this console is aboard, or null.
+func ship() -> Ship:
+	var n := get_parent()
+	while n and not n is Ship:
+		n = n.get_parent()
+	return n as Ship
+
+
+## Whether every seat is taken (never, for any number of seats). Characters
+## freed without leaving (killed, removed) no longer hold a seat.
+func is_full() -> bool:
+	_prune()
+	return seats > 0 and occupants.size() >= seats
+
+
+func _prune() -> void:
+	occupants = occupants.filter(func(c: Variant) -> bool:
+			return is_instance_valid(c) and not (c as Character).is_queued_for_deletion())
+
+
+## [param character]'s rank on the ship's ladder ([param ladder]): its index
+## when it uses that ladder, else where its rank's name stands in it (-1: not
+## there). A wing with a ladder of its own is measured by name.
+static func rank_on(character: Character, ladder: PackedStringArray) -> int:
+	var mine := character.faction
+	var own := mine.get_ranks() if mine else PackedStringArray()
+	if ladder.is_empty() or own == ladder:
+		return character.rank
+	return ladder.find(character.rank_name())
+
+
+## Why [param character] may not sit here, or "" when it may (seats aside:
+## see take). Server: aboard this console's ship, on its side, rank enough.
+func refusal(character: Character) -> String:
+	if character == null or character.is_queued_for_deletion():
+		return "nobody"
+	var here := ship()
+	if here == null or character.current_ship != here:
+		return "not aboard"
+	var side := here.faction
+	var mine := character.faction
+	if side and (mine == null or mine.top_faction != side.top_faction):
+		return "not this ship's side"
+	# min_rank is on the ship's ladder: its faction's, or the character's own
+	# when the ship has none (no faction).
+	var ladder := side.get_ranks() if side else PackedStringArray()
+	if rank_on(character, ladder) < min_rank:
+		var named := side if side else mine
+		var needed := named.rank_name(min_rank) if named else ""
+		return "needs rank %s" % (needed if needed else str(min_rank))
+	return ""
+
+
+## Server: seats [param character] here if it may, making room when a player
+## takes a full console from an NPC (the NPC steps aside: vacate). Returns why
+## not, or "" when seated. Leaves any console it sat at first.
+func take(character: Character) -> String:
+	var why := refusal(character)
+	if why:
+		return why
+	if character in occupants:
+		return ""
+	if is_full():
+		var npc := _displaceable_by(character)
+		if npc == null:
+			return "full"
+		vacate(npc)
+		Log.log([npc.name, " gives ", name, " to ", character.name], Log.MessageType.INFO)
+	if character.current_console:
+		character.current_console.vacate(character)
+	return "" if occupy(character) else "full"
+
+
+## The NPC [param character] may displace here: only a player displaces, only
+## NPCs, the last to sit first. Null when nobody may be.
+func _displaceable_by(character: Character) -> Character:
+	if not character.is_player():
+		return null
+	for i in range(occupants.size() - 1, -1, -1):
+		if not occupants[i].is_player():
+			return occupants[i]
+	return null
+
+
+## Seats [param character] here (server), no checks but a free seat: scenario
+## crew and launches use it directly; requests go through take.
 func occupy(character: Character) -> bool:
-	if occupant != null:
+	if is_full() or character in occupants:
 		return false
 	Log.log([character.name, "trying to sit at", self.name, "on", character.current_ship], Log.MessageType.QUESTION)
-	occupant = character
+	occupants.append(character)
 	character.seat = character.get_path_to(self)  # Also sets current_console; replicated.
 	# Only players get a view and a HUD. NPC crew carry the server's peer id, so
 	# without this check a host-and-play server would show them on the host.
@@ -53,28 +163,46 @@ func occupy(character: Character) -> bool:
 	combo_tree.set_root_task(parallel)
 	var hsm_blackboard: Blackboard = character.hsm.get_blackboard()
 	bt_player.set_blackboard(hsm_blackboard)
-	
+
 	bt_player.behavior_tree = combo_tree
 	bt_player.active = true
-	
+
 	character.hsm.dispatch(&"move_console")
 	Log.log([character.name, "sat at", self.name, "on", character.current_ship], Log.MessageType.SUCCESS)
 	return true
 
 
-func vacate():
-	if occupant:
-		if occupant.is_player():
-			_hide_hud.rpc_id(occupant.multiplayer_id)
-		occupant.seat = NodePath()  # Also clears current_console; replicated.
-		for b_tree in occupant.get_node("BrainHSM/OperatingConsoleState").get_children():
-			b_tree.queue_free()
-	occupant = null
+## [param character] leaves (server); no argument: everyone here leaves. Its
+## console trees stop and its brain goes back to idle, ready for another seat.
+func vacate(character: Character = null) -> void:
+	var leaving: Array[Character] = []
+	if character == null:
+		leaving.assign(occupants)
+	else:
+		leaving.append(character)
+	for c in leaving:
+		if not c in occupants:
+			continue
+		occupants.erase(c)
+		if not is_instance_valid(c):
+			continue
+		if c.is_player() and c.player_connected:  # A gone peer gets no RPC.
+			_hide_hud.rpc_id(c.multiplayer_id)
+		c.seat = NodePath()  # Also clears current_console; replicated.
+		var c_state := c.get_node_or_null("BrainHSM/OperatingConsoleState")
+		var bt_player: BTPlayer = c_state.bt_player if c_state else null
+		if bt_player:
+			bt_player.active = false
+			bt_player.behavior_tree = null  # The player is kept for the next seat.
+		if c.hsm and c.hsm.is_active():
+			c.hsm.dispatch(&"leave_console")
 
 
 @rpc("call_local")
 func set_camera():
 	Log.log(["Setting Camera"], Log.MessageType.QUESTION)
+	if camera == null:
+		return
 	camera.far = 30000
 	camera.near = 0.3
 	camera.current = true

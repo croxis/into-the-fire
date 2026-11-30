@@ -20,6 +20,11 @@ var top_faction: Faction:
 		return self
 
 @export var doctrine: FactionDoctrine
+## Its rank ladder, lowest first: a character's rank is an index into its
+## faction's ladder (Character.rank), and consoles name a minimum
+## (Console.min_rank). Empty: it uses the nearest ladder above it (get_ranks),
+## so wings share their parent's. Sent to clients.
+@export var ranks := PackedStringArray()
 ## Kept out of its top-level faction's shared picture (fog of war): its ships
 ## and what they detect are seen by this faction and those below it, not by the
 ## rest of the side. One-way: it still sees the shared picture. Server only
@@ -93,6 +98,24 @@ func get_doctrine() -> FactionDoctrine:
 			return f.doctrine
 		f = f.parent_faction
 	return null
+
+
+## This faction's rank ladder, or the nearest one above it, lowest first; empty
+## when none of them has one.
+func get_ranks() -> PackedStringArray:
+	var f := self
+	while f:
+		if not f.ranks.is_empty():
+			return f.ranks
+		f = f.parent_faction
+	return PackedStringArray()
+
+
+## The name of rank [param index] in this faction's ladder, or "" (none, or
+## off the ladder).
+func rank_name(index: int) -> String:
+	var ladder := get_ranks()
+	return ladder[index] if index >= 0 and index < ladder.size() else ""
 
 
 func get_wings() -> Array[Faction]:

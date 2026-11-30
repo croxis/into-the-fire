@@ -9,6 +9,7 @@
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
 name = "Earth Alliance"
+ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain")
 
 [sub_resource type="Resource" id="Resource_4cmn0"]
 script = ExtResource("2_4xcc8")
@@ -60,26 +61,31 @@ relations = Dictionary[String, int]({
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
 name = "Commendar Eclair"
+rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_8lixo"]
 script = ExtResource("5_tgw0d")
 name = "Lt Commendar Eekvonova"
+rank = "Lieutenant Commander"
 
 [sub_resource type="Resource" id="Resource_u8g8j"]
 script = ExtResource("5_tgw0d")
 name = "Karren Waffer"
 faction = "Zeta Wing"
+rank = "Lieutenant"
 
 [sub_resource type="Resource" id="Resource_c4p5h"]
 script = ExtResource("5_tgw0d")
 name = "Doe John"
 faction = "Zeta Wing"
+rank = "Lieutenant"
 
 [sub_resource type="Resource" id="Resource_ot0vw"]
 script = ExtResource("5_tgw0d")
 name = "Susan B. Anntonny"
 faction = "Zeta Wing"
+rank = "Lieutenant"
 
 [sub_resource type="Resource" id="Resource_4jxjt"]
 script = ExtResource("4_jdg3x")

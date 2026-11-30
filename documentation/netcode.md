@@ -184,11 +184,17 @@ How a ship appears and disappears on a client:
 
 - The server validates every request a client makes against what that player's character may do.
 - Never trust an ID a client sends: the sender is `multiplayer.get_remote_sender_id()`.
-- What a client can send (audited 2026-11-27): five `any_peer` RPCs and its own `InputsSync`.
+- What a client can send (audited 2026-11-27, nine since 2026-11-29): `any_peer` RPCs and its own
+  `InputsSync`.
   - `SpawnService._request_spawn` and `_request_spawn_points` (logged in, a faction that takes players, a
     valid spawn point, not already in the world), `Ship.request_launch` (aboard that carrier),
     `Galaxy._submit_inputs` (to the sender's own pilot; size, shape and ticks checked; the rewind a
     client claims is capped), `Ship._have_ship` (only for a ship the server has it hold).
+  - `WorldReplicator._request_claim` and `_request_release` (the objectives panel's Accept and Drop: the
+    pilot and side come from the connection, the board checks the claim).
+  - `Ship.request_console` and `request_leave_console` (consoles: the sender's character must be aboard
+    that ship; the path must be relative and lead to a `Console` under its `Consoles`, and
+    `Console.take` checks side, rank and seats).
   - `InputsSync`: the pilot's client is its authority, so the server accepts what it syncs into the
     character's `Inputs`, and never acts on it: a remote player flies only from their input channel.
   - Godot accepts no RPCs from a peer before its login completes.

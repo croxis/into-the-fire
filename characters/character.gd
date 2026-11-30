@@ -51,6 +51,10 @@ var factions: FactionRegistry:
 ## world, controls neutral, until they log back in).
 var player_connected := true
 @export var pilot_id: int
+## Its rank: an index into its faction's ladder (Faction.get_ranks), 0 the
+## lowest. Decides which consoles it may take (Console.min_rank). Replicated
+## (CharacterSync), so a player's console list knows what it may use.
+@export var rank := 0
 var personality
 var current_console: Console
 ## The console this character sits at, as a path from the character (empty when
@@ -85,14 +89,21 @@ var _brain_initialized := false
 ## server and every client. [param pilot_id] comes from the world
 ## ([method WorldIds.next_pilot]).
 static func pilot_data(pilot_name: String, faction: int, peer_id: int, pilot_id: int,
-		player_pilot_id := 0) -> Dictionary:
+		player_pilot_id := 0, rank := 0) -> Dictionary:
 	return {
 		"name": pilot_name,
 		"faction_id": faction,
 		"multiplayer_id": peer_id,
 		"_player_pilot_id": player_pilot_id,
 		"pilot_id": pilot_id,
+		"rank": rank,
 	}
+
+
+## The name of its rank in its faction's ladder, or "" (none known).
+func rank_name() -> String:
+	var f := faction
+	return f.rank_name(rank) if f else ""
 
 
 func _ready():
@@ -397,6 +408,7 @@ func serialize() -> Dictionary:
 	payload["_player_pilot_id"] = _player_pilot_id
 	payload["multiplayer_id"] = multiplayer_id
 	payload["pilot_id"] = pilot_id
+	payload["rank"] = rank
 	# Objectives are not part of a character: the world's ObjectiveBoard knows
 	# what each pilot has claimed (claimed_by), by pilot ID.
 	
@@ -419,6 +431,7 @@ func restore(payload: Dictionary):
 	_player_pilot_id = payload["_player_pilot_id"]
 	multiplayer_id = payload["multiplayer_id"]
 	pilot_id = payload["pilot_id"]
-	
+	rank = payload.get("rank", 0)
+
 	#hsm.initialize(self)
 	

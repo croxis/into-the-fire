@@ -17,7 +17,7 @@ func remove_passenger(character: Character) -> Character:
 	if character == null or character.get_parent() != self:
 		return null
 	if character.current_console:
-		character.current_console.vacate()
+		character.current_console.vacate(character)  # Only it: others may share the console.
 	remove_child(character)
 	return character
 

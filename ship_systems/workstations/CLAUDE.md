@@ -1,0 +1,27 @@
+# ship_systems/workstations/
+
+Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`. Owner's design (2026-11-29):
+the design doc's "Consoles, crew and access" under AI and orders; my memory notes list the answers.
+
+A `Console` is a place aboard a ship or station where crew work. Its `ConsoleCapability` children (Helm,
+Weapons, Command; later Turret, Hangar...) decide what it does: each may drive a system node
+(`system_node_path`) and carry a behaviour tree that an NPC sitting there runs (combined in a `BTParallel` on
+the character's `OperatingConsoleState`). Other children (cameras, reticles) are not capabilities.
+
+- **Seats**: `seats` (default 1; 0 = any number, a ready room); `occupants` in seating order, `occupant`
+  the first. A character freed without leaving no longer holds a seat (`is_full` prunes).
+- **Access** (`refusal`, server): aboard this console's ship, the ship's top-level side, and rank at least
+  `min_rank`. Ranks: `Faction.ranks` ladders (lowest first, wings inherit), `Character.rank` an index into
+  its faction's; `min_rank` is on the ship faction's ladder, and a wing with its own ladder is measured by
+  rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
+- **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated
+  NPC; players never displace players, NPCs never displace anyone. It leaves its old console first.
+  `occupy` is the unchecked seat (scenario crew, launches).
+- **Leaving** (`vacate(character)`; no argument: everyone): stops its console trees (the `BTPlayer` is kept
+  for the next seat; freeing it used to break re-seating) and sends its brain `leave_console`.
+  `Crew.remove_passenger` vacates only that character.
+- **Requests**: `Ship.request_console(path)` and `Ship.request_leave_console()` are `any_peer` RPCs: the
+  sender's character must be aboard that ship, the path relative and leading to a `Console` under its
+  `Consoles` (`documentation/netcode.md`, Security). Tested in `test_console_access.gd`.
+- Not yet (slice 1, next): NPCs filling empty consoles by `priority` (commander can override), the HUD
+  console list, the ready room replacing the Launch button, consoles on the Hyperion.

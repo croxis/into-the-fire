@@ -601,6 +601,56 @@ func request_launch() -> void:
 	ShipLaunch.request(self, sender)
 
 
+## A client asks to sit at console [param console_path] (relative to this
+## ship) aboard it (consoles slice 1). Like request_launch, who asks comes from
+## the connection; the path is only a name, checked to be a console of this
+## ship, and Console.take checks the rest (aboard, side, rank, seats).
+@rpc("any_peer", "call_local", "reliable")
+func request_console(console_path: NodePath) -> void:
+	if not multiplayer.is_server():
+		return
+	var character := _requesting_character()
+	var console := _own_console(console_path)
+	if character == null or console == null:
+		return
+	var why := console.take(character)
+	Log.log([character.name, " asks for ", console.name, ": ", why if why else "seated"],
+			Log.MessageType.INFO if why.is_empty() else Log.MessageType.WARNING)
+
+
+## A client asks to leave the console it sits at aboard this ship.
+@rpc("any_peer", "call_local", "reliable")
+func request_leave_console() -> void:
+	if not multiplayer.is_server():
+		return
+	var character := _requesting_character()
+	if character and character.current_console and character.current_console.ship() == self:
+		character.current_console.vacate(character)
+
+
+## Server: the character of the player whose peer sent the RPC being handled,
+## if it is aboard this ship; else null.
+func _requesting_character() -> Character:
+	if galaxy == null:
+		return null
+	var sender := multiplayer.get_remote_sender_id()
+	if sender == 0:
+		sender = multiplayer.get_unique_id()  # The host asking itself.
+	var player: Player = galaxy.get_node("Players").find_player_by_netid(sender)
+	var character := galaxy.zones.player_character(player.player_id) if player else null
+	return character if character and character.current_ship == self else null
+
+
+## The Console at [param path] under this ship's Consoles node, or null (a path
+## that leads anywhere else is refused).
+func _own_console(path: NodePath) -> Console:
+	var consoles := get_node_or_null("Consoles")
+	if consoles == null or path.is_empty() or path.is_absolute():
+		return null
+	var node := get_node_or_null(path) as Console
+	return node if node and consoles.is_ancestor_of(node) else null
+
+
 ## The star system this ship is in, or null (not placed yet).
 func get_current_system() -> System:
 	return System.find_for(self)
