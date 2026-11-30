@@ -65,4 +65,7 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   sound (Starfury: 5 x 0.25 s, 1.08 s).
 - NPC fire (2026-11-29): an NPC pilot's AiPilot sets fire_primary in its input record on the server
   (`ai/CLAUDE.md`, Fighting), so its shots go the players' way: trigger, cooldowns, fire events, server hits.
-- Not netcode, so a future weapons feature (design doc): turret fire, beams, gun tuning.
+- Fire events name a gun by its place in `Ship.gun_list()` (every `Gun` under `Guns` at any depth, scene
+  order, depth-first; a turret's too), one byte. The Starfury's guns are all direct children, so its
+  indices didn't change.
+- Turret fire: `ship_systems/workstations/CLAUDE.md`. Not yet: beams, gun tuning.

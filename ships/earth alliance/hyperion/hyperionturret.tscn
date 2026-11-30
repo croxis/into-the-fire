@@ -1,6 +1,7 @@
-[gd_scene load_steps=15 format=4 uid="uid://bw6rueeoqv6a"]
+[gd_scene format=4 uid="uid://bw6rueeoqv6a"]
 
 [ext_resource type="Script" uid="uid://wvrgbkp8kai2" path="res://ships/earth alliance/hyperion/hyperionturret.gd" id="1_svcmu"]
+[ext_resource type="Script" uid="uid://b5vp2w2xcirir" path="res://ship_systems/weapons/Gun.gd" id="2_n8u55"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4yt34"]
 resource_name = "Black.002"
@@ -183,35 +184,81 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_yufvt")
 
-[node name="Hyperion Turret" type="Node3D"]
+[node name="Hyperion Turret" type="Node3D" unique_id=1726755210 node_paths=PackedStringArray("camera")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.111862, 0, 0)
 script = ExtResource("1_svcmu")
+camera = NodePath("Body/Head/Camera3D")
 
-[node name="Body" type="Node3D" parent="."]
+[node name="Body" type="Node3D" parent="." unique_id=1160749970]
 
-[node name="HYP_TURRET_PIVOT_003" type="MeshInstance3D" parent="Body"]
+[node name="HYP_TURRET_PIVOT_003" type="MeshInstance3D" parent="Body" unique_id=1372931177]
 transform = Transform3D(-1.41501, -0.00263446, 6.72529e-05, -7.06747e-05, 0.00183789, -1.41502, 0.00263437, -1.41501, -0.00183802, -0.158259, -0.0105042, 0.0216071)
 mesh = SubResource("ArrayMesh_4kd6m")
 skeleton = NodePath("")
 
-[node name="HYP_TURRET_DETAIL_003" type="MeshInstance3D" parent="Body"]
+[node name="HYP_TURRET_DETAIL_003" type="MeshInstance3D" parent="Body" unique_id=1174028835]
 transform = Transform3D(-1.41501, -0.00263446, 6.72529e-05, -7.06747e-05, 0.00183789, -1.41502, 0.00263437, -1.41501, -0.00183802, -0.158259, -0.0105042, 0.0216071)
 mesh = SubResource("ArrayMesh_8m0hy")
 skeleton = NodePath("")
 
-[node name="Head" type="Node3D" parent="Body"]
+[node name="Head" type="Node3D" parent="Body" unique_id=1682643755]
 
-[node name="HYP_TURRET_MAIN_003" type="MeshInstance3D" parent="Body/Head"]
+[node name="HYP_TURRET_MAIN_003" type="MeshInstance3D" parent="Body/Head" unique_id=236672395]
 transform = Transform3D(-1.41501, -0.00263446, 6.72529e-05, -7.06747e-05, 0.00183789, -1.41502, 0.00263437, -1.41501, -0.00183802, -0.158259, -0.0105042, 0.0216071)
 mesh = SubResource("ArrayMesh_e0m5j")
 skeleton = NodePath("")
 
-[node name="HYP_TURRET_MAIN_2_003" type="MeshInstance3D" parent="Body/Head"]
+[node name="HYP_TURRET_MAIN_2_003" type="MeshInstance3D" parent="Body/Head" unique_id=1029828521]
 transform = Transform3D(-1.41501, -0.00263446, 6.72529e-05, -7.06747e-05, 0.00183789, -1.41502, 0.00263437, -1.41501, -0.00183802, -0.158259, -0.0105042, 0.0216071)
 mesh = SubResource("ArrayMesh_o1f33")
 skeleton = NodePath("")
 
-[node name="HYP_TURRET_GUN_003" type="MeshInstance3D" parent="Body/Head"]
+[node name="HYP_TURRET_GUN_003" type="MeshInstance3D" parent="Body/Head" unique_id=1760780398]
 transform = Transform3D(-1.41501, -0.00263446, 6.72529e-05, -7.06747e-05, 0.00183789, -1.41502, 0.00263437, -1.41501, -0.00183802, -0.158259, -0.0105042, 0.0216071)
 mesh = SubResource("ArrayMesh_3e6v5")
 skeleton = NodePath("")
+
+[node name="Guns" type="Node3D" parent="Body/Head" unique_id=1242871837]
+
+[node name="Gun" type="Node3D" parent="Body/Head/Guns" unique_id=2014871227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6886128714752235, 13.531020082153635, 30.90257370787888)
+script = ExtResource("2_n8u55")
+damage = 10.0
+cooldown = 1.0
+speed = 1000.0
+bolt_radius = 1.0
+growth = 0.3
+metadata/_custom_type_script = "uid://b5vp2w2xcirir"
+
+[node name="Gun2" type="Node3D" parent="Body/Head/Guns" unique_id=1210903097]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6886128714752235, 12.590949418785787, 30.90257370787888)
+script = ExtResource("2_n8u55")
+damage = 10.0
+cooldown = 1.0
+speed = 1000.0
+bolt_radius = 1.0
+growth = 0.3
+metadata/_custom_type_script = "uid://b5vp2w2xcirir"
+
+[node name="Gun3" type="Node3D" parent="Body/Head/Guns" unique_id=1756841927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4026166252646224, 13.531020082153635, 30.90257370787888)
+script = ExtResource("2_n8u55")
+damage = 10.0
+cooldown = 1.0
+speed = 1000.0
+bolt_radius = 1.0
+growth = 0.3
+metadata/_custom_type_script = "uid://b5vp2w2xcirir"
+
+[node name="Gun4" type="Node3D" parent="Body/Head/Guns" unique_id=1781476671]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4026166252646224, 12.590949418785787, 30.90257370787888)
+script = ExtResource("2_n8u55")
+damage = 10.0
+cooldown = 1.0
+speed = 1000.0
+bolt_radius = 1.0
+growth = 0.3
+metadata/_custom_type_script = "uid://b5vp2w2xcirir"
+
+[node name="Camera3D" type="Camera3D" parent="Body/Head" unique_id=1633723662]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 13.138618924472869, 28.6872917175293)

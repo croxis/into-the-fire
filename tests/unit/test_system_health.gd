@@ -37,7 +37,7 @@ func test_ships_get_health_on_their_systems() -> void:
 			starfury.max_health * SystemHealth.DEFAULT_SHARE, "a quarter of the hull")
 	var hyperion := _ship(&"b5:hyperion", Vector3(0, 0, 50000))
 	assert_not_null(SystemHealth.of(hyperion.get_node("Spawner")), "its launch bays")
-	assert_eq(hyperion.system_healths.size(), 8, "7 thrusters and the bays; its turrets have no guns yet")
+	assert_eq(hyperion.system_healths.size(), 48, "7 thrusters, the bays and 4 guns in each of 10 turrets")
 
 
 func test_a_system_works_linearly_with_its_health() -> void:

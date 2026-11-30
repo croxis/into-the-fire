@@ -249,12 +249,18 @@ func _apply_input(_dt: float, tick: int) -> void:
 	if not current_console:
 		return
 	var helm := current_console.get_capability(HelmCapability) as HelmCapability
-	if not helm:
+	# A gunner's console has a turret instead (its rotation controls turn it).
+	var turret := current_console.get_capability(TurretCapability) as TurretCapability
+	if not helm and not turret:
 		return
 	var r: Dictionary
 	var source := input_source(multiplayer.is_server(), is_player(), _plays_here())
 	if source == InputSource.CHANNEL and not player_connected:
 		r = InputChannel.make_record(tick, Vector3.ZERO, Vector3.ZERO)  # Away: hands off.
+	elif source == InputSource.AI and not helm:
+		# An NPC gunner: the turret aims itself; its trigger rides in the record.
+		r = InputChannel.make_record(tick, Vector3.ZERO, Vector3.ZERO, false, false, false,
+				turret.npc_wants_fire())
 	elif source == InputSource.AI:
 		var throttles := ai_pilot.steer(current_ship)
 		# Its trigger goes the players' way (WeaponsCapability.trigger below), so
@@ -286,14 +292,18 @@ func _apply_input(_dt: float, tick: int) -> void:
 			var galaxy := Galaxy.find_for(self)
 			if galaxy:
 				galaxy._submit_inputs.rpc_id(1, InputChannel.encode(input_channel.record(r)))
-	if r.autobreak_toggle:
-		helm.toggle_autobreak()
-	if r.autospin_toggle:
-		helm.toggle_autospin()
-	helm.input_rotation_throttle = r.rotation_throttle
-	helm.throttle = r.throttle
-	if r.debug_all_stop and debug_commands_allowed():
-		helm._debug_all_stop()
+	if helm:
+		if r.autobreak_toggle:
+			helm.toggle_autobreak()
+		if r.autospin_toggle:
+			helm.toggle_autospin()
+		helm.input_rotation_throttle = r.rotation_throttle
+		helm.throttle = r.throttle
+		if r.debug_all_stop and debug_commands_allowed():
+			helm._debug_all_stop()
+	if turret:
+		# Yaw (rotation y) traverses it, pitch (x) raises it: a gunner's sticks.
+		turret.input_turn = Vector2(r.rotation_throttle.y, r.rotation_throttle.x)
 	var weapons := current_console.get_capability(WeaponsCapability) as WeaponsCapability
 	if weapons:
 		# A remote player's shots are checked against what they saw (W4).

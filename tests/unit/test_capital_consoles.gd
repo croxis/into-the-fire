@@ -69,7 +69,8 @@ func test_crew_take_the_bridge_and_helm_by_rank() -> void:
 	CrewConsoles.fill(hyperion, galaxy.state.objectives)
 	assert_eq(captain.current_console, hyperion.get_node("Consoles/Bridge"))
 	assert_eq(lieutenant.current_console, hyperion.get_node("Consoles/Helm"))
-	assert_null(crewman.current_console, "too junior for either; the ready room isn't filled")
+	assert_true(crewman.current_console.get_capability(TurretCapability) != null,
+			"too junior for either: a gunner (the ready room isn't filled)")
 
 
 ## Stands in for the engines: records what the helm asks of them.

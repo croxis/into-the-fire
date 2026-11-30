@@ -334,13 +334,15 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 ## not, so it holds fire rather than shoot through one. One ray in the system's
 ## physics space, as ShotField's own hit tests (a bounding sphere was too coarse:
 ## Babylon 5's covers kilometres round a fighter just launched from it).
-static func line_clear(ship: Ship, enemy: Ship, axis: Vector3, distance: float) -> bool:
+static func line_clear(ship: Ship, enemy: Ship, axis: Vector3, distance: float,
+		from := Vector3.INF) -> bool:
 	var system := System.find_for(ship)
 	if system == null:
 		return true
 	var space := system.find_world_3d().direct_space_state
-	var ray := PhysicsRayQueryParameters3D.create(ship.global_position,
-			ship.global_position + axis * distance)
+	# From [param from] when given (a turret's guns), else the ship's centre.
+	var start := from if from.is_finite() else ship.global_position
+	var ray := PhysicsRayQueryParameters3D.create(start, start + axis * distance)
 	var skip: Array[RID] = [ship.get_rid()]
 	for _i in 8:  # Past its own inner bodies (cockpit, bays), as many as it has.
 		ray.exclude = skip

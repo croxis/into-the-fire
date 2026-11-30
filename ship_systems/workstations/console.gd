@@ -23,7 +23,10 @@ class_name Console
 @export var npc_fill := true
 
 @export_node_path("Camera3D") var camera_path: NodePath
-@onready var camera: Camera3D = get_node_or_null(camera_path)
+## Its view: camera_path's camera, else one a capability offers (view_camera():
+## a turret console uses its turret's own camera, so one console scene serves
+## any ship's turrets), else none (the ship's camera is shown instead).
+@onready var camera: Camera3D = _find_camera()
 ## Shown in the main window while a player sits here (see HudLayer). Optional:
 ## a console without one shows no HUD. The scene's root may define
 ## bind_console(console) to get this console.
@@ -45,6 +48,16 @@ var capabilities: Array[ConsoleCapability]:
 			if child is ConsoleCapability:
 				c.append(child as ConsoleCapability)
 		return c
+
+
+func _find_camera() -> Camera3D:
+	var own := get_node_or_null(camera_path) as Camera3D
+	if own:
+		return own
+	for c in capabilities:
+		if c.has_method(&"view_camera") and c.view_camera():
+			return c.view_camera()
+	return null
 
 
 ## The ship or station this console is aboard, or null.

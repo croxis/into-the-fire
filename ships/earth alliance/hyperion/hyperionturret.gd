@@ -1,176 +1,119 @@
+class_name Turret
 extends Node3D
+## A two-axis turret (owner, 2026-11-29: a tick-driven angle gimbal): Body
+## turns around the turret's up axis (traverse), Head raises around Body's side
+## axis (elevation). Both are angles kept here and advanced on game ticks at
+## capped rates, so the server and a gunner's client turn it alike, and two
+## numbers say where it points (to send or replay later). Its guns are under
+## Head and fire along their +Z, the way the turret faces at zero angles.
+##
+## Driven by a TurretCapability: toward a point (aim_at: an NPC gunner, at the
+## lead point) or at rates (turn: a player gunner's controls). It never turns
+## on its own.
+##
+## The approach (projected angles in the turret's own frame, so it works
+## mounted anywhere on a hull) follows Neal Holtschulte's original script, after
+## IndieQuest's ModularTurret.
 
-# My code is loosely based on code from here:
-# https://github.com/IndieQuest/ModularTurret/tree/master/src
-# https://www.youtube.com/watch?v=4IS9zIVCDKc&ab_channel=IndieQuest
-# but modified by me, Neal Holtschulte in 2024 because
-# 1. That code didn't work for me and 
-# 2. it was designed to only work when the turret
-# was parallel to the ground.
-# This was a life saver:
-# https://math.stackexchange.com/questions/728481/3d-projection-onto-a-plane
+## Traverse and elevation rates, degrees a second.
+@export var traverse_speed_deg := 30.0
+@export var elevation_speed_deg := 30.0
+## Elevation limits, degrees above (+) the turret's base plane.
+@export var min_elevation_deg := 0.0
+@export var max_elevation_deg := 60.0
 
- # FOR TESTING / VISUALIZATION
-#@onready var projection_indicator: Node3D = $projection_indicator
-#@onready var elevation_projection: Node3D = $elevation_projection
-#@onready var outputlabel: Label = $"../MarginContainer/Label"
+@export var camera: Camera3D
 
-# movement rates in degrees
-@export var elevation_speed_deg: float = 5.0
-@export var rotation_speed_deg: float = 5.0
-# elevation constraints in degrees
-@export var min_elevation_deg: float = 0.0
-@export var max_elevation_deg: float = 60.0
+## Where it points now, radians: traverse around its up axis (0 = facing its
+## +Z), elevation above its base plane.
+var traverse := 0.0
+var elevation := 0.0
 
-# Turret components:
-# Body only rotates around y axis
-# Head only rotates (elevates) around x axis
-@onready var body: Node3D = $Body # Component to be rotated
-@onready var head: Node3D = $Body/Head # Component to be elevated
-
-# Turret should rotate to look at this position
-@export var target: Node3D
-
-# Rates and constraints converted to radians
-@onready var elevation_speed: float = deg_to_rad(elevation_speed_deg)
-@onready var rotation_speed: float = deg_to_rad(rotation_speed_deg)
-@onready var min_elevation: float = deg_to_rad(min_elevation_deg)
-@onready var max_elevation: float = deg_to_rad(max_elevation_deg)
-
-# This is for disabling the turret if a vital component is null
-var active: bool = true
+@onready var body: Node3D = $Body
+@onready var head: Node3D = $Body/Head
 
 
-func _ready() -> void:
-	# Disable the turret if head, body, or target
-	# is missing.
-	if head == null or body == null or target == null:
-		active = false
+## Turns toward [param point] (world space) for [param dt] seconds, no faster
+## than its rates and within its elevation limits.
+func aim_at(point: Vector3, dt: float) -> void:
+	var want := angles_to(point)
+	var step_t := deg_to_rad(traverse_speed_deg) * dt
+	var step_e := deg_to_rad(elevation_speed_deg) * dt
+	traverse = wrapf(traverse + clampf(wrapf(want.x - traverse, -PI, PI), -step_t, step_t), -PI, PI)
+	elevation += clampf(want.y - elevation, -step_e, step_e)
+	_apply()
 
 
-func _physics_process(delta: float) -> void:
-	# If not active do nothing
-	if not active:
-		return
-	# Move to point at target
-	rotate_and_elevate(delta, target.global_position)
+## Turns at [param rates] (x: traverse, y: elevation, each -1..1 of its full
+## rate) for [param dt] seconds: a gunner's controls.
+func turn(rates: Vector2, dt: float) -> void:
+	traverse = wrapf(traverse + clampf(rates.x, -1, 1) * deg_to_rad(traverse_speed_deg) * dt, -PI, PI)
+	elevation += clampf(rates.y, -1, 1) * deg_to_rad(elevation_speed_deg) * dt
+	_apply()
 
 
-func rotate_and_elevate(delta: float, current_target:Vector3) -> void:
-	# Project the target onto the XZ plane of the turret
-	# but first adjust by the global position because
-	# the global basis is purely orientation, not position.
-	# This works even if the turret is rotated!
-	var rotation_targ:Vector3 = get_projected(current_target - body.global_position, body.global_basis.y)
-	# But! You also need to account for changes in position,
-	# so add back in the global position adjustment.
-	rotation_targ = rotation_targ + body.global_position
-	
-	# For testing purposes, position the projection indicator.
-	# This will appear "beneath" (or above) the target, on the
-	# turret's plane of rotation.
-	#projection_indicator.global_position = rotation_targ
-	
-	# Get the angle from the body's facing direction (z)
-	# to the projected point. Since the point is projected
-	# onto the plane, this should be the angle the body
-	# should rotate to face along only one axis.
-	var y_angle:float = get_angle_to_target(body.global_position, rotation_targ, body.global_basis.z)
-	
-	# Rotate toward target
-	# Calculate sign to rotate left or right.
-	var rotation_sign:float = sign(body.to_local(current_target).x)
-	# Calculate step size and direction. Use min to avoid
-	# over-rotating. Just snap to the desired angle if it's
-	# less than what we would rotate this frame.
-	var final_y:float = rotation_sign * min(rotation_speed * delta, y_angle)
-	body.rotate_y(final_y)
-	
-	# Rotation is complete, now we elevate.
-	# Project the target onto the ZY plane of the head
-	# but first adjust by the global position because
-	# the global basis is purely orientation, not position.
-	var elevation_targ:Vector3 = get_projected(current_target - head.global_position, head.global_basis.x)
-	# But! You also need to account for changes in position,
-	# so add back in the global position adjustment.
-	elevation_targ = elevation_targ + head.global_position
-	
-	# For testing purposes, position the projection indicator.
-	# This will appear "beneath" (or above) the target, on the
-	# turret's plane of rotation.
-	#elevation_projection.global_position = elevation_targ
-	
-	# Get the angle from the head's facing direction (z)
-	# to the projected point. Since the point is projected
-	# onto the plane, this should be the angle the head
-	# should rotate to face along only one axis.
-	var x_angle:float = get_angle_to_target(head.global_position, elevation_targ, head.global_basis.z)
-	
-	# Elevate toward target.
-	# Calculate sign to elevate up or down.
-	# There's an extra negative sign because pitching up is negative.
-	var elevation_sign:float = -sign(head.to_local(current_target).y)
-	# Calculate step size and direction. Use min to avoid
-	# over-rotating. Just snap to the desired angle if it's
-	# less than what we would rotate this frame.
-	var final_x:float = elevation_sign * min(elevation_speed * delta, x_angle)
-	head.rotate_x(final_x)
-	
-	# Display angles to target on the label
-	# if the label exists.
-	#if outputlabel != null:
-	#	var rotation_text := "right"
-	#	if round(rad_to_deg(y_angle)) == 0:
-	#		rotation_text = ""
-	#	elif rotation_sign > 0:
-	#		rotation_text = "left"
-	#	var elevation_text := "up"
-	#	if round(rad_to_deg(x_angle)) == 0:
-	#		elevation_text = ""
-	#	elif elevation_sign > 0:
-	#		elevation_text = "down"
-	#	outputlabel.text = "%d degrees %s\n%d degrees %s" % [rad_to_deg(y_angle), rotation_text, rad_to_deg(x_angle), elevation_text]
-	
-	# Clamp elevation within limits.
-	# Reverse and negate max and min because up is negative and
-	# down is positive.
-	head.rotation.x = clamp(
-		head.rotation.x,
-		-max_elevation, min_elevation
-	)
+## [traverse, elevation] (radians) that would point its guns at [param point],
+## the elevation clamped to its limits. Along the line from its guns, not its
+## pivot: they sit well off it (a Hyperion turret's 13 m up and 31 m out), and
+## from the pivot its bolts passed that far wide. They move as it turns, so
+## turning each tick toward this settles on the line.
+func angles_to(point: Vector3) -> Vector2:
+	var local := global_basis.inverse() * (point - gun_axis_origin())
+	var t := atan2(local.x, local.z)
+	var e := atan2(local.y, Vector2(local.x, local.z).length())
+	return Vector2(t, clampf(e, deg_to_rad(min_elevation_deg), deg_to_rad(max_elevation_deg)))
 
 
-func get_angle_to_target(seeker_pos:Vector3, target_pos:Vector3, facing_dir:Vector3) -> float:
-	# Pre: target_pos is a Vector3 representing x,y,z
-	# coordinates in space.
-	# seeker_pos is a Vector3 representing x,y,z
-	# coordinates in space.
-	# facing_dir is a Vector3 representing the direction
-	# we want to find the angle with respect to.
-	# Post: Uses Law of Cosines to calculate and
-	# return the difference between heading angle
-	# (facing_dir) and global angle to target
-	# (dir_to) in radians.
-	# Typically, facing_dir will be -seeker.global_transform.basis.z
-	# but it can be useful to ask about 
-	# seeker.global_transform.basis.y to see if target
-	# is above or below, or use seeker.global_transform.basis.x
-	# to see if target is to the left or right.
-	# Return value guaranteed to be between 0 and pi
-	var dir_to = seeker_pos.direction_to(target_pos)
-	# Normalizing IS necessary under certain circumstances.
-	facing_dir = facing_dir.normalized()
-	dir_to = dir_to.normalized()
-	return acos(facing_dir.dot(dir_to))
+## Whether [param point] is inside its elevation limits (it can traverse all
+## the way round).
+func can_reach(point: Vector3) -> bool:
+	var local := global_transform.affine_inverse() * point
+	var e := atan2(local.y, Vector2(local.x, local.z).length())
+	return e >= deg_to_rad(min_elevation_deg) - 0.01 and e <= deg_to_rad(max_elevation_deg) + 0.01
 
 
-func get_projected(pos:Vector3, normal:Vector3) -> Vector3:
-	# Project position "pos" onto the plane with the given normal vector.
-	# https://math.stackexchange.com/questions/728481/3d-projection-onto-a-plane
-	# "projected" is the vector indicating how far above/below
-	# the target is from the plane of rotation.
-	normal = normal.normalized()
-	var projection:Vector3 = (pos.dot(normal) / normal.dot(normal)) * normal
-	# By subtracting projection from position, we get the
-	# projected point.
-	return pos - projection
+## The way its guns fire now (unit, world space): Head's +Z.
+func gun_axis() -> Vector3:
+	return head.global_basis.z.normalized()
+
+
+## Where its bolts start, roughly (world space): the middle of its guns.
+func gun_axis_origin() -> Vector3:
+	var gs := guns()
+	if gs.is_empty():
+		return head.global_position
+	var sum := Vector3.ZERO
+	for g in gs:
+		sum += g.global_position
+	return sum / gs.size()
+
+
+## Its guns (the Gun nodes under Head).
+func guns() -> Array[Gun]:
+	var out: Array[Gun] = []
+	for g in head.find_children("*", "", true, false):
+		if g is Gun:
+			out.append(g)
+	return out
+
+
+## Fires every gun of its ready at [param tick] (each has its own cooldown):
+## the turret is its console's weapons system (WeaponsCapability.trigger).
+func fire_at(tick: int, rewind := 0, client_tick := -1) -> void:
+	for g in guns():
+		g.fire_at(tick, rewind, client_tick)
+
+
+## Whether any of its guns still works (ConsoleCapability.is_available).
+func is_operational() -> bool:
+	for g in guns():
+		if SystemHealth.efficiency_of(g) > 0.0:
+			return true
+	return false
+
+
+## Sets Body and Head from the angles (elevation in its limits).
+func _apply() -> void:
+	elevation = clampf(elevation, deg_to_rad(min_elevation_deg), deg_to_rad(max_elevation_deg))
+	body.rotation = Vector3(0.0, traverse, 0.0)
+	head.rotation = Vector3(-elevation, 0.0, 0.0)  # Raising its +Z is a negative turn about X.

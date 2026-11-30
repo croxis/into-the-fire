@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="7_qukkt"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="7_vdalf"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_helm.tscn" id="8_j3hfg"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="9_j3hfg"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 
 [sub_resource type="Resource" id="Resource_vdalf"]
@@ -179,6 +180,56 @@ other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 ship = NodePath("../../..")
 system_node_path = NodePath("../../../Engines")
 
+[node name="Turret1" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" unique_id=1147126522 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret1" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret")
+
+[node name="Turret2" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="4" unique_id=739888345 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret2" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret9")
+
+[node name="Turret3" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="5" unique_id=1584826311 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret3" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret10")
+
+[node name="Turret4" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="6" unique_id=609886557 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret4" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret2")
+
+[node name="Turret5" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="7" unique_id=1853748433 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret5" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret3")
+
+[node name="Turret6" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="8" unique_id=543789634 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret6" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret4")
+
+[node name="Turret7" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="9" unique_id=1534416947 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret7" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret5")
+
+[node name="Turret8" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="10" unique_id=55906167 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret8" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret6")
+
+[node name="Turret9" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="11" unique_id=1381516263 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret9" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret7")
+
+[node name="Turret10" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="12" unique_id=1473911130 instance=ExtResource("9_j3hfg")]
+
+[node name="Turret" parent="Consoles/Turret10" index="0"]
+system_node_path = NodePath("../../../Guns/Hyperion Turret8")
+
 [node name="Hyperion" parent="." index="9" unique_id=842105098 instance=ExtResource("4_2gmgv")]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 
@@ -211,3 +262,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -500, -4000)
 
 [editable path="Consoles/Bridge"]
 [editable path="Consoles/Helm"]
+[editable path="Consoles/Turret1"]
+[editable path="Consoles/Turret2"]
+[editable path="Consoles/Turret3"]
+[editable path="Consoles/Turret4"]
+[editable path="Consoles/Turret5"]
+[editable path="Consoles/Turret6"]
+[editable path="Consoles/Turret7"]
+[editable path="Consoles/Turret8"]
+[editable path="Consoles/Turret9"]
+[editable path="Consoles/Turret10"]

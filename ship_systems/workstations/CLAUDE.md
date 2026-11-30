@@ -41,5 +41,12 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   both on the ship's `Camera3D`, switching to `Camera3DChase` and back (`Console.other_cameras`;
   empty: the Starfury cockpit's own three-camera switch), and the ready room. Min ranks are indices into the playtest ladder. Its
   engines and flip-and-burn braking: `ships/CLAUDE.md`, Flight.
+- **Turret consoles** (`console_turret.tscn`: a `TurretCapability` and a `Weapons`; owner: one per
+  turret, fires only with a gunner): the capability's system is a `Turret` (any ship's), which also
+  becomes its Weapons' system; the console views through the turret's `camera` (`view_camera`). Each tick
+  (`Ship._rollback_tick`) an NPC gunner, on the server, picks the nearest hostile in its picture within
+  `RANGE` (4 km) the turret can reach, aims at the lead point and fires through its input record
+  (`Character._apply_input` takes a helm or a turret); a player's rotation controls turn it, on the
+  server and their own client. Not yet: turret aim prediction, other clients seeing turrets turn.
 - System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
   turrets).

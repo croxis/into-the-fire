@@ -95,10 +95,10 @@ func add(shot: Shot) -> void:
 static func _gun_of(shot: Shot) -> Gun:
 	if shot.shooter == null or not is_instance_valid(shot.shooter):
 		return null
-	var guns := shot.shooter.get_node_or_null(^"Guns")
-	if guns == null or shot.gun_index >= guns.get_child_count():
+	var guns := shot.shooter.gun_list()  # At any depth (a turret's), as Gun.fire_at numbers them.
+	if shot.gun_index < 0 or shot.gun_index >= guns.size():
 		return null
-	return guns.get_child(shot.gun_index) as Gun
+	return guns[shot.gun_index]
 
 
 ## "N fired, M hits" since the last report, or "" if nothing fired (System

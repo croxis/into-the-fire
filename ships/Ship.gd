@@ -408,6 +408,11 @@ func _rollback_tick(dt, tick, is_fresh):
 		reconciler.prediction.record(tick, helms.map(func(h: HelmCapability) -> Dictionary: return h.input_record()))
 	for helm in helms:
 		helm._rollback_tick(dt, tick, is_fresh)
+	# Turrets turn after the characters' input (before_tick): gunners aim them.
+	for console in $Consoles.get_children():
+		var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
+		if turret:
+			turret._rollback_tick(dt, tick, is_fresh)
 	if accepts_docking and tick % DockingPolicy.CHECK_TICKS == 0 \
 			and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
 		DockingPolicy.check_bays(self)
@@ -516,11 +521,9 @@ func _shot_fired(packet: PackedByteArray) -> void:
 		return
 	var fire: Variant = ShotField.decode_fire(packet)
 	var system := System.find_for(self)
-	if fire == null or system == null or fire.gun >= $Guns.get_child_count():
+	if fire == null or system == null or fire.gun < 0 or fire.gun >= gun_list().size():
 		return
-	var gun := $Guns.get_child(fire.gun) as Gun
-	if gun == null:
-		return
+	var gun := gun_list()[fire.gun]
 	var shot := gun.shot_from(fire.origin, fire.velocity, fire.tick)
 	shot.gun_index = fire.gun
 	system.shots.add(shot)
@@ -607,6 +610,24 @@ var system_points: PackedFloat32Array:
 var _pending_system_points := PackedFloat32Array()
 ## Its systems' health, in scene order: found once in _ready (they don't change).
 var system_healths: Array[SystemHealth] = []
+var _gun_list: Array[Gun] = []
+
+
+## Every Gun under its Guns node at any depth (a turret's too), in scene order
+## (depth-first, so turret by turret): a fire event names its gun by its place
+## here, the same on every machine with the same scene. A ship whose guns are
+## all direct children (the Starfury) keeps the indices it had.
+func gun_list() -> Array[Gun]:
+	if _gun_list.is_empty() and has_node("Guns"):
+		for g in $Guns.find_children("*", "", true, false):
+			if g is Gun:
+				_gun_list.append(g)
+	return _gun_list
+
+
+## [param gun]'s place in gun_list(), or -1.
+func gun_index_of(gun: Gun) -> int:
+	return gun_list().find(gun)
 
 
 func _apply_system_points() -> void:

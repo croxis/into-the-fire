@@ -23,4 +23,8 @@ The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`
   0.3 deg/s², a 180 degree flip in about 50 s.
 - **Consoles**: Bridge (min rank 5), Helm (3, bound to `Engines`), ReadyRoom
   (`ship_systems/workstations/CLAUDE.md`). Tests: `test_capital_consoles.gd`, `test_capital_thrust.gd`.
-- Turrets: 10 under `Guns`, unarmed (no `Gun` children); the turret work comes after consoles slice 2.
+- **Turrets**: 10 under `Guns` (`hyperionturret.gd`, `Turret`: a tick-driven gimbal, traverse and
+  elevation angles at capped rates, 30 deg/s, elevation 0-60 deg; aims along the line from its guns, which
+  sit 13 m up and 31 m out). Four `Gun`s each under `Body/Head/Guns` (10 damage, 1 s, 1000 m/s:
+  placeholders) and a `camera` (the owner's export: its gunner's view). One console per turret,
+  `Consoles/Turret1..10` (`console_turret.tscn`), in `Guns` order.
