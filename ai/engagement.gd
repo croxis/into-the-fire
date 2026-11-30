@@ -52,8 +52,10 @@ static func think(character: Character) -> bool:
 	var current := pilot.engaged_target()
 	var target := pick_target(character, current)
 	if target == null:
-		if current or pilot.wants_fire():
-			Log.log([character.name, " breaks off"], Log.MessageType.INFO)
+		if current:
+			Log.log([character.name, " breaks off from ", current.name], Log.MessageType.INFO)
+		elif pilot.is_engaging():
+			Log.log([character.name, "'s target is gone"], Log.MessageType.INFO)
 		pilot.disengage()
 		return false
 	if target != current:

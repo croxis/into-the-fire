@@ -203,6 +203,12 @@ func engaged_target() -> Ship:
 	return t if t and t.is_inside_tree() and not t.is_queued_for_deletion() else null
 
 
+## Whether it was given a target and hasn't disengaged (the target may since
+## have been destroyed: engaged_target is then null).
+func is_engaging() -> bool:
+	return _target != null
+
+
 ## Whether it wants to pull the trigger this tick (set by steer while engaging).
 func wants_fire() -> bool:
 	return _fire
@@ -285,7 +291,12 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	var off := guns.axis.angle_to(nose) as float
 	if off > 0.001 and off < PI - 0.001:
 		aim = Quaternion(guns.axis, nose) * lead
-	var rotation := _turn(ship, to_local, aim, aim)
+	# The line of sight to the lead point turns at r x v / r² (v: the target's
+	# velocity relative to ours).
+	var los_spin := Vector3.ZERO
+	if lead.length_squared() > 1.0:
+		los_spin = lead.cross(enemy.linear_velocity - ship.linear_velocity) / lead.length_squared()
+	var rotation := _turn(ship, to_local, aim, aim, los_spin)
 	if guns.speed > 0.0 and distance <= FIRE_RANGE and lead.length() > 0.01:
 		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
 		_fire = guns.axis.dot(lead) > 0.0 and miss <= FIRE_MISS \
@@ -293,23 +304,28 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	return [_throttle(to_local * change, a, RESPONSE), rotation]
 
 
-## Whether no ship but [param enemy] lies along [param axis] from [param ship]
-## within [param distance] (its hull, ShipSensors.reach, plus FIRE_MISS): bolts
-## hit anything, friend or not, so it holds fire rather than shoot through one.
+## Whether the first hull along [param axis] from [param ship], out to
+## [param distance], is [param enemy]'s or none: bolts hit anything, friend or
+## not, so it holds fire rather than shoot through one. One ray in the system's
+## physics space, as ShotField's own hit tests (a bounding sphere was too coarse:
+## Babylon 5's covers kilometres round a fighter just launched from it).
 static func line_clear(ship: Ship, enemy: Ship, axis: Vector3, distance: float) -> bool:
 	var system := System.find_for(ship)
 	if system == null:
 		return true
-	for other in system.get_ships():
-		if other == ship or other == enemy or other.is_queued_for_deletion():
-			continue
-		var rel := other.global_position - ship.global_position
-		var along := rel.dot(axis)
-		var size := ShipSensors.reach(other) + FIRE_MISS
-		if along < -size or along > distance + size:
-			continue
-		if (rel - axis * along).length() < size:
-			return false
+	var space := system.find_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(ship.global_position,
+			ship.global_position + axis * distance)
+	var skip: Array[RID] = [ship.get_rid()]
+	for _i in 8:  # Past its own inner bodies (cockpit, bays), as many as it has.
+		ray.exclude = skip
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty():
+			return true
+		var struck := ShotField._ship_of(hit.collider)
+		if struck != ship:
+			return struck == null or struck == enemy
+		skip.append(hit.rid)
 	return true
 
 
@@ -374,10 +390,17 @@ static func _throttle(change_local: Vector3, a: Dictionary, response := RESPONSE
 
 ## Rotation throttle turning the nose (-Z) toward the velocity change wanted,
 ## or toward the target once that change is small; roll is only damped.
-static func _turn(ship: Ship, to_local: Basis, change: Vector3, to_target: Vector3) -> Vector3:
+## [param aim_spin]: how fast the aim itself turns (system space, rad/s), as a
+## crossing target's line of sight does. Spin is damped toward it, not to zero,
+## so the nose keeps up instead of trailing by spin x damping / gain (2.5
+## degrees, 40 m at 1 km, for a Starfury crossing at 100 m/s).
+static func _turn(ship: Ship, to_local: Basis, change: Vector3, to_target: Vector3,
+		aim_spin := Vector3.ZERO) -> Vector3:
 	var aim := change if change.length() > SETTLE_SPEED else to_target
 	var spin := ship.local_angular_velocity
-	var rotation := Vector3(-spin.x, -spin.y, -spin.z) * SPIN_DAMPING
+	var want_spin := to_local * aim_spin
+	want_spin.z = 0.0  # No roll wanted.
+	var rotation := (want_spin - spin) * SPIN_DAMPING
 	if aim.length() > 0.01:
 		var nose := Vector3(0, 0, -1)
 		var want := (to_local * aim).normalized()

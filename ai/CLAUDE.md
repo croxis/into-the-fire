@@ -33,7 +33,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   from the ship's engines (rated thruster forces don't add up: many are angled); a Starfury: 37.5 m/s²
   forward, 14.2 reverse, 4.2 sideways. `engage(ship)`: holds `STANDOFF` (800 m) matching the target's
   velocity, nose on `lead_point` (bolts carry the shooter's velocity), `wants_fire` within `FIRE_RANGE`
-  (2 km) when a bolt would pass within 15 m (placeholders; tuning is the owner's). Near an anchor it adds the anchor's velocity (keeps station
+  (2 km) when a bolt would pass within 15 m (placeholders; tuning is the owner's). Spin is damped toward
+  the line of sight's own turn (`_turn`'s `aim_spin`): damped to zero, it trailed a crossing target by
+  2.5 degrees and never fired. Near an anchor it adds the anchor's velocity (keeps station
   with a carrier under way), and within 300 m of a hold point settles gently. `dock(carrier, from)`: to the
   bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s. Flight tests run 4 ticks per frame and excuse the known
   Jolt job pool warning (`Ticks.excuse_jolt_job_pool`).
@@ -51,7 +53,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,
   not sensors, decides there. Orders wait while it fights. Its trigger rides in its input record
   (`Character._apply_input`), so NPC shots are the players' fire events and the server decides hits. It
-  turns its guns (not nose) on the lead point and holds fire when any other hull is near the line.
+  turns its guns (not nose) on the lead point and holds fire unless the first hull along them is the
+  target's (`AiPilot.line_clear`: one physics ray, past its own bodies; a bounding-sphere check per ship
+  per tick was too coarse near Babylon 5 and slowed the server to a third of real time).
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.

@@ -35,6 +35,9 @@ func before_each() -> void:
 func _ship(id: StringName, faction: Faction, at := Vector3.ZERO) -> Ship:
 	var ship: Ship = Content.instantiate(id)
 	ship.ship_id = galaxy.ids.next_ship()
+	# Placed before it enters: its static hull pieces (a Hyperion's) stay where
+	# they entered until a physics frame, and would block the line of fire.
+	ship.transform = Transform3D(Basis(), at)
 	system.add_ship(ship)
 	ship.faction_id = faction.faction_id
 	ship.place(Transform3D(Basis(), at))
@@ -257,6 +260,24 @@ func test_a_target_as_fast_as_the_bolt_is_still_led() -> void:
 			Vector3(0, 0, 765.0), 765.0)
 	var t := lead.length() / 765.0
 	assert_almost_eq(lead, Vector3(0, 0, -1000) + Vector3(0, 0, 765.0) * t, Vector3.ONE * 0.01)
+
+
+func test_an_npc_closes_on_a_crossing_target_and_hits_it() -> void:
+	# Open space, 3 km apart, the target crossing at 100 m/s: it has to turn,
+	# close and lead to hit.
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(1500, 0, -3000))
+	enemy.linear_velocity = Vector3(100, 0, 0)
+	var gun := me.current_ship.get_node("Guns").get_child(0) as Gun
+	watch_signals(gun)
+	me.ai_pilot.engage(enemy)
+	var before := enemy.health
+	await Ticks.run(1200, 1000, 4)  # 20 s.
+	Ticks.excuse_jolt_job_pool(get_errors())
+	assert_gt(get_signal_emit_count(gun, "fired"), 0, "it got its guns on")
+	# Without the line of sight's turn fed forward its aim trailed by 2.5 degrees
+	# (40 m at 1 km) and it never fired.
+	assert_true(not is_instance_valid(enemy) or enemy.health < before, "and hit (or destroyed) it")
 
 
 func test_no_fire_when_the_target_is_behind() -> void:
