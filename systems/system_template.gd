@@ -6,6 +6,10 @@ class_name System
 
 ## An arena: its wings fight each other (Hostility). Set on test_system only.
 @export var arena := false
+## Play-testing: players may take any console aboard the ship they're on,
+## whatever its rank or side (Console.refusal); they still never displace
+## another player. Set on test_system only (owner, 2026-11-29).
+@export var players_use_any_console := false
 
 var ship_scan_timer := Timer.new()
 ## Server: once a second, NPC crew take the consoles aboard their ships

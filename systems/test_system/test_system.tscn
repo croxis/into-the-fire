@@ -74,6 +74,7 @@ cap_bottom = false
 [node name="test_system" instance=ExtResource("1_ctlaf")]
 positional_shadow_atlas_size = 4096
 arena = true
+players_use_any_console = true
 
 [node name="RtsCamera" parent="RTSCameras" index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3000, 1000, 2000)

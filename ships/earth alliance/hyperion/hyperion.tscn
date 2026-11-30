@@ -164,6 +164,7 @@ shape = SubResource("BoxShape3D_aqub1")
 min_rank = 5
 priority = 10
 camera_path = NodePath("../../Camera3D")
+other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 
 [node name="CapabilityCommand" parent="Consoles/Bridge" index="0" unique_id=1583432735 node_paths=PackedStringArray("ship")]
 ship = NodePath("../../..")
@@ -172,6 +173,7 @@ ship = NodePath("../../..")
 min_rank = 3
 priority = 8
 camera_path = NodePath("../../Camera3D")
+other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 
 [node name="Helm" parent="Consoles/Helm" index="0" node_paths=PackedStringArray("ship")]
 ship = NodePath("../../..")
@@ -185,7 +187,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 118.699, -179.552775160407
 near = 0.1
 far = 50000.0
 
-[node name="PatrolRoutes" type="Node3D" parent="." index="12" unique_id=878446414]
+[node name="Camera3DChase" type="Camera3D" parent="." index="11" unique_id=2018167077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 202.04463812044412, 747.5551573444634)
+near = 5.0
+far = 50000.0
+
+[node name="PatrolRoutes" type="Node3D" parent="." index="13" unique_id=878446414]
 
 [node name="Escort" type="Node3D" parent="PatrolRoutes" index="0" unique_id=64451462]
 script = ExtResource("7_vdalf")

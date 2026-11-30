@@ -14,6 +14,8 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `min_rank`. Ranks: `Faction.ranks` ladders (lowest first, wings inherit), `Character.rank` an index into
   its faction's; `min_rank` is on the ship faction's ladder, and a wing with its own ladder is measured by
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
+  Play-testing: in a system with `players_use_any_console` (test_system only) players may take any
+  console aboard, rank and side aside.
 - **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated
   NPC; players never displace players, NPCs never displace anyone. It leaves its old console first.
   `occupy` is the unchecked seat (scenario crew, launches).
@@ -36,6 +38,8 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   Hyperion have one; Babylon 5's `StationCommand` needs rank 5 (Commander on the playtest ladder).
 - **Hyperion** (added in the editor): `Consoles/Bridge` (`console_command.tscn`, min rank 5, priority 10),
   `Consoles/Helm` (`console_helm.tscn`: a Console with a Helm, min rank 3, priority 8, bound to `Engines`),
-  both on the ship's `Camera3D`, and the ready room. Min ranks are indices into the playtest ladder. Its
+  both on the ship's `Camera3D`, switching to `Camera3DChase` and back (`Console.other_cameras`;
+  empty: the Starfury cockpit's own three-camera switch), and the ready room. Min ranks are indices into the playtest ladder. Its
   engines and flip-and-burn braking: `ships/CLAUDE.md`, Flight.
-- Not yet: per-system health and hardpoints (slice 2); deck control (after turrets).
+- System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
+  turrets).

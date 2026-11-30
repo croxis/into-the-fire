@@ -86,6 +86,10 @@ func refusal(character: Character) -> String:
 	var here := ship()
 	if here == null or character.current_ship != here:
 		return "not aboard"
+	# Play-testing (test_system): players may use any console aboard.
+	var where := System.find_for(here)
+	if where and where.players_use_any_console and character.is_player():
+		return ""
 	var side := here.faction
 	var mine := character.faction
 	if side and (mine == null or mine.top_faction != side.top_faction):
@@ -239,14 +243,41 @@ func _hud() -> HudLayer:
 	return g.hud if g else null
 
 
+## The views a player here switches between with camera_change, in order after
+## this console's own camera: paths from the console (the Hyperion's bridge and
+## helm: its chase camera). Empty: the Starfury cockpit's own three cameras.
+@export var other_cameras: Array[NodePath] = []
+
+
+## Client: the next view in turn (camera_change).
 func change_camera():
 	Log.log(["Changing Camera for: ", self.name, "on", $".".name], Log.MessageType.QUESTION)
+	var views := views_in_turn()
+	if not views.is_empty():
+		var now := views.find(get_viewport().get_camera_3d())
+		views[(now + 1) % views.size()].current = true  # Not one of them (-1): the first.
+		return
 	if $Camera3DPilot.current:
 		$Camera3DChase.current = true
 	elif $Node3D/OrbitCamera.current:
 		$Camera3DPilot.current = true
 	else:
 		$Node3D/OrbitCamera.current = true
+
+
+## This console's camera then its other_cameras that exist, or [] when it has
+## no other_cameras (the Starfury cockpit switches its own way).
+func views_in_turn() -> Array[Camera3D]:
+	var views: Array[Camera3D] = []
+	if other_cameras.is_empty():
+		return views
+	if camera:
+		views.append(camera)
+	for path in other_cameras:
+		var c := get_node_or_null(path) as Camera3D
+		if c and not c in views:
+			views.append(c)
+	return views
 
 
 ## The first capability that is an instance of [param type] (a class such as

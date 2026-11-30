@@ -43,6 +43,25 @@ func test_the_hyperion_has_a_bridge_a_helm_and_a_ready_room() -> void:
 	assert_not_null(hyperion.ready_room())
 
 
+func test_the_bridge_and_helm_switch_to_the_chase_camera_and_back() -> void:
+	var chase := hyperion.get_node("Camera3DChase") as Camera3D
+	for console_name in ["Bridge", "Helm"]:
+		var console := hyperion.get_node("Consoles/" + console_name) as Console
+		assert_eq(console.views_in_turn(), [console.camera, chase] as Array[Camera3D])
+		console.camera.current = true
+		console.change_camera()
+		assert_true(chase.current, "%s: to the chase camera" % console_name)
+		console.change_camera()
+		assert_true(console.camera.current, "%s: and back" % console_name)
+
+
+func test_the_starfury_cockpit_keeps_its_own_cameras() -> void:
+	var starfury: Ship = Content.instantiate(&"b5:aurora_starfury")
+	add_child_autofree(starfury)
+	var cockpit := starfury.get_node("Consoles/Cockpit") as Console
+	assert_eq(cockpit.views_in_turn(), [] as Array[Camera3D], "its three cameras, switched as before")
+
+
 func test_crew_take_the_bridge_and_helm_by_rank() -> void:
 	var crewman := _npc("Crewman", 0)
 	var lieutenant := _npc("Lieutenant", 3)
