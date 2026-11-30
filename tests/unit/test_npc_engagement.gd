@@ -280,6 +280,29 @@ func test_an_npc_closes_on_a_crossing_target_and_hits_it() -> void:
 	assert_true(not is_instance_valid(enemy) or enemy.health < before, "and hit (or destroyed) it")
 
 
+func test_a_downed_patrol_pilot_respawns_and_flies_out_again() -> void:
+	# The arena's targets come back: a patrol fighter shot down respawns its
+	# pilot aboard the nearest friendly carrier, still holding its patrol, and
+	# it launches again (the crew tree's next think).
+	var carrier := _ship(&"b5:hyperion", b5, Vector3(0, 0, -60000))
+	carrier.is_capital = true
+	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, carrier, 1, 20000.0)
+	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var id := pilot.pilot_id
+	assert_not_null(CrewOrders.claim_best(pilot, galaxy))
+	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
+	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
+	fighter.health = 0  # Shot down: Ship.destroy, crew to the nearest carrier.
+	await get_tree().process_frame
+	var back := galaxy.zones.character_by_pilot_id(id)
+	assert_not_null(back, "the pilot lives on")
+	assert_eq(back.current_ship, carrier, "aboard the carrier")
+	assert_eq(galaxy.state.objectives.claimed_by(id).size(), 1, "still on the patrol")
+	assert_eq(CrewOrders.launch_for_orders(back, galaxy), "", "and out again")
+	assert_eq(system.get_ships().filter(func(s: Ship) -> bool: return s != carrier).size(), 1,
+			"in a new fighter")
+
+
 func test_no_fire_when_the_target_is_behind() -> void:
 	var me := _npc_fighter(Vector3.ZERO)
 	var enemy := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, 600))  # Behind.
