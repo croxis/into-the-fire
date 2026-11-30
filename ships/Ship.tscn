@@ -25,6 +25,9 @@ properties/4/replication_mode = 2
 properties/5/path = NodePath(".:faction_id")
 properties/5/spawn = true
 properties/5/replication_mode = 2
+properties/6/path = NodePath(".:system_points")
+properties/6/spawn = true
+properties/6/replication_mode = 2
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_5ebqf"]
 

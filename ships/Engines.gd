@@ -50,6 +50,14 @@ func calculate_thrusters():
 		thruster.calculate_vectors()
 
 
+## Whether any of its thrusters still works (ConsoleCapability.is_available).
+func is_operational() -> bool:
+	for thruster in get_children():
+		if SystemHealth.efficiency_of(thruster) > 0.0:
+			return true
+	return false
+
+
 ## The force (newtons) its thrusters can push the ship along [param direction]
 ## (a unit vector in the ship's own frame) at full power: each thruster counts
 ## for the part of its push along it. A ship with no reverse thrusters (the
@@ -57,7 +65,8 @@ func calculate_thrusters():
 func max_force_along(direction: Vector3) -> float:
 	var total := 0.0
 	for thruster in thrusters:
-		total += maxf(0.0, thruster.max_force_vector.dot(direction))
+		# As damaged as it is (Thruster.health, from its SystemHealth).
+		total += maxf(0.0, thruster.max_force_vector.dot(direction)) * thruster.health
 	return total
 
 

@@ -103,4 +103,5 @@ is a future feature; `DockingPolicy` refuses capitals for now).
 ## Health
 
 `Ship.health` starts at the scene's `max_health` (set in `_ready`; a client's spawn carries the server's).
-Only the server destroys a ship at zero, once (`destroy`); clients see it despawn.
+Only the server destroys a ship at zero, once (`destroy`); clients see it despawn. Systems have their own
+health: `ship_systems/CLAUDE.md`.

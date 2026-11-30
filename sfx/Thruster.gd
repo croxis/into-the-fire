@@ -5,7 +5,8 @@ var max_force_vector: Vector3
 var max_torque_vector: Vector3
 # In newtons...
 @export var max_force := 0.0
-# Reduction to force based on damage. 0-1. 1 is 100% reduction/destroyed
+# How well it works, 0-1: 1 undamaged, 0 destroyed; scales its force. Set by
+# its SystemHealth (consoles slice 2).
 var health := 1.0:
 	set(new_health):
 		health = clamp(new_health, 0.0, 1.0)

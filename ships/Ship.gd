@@ -186,6 +186,12 @@ func _ready():
 		set_physics_process(false)	
 	if not _health_set:
 		health = max_health
+	# Its systems' own health (consoles slice 2), the same list on every machine;
+	# points that arrived with its spawn apply now.
+	SystemHealth.equip(self)
+	system_healths = SystemHealth.all_of(self)  # Read every sync: found once.
+	if not _pending_system_points.is_empty():
+		_apply_system_points()
 	can_sleep = false
 	# Ships move by FlightIntegrator, not Jolt's force integration (see _fly).
 	# Stations don't fly; Jolt keeps them as they are.
@@ -569,9 +575,41 @@ func _shot_hit(packet: PackedByteArray) -> void:
 	system.shots.show_hit(hit.position)
 
 
-## Server: [param shot] hit this ship for [param damage] (ShotField).
-func take_shot(damage: float, _shot: Shot) -> void:
+## Server: [param shot] hit this ship for [param damage] (ShotField) at
+## [param at] (world space). The hull takes it, and so does the system nearest
+## the hit, if one is that close (SystemHealth.hit_by; owner, 2026-11-29).
+func take_shot(damage: float, _shot: Shot, at := Vector3.INF) -> void:
 	health -= damage
+	if at.is_finite():
+		var system := SystemHealth.hit_by(self, at)
+		if system:
+			system.damage(damage)
+
+
+## The points of every system aboard, in scene order (SystemHealth.all_of):
+## synced to clients (MultiplayerSynchronizer, on change) so a damaged thruster
+## pushes the same in the pilot's prediction as on the server.
+var system_points: PackedFloat32Array:
+	get:
+		var out := PackedFloat32Array()
+		for h in system_healths:
+			out.append(h.points)
+		return out
+	set(values):
+		_pending_system_points = values
+		if is_node_ready():
+			_apply_system_points()
+var _pending_system_points := PackedFloat32Array()
+## Its systems' health, in scene order: found once in _ready (they don't change).
+var system_healths: Array[SystemHealth] = []
+
+
+func _apply_system_points() -> void:
+	if system_healths.size() != _pending_system_points.size():
+		Log.log([name, ": ", _pending_system_points.size(), " system points for ", system_healths.size(),
+				" systems: the server's list differs"], Log.MessageType.WARNING)
+	for i in mini(system_healths.size(), _pending_system_points.size()):
+		system_healths[i].points = _pending_system_points[i]
 
 
 func destroy() -> void:
@@ -587,6 +625,8 @@ func destroy() -> void:
 ## [launch_point, position] for a free launch bay, or [] when none is free.
 ## launch_point has spawn_ship(ship). Each carrier's Spawner node implements it.
 func find_free_spawner() -> Array:
+	if SystemHealth.efficiency_of($Spawner) <= 0.0:
+		return []  # Its launch bays are destroyed (consoles slice 2).
 	return $Spawner.find_free_spawner()
 
 

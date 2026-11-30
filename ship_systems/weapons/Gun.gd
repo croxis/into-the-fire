@@ -32,7 +32,13 @@ func cooldown_ticks() -> int:
 func fire_at(tick: int, rewind := 0, client_tick := -1) -> bool:
 	if tick < _ready_tick:
 		return false
-	_ready_tick = tick + cooldown_ticks()
+	# Damaged, it fires slower (linear: at half health, half as often); destroyed,
+	# not at all (SystemHealth, consoles slice 2). The health is synced, so the
+	# pilot's client and the server agree.
+	var efficiency := SystemHealth.efficiency_of(self)
+	if efficiency <= 0.0:
+		return false
+	_ready_tick = tick + ceili(cooldown_ticks() / efficiency)
 	var ship := ShotField._ship_of(self)
 	var system := System.find_for(self)
 	# The server's shot is the real one, and it tells the clients that know the
