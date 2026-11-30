@@ -6,7 +6,10 @@ extends Control
 ## at the edge pointing to it. Red for ships hostile to the player's faction
 ## (Hostility: in an arena, the other wings, though they share the side), green
 ## for the rest of the player's side (the same top-level faction), amber for
-## anyone else.
+## anyone else. Colour isn't enough for red/green colourblind players, so the
+## mark's shape says it too: a square reticle (crosshair042) for hostile ships,
+## a diamond (crosshair043) for the rest, tinted with those colours; off screen,
+## a filled arrow for hostile ships and a hollow one for the rest.
 ##
 ## Only ships this client knows are drawn, so fog of war (network/) already
 ## decides what shows. Part of HudLayer; drawn only where something renders.
@@ -15,9 +18,10 @@ enum Side { OWN, OTHER, HOSTILE }
 
 ## How far in from the screen's edge arrows sit, in pixels.
 const EDGE_MARGIN := 28.0
-## Half a bracket's width, in pixels.
-const BRACKET := 14.0
-const CORNER := 6.0
+## Half a mark's width, in pixels.
+const BRACKET := 16.0
+const HOSTILE_ICON := preload("res://ui/crosshair/crosshair042.png")
+const OTHER_ICON := preload("res://ui/crosshair/crosshair043.png")
 const COLORS := {Side.OWN: Color(0.35, 1.0, 0.45, 0.9), Side.OTHER: Color(1.0, 0.75, 0.2, 0.9),
 		Side.HOSTILE: Color(1.0, 0.25, 0.2, 0.95)}
 
@@ -52,28 +56,41 @@ func _draw() -> void:
 	var arena := (_galaxy.zone_view.zone as System).arena if _galaxy.zone_view.zone is System else false
 	var font := get_theme_default_font()
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
-		var color: Color = COLORS[side_of(ship, mine, arena)]
+		var side := side_of(ship, mine, arena)
+		var color: Color = COLORS[side]
 		var mark := place(camera, ship.global_position, size)
 		if mark.on_screen:
-			_draw_bracket(mark.position, color)
+			draw_texture_rect(icon_of(side), Rect2(mark.position - Vector2.ONE * BRACKET,
+					Vector2.ONE * BRACKET * 2.0), false, color)
 			var text := "%s  %s" % [label_of(ship), distance_text(camera.global_position.distance_to(ship.global_position))]
 			draw_string(font, mark.position + Vector2(BRACKET + 4.0, 4.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
 		else:
-			_draw_arrow(mark.position, mark.angle, color)
+			_draw_arrow(mark.position, mark.angle, color, side == Side.HOSTILE)
 
 
-func _draw_bracket(at: Vector2, color: Color) -> void:
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var tip: Vector2 = at + corner * BRACKET
-		draw_line(tip, tip - Vector2(corner.x * CORNER, 0), color, 2.0)
-		draw_line(tip, tip - Vector2(0, corner.y * CORNER), color, 2.0)
+## The mark for a ship on [param side]: its shape tells hostile from not,
+## whatever colours a player can tell apart.
+static func icon_of(side: int) -> Texture2D:
+	return HOSTILE_ICON if side == Side.HOSTILE else OTHER_ICON
 
 
-func _draw_arrow(at: Vector2, angle: float, color: Color) -> void:
+## An edge arrow: filled for a hostile ship, a hollow outline for any other,
+## so its shape says which as the marks' do (red/green colourblindness).
+func _draw_arrow(at: Vector2, angle: float, color: Color, hostile: bool) -> void:
+	var points := arrow_points(at, angle)
+	if hostile:
+		draw_colored_polygon(points, color)
+	else:
+		points.append(points[0])  # Closed.
+		draw_polyline(points, color, 2.0, true)
+
+
+## The three corners of an edge arrow at [param at] pointing along [param angle].
+static func arrow_points(at: Vector2, angle: float) -> PackedVector2Array:
 	var forward := Vector2.from_angle(angle)
 	var side := forward.orthogonal()
-	draw_colored_polygon(PackedVector2Array([at + forward * 12.0, at - forward * 6.0 + side * 8.0,
-			at - forward * 6.0 - side * 8.0]), color)
+	return PackedVector2Array([at + forward * 12.0, at - forward * 6.0 + side * 8.0,
+			at - forward * 6.0 - side * 8.0])
 
 
 ## Where [param point] (world space) goes on a screen of [param size] seen by

@@ -26,6 +26,15 @@ func test_a_ship_ahead_is_bracketed_where_it_is() -> void:
 	assert_almost_eq(mark.position, SIZE / 2.0, Vector2.ONE * 1.0, "dead ahead: the middle")
 
 
+func test_an_edge_arrow_points_its_way() -> void:
+	var at := Vector2(100, 100)
+	var points := ContactBrackets.arrow_points(at, 0.0)
+	assert_eq(points.size(), 3)
+	assert_almost_eq(points[0], at + Vector2(12, 0), Vector2.ONE * 0.001, "the tip, along the angle")
+	assert_lt(points[1].x, at.x)
+	assert_lt(points[2].x, at.x)
+
+
 func test_a_ship_behind_points_from_the_edge() -> void:
 	var mark := ContactBrackets.place(camera, Vector3(0, 0, 10000), SIZE)
 	assert_false(mark.on_screen, "behind the camera is never on screen")
@@ -92,6 +101,12 @@ func test_in_an_arena_the_other_wings_are_hostile() -> void:
 			"outside an arena, wings are friends")
 	assert_ne(ContactBrackets.COLORS[ContactBrackets.Side.HOSTILE],
 			ContactBrackets.COLORS[ContactBrackets.Side.OWN])
+	# Shape too, for red/green colourblind players: crosshair042 hostile,
+	# crosshair043 for everyone else.
+	assert_eq(ContactBrackets.icon_of(ContactBrackets.Side.HOSTILE).resource_path,
+			"res://ui/crosshair/crosshair042.png")
+	for side in [ContactBrackets.Side.OWN, ContactBrackets.Side.OTHER]:
+		assert_eq(ContactBrackets.icon_of(side).resource_path, "res://ui/crosshair/crosshair043.png")
 	# A client's factions are a copy from the server (WorldReplicator): wings and
 	# parents must survive it for the rule to hold there.
 	var copy := FactionRegistry.from_data((w.galaxy as Galaxy).factions.to_data())
