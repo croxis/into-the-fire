@@ -193,6 +193,9 @@ func resume(character: Character, peer: int) -> void:
 	_enter_system.rpc_id(peer, String(system.name))
 	var console := character.current_console
 	if console:
+		# A console with no camera of its own (a ready room) shows the ship's.
+		if console.camera == null and character.current_ship:
+			character.current_ship.set_camera.rpc_id(peer)
 		console.set_camera.rpc_id(peer)
 		console._show_hud.rpc_id(peer)
 	elif character.current_ship:

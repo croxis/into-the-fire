@@ -25,11 +25,11 @@ func _launch_button() -> Button:
 	return hud.passenger.find_child("Launch", true, false) as Button
 
 
-## The HUDs on screen: not the contact brackets or the objectives panel,
-## which are always there.
+## The HUDs on screen: not the contact brackets, the objectives panel or the
+## console list, which are always there.
 func _huds() -> Array:
 	return hud.get_children().filter(func(c: Node) -> bool:
-			return not c is ContactBrackets and not c is ObjectivesPanel)
+			return not c is ContactBrackets and not c is ObjectivesPanel and not c is ConsolePanel)
 
 
 func test_starts_empty() -> void:

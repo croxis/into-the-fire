@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ge70v8wdc5r4" path="res://ship_systems/workstations/console.gd" id="1_console"]
+[ext_resource type="Script" path="res://ship_systems/workstations/hangar.gd" id="2_hangar"]
+[ext_resource type="PackedScene" uid="uid://bywfmtvnxay38" path="res://ui/capital/capital_ui.tscn" id="3_hud"]
+
+[node name="ReadyRoom" type="Node3D"]
+script = ExtResource("1_console")
+seats = 0
+priority = -10
+npc_fill = false
+hud_scene = ExtResource("3_hud")
+metadata/_custom_type_script = "uid://ge70v8wdc5r4"
+
+[node name="Hangar" type="Node" parent="."]
+script = ExtResource("2_hangar")

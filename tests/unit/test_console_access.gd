@@ -27,6 +27,8 @@ func before_each() -> void:
 	ship.ship_id = galaxy.ids.next_ship()
 	system.add_ship(ship)
 	ship.faction_id = ea.faction_id
+	# The Hyperion's own ready room would seat arriving players: tested in test_ready_room.
+	ship.get_node("Consoles/ReadyRoom").free()
 
 
 ## A console on the ship: [param seats] seats, [param min_rank], one capability.

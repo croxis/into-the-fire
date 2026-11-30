@@ -85,8 +85,13 @@ static func claim_best(character: Character, galaxy: Galaxy) -> Objective:
 		Log.log([character.name, " breaks off ", held[0], " to intercept"], Log.MessageType.INFO)
 		var taken := _claim(character, engage, galaxy)
 		return taken if taken else _claim(character, held[0], galaxy)  # Couldn't: back to the patrol.
-	# An order given to this character comes before anything posted.
-	var options: Array[Objective] = board.assigned_to(character.pilot_id).filter(
+	# An order given to this character comes before anything posted, and one to
+	# man a console (not a ready room) keeps it there: it takes no posting.
+	var assigned := board.assigned_to(character.pilot_id)
+	if assigned.any(func(o: Objective) -> bool:
+			return o.type == Objective.Type.MAN_CONSOLE and not o.params.get("hangar", false)):
+		return null
+	var options: Array[Objective] = assigned.filter(
 			func(o: Objective) -> bool: return can_do(character, o))
 	if options.is_empty() and character.faction:
 		options = board.open_for(character.faction, galaxy.factions)
@@ -125,8 +130,9 @@ static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT]:
 		return "nothing to fly out for"
 	var carrier := character.current_ship
-	if carrier == null or character.current_console != null:
-		return "not a passenger"
+	var console := character.current_console
+	if carrier == null or (console != null and console.get_capability(HangarCapability) == null):
+		return "not a passenger or in a ready room"
 	return ShipLaunch.launch(carrier, character, galaxy.ids)
 
 

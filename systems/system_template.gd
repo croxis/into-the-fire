@@ -8,6 +8,9 @@ class_name System
 @export var arena := false
 
 var ship_scan_timer := Timer.new()
+## Server: once a second, NPC crew take the consoles aboard their ships
+## (CrewConsoles.fill).
+var crew_timer := Timer.new()
 ## The shots flying here (weapons netcode).
 var shots := ShotField.new(self)
 
@@ -18,6 +21,10 @@ func _ready():
 		ship_scan_timer.wait_time = 0.5
 		ship_scan_timer.autostart = true
 		ship_scan_timer.timeout.connect(ship_scanner_check)
+		crew_timer.wait_time = 1.0
+		crew_timer.autostart = true
+		crew_timer.timeout.connect(fill_consoles)
+		add_child(crew_timer)
 		add_child(ship_scan_timer)  # A Timer only runs inside the scene tree.
 
 
@@ -114,6 +121,15 @@ func add_ghost(marker: GhostMarker) -> void:
 static func _on_side(ship: Ship, faction: Faction) -> bool:
 	var side := ship.faction
 	return side != null and (side == faction or faction.is_a_parent(side))
+
+
+## Server: NPC crew aboard each ship here take its free consoles.
+func fill_consoles() -> void:
+	var galaxy := Galaxy.find_for(self)
+	var board: ObjectiveBoard = galaxy.state.objectives if galaxy else null
+	for ship in get_ships():
+		if not ship.is_queued_for_deletion():
+			CrewConsoles.fill(ship, board)
 
 
 func ship_scanner_check():

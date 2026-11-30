@@ -18,6 +18,9 @@ class_name Console
 @export var min_rank := 0
 ## NPC crew fill empty consoles highest priority first (bridge and helm high).
 @export var priority := 0
+## Whether idle NPC crew fill it on their own (CrewConsoles). Off for a ready
+## room: waiting crew stay as they are; a commander may still order them in.
+@export var npc_fill := true
 
 @export_node_path("Camera3D") var camera_path: NodePath
 @onready var camera: Camera3D = get_node_or_null(camera_path)
@@ -139,7 +142,10 @@ func occupy(character: Character) -> bool:
 	# Only players get a view and a HUD. NPC crew carry the server's peer id, so
 	# without this check a host-and-play server would show them on the host.
 	if character.is_player():
-		set_camera.rpc_id(character.multiplayer_id)
+		if camera:
+			set_camera.rpc_id(character.multiplayer_id)
+		elif ship():
+			ship().set_camera.rpc_id(character.multiplayer_id)  # No camera here (a ready room): the ship's.
 		_show_hud.rpc_id(character.multiplayer_id)
 
 	var c_state: LimboState = character.get_node("BrainHSM/OperatingConsoleState")
@@ -188,6 +194,8 @@ func vacate(character: Character = null) -> void:
 			continue
 		if c.is_player() and c.player_connected:  # A gone peer gets no RPC.
 			_hide_hud.rpc_id(c.multiplayer_id)
+			if c.current_ship and c.current_ship == ship():
+				ship().set_camera.rpc_id(c.multiplayer_id)  # Still aboard: the ship's view.
 		c.seat = NodePath()  # Also clears current_console; replicated.
 		var c_state := c.get_node_or_null("BrainHSM/OperatingConsoleState")
 		var bt_player: BTPlayer = c_state.bt_player if c_state else null

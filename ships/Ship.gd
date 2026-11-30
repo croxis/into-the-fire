@@ -230,8 +230,24 @@ func spawn_crew(data: Dictionary) -> Character:
 		galaxy.fog.refresh()  # Their client may only now know this ship (N5a2).
 	if pilot.is_player():
 		set_camera.rpc_id(pilot.multiplayer_id)
-		set_capital_ui.rpc_id(pilot.multiplayer_id)
+		# A carrier with a ready room seats arriving players there (its HUD has
+		# Launch); otherwise they are passengers with the passenger HUD.
+		var room := ready_room()
+		if room == null or not room.occupy(pilot):
+			set_capital_ui.rpc_id(pilot.multiplayer_id)
 	return pilot
+
+
+## The console aboard that players arrive at and launch from (one with a
+## HangarCapability), or null.
+func ready_room() -> Console:
+	var consoles := get_node_or_null("Consoles")
+	if consoles == null:
+		return null
+	for c in consoles.get_children():
+		if c is Console and (c as Console).get_capability(HangarCapability):
+			return c
+	return null
 
 
 func get_crew() -> Array[Character]:

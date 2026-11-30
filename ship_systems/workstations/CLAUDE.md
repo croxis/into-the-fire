@@ -23,5 +23,15 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **Requests**: `Ship.request_console(path)` and `Ship.request_leave_console()` are `any_peer` RPCs: the
   sender's character must be aboard that ship, the path relative and leading to a `Console` under its
   `Consoles` (`documentation/netcode.md`, Security). Tested in `test_console_access.gd`.
-- Not yet (slice 1, next): NPCs filling empty consoles by `priority` (commander can override), the HUD
-  console list, the ready room replacing the Launch button, consoles on the Hyperion.
+- **NPC filling** (`ai/crew_consoles.gd`, once a second per system): MAN_CONSOLE orders first (a
+  commander's override, `CrewConsoles.order_to`; moves aside an NPC there on no such order, never a
+  player), then free seats of `npc_fill` consoles by `priority`, lowest qualifying rank first. Available
+  crew: NPCs aboard, no console, no other objective (a pilot waiting to launch keeps its claim).
+- **HUD list** (`ui/hud/console_panel.gd`, in `HudLayer`): the ship's consoles, who sits there (from
+  characters' replicated seats) and Take/Leave, greyed with `refusal`'s reason. Aboard capitals,
+  stations and multi-seat craft only.
+- **Ready room** (`ready_room.tscn`: seats 0, `npc_fill` off, `HangarCapability`, HUD = the Launch button
+  `ui/capital/capital_ui.tscn` via `bind_console`): `Ship.spawn_crew` seats arriving players there
+  (`Ship.ready_room()`); else the old passenger HUD. Launching vacates the seat. Babylon 5 and the
+  Hyperion have one; Babylon 5's `StationCommand` needs rank 5 (Commander on the playtest ladder).
+- Not yet: Hyperion bridge and helm consoles; per-system health and hardpoints (slice 2); deck control.

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://bcyhqn6r6h3a5" path="res://ships/earth alliance/hyperion/hyperion_ship.tscn" id="4_2gmgv"]
 [ext_resource type="Script" uid="uid://cxlmehy0n2s54" path="res://ships/earth alliance/hyperion/spawner.gd" id="4_nbv42"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="7_vdalf"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 
 [sub_resource type="Resource" id="Resource_vdalf"]
 script = ExtResource("2_h5nfj")
@@ -162,3 +163,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4000, 0, 0)
 
 [node name="Waypoint4" type="Marker3D" parent="PatrolRoutes/Escort" index="3" unique_id=756033341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -500, -4000)
+
+[node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1388021740 instance=ExtResource("40_ready")]

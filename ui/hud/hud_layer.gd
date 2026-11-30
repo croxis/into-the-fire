@@ -42,6 +42,7 @@ func _init() -> void:
 	layer = 1  # Below the join menu (Galaxy's CanvasLayer is 2).
 	add_child(ContactBrackets.new())  # Every other ship in view, at any range.
 	add_child(ObjectivesPanel.new())  # The player's objectives: accept, drop.
+	add_child(ConsolePanel.new())  # The consoles aboard: take, leave.
 
 
 ## Shows the passenger HUD for [param ship]. Pressing Launch calls

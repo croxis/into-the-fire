@@ -25,6 +25,11 @@ static func request(carrier: Ship, sender: int) -> void:
 static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> String:
 	for c in carrier.get_crew():
 		if c._player_pilot_id == player_id and c.is_player():
+			# A carrier with a ready room launches players from it (consoles
+			# slice 1: the Launch button became that console).
+			var room := carrier.ready_room()
+			if room and c.current_console != room:
+				return "not in the ready room"
 			return launch(carrier, c, ids)
 	return "not aboard"
 

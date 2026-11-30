@@ -26,7 +26,8 @@ enum Type {
 	REPAIR,
 	RETREAT,
 	TRADE,
-	INTERCEPT,  # Last, not in order: types are sent as numbers, so new ones go at the end.
+	INTERCEPT,  # Not in order: types are sent as numbers, so new ones go at the end.
+	MAN_CONSOLE,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -55,7 +56,9 @@ var claims: Array[int] = []
 ## ship "anchor_ship_id" in its frame without scale: PatrolRoute.from_anchor)
 ## and "system" (the system's name). INTERCEPT has "position" (where the side
 ## last saw the contact, system space), "contact_ship_id", "anchor_ship_id" (the
-## issuer's ship) and "system".
+## issuer's ship) and "system". MAN_CONSOLE (a commander's order, assigned):
+## "ship_id" and "console" (its path from that ship); a standing order until
+## cancelled (CrewConsoles).
 var params := {}
 var state := State.OPEN
 ## The server tick it expires at; 0 for never.

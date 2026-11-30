@@ -128,14 +128,28 @@ func _start_test_player() -> void:
 	$loading.visible = false
 
 
-## --launch: press Launch once the passenger HUD appears, as a player would.
+## --launch: press Launch once a HUD with it appears, as a player would: the
+## ready room's (a console HUD), or the passenger HUD of a carrier without one.
 func _launch_when_aboard() -> void:
 	var hud: HudLayer = $Galaxy.hud
-	while hud.passenger == null:
+	while _launch_hud(hud) == null:
 		await get_tree().create_timer(0.5).timeout
 	await get_tree().create_timer(1.0).timeout
 	Log.log(["Test player launching"], Log.MessageType.INFO)
-	hud.passenger.request_launch.emit()
+	_launch_hud(hud).request_launch.emit()
+	await _after_launch()
+
+
+## The HUD on screen that has a Launch button, or null.
+static func _launch_hud(hud: HudLayer) -> Control:
+	if hud.passenger:
+		return hud.passenger
+	if hud.console_hud and hud.console_hud.has_signal(&"request_launch"):
+		return hud.console_hud
+	return null
+
+
+func _after_launch() -> void:
 	if options.fire or options.fly:
 		await get_tree().create_timer(3.0).timeout  # Clear of the arm.
 	if options.fire:

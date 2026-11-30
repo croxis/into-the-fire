@@ -29,7 +29,8 @@ world's and is the only thing that changes them on the server.
   that fits a radius, else builds a ring. DOCK (an order home: `params.carrier_id`, `params.system`): the
   pilot flies into the carrier's bay (`AiPilot.dock`); docking there completes it (`CrewOrders.docked`).
   INTERCEPT (`ai/commander_intercept.gd`): `params.position` (last known, moved with `set_params`),
-  `contact_ship_id`, `anchor_ship_id`, `system`. New types go at the end of the enum (sent as numbers). An
+  `contact_ship_id`, `anchor_ship_id`, `system`. MAN_CONSOLE (assigned, standing: `ship_id`, `console`
+  path; `ai/crew_consoles.gd`). New types go at the end of the enum (sent as numbers). An
   order assigned to a character comes before any posting (`CrewOrders.claim_best`). A character holds no copy
   of its objectives: ask `claimed_by(pilot_id)` / `assigned_to(pilot_id)`.
 - Replaces the old `orders/` resources (removed 2026-11-27); its typed array of itself kept a script alive
