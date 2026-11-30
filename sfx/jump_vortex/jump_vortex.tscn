@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://broq8lkwe3ikg"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5ebqf"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 0, 1)
+emission_ring_height = 5.0
+emission_ring_radius = 1.0
+emission_ring_inner_radius = 0.9
+emission_ring_cone_angle = 25.0
+gravity = Vector3(0, 0, 0)
+radial_accel_min = -7.8500023
+radial_accel_max = -7.8500023
+tangential_accel_min = -2.2351742e-06
+tangential_accel_max = 14.459997
+
+[sub_resource type="SphereMesh" id="SphereMesh_kehpe"]
+radius = 0.01
+height = 0.01
+
+[node name="JumpVortex" type="Node3D" unique_id=1977743390]
+
+[node name="GPUParticles3D" type="GPUParticles3D" parent="." unique_id=1761847575]
+amount = 60
+randomness = 0.2
+trail_enabled = true
+trail_lifetime = 5.0
+process_material = SubResource("ParticleProcessMaterial_5ebqf")
+draw_pass_1 = SubResource("SphereMesh_kehpe")
