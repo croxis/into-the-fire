@@ -64,3 +64,15 @@ func test_forward_thrust_leaves_a_ship_straight() -> void:
 		Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 		assert_gt(ship.linear_velocity.length(), 10.0, "%s really burned" % id)
 		assert_lt(ship.angular_velocity.length(), 1e-5, "%s turned on forward thrust alone" % id)
+
+
+## The Starfury brakes with its four reverse thrusters on all axes, so their
+## pushes together must not turn it: each pair of partners sits mirror-image
+## about the centre of mass (2026-12-01; the first one was 0.45 mm off).
+func test_full_reverse_thrust_does_not_turn_the_starfury() -> void:
+	var ship := _starfury(Basis())
+	var engines: Node = ship.get_node("Engines")
+	var torque := Vector3.ZERO
+	for thruster in engines.reverse_thrusters:
+		torque += thruster.max_torque_vector
+	assert_lt(torque.length(), 1.0, "net torque of all reverse thrusters at full power (N m)")
