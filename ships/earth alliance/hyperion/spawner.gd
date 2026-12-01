@@ -15,14 +15,16 @@ var bay: int = 1  # The bay to try first next time, so launches take turns.
 var _launch_bay: Area3D  # The bay find_free_spawner() picked for spawn_ship().
 
 
-func find_free_spawner() -> Array:
+## [param allowed] (bay -> bool, DeckControl.may_launch_from) may rule out a
+## bay held for a ship docking or cooling down.
+func find_free_spawner(allowed := Callable()) -> Array:
 	if bays_closed:
 		return []
 	# Try each bay once. When all are busy, say so instead of looping forever.
 	for _i in BAY_COUNT:
 		var candidate: Area3D = get_node("Bay" + str(bay))
 		bay = bay % BAY_COUNT + 1
-		if candidate.get_overlapping_bodies().is_empty():
+		if candidate.get_overlapping_bodies().is_empty() and (not allowed.is_valid() or allowed.call(candidate)):
 			_launch_bay = candidate
 			return [self, candidate.global_position]
 	return []
@@ -40,3 +42,5 @@ func spawn_ship(ship: Ship) -> void:
 	ship.global_transform = Transform3D(facing.orthonormalized(), at)
 	if carrier:
 		ship.linear_velocity = carrier.linear_velocity
+	if carrier is Ship and _launch_bay:
+		(carrier as Ship).deck.mark_used(_launch_bay)  # Busy now; it rests once the ship is clear.

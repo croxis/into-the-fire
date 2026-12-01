@@ -87,18 +87,18 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
 - Test lag with `tests/lag/lag_run.sh` (a UDP delay proxy between `--server` and `--testplayer`; see
   `documentation/testing.md`).
 
-## Docking
+## Docking and deck control
 
-`DockingPolicy` (`docking_policy.gd`, server): a ship flies into a carrier's bay (`Area3DDock*`) slowly and it
-is in; its crew come aboard through the carrier's spawner (never reparented) and the ship is freed. Every
-check is in `refusal` (`Ship.accepts_docking`, `max_docking_speed` relative to the carrier, 30 m/s; same
-top-level side; not a station or capital; room aboard), so a later request/clearance flow is one more check.
-Carriers recheck their bays every 15 ticks (`check_bays`), so a ship that slows inside docks then. AI pilots
-come in from `Approach*` Marker3Ds in the dock area (`AiPilot.approach_to`): Babylon 5's bays open on +X
-(ships come in along -X), the Hyperion's three boxes on both +X and -X (owner, 2026-11-29). AI small craft
-use `Ship.small_craft_bays` when set: Babylon 5's sub-capital port is `rotation/Area3DDockRotate`; its root
-`Area3DDock` takes small craft too but is meant for capital ships (capital-to-station docking, X4-style,
-is a future feature; `DockingPolicy` refuses capitals for now).
+`DockingPolicy` (server): a ship slowly inside a carrier's bay is in; its crew come aboard through the
+carrier's spawner (never reparented), the ship is freed. Checks in `refusal` (`max_docking_speed` relative
+to the carrier, same top-level side, not a capital, room aboard, and the clearance). Bays: `bays_of` =
+`Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`, its root port is for future capital docking;
+Hyperion: `Spawner/Bay1..3`, which launch too), else `Area3DDock*`. `DeckControl` (`Ship.deck`, owner
+2026-11-30; detail in its doc comment): one ship per bay, a clearance names it (`request_dock`, FCFS
+queue), the bay rests 3 s after a ship leaves, launches skip held bays and players wait for a free one
+(`queue_launch`). Until the comms menu (slice 3) a player's ship is cleared on entering a free bay
+(`clear_on_entry`). AI pilots ask on a DOCK order and hold off at an `Approach*` marker in the bay while
+queued (`CrewOrders._fly_dock`, `AiPilot.approach_to`). Tests: `test_deck_control.gd`, `test_docking.gd`.
 
 ## Health
 

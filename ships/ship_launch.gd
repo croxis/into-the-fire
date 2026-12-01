@@ -4,6 +4,10 @@ extends RefCounted
 ## ship or station) in a new fighter. Functions only, no state: the carrier's request_launch RPC (it
 ## stays on Ship: Godot routes RPCs by node path) calls request.
 
+## launch's answer when every launch bay is busy: a player then waits for one
+## (DeckControl.queue_launch).
+const NO_FREE_BAY := "no free launch bay"
+
 
 ## [param sender] asked [param carrier] to launch them. The peer comes from the
 ## connection, never from arguments, so nobody can launch someone else (or an
@@ -30,7 +34,11 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> Strin
 			var room := carrier.ready_room()
 			if room and c.current_console != room:
 				return "not in the ready room"
-			return launch(carrier, c, ids)
+			var why := launch(carrier, c, ids)
+			if why == NO_FREE_BAY:
+				carrier.deck.queue_launch(c)  # Goes when a bay is free (deck control).
+				return ""
+			return why
 	return "not aboard"
 
 
@@ -44,7 +52,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 		return "no launch bays"
 	var spawn := carrier.find_free_spawner()
 	if spawn.is_empty():
-		return "no free launch bay"
+		return NO_FREE_BAY
 	var new_ship := Content.instantiate(carrier.launch_ship_id) as Ship
 	if new_ship == null:
 		Log.log(["Cannot launch ", carrier.launch_ship_id, " from ", carrier.name], Log.MessageType.ERROR)

@@ -8,7 +8,8 @@ const ARMS_PER_BAY := 7
 
 
 ## [launch_point, position] for a free cobra bay arm, or [] when all are busy.
-func find_free_spawner() -> Array:
+## Its arms only launch, so deck control's [param _allowed] has no say here.
+func find_free_spawner(_allowed := Callable()) -> Array:
 	var spawn_joint: Node3D
 	var spawners := $"../rotation/Cobra_Bays/Spawner"
 	# Try each arm once. When all are busy, say so instead of looping forever.

@@ -30,8 +30,8 @@ func before_each() -> void:
 func test_its_nose_and_main_engines_face_forward() -> void:
 	# The model was turned to the -Z-forward convention (owner, 2026-11-29).
 	assert_eq(engines.main_axis(), Vector3.FORWARD, "its main engines push it forward (-Z)")
-	var front: Vector3 = hyperion.get_node("Area3DDock/ApproachFrontPort").global_position
-	var rear: Vector3 = hyperion.get_node("Area3DDock/ApproachRearPort").global_position
+	var front: Vector3 = hyperion.get_node("Spawner/Bay3/ApproachFrontPort").global_position
+	var rear: Vector3 = hyperion.get_node("Spawner/Bay1/ApproachRearPort").global_position
 	var to_front := hyperion.global_basis.inverse() * (front - rear)
 	assert_lt(to_front.z, 0.0, "its front bays are toward -Z")
 

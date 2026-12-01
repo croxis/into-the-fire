@@ -80,11 +80,12 @@ func fly_to(point: Vector3) -> void:
 	follow([point], false)
 
 
-## Fly into [param carrier]'s bay nearest [param from]: to its approach point,
-## then in slowly, matching the carrier's velocity; DockingPolicy takes the
-## ship in once it is inside and slow. False when the carrier has no bay.
-func dock(carrier: Ship, from: Vector3) -> bool:
-	var way := approach_to(carrier, from)
+## Fly into [param carrier]'s bay [param lane] (the one its clearance names;
+## null: the nearest to [param from]): to its approach point, then in slowly,
+## matching the carrier's velocity; DockingPolicy takes the ship in once it is
+## inside and slow. False when the carrier has no bay.
+func dock(carrier: Ship, from: Vector3, lane: Area3D = null) -> bool:
+	var way := approach_to(carrier, from, lane)
 	if way.is_empty():
 		return false
 	var to_local := PatrolRoute.anchor_frame(carrier).affine_inverse()
@@ -94,27 +95,35 @@ func dock(carrier: Ship, from: Vector3) -> bool:
 	return true
 
 
+## Waiting for a clearance: fly to the approach point of [param carrier]'s bay
+## nearest [param from] and hold there, keeping station with the carrier.
+## False when the carrier has no bay.
+func hold_off(carrier: Ship, from: Vector3) -> bool:
+	var way := approach_to(carrier, from)
+	if way.is_empty():
+		return false
+	var route: Array[Vector3] = [PatrolRoute.anchor_frame(carrier).affine_inverse() * way[0]]
+	follow(route, false, carrier)
+	return true
+
+
 ## [approach point, bay middle] (system space) for [param carrier]'s bay nearest
-## [param from], or [] when it has none. Approach points are Marker3Ds named
+## [param from] (bays: DockingPolicy.bays_of; only [param lane] when given), or
+## [] when it has none. Approach points are Marker3Ds named
 ## Approach* in the bay's dock area, placed in the carrier's scene where a
 ## pilot really goes in (Babylon 5: out on +X; the Hyperion: both sides, +X and
 ## -X, of each of its three boxes). A marker belongs to the box nearest it; of
 ## the bay's own, the one on the pilot's side ([param from]) is used. Without
 ## one: DOCK_APPROACH out along the line from the carrier's centre through the
 ## bay, a guess that a hull can be in the way of.
-static func approach_to(carrier: Ship, from: Vector3) -> Array[Vector3]:
+static func approach_to(carrier: Ship, from: Vector3, lane: Area3D = null) -> Array[Vector3]:
 	var best_area: Area3D = null
 	var bay := Vector3.INF
-	var areas := DockingPolicy.bays_of(carrier)
-	# A small craft's own bays, when the carrier names them (Babylon 5's root
-	# port is for capital ships).
-	var own: Array[Area3D] = []
-	for path in carrier.small_craft_bays:
-		var named := carrier.get_node_or_null(path) as Area3D
-		if named and named in areas:
-			own.append(named)
-	if not own.is_empty():
-		areas = own
+	var areas: Array[Area3D] = []
+	if lane:
+		areas.append(lane)
+	else:
+		areas = DockingPolicy.bays_of(carrier)
 	for area in areas:
 		for p in _boxes(area):
 			if bay == Vector3.INF or p.distance_to(from) < bay.distance_to(from):

@@ -140,7 +140,9 @@ func test_docks_at_a_carrier() -> void:
 	var pilot: Character = pair[0]
 	var carrier: Ship = pair[1]
 	var fighter := pilot.current_ship
-	pilot.ai_pilot.dock(carrier, fighter.global_position)
+	var lane := carrier.deck.request_dock(fighter)  # Cleared first (deck control).
+	assert_not_null(lane)
+	pilot.ai_pilot.dock(carrier, fighter.global_position, lane)
 	for i in 120:  # Up to 60 s.
 		await Ticks.run(30, 0, FAST)
 		if _docked(fighter):
@@ -158,7 +160,9 @@ func test_docks_at_a_moving_carrier() -> void:
 	var pilot: Character = pair[0]
 	var carrier: Ship = pair[1]
 	var fighter := pilot.current_ship
-	pilot.ai_pilot.dock(carrier, fighter.global_position)
+	var lane := carrier.deck.request_dock(fighter)  # Cleared first (deck control).
+	assert_not_null(lane)
+	pilot.ai_pilot.dock(carrier, fighter.global_position, lane)
 	for i in 120:
 		await Ticks.run(30, 0, FAST)
 		if _docked(fighter):

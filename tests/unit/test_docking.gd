@@ -33,7 +33,7 @@ func test_docked_crew_are_spawned_aboard_not_moved() -> void:
 	system.add_ship(carrier)
 	var fighter := _fighter_with_pilot("Alpha 1")
 	var old_pilot: Character = fighter.get_crew()[0]
-	carrier._on_area_3d_dock_body_entered(fighter)
+	DockingPolicy.try_dock(carrier, fighter)
 	assert_has(_crew_names(carrier), "Alpha 1", "aboard the carrier")
 	var aboard: Character = carrier.get_crew().filter(
 			func(c: Character) -> bool: return String(c.name) == "Alpha 1")[0]
@@ -48,7 +48,7 @@ func test_a_full_carrier_turns_a_ship_away() -> void:
 	system.add_ship(carrier)
 	carrier.get_node("Crew").max_crew = carrier.get_crew().size()  # Full.
 	var fighter := _fighter_with_pilot("Alpha 2")
-	carrier._on_area_3d_dock_body_entered(fighter)
+	DockingPolicy.try_dock(carrier, fighter)
 	assert_false(fighter.is_queued_for_deletion(), "it stays outside")
 	assert_eq(_crew_names(fighter), ["Alpha 2"], "with its pilot")
 	assert_does_not_have(_crew_names(carrier), "Alpha 2")
@@ -73,12 +73,14 @@ func _hyperion(faction: Faction) -> Ship:
 	return carrier
 
 
-## A crewed fighter of [param faction] in [param carrier]'s dock area, moving
-## at [param speed] m/s relative to it.
+## A crewed fighter of [param faction] in [param carrier]'s bay, moving at
+## [param speed] m/s relative to it: the bay it was cleared for (deck control),
+## else the first when every bay is taken.
 func _in_bay(carrier: Ship, faction: Faction, speed: float) -> Ship:
 	var fighter := _fighter_with_pilot("Alpha 1")
 	fighter.faction_id = faction.faction_id
-	var bay := carrier.get_node("Area3DDock").get_child(0) as Node3D
+	var lane := carrier.deck.request_dock(fighter)
+	var bay := (lane if lane else carrier.deck.lanes()[0]).get_child(0) as Node3D
 	fighter.place(Transform3D(Basis(), bay.global_position))  # In Jolt at once (Ship.place).
 	fighter.linear_velocity = carrier.linear_velocity + Vector3(0, 0, speed)
 	return fighter

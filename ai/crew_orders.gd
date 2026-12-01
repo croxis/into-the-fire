@@ -142,13 +142,15 @@ static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 ## objective or when an intercept's position moves. True when it is flying one.
 static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
+	_release_old_dock(character, held[0] if not held.is_empty() else null)
 	if held.is_empty():
 		return false
 	var objective := held[0]
 	# get_meta's default can't be null (it counts as none), so ask has_meta.
 	var flying_to: Variant = character.get_meta(&"flying_to") if character.has_meta(&"flying_to") else null
 	if character.get_meta(&"flying_objective", 0) == objective.id and character.ai_pilot.has_orders() \
-			and flying_to == objective.params.get("position"):
+			and flying_to == objective.params.get("position") \
+			and character.get_meta(&"holding_for", 0) != objective.id:  # Holding: ask again.
 		return true
 	character.remove_meta(&"flying_to")
 	if objective.type == Objective.Type.INTERCEPT:
@@ -162,13 +164,7 @@ static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 		Log.log([character.name, " intercepting at ", at], Log.MessageType.INFO)
 		return true
 	if objective.type == Objective.Type.DOCK:
-		var carrier := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
-		if carrier == null or character.current_ship == null \
-				or not character.ai_pilot.dock(carrier, character.current_ship.global_position):
-			return false
-		character.set_meta(&"flying_objective", objective.id)
-		Log.log([character.name, " heading home to ", carrier.name], Log.MessageType.INFO)
-		return true
+		return _fly_dock(character, objective, galaxy)
 	if objective.type != Objective.Type.PATROL:
 		return false
 	var patrol := objective
@@ -183,6 +179,50 @@ static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 	character.set_meta(&"flying_objective", patrol.id)
 	Log.log([character.name, " flying ", patrol, " round ", anchor.name], Log.MessageType.INFO)
 	return true
+
+
+## A DOCK order: ask the carrier's deck control for a clearance (deck control,
+## 2026-11-30) and fly into the bay it names; while queued, hold off at the
+## nearest bay's approach point and ask again on each think (holding_for).
+static func _fly_dock(character: Character, objective: Objective, galaxy: Galaxy) -> bool:
+	var carrier := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
+	var ship := character.current_ship
+	if carrier == null or ship == null:
+		return false
+	var lane := carrier.deck.request_dock(ship)
+	character.set_meta(&"docking_for", objective.id)
+	character.set_meta(&"docking_at", weakref(carrier))
+	if lane == null:
+		if character.get_meta(&"holding_for", 0) == objective.id and character.ai_pilot.has_orders():
+			return true  # Still holding off, still waiting.
+		if not character.ai_pilot.hold_off(carrier, ship.global_position):
+			return false
+		character.set_meta(&"flying_objective", objective.id)
+		character.set_meta(&"holding_for", objective.id)
+		Log.log([character.name, " holding off ", carrier.name, ", number ", carrier.deck.place_in_queue(ship),
+				" to dock"], Log.MessageType.INFO)
+		return true
+	if not character.ai_pilot.dock(carrier, ship.global_position, lane):
+		return false
+	character.remove_meta(&"holding_for")
+	character.set_meta(&"flying_objective", objective.id)
+	Log.log([character.name, " heading home to ", carrier.name, " bay ", lane.name], Log.MessageType.INFO)
+	return true
+
+
+## A pilot whose DOCK order went (done, cancelled, replaced by [param objective])
+## gives up its clearance or place in the carrier's queue.
+static func _release_old_dock(character: Character, objective: Objective) -> void:
+	if not character.has_meta(&"docking_for"):
+		return
+	if objective and objective.id == character.get_meta(&"docking_for"):
+		return
+	var carrier: Ship = (character.get_meta(&"docking_at") as WeakRef).get_ref()
+	if carrier and is_instance_valid(carrier) and character.current_ship:
+		carrier.deck.release(character.current_ship)
+	character.remove_meta(&"docking_for")
+	character.remove_meta(&"docking_at")
+	character.remove_meta(&"holding_for")
 
 
 ## Server: the pilots in [param pilot_ids] are aboard [param carrier] now

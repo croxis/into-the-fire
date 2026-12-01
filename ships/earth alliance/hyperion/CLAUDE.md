@@ -8,7 +8,8 @@ The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`
   by turning the root's children half a turn (hull `Hyperion`, `Guns`, `Engines`, `Area3DDock`,
   `Spawner`; camera moved), never the root (that turns the ship's own frame with it). The spawner faces
   launched fighters with the carrier's basis, not its own node's. `PatrolRoutes/Escort` (a ring) wasn't
-  turned. `test_capital_thrust.gd` checks nose, main engines and launch facing.
+  turned. Bays: `Spawner/Bay1..3` launch and dock, one ship each, with two `Approach*` markers apiece
+  (`small_craft_bays`; the inherited `Area3DDock` has no shapes since deck control, 2026-11-30). `test_capital_thrust.gd` checks nose, main engines and launch facing.
 - **Engines** (owner, 2026-11-29): 2 g at most with all thrusters together, and no reverse thrust: it
   brakes by flip and burn (autobreak turns the main axis into the motion and burns within 10 degrees,
   `HelmCapability.flip_and_burn`). Three main engines and four small thrusters keep the owner's 10:1

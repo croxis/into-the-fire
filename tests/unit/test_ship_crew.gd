@@ -50,9 +50,14 @@ func test_full_ship_refuses_crew() -> void:
 
 func test_the_server_docks_a_ship_that_enters_the_dock() -> void:
 	var carrier := _ship()
-	var fighter := _ship()
-	carrier._on_area_3d_dock_body_entered(fighter)
-	assert_true(fighter.is_queued_for_deletion())
+	var shape := CollisionShape3D.new()  # The base ship's dock has no shape: give it one, a bay.
+	shape.shape = BoxShape3D.new()
+	carrier.get_node("Area3DDock").add_child(shape)
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")  # Has a hull to overlap with.
+	add_child_autofree(fighter)
+	assert_not_null(carrier.deck.request_dock(fighter), "cleared (deck control)")
+	await wait_physics_frames(2)  # body_entered fires; the handler finds which bay it is.
+	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(), "docked")
 
 
 func test_a_client_never_docks() -> void:

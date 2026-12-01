@@ -123,11 +123,18 @@ var is_spawning := false
 @export var accepts_docking := true
 ## How fast a ship may be moving, relative to this one, to dock in its bays (m/s).
 @export var max_docking_speed := 30.0
-## The bays (dock areas) small craft dock at; empty: any. Others accept small
-## craft too but are meant for capital ships (Babylon 5: small craft at
-## rotation/Area3DDockRotate; its root Area3DDock is the capital ships' port,
-## for capital docking, a later feature).
+## The bays small craft dock at, one ship at a time each (deck control's lanes,
+## DeckControl); empty: its Area3DDock* areas. Babylon 5: rotation/Area3DDockRotate
+## (its root Area3DDock is the capital ships' port, for capital docking, a later
+## feature); the Hyperion: its launch bays, Spawner/Bay1..3.
 @export var small_craft_bays: Array[NodePath] = []
+## Server: launch and recovery traffic (DeckControl), made when first used.
+var deck: DeckControl:
+	get:
+		if _deck == null:
+			_deck = DeckControl.new(self)
+		return _deck
+var _deck: DeckControl = null
 
 ## Set to treat this ship as predicted on this machine (unit tests).
 var prediction_forced := false
@@ -423,9 +430,11 @@ func _rollback_tick(dt, tick, is_fresh):
 		var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
 		if turret:
 			turret._rollback_tick(dt, tick, is_fresh)
-	if accepts_docking and tick % DockingPolicy.CHECK_TICKS == 0 \
+	if tick % DockingPolicy.CHECK_TICKS == 0 \
 			and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
-		DockingPolicy.check_bays(self)
+		deck.update(tick)
+		if accepts_docking:
+			DockingPolicy.check_bays(self)
 	if is_station:
 		return
 	if custom_integrator and not freeze:  # Frozen: held by a launch arm.
@@ -714,7 +723,7 @@ func destroy() -> void:
 func find_free_spawner() -> Array:
 	if SystemHealth.efficiency_of($Spawner) <= 0.0:
 		return []  # Its launch bays are destroyed (consoles slice 2).
-	return $Spawner.find_free_spawner()
+	return $Spawner.find_free_spawner(deck.may_launch_from)
 
 
 ## Server only: a ship entering one of this one's bays docks if it may
@@ -722,8 +731,14 @@ func find_free_spawner() -> Array:
 ## checked again while it stays inside (check_bays, from the tick). A client
 ## docking its own copy would free a ship the server still has.
 func _on_area_3d_dock_body_entered(body) -> void:
-	if multiplayer.is_server() and body is Ship:
-		DockingPolicy.try_dock(self, body)
+	if not multiplayer.is_server() or not body is Ship:
+		return
+	# The signal doesn't say which area: the bay the ship is in. None (a port that
+	# is no bay, or not overlapping yet): check_bays sees it within 15 ticks.
+	for bay in deck.lanes():
+		if bay.overlaps_body(body):
+			DockingPolicy.try_dock(self, body, bay)
+			return
 
 
 func _on_capital_ui_request_launch() -> void:

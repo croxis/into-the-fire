@@ -38,8 +38,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   the line of sight's own turn (`_turn`'s `aim_spin`): damped to zero, it trailed a crossing target by
   2.5 degrees and never fired. An integral of the aim error (`AIM_INTEGRAL_GAIN`, capped) cancels a
   steady push (side thrusters turn a Starfury slightly: its engines sit 1.3 m aft). Near an anchor it adds the anchor's velocity (keeps station
-  with a carrier under way), and within 300 m of a hold point settles gently. `dock(carrier, from)`: to the
-  bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s. Flight tests run 4 ticks per frame and excuse the known
+  with a carrier under way), and within 300 m of a hold point settles gently. `dock(carrier, from, lane)`: to the
+  cleared bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s;
+  `hold_off` waits at one while queued (deck control, `ships/CLAUDE.md`). Flight tests run 4 ticks per frame and excuse the known
   Jolt job pool warning (`Ticks.excuse_jolt_job_pool`).
 - **Crew and pilots** (`CrewOrders`, thin tasks in `tasks/crew/`): `roles/crew.tres` runs in the brain's
   IdleState (an NPC with no console: claim, then launch for it); `roles/pilot.tres` on the Helm capability

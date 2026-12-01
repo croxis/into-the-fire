@@ -1,11 +1,9 @@
 class_name DockingPolicy
 extends RefCounted
-## Server: docking. A ship flies into a carrier's bay (a dock area, Area3DDock*)
-## slowly and it is in: its crew come aboard and it is gone (owner,
-## 2026-11-28). Every check is in refusal, so the later flow (a ship requests
-## docking; faction doctrine and the ship's and station's settings grant or
-## deny it, perhaps as an assigned DOCK objective, a clearance) is one more
-## check there.
+## Server: docking. A ship flies into a carrier's bay (bays_of) slowly and it
+## is in: its crew come aboard and it is gone (owner, 2026-11-28). Every check
+## is in refusal; since deck control (2026-11-30) a bay takes only the ship
+## cleared for it (DeckControl.request_dock).
 ##
 ## A carrier checks the ships in its dock areas a few times a second
 ## (check_bays), not only when one enters: a ship that came in too fast and
@@ -16,7 +14,9 @@ const CHECK_TICKS := 15
 
 
 ## Why [param ship] may not dock with [param carrier] now, or "" when it may.
-static func refusal(carrier: Ship, ship: Ship) -> String:
+## [param bay]: the bay it is in, checked against its clearance; null: the
+## policy only (who may dock here at all).
+static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 	if ship == carrier:
 		return "not into itself"
 	if ship.is_queued_for_deletion() or ship.is_spawning:
@@ -27,6 +27,12 @@ static func refusal(carrier: Ship, ship: Ship) -> String:
 		return "too big for a bay"
 	if not _same_side(carrier, ship):
 		return "not on %s's side" % carrier.name
+	if bay:
+		var cleared := carrier.deck.cleared_lane(ship)
+		if not bay in carrier.deck.lanes():
+			return "%s is no bay for small craft" % bay.name
+		if cleared != bay:
+			return "cleared for %s, not %s" % [cleared.name, bay.name] if cleared else "no clearance"
 	var speed := (ship.linear_velocity - carrier.linear_velocity).length()
 	if speed > carrier.max_docking_speed:
 		return "too fast (%d m/s, at most %d)" % [roundi(speed), roundi(carrier.max_docking_speed)]
@@ -41,8 +47,13 @@ static func refusal(carrier: Ship, ship: Ship) -> String:
 ## respawns and launches: moved characters would be tracked by no spawner, so
 ## clients would lose them), and the ship is freed, which despawns it, and the
 ## crew who flew it, everywhere. Returns why not ("" when docked).
-static func try_dock(carrier: Ship, ship: Ship) -> String:
-	var why := refusal(carrier, ship)
+static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
+	# Until players can ask by comms (deck control slice 3), a player's ship
+	# asks on entering a bay, and gets it if that bay is free and nobody waits.
+	if bay and _flown_by_player(ship) and carrier.deck.cleared_lane(ship) == null \
+			and refusal(carrier, ship) == "":
+		carrier.deck.clear_on_entry(ship, bay)
+	var why := refusal(carrier, ship, bay)
 	if why:
 		return why
 	Log.log([ship.name, " docked on ", carrier.name], Log.MessageType.INFO)
@@ -60,12 +71,19 @@ static func check_bays(carrier: Ship) -> void:
 	for bay in bays_of(carrier):
 		for body in bay.get_overlapping_bodies():
 			if body is Ship:
-				try_dock(carrier, body)
+				try_dock(carrier, body, bay)
 
 
-## [param carrier]'s dock areas (Area3DDock, Babylon 5's rotation/Area3DDockRotate).
+## [param carrier]'s bays for small craft: Ship.small_craft_bays when set, else
+## its Area3DDock* areas that have a shape.
 static func bays_of(carrier: Ship) -> Array[Area3D]:
 	var out: Array[Area3D] = []
+	for path in carrier.small_craft_bays:
+		var named := carrier.get_node_or_null(path) as Area3D
+		if named:
+			out.append(named)
+	if not out.is_empty():
+		return out
 	for node in carrier.find_children("Area3DDock*", "Area3D", true, false):
 		var area := node as Area3D
 		if area.get_child_count() > 0:  # A bay with no shape is no bay.
@@ -79,3 +97,10 @@ static func _same_side(carrier: Ship, ship: Ship) -> bool:
 	if a == null or b == null:
 		return a == b  # Neither has a side: an unclaimed ship at an unclaimed carrier.
 	return a.top_faction == b.top_faction
+
+
+static func _flown_by_player(ship: Ship) -> bool:
+	for c in ship.get_crew():
+		if c.is_player():
+			return true
+	return false

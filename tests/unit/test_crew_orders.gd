@@ -209,8 +209,38 @@ func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
 	assert_not_null(order)
 	assert_eq(order.type, Objective.Type.DOCK, "an order beats any posting")
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	var lane := carrier.deck.cleared_lane(seated.current_ship)
+	assert_not_null(lane, "cleared (deck control)")
+	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position, lane)
+	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "to its bay's approach first")
+
+
+func test_a_recalled_pilot_holds_off_until_cleared() -> void:
+	# Deck control (2026-11-30): every bay held, it waits at an approach point.
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	var others: Array[Ship] = []
+	while true:  # Every bay held (the one it launched from is busy too).
+		var other: Ship = Content.instantiate(&"b5:aurora_starfury")
+		system.add_ship(other)
+		other.faction_id = zeta.faction_id
+		if carrier.deck.request_dock(other) == null:
+			carrier.deck.release(other)
+			break
+		others.append(other)
+	CrewOrders.claim_best(seated, galaxy)
+	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
 	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position)
-	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "to the bay's approach first")
+	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "at the approach point")
+	assert_eq(seated.ai_pilot._final_speed, 0.0, "holding, not going in")
+	var freed := carrier.deck.cleared_lane(others[0])
+	others[0].queue_free()
+	await wait_physics_frames(1)
+	carrier.deck.update(30)
+	assert_true(CrewOrders.fly_orders(seated, galaxy), "asks again")
+	assert_eq(carrier.deck.cleared_lane(seated.current_ship), freed)
+	assert_eq(seated.ai_pilot._final_speed, AiPilot.DOCK_SPEED, "in it goes")
 
 
 func test_docking_completes_the_order() -> void:

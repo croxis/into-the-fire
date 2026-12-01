@@ -32,6 +32,7 @@ max_health = 1000
 is_capital = true
 has_spawn_points = true
 sensor = SubResource("Resource_vdalf")
+small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1"), NodePath("Spawner/Bay2"), NodePath("Spawner/Bay3")])
 
 [node name="Guns" parent="." index="1" unique_id=1852529481]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
@@ -104,36 +105,6 @@ max_crew = 1000
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 monitorable = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3DDock" index="0" unique_id=962956675]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.7158, -29.9651)
-shape = SubResource("BoxShape3D_aqub1")
-
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Area3DDock" index="1" unique_id=1194424625]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.7158, -60.7971)
-shape = SubResource("BoxShape3D_aqub1")
-
-[node name="CollisionShape3D3" type="CollisionShape3D" parent="Area3DDock" index="2" unique_id=1620687598]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.7158, -91.0883)
-shape = SubResource("BoxShape3D_aqub1")
-
-[node name="ApproachFrontPort" type="Marker3D" parent="Area3DDock" index="3" unique_id=85342730]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 39.7158, -29.9651)
-
-[node name="ApproachFrontStarboard" type="Marker3D" parent="Area3DDock" index="4" unique_id=699369772]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 39.7158, -29.9651)
-
-[node name="ApproachMidPort" type="Marker3D" parent="Area3DDock" index="5" unique_id=1064657544]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 39.7158, -60.7971)
-
-[node name="ApproachMidStarboard" type="Marker3D" parent="Area3DDock" index="6" unique_id=709530006]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 39.7158, -60.7971)
-
-[node name="ApproachRearPort" type="Marker3D" parent="Area3DDock" index="7" unique_id=962515017]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 39.7158, -91.0883)
-
-[node name="ApproachRearStarboard" type="Marker3D" parent="Area3DDock" index="8" unique_id=2078392507]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 39.7158, -91.0883)
-
 [node name="Spawner" parent="." index="6" unique_id=316759190]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 script = ExtResource("4_nbv42")
@@ -145,6 +116,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.034, -91.98)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.77002, 0.866997)
 shape = SubResource("BoxShape3D_aqub1")
 
+[node name="ApproachRearPort" type="Marker3D" parent="Spawner/Bay1" index="1" unique_id=962515017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 0.6818, 0.8917)
+
+[node name="ApproachRearStarboard" type="Marker3D" parent="Spawner/Bay1" index="2" unique_id=2078392507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 0.6818, 0.8917)
+
 [node name="Bay2" type="Area3D" parent="Spawner" index="1" unique_id=2020165356]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.034, -61.4097)
 
@@ -152,12 +129,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.034, -61.4097)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.77002, 0.866997)
 shape = SubResource("BoxShape3D_aqub1")
 
+[node name="ApproachMidPort" type="Marker3D" parent="Spawner/Bay2" index="1" unique_id=1064657544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 0.6818, 0.6126)
+
+[node name="ApproachMidStarboard" type="Marker3D" parent="Spawner/Bay2" index="2" unique_id=709530006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 0.6818, 0.6126)
+
 [node name="Bay3" type="Area3D" parent="Spawner" index="2" unique_id=1004227530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.034, -30.9941)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Spawner/Bay3" index="0" unique_id=1820052761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.77002, 0.866997)
 shape = SubResource("BoxShape3D_aqub1")
+
+[node name="ApproachFrontPort" type="Marker3D" parent="Spawner/Bay3" index="1" unique_id=85342730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 0.6818, 1.029)
+
+[node name="ApproachFrontStarboard" type="Marker3D" parent="Spawner/Bay3" index="2" unique_id=699369772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 0.6818, 1.029)
 
 [node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1388021740 instance=ExtResource("40_ready")]
 
