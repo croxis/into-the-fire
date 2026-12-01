@@ -16,13 +16,17 @@ extends RefCounted
 ## (may_launch_from); a launch that finds no free bay waits in its own queue and
 ## goes when one is (queue_launch). Waiting ships come first: they are in space.
 ##
-## Deck control runs itself for now; a DeckControl console (slice 2) lets
-## whoever sits there reorder or refuse.
+## Controller (slice 2, owner 2026-11-30): with a player seated at a deck
+## console (DeckControlCapability), docking waits for their approve (the
+## nearest free bay), deny (docking or launching refused DENY_TICKS) or reorder; launches wait for
+## approval only while ships wait to dock. Empty or an NPC there: automatic.
 
 ## How long a bay stays shut after a ship leaves it (3 s; placeholder).
 const COOLDOWN_TICKS := 180
 ## How long a clearance holds its lane for a ship flying in (2 min; placeholder).
 const CLEARANCE_TICKS := 7200
+## How long a denied ship's requests are refused (30 s, owner).
+const DENY_TICKS := 1800
 
 
 class Lane:
@@ -43,6 +47,8 @@ var _found := false
 var _now := 0
 var _dock_queue: Array[WeakRef] = []  # Ships waiting for a lane, in order.
 var _launch_queue: Array[WeakRef] = []  # Characters waiting to launch, in order.
+var _denied := {}  # Ship instance id -> the tick its requests are heard again.
+var _launch_denied := {}  # Pilot id -> the tick it may ask to launch again.
 
 
 func _init(carrier: Ship) -> void:
@@ -79,6 +85,8 @@ func place_in_queue(ship: Ship) -> int:
 ## the first in the queue, so a newcomer never jumps it; of free lanes, the
 ## nearest.
 func request_dock(ship: Ship) -> Area3D:
+	if _now < _denied.get(ship.get_instance_id(), 0):
+		return null  # Denied a moment ago: not even queued.
 	var held := _lane_of(ship)
 	if held:
 		held.cleared_until = _now + CLEARANCE_TICKS
@@ -94,6 +102,8 @@ func request_dock(ship: Ship) -> Area3D:
 ## nobody waits, its cooldown is over and nothing else is inside. True when
 ## cleared.
 func clear_on_entry(ship: Ship, area: Area3D) -> bool:
+	if is_manual() or _now < _denied.get(ship.get_instance_id(), 0):
+		return false  # A controller decides; a denied ship waits out its denial.
 	var lane: Lane = null
 	for l in _all():
 		if l.area == area:
@@ -145,6 +155,8 @@ func may_launch_from(area: Node) -> bool:
 ## [param character] waits for a free launch bay; launched by update. True when
 ## added (false when already waiting).
 func queue_launch(character: Character) -> bool:
+	if _now < _launch_denied.get(character.pilot_id, 0):
+		return false
 	_prune(_launch_queue)
 	for w in _launch_queue:
 		if w.get_ref() == character:
@@ -179,12 +191,22 @@ func update(tick: int) -> void:
 				Log.log([s.name, "'s clearance for ", lane.area.name, " on ", _carrier.name, " lapsed"],
 						Log.MessageType.INFO)
 			lane.cleared = null
+	for d: Dictionary in [_denied, _launch_denied]:
+		for k in d.keys():
+			if d[k] <= tick:
+				d.erase(k)
 	_grant_docking()
 	_launch_waiting()
+	if controller():
+		var shown := view()
+		for console in deck_consoles():
+			(console.get_capability(DeckControlCapability) as DeckControlCapability).send_view(shown)
 
 
 func _grant_docking() -> void:
 	_prune(_dock_queue)
+	if is_manual():
+		return  # The controller approves each.
 	while not _dock_queue.is_empty():
 		var ship: Ship = _dock_queue[0].get_ref()
 		var lane := _free_lane_for(ship)
@@ -215,18 +237,24 @@ func _launch_waiting() -> void:
 	# One a pass: a ship just launched only shows in its bay after a physics
 	# step (mark_used covers the Hyperion's bays; B5's arms keep their own state).
 	_prune(_launch_queue)
-	if _launch_queue.is_empty():
+	if _launch_queue.is_empty() or launch_needs_approval():
 		return
-	var c: Character = _launch_queue[0].get_ref()
+	_launch(_launch_queue[0].get_ref())
+
+
+## Launches [param c] from the launch queue if it still may: "" when launched
+## (or given up, logged), else why it waits (no free bay).
+func _launch(c: Character) -> String:
 	var galaxy := _carrier.galaxy
 	var why := _still_waiting(c)
 	if why == "":
 		why = ShipLaunch.launch(_carrier, c, galaxy.ids) if galaxy else "no world"
 	if why == ShipLaunch.NO_FREE_BAY:
-		return
-	_launch_queue.pop_front()
+		return why
+	_remove(_launch_queue, c)
 	if why:
 		Log.log([c.name, " stops waiting to launch from ", _carrier.name, ": ", why], Log.MessageType.INFO)
+	return ""
 
 
 ## Why [param c] may no longer launch from the queue ("" when it may): still
@@ -237,8 +265,10 @@ func _still_waiting(c: Character) -> String:
 	if c.is_player() and not c.player_connected:
 		return "disconnected"
 	var room := _carrier.ready_room()
-	if room and c.current_console != room:
+	if c.is_player() and room and c.current_console != room:
 		return "left the ready room"
+	if not c.is_player() and c.current_console and not c.current_console.get_capability(HangarCapability):
+		return "at a console"
 	return ""
 
 
@@ -283,4 +313,154 @@ static func _prune(queue: Array[WeakRef]) -> void:
 	for i in range(queue.size() - 1, -1, -1):
 		var n: Node = queue[i].get_ref()
 		if n == null or not n.is_inside_tree() or n.is_queued_for_deletion():
+			queue.remove_at(i)
+
+
+# Controller (slice 2) -----------------------------------------------------
+
+## The player controlling this deck: connected and seated at a console with a
+## DeckControlCapability aboard; null when there is none (automatic).
+func controller() -> Character:
+	for console in deck_consoles():
+		for c in console.occupants:
+			if is_instance_valid(c) and c.is_player() and c.player_connected:
+				return c
+	return null
+
+
+## The carrier's consoles with a DeckControlCapability.
+func deck_consoles() -> Array[Console]:
+	var out: Array[Console] = []
+	var consoles := _carrier.get_node_or_null("Consoles")
+	if consoles:
+		for c in consoles.get_children():
+			if c is Console and (c as Console).get_capability(DeckControlCapability):
+				out.append(c)
+	return out
+
+
+## Whether a player decides (see controller).
+func is_manual() -> bool:
+	return controller() != null
+
+
+## Whether a launch waits for the controller: only while ships wait to dock
+## (owner, 2026-11-30); otherwise launches go by themselves.
+func launch_needs_approval() -> bool:
+	_prune(_dock_queue)
+	return is_manual() and not _dock_queue.is_empty()
+
+
+## The controller clears waiting ship [param ship_id] for the nearest free bay.
+## Returns why not ("" when cleared).
+func approve_dock(ship_id: int) -> String:
+	var ship := _queued_ship(ship_id)
+	if ship == null:
+		return "not waiting"
+	var lane := _free_lane_for(ship)
+	if lane == null:
+		return "no free bay"
+	_remove(_dock_queue, ship)
+	lane.cleared = weakref(ship)
+	lane.cleared_until = _now + CLEARANCE_TICKS
+	Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", lane.area.name, " by deck control"],
+			Log.MessageType.INFO)
+	return ""
+
+
+## The controller refuses waiting ship [param ship_id]: out of the queue, its
+## requests refused for DENY_TICKS.
+func deny_dock(ship_id: int) -> String:
+	var ship := _queued_ship(ship_id)
+	if ship == null:
+		return "not waiting"
+	_remove(_dock_queue, ship)
+	_denied[ship.get_instance_id()] = _now + DENY_TICKS
+	Log.log([ship.name, " denied docking on ", _carrier.name], Log.MessageType.INFO)
+	return ""
+
+
+## The controller moves waiting ship [param ship_id] [param by] places (-1:
+## nearer the front).
+func move_dock(ship_id: int, by: int) -> String:
+	var ship := _queued_ship(ship_id)
+	if ship == null:
+		return "not waiting"
+	var at := place_in_queue(ship) - 1
+	var to := clampi(at + by, 0, _dock_queue.size() - 1)
+	var entry := _dock_queue[at]
+	_dock_queue.remove_at(at)
+	_dock_queue.insert(to, entry)
+	return ""
+
+
+## The controller launches waiting pilot [param pilot_id] now. Returns why
+## not ("" when launched).
+func approve_launch(pilot_id: int) -> String:
+	var c := _queued_character(pilot_id)
+	if c == null:
+		return "not waiting"
+	return _launch(c)
+
+
+## The controller refuses waiting pilot [param pilot_id] a launch, for now:
+## out of the queue (they may ask again).
+func deny_launch(pilot_id: int) -> String:
+	var c := _queued_character(pilot_id)
+	if c == null:
+		return "not waiting"
+	_remove(_launch_queue, c)
+	_launch_denied[c.pilot_id] = _now + DENY_TICKS
+	Log.log([c.name, " denied a launch from ", _carrier.name], Log.MessageType.INFO)
+	return ""
+
+
+## What the controller's HUD shows: bays (name, state), ships waiting to dock
+## and pilots waiting to launch (id, name), and the mode.
+func view() -> Dictionary:
+	var lanes_out: Array[Dictionary] = []
+	for lane in _all():
+		var state := "free"
+		if lane.cleared_ship():
+			state = "cleared: %s" % lane.cleared_ship().name
+		elif lane.busy:
+			state = "busy"
+		elif _now < lane.cool_until:
+			state = "resting %d s" % ceili((lane.cool_until - _now) / 60.0)
+		lanes_out.append({"name": String(lane.area.name), "state": state})
+	_prune(_dock_queue)
+	_prune(_launch_queue)
+	var docks: Array[Dictionary] = []
+	for w in _dock_queue:
+		var s: Ship = w.get_ref()
+		docks.append({"id": s.ship_id, "name": String(s.name)})
+	var launches: Array[Dictionary] = []
+	for w in _launch_queue:
+		var c: Character = w.get_ref()
+		launches.append({"id": c.pilot_id, "name": String(c.name)})
+	return {"lanes": lanes_out, "docks": docks, "launches": launches, "manual": is_manual(),
+			"launch_approval": launch_needs_approval()}
+
+
+func _queued_ship(ship_id: int) -> Ship:
+	_prune(_dock_queue)
+	for w in _dock_queue:
+		var s: Ship = w.get_ref()
+		if s.ship_id == ship_id:
+			return s
+	return null
+
+
+func _queued_character(pilot_id: int) -> Character:
+	_prune(_launch_queue)
+	for w in _launch_queue:
+		var c: Character = w.get_ref()
+		if c.pilot_id == pilot_id:
+			return c
+	return null
+
+
+static func _remove(queue: Array[WeakRef], node: Node) -> void:
+	for i in range(queue.size() - 1, -1, -1):
+		if queue[i].get_ref() == node:
 			queue.remove_at(i)

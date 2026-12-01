@@ -166,7 +166,9 @@ func test_the_playtest_launches_three_zeta_pilots_on_patrol() -> void:
 	var b5_ship: Ship = world.zones.systems()[0].get_ships().filter(
 			func(s: Ship) -> bool: return s.name == &"Babylon 5")[0]
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 2, "the commander and Lt Commendar Eekvonova stay aboard")
+	assert_eq(staff.size(), 3, "the commander, Lt Commendar Eekvonova and Lt Mara Okafor stay aboard")
+	var deck := b5_ship.get_node("Consoles/DeckControl") as Console
+	assert_eq(deck.occupant.name if deck.occupant else &"", &"Lt Mara Okafor", "at deck control")
 
 
 func _patrol_fighters(world: Galaxy) -> Array:

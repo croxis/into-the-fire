@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="7_vdalf"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_helm.tscn" id="8_j3hfg"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="9_j3hfg"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="10_48e0i"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 
 [sub_resource type="Resource" id="Resource_vdalf"]
@@ -218,6 +219,8 @@ system_node_path = NodePath("../../../Guns/Hyperion Turret7")
 
 [node name="Turret" parent="Consoles/Turret10" index="0"]
 system_node_path = NodePath("../../../Guns/Hyperion Turret8")
+
+[node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="13" unique_id=332604191 instance=ExtResource("10_48e0i")]
 
 [node name="Hyperion" parent="." index="9" unique_id=842105098 instance=ExtResource("4_2gmgv")]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)

@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://4xphnpmnqtfs" path="res://ships/earth alliance/babylon 5/neck_section.scn" id="10_7kgi2"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="12_7kgi2"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="13_e8huj"]
 [ext_resource type="Script" uid="uid://bmf6p1656luf0" path="res://ships/earth alliance/babylon 5/rotation.gd" id="18_kr61b"]
 [ext_resource type="Script" uid="uid://dwdl2krk70wrg" path="res://ships/earth alliance/babylon 5/spawner.gd" id="24_empfd"]
@@ -143,6 +144,8 @@ priority = 10
 ship = NodePath("../../..")
 
 [node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=1946027183 instance=ExtResource("40_ready")]
+
+[node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=703418529 instance=ExtResource("41_deck")]
 
 [node name="CollisionShape3D" parent="EscortRange" parent_id_path=PackedInt32Array(2057081485) index="0" unique_id=277168668]
 transform = Transform3D(6.123233995736766e-17, 1, 0, -1, 6.123233995736766e-17, 0, 0, 0, 1, 0, 0, 0)

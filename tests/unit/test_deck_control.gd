@@ -237,3 +237,158 @@ func test_a_disconnected_player_stops_waiting() -> void:
 	hyperion.deck.update(5)
 	assert_eq(hyperion.deck.launches_waiting(), 0)
 	assert_true(player in hyperion.get_crew(), "still aboard, not launched")
+
+
+# Controller (slice 2, owner 2026-11-30) ----------------------------------------
+
+func _controller(hyperion: Ship, player := true) -> Character:
+	var c := hyperion.spawn_crew(Character.pilot_data("Controller", zeta.faction_id, 0, galaxy.ids.next_pilot(),
+			20 if player else 0, 5))
+	if c.current_console:
+		c.current_console.vacate(c)
+	var console := hyperion.get_node("Consoles/DeckControl") as Console
+	console.vacate()
+	assert_true(console.occupy(c))
+	return c
+
+
+func test_the_carriers_have_a_deck_console() -> void:
+	var hyperion := _hyperion()
+	assert_eq(hyperion.deck.deck_consoles().size(), 1)
+	var b5: Ship = Content.instantiate(&"b5:babylon_5")
+	system.add_ship(b5)
+	assert_eq(b5.deck.deck_consoles().size(), 1)
+	var console: Console = b5.deck.deck_consoles()[0]
+	assert_eq(console.min_rank, 3)
+	assert_not_null(console.hud_scene)
+
+
+func test_nobody_or_an_npc_at_the_console_is_automatic() -> void:
+	var hyperion := _hyperion()
+	assert_false(hyperion.deck.is_manual())
+	_controller(hyperion, false)
+	assert_false(hyperion.deck.is_manual(), "an NPC controller grants by itself")
+	assert_not_null(hyperion.deck.request_dock(_fighter()))
+
+
+func test_a_player_controller_approves_each_docking() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	assert_true(hyperion.deck.is_manual())
+	var fighter := _fighter()
+	assert_null(hyperion.deck.request_dock(fighter), "waits for the controller")
+	hyperion.deck.update(5)
+	assert_null(hyperion.deck.cleared_lane(fighter), "not granted by itself")
+	assert_eq(hyperion.deck.approve_dock(fighter.ship_id), "")
+	assert_not_null(hyperion.deck.cleared_lane(fighter), "the nearest free bay")
+	assert_eq(hyperion.deck.place_in_queue(fighter), 0)
+
+
+func test_a_denied_ship_is_refused_for_30_seconds() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	var fighter := _fighter()
+	hyperion.deck.request_dock(fighter)
+	hyperion.deck.update(100)
+	assert_eq(hyperion.deck.deny_dock(fighter.ship_id), "")
+	assert_null(hyperion.deck.request_dock(fighter))
+	assert_eq(hyperion.deck.place_in_queue(fighter), 0, "not even queued")
+	hyperion.deck.update(100 + DeckControl.DENY_TICKS)
+	hyperion.deck.request_dock(fighter)
+	assert_eq(hyperion.deck.place_in_queue(fighter), 1, "may ask again")
+
+
+func test_the_controller_reorders_the_queue() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	var a := _fighter()
+	var b := _fighter()
+	hyperion.deck.request_dock(a)
+	hyperion.deck.request_dock(b)
+	assert_eq(hyperion.deck.move_dock(b.ship_id, -1), "")
+	assert_eq(hyperion.deck.place_in_queue(b), 1)
+	assert_eq(hyperion.deck.place_in_queue(a), 2)
+
+
+func test_launches_wait_for_approval_only_while_ships_wait_to_dock() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	assert_false(hyperion.deck.launch_needs_approval(), "nobody waiting to dock")
+	var waiting := _fighter()
+	hyperion.deck.request_dock(waiting)
+	assert_true(hyperion.deck.launch_needs_approval())
+	var pilot := hyperion.spawn_crew(Character.pilot_data("Launcher", zeta.faction_id, 0, galaxy.ids.next_pilot(), 30))
+	assert_eq(ShipLaunch.launch_player(hyperion, 30, galaxy.ids), "")
+	hyperion.deck.update(5)
+	assert_eq(hyperion.deck.launches_waiting(), 1, "held for the controller")
+	assert_eq(hyperion.deck.approve_launch(pilot.pilot_id), "")
+	assert_eq(hyperion.deck.launches_waiting(), 0, "launched")
+
+
+func test_the_view_shows_bays_and_queues() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	var fighter := _fighter()
+	hyperion.deck.request_dock(fighter)
+	var view := hyperion.deck.view()
+	assert_eq(view.lanes.size(), 3)
+	assert_eq(view.lanes[0].state, "free")
+	assert_eq(view.docks.size(), 1)
+	assert_eq(view.docks[0].id, fighter.ship_id)
+	assert_true(view.manual)
+
+
+func test_the_hud_lists_waiting_ships_with_their_buttons() -> void:
+	var hud: DeckControlHud = preload("res://ui/hud/deck_control_hud.tscn").instantiate()
+	add_child_autofree(hud)
+	hud.show_view({"manual": true, "lanes": [{"name": "Bay1", "state": "free"}],
+			"docks": [{"id": 7, "name": "Alpha 7"}], "launches": [{"id": 3, "name": "Pilot"}],
+			"launch_approval": true})
+	var row := hud.get_node("Row7")
+	assert_not_null(row.get_node("approve_dock"))
+	assert_not_null(row.get_node("deny_dock"))
+	assert_not_null(hud.get_node("Row3/approve_launch"))
+	var asked := []
+	hud.action_requested.connect(func(action: String, id: int) -> void: asked.append([action, id]))
+	(row.get_node("deny_dock") as Button).pressed.emit()
+	assert_eq(asked, [["deny_dock", 7]])
+
+
+func test_only_the_seated_controllers_commands_count() -> void:
+	var hyperion := _hyperion()
+	var controller := _controller(hyperion)
+	var cap := (hyperion.get_node("Consoles/DeckControl") as Console).get_capability(DeckControlCapability) \
+			as DeckControlCapability
+	var fighter := _fighter()
+	hyperion.deck.request_dock(fighter)
+	assert_eq(cap.apply("approve_dock", fighter.ship_id), "")
+	assert_eq(cap.apply("approve_dock", 9999), "not waiting", "ids only pick from the queue")
+	assert_eq(cap.apply("launch_everyone", 0), "no such action")
+	assert_true(controller in (cap.get_parent() as Console).occupants)
+
+
+func test_a_player_controller_or_a_denial_stops_clearing_on_entry() -> void:
+	# Review: the interim player rule cleared ships behind a human controller's
+	# back, and let a just-denied ship straight in.
+	var hyperion := _hyperion()
+	var controller := _controller(hyperion)
+	var bay: Area3D = hyperion.deck.lanes()[0]
+	var fighter := _fighter(_bay_middle(bay))
+	assert_false(hyperion.deck.clear_on_entry(fighter, bay), "the controller decides")
+	(hyperion.get_node("Consoles/DeckControl") as Console).vacate(controller)
+	var denied := _fighter()
+	hyperion.deck.request_dock(denied)
+	_controller(hyperion)
+	hyperion.deck.deny_dock(denied.ship_id)
+	(hyperion.get_node("Consoles/DeckControl") as Console).vacate()
+	assert_false(hyperion.deck.clear_on_entry(denied, bay), "denied a moment ago")
+
+
+func test_a_denied_launch_is_not_asked_again_at_once() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	hyperion.deck.request_dock(_fighter())  # Launches need approval now.
+	var npc := hyperion.spawn_crew(Character.pilot_data("Npc", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	assert_true(hyperion.deck.queue_launch(npc))
+	hyperion.deck.deny_launch(npc.pilot_id)
+	assert_false(hyperion.deck.queue_launch(npc), "refused for a while")

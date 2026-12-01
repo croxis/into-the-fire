@@ -87,12 +87,29 @@ name = "Susan B. Anntonny"
 faction = "Zeta Wing"
 rank = "Lieutenant"
 
+[sub_resource type="Resource" id="Resource_deckb5"]
+script = ExtResource("5_tgw0d")
+name = "Lt Mara Okafor"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_deckhy"]
+script = ExtResource("5_tgw0d")
+name = "Lt Theo Varga"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_crewhy"]
+script = ExtResource("5_tgw0d")
+name = "PO Ines Halloran"
+rank = "Petty Officer"
+
 [sub_resource type="Resource" id="Resource_4jxjt"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:babylon_5"
 system = &"b5:test_system"
 faction = "Babylon 5"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5")])
 
 [sub_resource type="Resource" id="Resource_7f4by"]
 script = ExtResource("4_jdg3x")
@@ -101,6 +118,7 @@ ship_name = "EASS Hyperion"
 system = &"b5:test_system"
 position = Vector3(5800, 0, 0)
 faction = "Earth Alliance"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_deckhy"), SubResource("Resource_crewhy")])
 
 [sub_resource type="Resource" id="Resource_narn2"]
 script = ExtResource("4_jdg3x")

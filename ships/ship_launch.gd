@@ -34,6 +34,9 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> Strin
 			var room := carrier.ready_room()
 			if room and c.current_console != room:
 				return "not in the ready room"
+			if carrier.deck.launch_needs_approval():
+				carrier.deck.queue_launch(c)  # The deck controller decides (ships wait to dock).
+				return ""
 			var why := launch(carrier, c, ids)
 			if why == NO_FREE_BAY:
 				carrier.deck.queue_launch(c)  # Goes when a bay is free (deck control).

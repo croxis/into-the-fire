@@ -56,5 +56,11 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   their own ship) gets the angles in `ShipReconciler.send_state`. Logs "Turret prediction for X:
   N corrections" every 5 s. `gunner()` reads `Console.seated()` (replicated seats); `occupants` is
   server-only. Test: `--testplayer --faction="Alpha Wing" --spawn-at="EASS Hyperion" --gun [--fire]`.
+- **Deck control** (`console_deck.tscn`: `DeckControlCapability`, `deck_console.gd`; HUD
+  `ui/hud/deck_control_hud.tscn`): a player seated here runs the carrier's `DeckControl`
+  (`ships/CLAUDE.md`): approve (nearest free bay), deny (30 s), reorder docking; launches need approval
+  only while ships wait to dock. Nobody or an NPC there: automatic; NPCs fill it (owner). Min rank 3,
+  priority 6; on B5 and the Hyperion. Playtest crew there: Lt Mara Okafor (B5), Lt Theo Varga (Hyperion). The server sends the controller
+  `DeckControl.view()` when it changes; buttons come back as the `command` RPC.
 - System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
   turrets).

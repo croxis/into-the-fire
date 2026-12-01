@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/deck_control_hud.gd" id="1_hud"]
+
+[node name="DeckControlHud" type="VBoxContainer"]
+script = ExtResource("1_hud")

@@ -133,6 +133,9 @@ static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 	var console := character.current_console
 	if carrier == null or (console != null and console.get_capability(HangarCapability) == null):
 		return "not a passenger or in a ready room"
+	if carrier.deck.launch_needs_approval():
+		carrier.deck.queue_launch(character)  # Once; asked again each think, it stays queued.
+		return "waiting for deck control"
 	return ShipLaunch.launch(carrier, character, galaxy.ids)
 
 
