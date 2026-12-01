@@ -188,3 +188,21 @@ func test_comms_key_with_a_modifier_does_not_open_comms() -> void:
 	key.shift_pressed = true
 	menu._unhandled_input(key)
 	assert_false(menu.visible, "Shift+C is not comms")
+
+
+func test_open_comms_follows_a_new_target() -> void:
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
+	var me := _pilot(fighter)
+	var hud: HudLayer = galaxy.hud
+	var menu := hud.get_node("CommsMenu") as CommsMenu
+	menu.show_for(me, hyperion)
+	assert_eq(menu._options[0].action, "request_docking")
+	hud.targets.select(narn_ship)
+	assert_eq(menu.get_meta(&"target").get_ref(), narn_ship, "the menu is now for the new target")
+	assert_eq(menu._options[0].action, "", "nothing to say to the Narn")
+	hud.targets.select(hyperion)
+	assert_eq(menu._options[0].action, "request_docking", "and back again")
+	hud.targets.select(null)
+	assert_false(menu.has_meta(&"target"), "no target: the menu says so")

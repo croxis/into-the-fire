@@ -15,6 +15,7 @@ signal option_chosen(action: String, target: Ship)
 var selector: TargetSelector
 var _galaxy: Galaxy
 var _options: Array[Dictionary] = []
+var _speaker: Character  # Who the menu is open for.
 
 
 func _init() -> void:
@@ -30,6 +31,8 @@ func _ready() -> void:
 	offset_right = 160.0
 	_galaxy = Galaxy.find_for(self)
 	option_chosen.connect(_send)
+	if selector:
+		selector.target_changed.connect(_on_target_changed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -57,8 +60,15 @@ func toggle() -> void:
 	show_for(me, selector.target() if selector else null)
 
 
+## The target changed: while the menu is open, it now talks to the new one.
+func _on_target_changed(ship: Ship) -> void:
+	if visible:
+		show_for(_speaker, ship)
+
+
 ## Opens the menu with what [param me] can say to [param target].
 func show_for(me: Character, target: Ship) -> void:
+	_speaker = me
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
