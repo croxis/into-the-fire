@@ -24,12 +24,16 @@ class FlightState:
 	var transform := Transform3D.IDENTITY
 	var linear_velocity := Vector3.ZERO  ## World space, of the centre of mass.
 	var angular_velocity := Vector3.ZERO  ## World space, radians per second.
+	## Its turrets' [traverse, elevation] pairs, radians (Ship.turret_angles);
+	## empty for a ship without turrets. Carried in snapshots, not flown.
+	var turret_angles := PackedFloat32Array()
 
 	func duplicate() -> FlightState:
 		var s := FlightState.new()
 		s.transform = transform
 		s.linear_velocity = linear_velocity
 		s.angular_velocity = angular_velocity
+		s.turret_angles = turret_angles
 		return s
 
 

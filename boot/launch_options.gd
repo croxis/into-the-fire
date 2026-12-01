@@ -44,6 +44,10 @@ var fire := false
 ## --fly: once flying, a test player thrusts and turns in a fixed pattern
 ## (automated prediction tests: corrections while steering).
 var fly := false
+## --gun: once aboard, a test player takes the first turret console
+## (Consoles/Turret1) and traverses it, reversing every 2 s; with --fire it
+## also holds the trigger (lag runs of turret prediction).
+var gun := false
 ## The display server is "headless": no window, nothing on screen.
 var headless := false
 ## Arguments that were not recognised, kept for logging.
@@ -105,9 +109,10 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.launch = flags.has("launch")
 	options.fire = flags.has("fire")
 	options.fly = flags.has("fly")
+	options.gun = flags.has("gun")
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "spawn-at", "launch", "fire", "fly", "max-rewind", "name"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "spawn-at", "launch", "fire", "fly", "gun", "max-rewind", "name"]:
 			options.unknown.append("--" + key)
 	return options
 

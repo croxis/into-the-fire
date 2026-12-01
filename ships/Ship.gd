@@ -323,6 +323,11 @@ func _after_tick_loop() -> void:
 	if multiplayer.is_server():
 		reconciler.send_state()
 		snapshots.send(NetworkTime.tick - 1)  # The last tick just run.
+		# Each remote player gunning a turret: its angles, for their prediction.
+		for console in $Consoles.get_children():
+			var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
+			if turret:
+				turret.send_state()
 	elif is_predicted_here():
 		reconciler.report()
 
@@ -356,13 +361,14 @@ func have_ship_from(peer: int) -> void:
 ## state share: under jitter that lost half of them.)
 @rpc("authority", "call_remote", "unreliable")
 func _receive_snapshot(tick: int, server_transform: Transform3D, server_velocity: Vector3,
-		server_spin: Vector3) -> void:
+		server_spin: Vector3, turrets := PackedByteArray()) -> void:
 	if multiplayer.is_server():
 		return
 	var s := FlightIntegrator.FlightState.new()
 	s.transform = server_transform
 	s.linear_velocity = server_velocity
 	s.angular_velocity = server_spin
+	s.turret_angles = decode_turret_angles(turrets)
 	snapshots.take(tick, s, SnapshotClock.local_now())
 
 
@@ -371,7 +377,11 @@ func _receive_snapshot(tick: int, server_transform: Transform3D, server_velocity
 ## Unreliable but ordered: a lost state is made up for by the next one.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Vector3,
-		server_spin: Vector3, frozen := false, queued := -1, cushion := 0) -> void:
+		server_spin: Vector3, frozen := false, queued := -1, cushion := 0,
+		turrets := PackedByteArray()) -> void:
+	# The pilot gets no snapshots of their own ship, so its turrets come here.
+	if not turrets.is_empty():
+		show_turret_angles(decode_turret_angles(turrets))
 	if not is_predicted_here():
 		return
 	var server := FlightIntegrator.FlightState.new()
@@ -628,6 +638,57 @@ func gun_list() -> Array[Gun]:
 ## [param gun]'s place in gun_list(), or -1.
 func gun_index_of(gun: Gun) -> int:
 	return gun_list().find(gun)
+
+
+var _turret_list: Array[Turret] = []
+var _turret_list_found := false
+
+
+## Its turrets (Turret nodes under Guns), in scene order: snapshots carry their
+## angles in this order, the same on every machine.
+func turret_list() -> Array[Turret]:
+	if not _turret_list_found and has_node("Guns"):
+		_turret_list_found = true
+		for t in $Guns.find_children("*", "", true, false):
+			if t is Turret:
+				_turret_list.append(t)
+	return _turret_list
+
+
+## Server: its turrets' angles for a snapshot, 2 bytes each (traverse then
+## elevation per turret, about 0.0055 degrees a step); empty without turrets.
+func encode_turret_angles() -> PackedByteArray:
+	var out := PackedByteArray()
+	var turrets := turret_list()
+	out.resize(turrets.size() * 4)
+	for i in turrets.size():
+		out.encode_u16(i * 4, _angle_to_u16(turrets[i].traverse))
+		out.encode_u16(i * 4 + 2, _angle_to_u16(turrets[i].elevation))
+	return out
+
+
+## Turret angles from [param bytes] (encode_turret_angles), radians.
+static func decode_turret_angles(bytes: PackedByteArray) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in range(0, bytes.size() - 1, 2):
+		out.append(float(bytes.decode_u16(i)) / 65535.0 * TAU - PI)
+	return out
+
+
+static func _angle_to_u16(radians: float) -> int:
+	return clampi(roundi((wrapf(radians, -PI, PI) + PI) / TAU * 65535.0), 0, 65535)
+
+
+## Client: turns its turrets to [param angles] (a drawn snapshot), all but one a
+## player on this machine is gunning (that one is predicted: TurretCapability).
+func show_turret_angles(angles: PackedFloat32Array) -> void:
+	var turrets := turret_list()
+	for i in mini(turrets.size(), angles.size() / 2):
+		if turrets[i].gunned_here():
+			continue
+		turrets[i].traverse = angles[i * 2]
+		turrets[i].elevation = angles[i * 2 + 1]
+		turrets[i].show_angles()
 
 
 func _apply_system_points() -> void:

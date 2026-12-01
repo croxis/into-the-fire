@@ -122,6 +122,8 @@ func _start_test_player() -> void:
 				CONNECT_ONE_SHOT)
 	if options.launch:
 		_launch_when_aboard()
+	elif options.gun:
+		_gun_when_aboard()
 	_show_role("Client", options.player_name)
 	await get_tree().create_timer(5.0).timeout
 	$network.join_game(options.host, options.port, options.player_name, "", "")
@@ -138,6 +140,30 @@ func _launch_when_aboard() -> void:
 	Log.log(["Test player launching"], Log.MessageType.INFO)
 	_launch_hud(hud).request_launch.emit()
 	await _after_launch()
+
+
+## --gun: once aboard, ask for the first turret console, as a player would from
+## the console list, then traverse it, reversing every 2 s (--fire: and fire).
+func _gun_when_aboard() -> void:
+	var character: Character = null
+	while character == null or character.current_ship == null:
+		await get_tree().create_timer(0.5).timeout
+		character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+	var ship := character.current_ship
+	await get_tree().create_timer(1.0).timeout
+	Log.log(["Test player taking Turret1 on ", ship.name], Log.MessageType.INFO)
+	ship.request_console.rpc_id(1, NodePath("Consoles/Turret1"))
+	while character.current_console == null or not character.current_console.get_capability(TurretCapability):
+		await get_tree().create_timer(0.5).timeout
+	Log.log(["Test player gunning ", character.current_console.name], Log.MessageType.INFO)
+	if options.fire:
+		Input.action_press("fire_primary")
+	var left := true
+	while is_inside_tree():
+		Input.action_release("rotate_right_full" if left else "rotate_left_full")
+		Input.action_press("rotate_left_full" if left else "rotate_right_full")
+		left = not left
+		await get_tree().create_timer(2.0).timeout
 
 
 ## The HUD on screen that has a Launch button, or null.

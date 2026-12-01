@@ -47,6 +47,14 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   (`Ship._rollback_tick`) an NPC gunner, on the server, picks the nearest hostile in its picture within
   `RANGE` (4 km) the turret can reach, aims at the lead point and fires through its input record
   (`Character._apply_input` takes a helm or a turret); a player's rotation controls turn it, on the
-  server and their own client. Not yet: turret aim prediction, other clients seeing turrets turn.
+  server and their own client.
+- **Turret netcode**: angles ride in the ship's snapshots (`Ship.encode_turret_angles`, u16 each; blended
+  the short way, `SnapshotBuffer.blend_turret_angles`), so every client sees turrets turn. A player
+  gunner's own turret is predicted (`Turret.predicted_here`, left out of snapshots): the server sends
+  its angles and the last applied input tick after each tick loop (`TurretCapability.send_state`), the
+  client replays its inputs since, and its lead is steered as a pilot's. The ship's pilot (no snapshots of
+  their own ship) gets the angles in `ShipReconciler.send_state`. Logs "Turret prediction for X:
+  N corrections" every 5 s. `gunner()` reads `Console.seated()` (replicated seats); `occupants` is
+  server-only. Test: `--testplayer --faction="Alpha Wing" --spawn-at="EASS Hyperion" --gun [--fire]`.
 - System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
   turrets).

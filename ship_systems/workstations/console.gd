@@ -68,6 +68,19 @@ func ship() -> Ship:
 	return n as Ship
 
 
+## Who sits here, from the characters' replicated seats: the same on server and
+## clients (occupants is the server's own list, empty on a client).
+func seated() -> Array[Character]:
+	var out: Array[Character] = []
+	var here := ship()
+	if here == null:
+		return occupants.duplicate()
+	for c in here.get_crew():
+		if c.current_console == self and not c.is_queued_for_deletion():
+			out.append(c)
+	return out
+
+
 ## Whether every seat is taken (never, for any number of seats). Characters
 ## freed without leaving (killed, removed) no longer hold a seat.
 func is_full() -> bool:

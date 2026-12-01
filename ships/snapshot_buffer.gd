@@ -94,4 +94,19 @@ func _between(a: FlightIntegrator.FlightState, b: FlightIntegrator.FlightState, 
 	out.transform.basis = Basis(qa.slerp(qb, u)) * Basis.from_scale(scale)
 	out.linear_velocity = a.linear_velocity.lerp(b.linear_velocity, u)
 	out.angular_velocity = a.angular_velocity.lerp(b.angular_velocity, u)
+	out.turret_angles = blend_turret_angles(a.turret_angles, b.turret_angles, u)
+	return out
+
+
+## Turret angles a fraction [param u] of the way from [param a] to [param b]:
+## traverse the short way round, elevation straight. Past the newest snapshot
+## they hold (_extrapolate keeps them): turrets don't coast.
+static func blend_turret_angles(a: PackedFloat32Array, b: PackedFloat32Array, u: float) -> PackedFloat32Array:
+	if a.size() != b.size():
+		return b if u >= 0.5 else a
+	var out := PackedFloat32Array()
+	out.resize(a.size())
+	for i in range(0, a.size() - 1, 2):
+		out[i] = wrapf(a[i] + wrapf(b[i] - a[i], -PI, PI) * u, -PI, PI)
+		out[i + 1] = lerpf(a[i + 1], b[i + 1], u)
 	return out

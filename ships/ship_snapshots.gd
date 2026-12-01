@@ -56,10 +56,11 @@ func send(last_tick: int) -> void:
 	var galaxy := _ship.galaxy
 	if galaxy:
 		knows = func(peer: int) -> bool: return galaxy.interest.knows(peer, _ship)
+	var turrets := _ship.encode_turret_angles()  # 4 bytes a turret; empty for most ships.
 	for peer in recipients(_ship.multiplayer.get_peers(), pilot.multiplayer_id if pilot else 0, knows):
 		if due_for(peer, last_tick, _interval_to(peer, galaxy)):
 			_ship._receive_snapshot.rpc_id(peer, last_tick, _ship.global_transform,
-					_ship.linear_velocity, _ship.angular_velocity)
+					_ship.linear_velocity, _ship.angular_velocity, turrets)
 
 
 ## Server: ticks between this ship's snapshots for a ship [param distance]
@@ -173,6 +174,7 @@ func show(at: float) -> bool:
 		_ship.linear_velocity = Vector3.ZERO
 		_ship.angular_velocity = Vector3.ZERO
 	_ship.place(s.transform)
+	_ship.show_turret_angles(s.turret_angles)  # Turned as at that moment too.
 	return true
 
 

@@ -11,9 +11,8 @@ extends ConsoleCapability
 ##   line; its trigger goes through its input record like a pilot's.
 ## - a player gunner turns it with their rotation controls (input_turn, set by
 ##   Character._apply_input) and fires with the trigger. Their own client turns
-##   it too, from the same input, unreconciled: a lost input record leaves the
-##   two slightly apart until turret aim prediction comes. Other clients don't
-##   see it turn yet.
+##   it too, from the same input, corrected by the server's angles (Gunner
+##   prediction, below). Other clients see it turn through the ship's snapshots.
 
 ## How far a gunner engages (metres) and how close a bolt must pass the target
 ## to fire (metres at the target's range). Placeholders for the owner's tuning.
@@ -41,10 +40,15 @@ func view_camera() -> Camera3D:
 	return t.camera if t and "camera" in t else null
 
 
-## Who sits at its console (the first), or null.
+## Who sits at its console (the first), or null. From the replicated seats, so
+## a gunner's own client knows it is gunning (Console.occupants is server-only:
+## through it, the client never predicted its turret).
 func gunner() -> Character:
 	var console := get_parent() as Console
-	return console.occupant if console else null
+	if console == null:
+		return null
+	var seated := console.seated()
+	return seated[0] if not seated.is_empty() else null
 
 
 ## Whether the NPC gunner wants to fire this tick.
@@ -63,13 +67,20 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 	_npc_fire = false
 	var t := turret()
 	var c := gunner()
-	if t == null or c == null:
+	if t == null:
+		return
+	if c == null:  # Nobody gunning (left, killed): snapshots draw it again.
+		t.predicted_here = false
+		_inputs.clear()
 		return
 	_bind_weapons()
 	var serving := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+	t.predicted_here = c.is_player() and not serving and c._plays_here()
 	if c.is_player():
 		if serving or c._plays_here():
 			t.turn(input_turn, dt)
+		if t.predicted_here:
+			_record(tick, input_turn)  # Replayed after the server's state (receive_state).
 		return
 	if not serving:
 		return  # NPC gunners think on the server only.
@@ -119,6 +130,99 @@ static func pick_target(c: Character, t: Turret) -> Ship:
 			best = s
 			best_d = d
 	return best
+
+
+# Gunner prediction ------------------------------------------------------------
+# A player's turret turns at once on their own client (_rollback_tick), and the
+# server's angles correct it: after each tick loop the server sends the gunner
+# its turret's angles and the last of their inputs it applied (send_state); the
+# client takes those angles and replays its inputs since (receive_state). Turret
+# motion is a pure function of the angles and the input, so the replay lands
+# where the server will. As for a pilot's ship (ShipReconciler), simpler state.
+
+## How many ticks of input the gunner's client keeps for replays (2 s).
+const MAX_HISTORY := 120
+
+var _inputs := {}  # Gunner's client: tick -> input_turn applied that tick.
+## A correction: the server's state, replayed, landed this far (radians) from
+## what this client had predicted. Logged every REPORT_USEC.
+const CORRECTION := 0.001
+const REPORT_USEC := 5_000_000
+var _corrections := 0
+var _states := 0
+var _largest := 0.0
+var _next_report_usec := 0
+
+
+func _record(tick: int, turn_rates: Vector2) -> void:
+	_inputs[tick] = turn_rates
+	_inputs.erase(tick - MAX_HISTORY)  # One tick a tick: the history stays MAX_HISTORY long.
+
+
+## Server, after each tick loop (Ship._after_tick_loop): a player gunning it
+## from another machine gets its angles and the last of their inputs applied,
+## with how many are queued and the cushion (their client's input lead).
+## True when sent.
+func send_state() -> bool:
+	var t := turret()
+	var c := gunner()
+	if t == null or c == null or not c.is_player() or c._plays_here():
+		return false
+	if c.input_channel.last_applied_tick < 0 or not c.multiplayer_id in multiplayer.get_peers():
+		return false
+	_receive_state.rpc_id(c.multiplayer_id, c.input_channel.last_applied_tick, t.traverse, t.elevation,
+			c.input_channel.queued(), c.input_channel.cushion)
+	return true
+
+
+## The gunner's client: the server's angles after input [param ack]. Unreliable
+## but ordered: a lost one is made up by the next.
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_state(ack: int, traverse: float, elevation: float, queued: int, cushion: int) -> void:
+	receive_state(ack, traverse, elevation, queued, cushion)
+
+
+## Takes the server's angles after input [param ack] and replays this client's
+## inputs since, so its turret stays ahead of the server by exactly those.
+func receive_state(ack: int, traverse: float, elevation: float, queued := -1, cushion := 0) -> void:
+	var t := turret()
+	if t == null:
+		return
+	var console := get_parent() as Console
+	var ship := console.ship() if console else null
+	if queued >= 0 and ship and ship.reconciler:
+		ship.reconciler._steer_lead(queued, cushion)  # A gunner's input lead, as a pilot's.
+	var predicted := Vector2(t.traverse, t.elevation)
+	t.traverse = traverse
+	t.elevation = elevation
+	var keys := _inputs.keys()
+	keys.sort()
+	for k in keys:
+		if k <= ack:
+			_inputs.erase(k)
+		else:
+			t.turn(_inputs[k], NetworkTime.ticktime)
+	t.show_angles()
+	_note_correction(maxf(absf(wrapf(t.traverse - predicted.x, -PI, PI)), absf(t.elevation - predicted.y)))
+
+
+## Counts how far a server state moved the prediction; logs every REPORT_USEC
+## ("Turret prediction for X: N corrections"), as pilots' prediction does.
+func _note_correction(size: float) -> void:
+	_states += 1
+	if size > CORRECTION:
+		_corrections += 1
+		_largest = maxf(_largest, size)
+	var now := Time.get_ticks_usec()
+	if _next_report_usec == 0:
+		_next_report_usec = now + REPORT_USEC
+	elif now >= _next_report_usec:
+		_next_report_usec = now + REPORT_USEC
+		Log.log(["Turret prediction for ", get_parent().name, ": ", _corrections, " corrections of ", _states,
+				" states, largest ", snappedf(rad_to_deg(_largest), 0.001), " deg"], Log.MessageType.INFO)
+		_corrections = 0
+		_states = 0
+		_largest = 0.0
 
 
 ## Points the sibling WeaponsCapability at the turret, so the trigger fires its guns.
