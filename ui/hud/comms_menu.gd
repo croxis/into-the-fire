@@ -33,7 +33,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("comms"):
+	# The action ignores modifiers, so Shift+C or Ctrl+C is not comms.
+	if event.is_action_pressed("comms") and not _modified(event):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif visible and event is InputEventKey and event.pressed and not event.echo:
@@ -41,6 +42,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if n >= 0 and n < 9 and n < _options.size():
 			choose(n)
 			get_viewport().set_input_as_handled()
+
+
+static func _modified(event: InputEvent) -> bool:
+	var k := event as InputEventWithModifiers
+	return k != null and (k.shift_pressed or k.ctrl_pressed or k.alt_pressed or k.meta_pressed)
 
 
 func toggle() -> void:

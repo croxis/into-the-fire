@@ -165,3 +165,26 @@ func test_a_refusal_fades_and_another_carriers_none_keeps_a_clearance() -> void:
 	assert_eq(fighter.dock_status.state, "cleared", "carrier 3 having nothing doesn't end carrier 2's clearance")
 	fighter._receive_dock_status({"state": "none", "carrier": 2})
 	assert_eq(fighter.dock_status.state, "none")
+
+
+func test_a_pilot_who_rejoins_is_told_their_docking_again() -> void:
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	_pilot(fighter)
+	hyperion.deck.request_dock(fighter)
+	hyperion.deck.update(10)
+	assert_eq(fighter.dock_status.state, "cleared")
+	fighter.dock_status = {}  # A rejoining client starts with none.
+	DeckControl.resend_to(fighter, system)
+	assert_eq(fighter.dock_status.state, "cleared", "said again though nothing changed")
+
+
+func test_comms_key_with_a_modifier_does_not_open_comms() -> void:
+	var menu := galaxy.hud.get_node("CommsMenu") as CommsMenu
+	var key := InputEventKey.new()
+	key.keycode = KEY_C
+	key.physical_keycode = KEY_C
+	key.pressed = true
+	key.shift_pressed = true
+	menu._unhandled_input(key)
+	assert_false(menu.visible, "Shift+C is not comms")

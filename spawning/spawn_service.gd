@@ -189,6 +189,8 @@ func resume(character: Character, peer: int) -> void:
 	character.pilot_rejoined(peer)
 	_galaxy.fog.refresh()  # Their ship and its system spawn there before the RPCs below.
 	var system := System.find_for(character)
+	if character.current_ship:
+		DeckControl.resend_to(character.current_ship, system)  # Their docking status, again.
 	_resumed.rpc_id(peer)
 	_enter_system.rpc_id(peer, String(system.name))
 	var console := character.current_console

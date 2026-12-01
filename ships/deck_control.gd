@@ -497,6 +497,24 @@ func tell_pilots() -> void:
 		tell(s, status)
 
 
+## Server: a pilot who logged back in starts with no dock status (their client
+## is new), so every carrier in [param system] says it again to [param ship]'s
+## pilots, even where nothing has changed since last time (SpawnService.resume).
+static func resend_to(ship: Ship, system: System) -> void:
+	for carrier in system.get_ships():
+		if carrier == ship:
+			continue
+		var deck := carrier.deck
+		deck.forget(ship)
+		deck.tell_pilots()
+
+
+## Server: [param ship] is forgotten here, so the next tell_pilots sends its
+## status again if it still has one.
+func forget(ship: Ship) -> void:
+	_told.erase(ship.get_instance_id())
+
+
 ## Server: [param status] (status_of) to every player aboard [param ship].
 static func tell(ship: Ship, status: Dictionary) -> void:
 	for c in ship.get_crew():
