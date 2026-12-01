@@ -48,11 +48,6 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 ## clients would lose them), and the ship is freed, which despawns it, and the
 ## crew who flew it, everywhere. Returns why not ("" when docked).
 static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
-	# Until players can ask by comms (deck control slice 3), a player's ship
-	# asks on entering a bay, and gets it if that bay is free and nobody waits.
-	if bay and _flown_by_player(ship) and carrier.deck.cleared_lane(ship) == null \
-			and refusal(carrier, ship) == "":
-		carrier.deck.clear_on_entry(ship, bay)
 	var why := refusal(carrier, ship, bay)
 	if why:
 		return why
@@ -99,8 +94,30 @@ static func _same_side(carrier: Ship, ship: Ship) -> bool:
 	return a.top_faction == b.top_faction
 
 
-static func _flown_by_player(ship: Ship) -> bool:
-	for c in ship.get_crew():
-		if c.is_player():
-			return true
-	return false
+
+## Why [param ship] may not even ask [param carrier] to dock (a player's
+## request by comms), or "": the policy without how fast or where it is.
+static func request_refusal(carrier: Ship, ship: Ship) -> String:
+	if ship == null or ship == carrier:
+		return "no ship to dock"
+	if ship.is_queued_for_deletion() or ship.is_spawning:
+		return "not in the world yet"
+	if not carrier.accepts_docking or carrier.deck.lanes().is_empty():
+		return "%s takes no ships" % carrier.name
+	if ship.is_station or ship.is_capital:
+		return "too big for a bay"
+	if not _same_side(carrier, ship):
+		return "not on %s's side" % carrier.name
+	if System.find_for(ship) != System.find_for(carrier):
+		return "not in this system"
+	return ""
+
+
+## The ship [param character] flies: the one whose helm it sits at, or null.
+## Only a pilot asks a carrier to dock their ship (comms).
+static func piloted_by(character: Character) -> Ship:
+	var console := character.current_console if character else null
+	if console == null or console.get_capability(HelmCapability) == null:
+		return null
+	var ship := console.ship()
+	return ship if ship and ship == character.current_ship else null

@@ -24,6 +24,9 @@ class Slot:
 	var owner: Node
 
 
+## The player's selected ship (T): ContactBrackets frames it, CommsMenu talks to it.
+var targets := TargetSelector.new()
+
 var _passenger := Slot.new()
 var _console := Slot.new()
 
@@ -43,6 +46,11 @@ func _init() -> void:
 	add_child(ContactBrackets.new())  # Every other ship in view, at any range.
 	add_child(ObjectivesPanel.new())  # The player's objectives: accept, drop.
 	add_child(ConsolePanel.new())  # The consoles aboard: take, leave.
+	add_child(targets)
+	var comms := CommsMenu.new()  # C: talk to the target (request docking).
+	comms.selector = targets
+	add_child(comms)
+	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
 
 
 ## Shows the passenger HUD for [param ship]. Pressing Launch calls

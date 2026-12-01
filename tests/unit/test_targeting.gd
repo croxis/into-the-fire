@@ -1,0 +1,167 @@
+extends GutTest
+## Deck control slice 3 (owner, 2026-11-30): T / Shift+T select ships nearest
+## first; C opens comms with the target (Request / Cancel docking for an
+## own-side carrier); the pilot sees a status line and a marker on the cleared
+## bay. No more clearing on entry: a bay takes only a ship that asked.
+
+var galaxy: Galaxy
+var system: System
+var ea: Faction
+var zeta: Faction
+var narn: Faction
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	ea = galaxy.factions.create("Earth Alliance")
+	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	narn = galaxy.factions.create("Narn Regime")
+	system = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "epsilon"
+	galaxy.zones.add_system(system)
+
+
+func _ship(id: StringName, faction: Faction, at: Vector3) -> Ship:
+	var s: Ship = Content.instantiate(id)
+	s.ship_id = galaxy.ids.next_ship()
+	system.add_ship(s)
+	s.faction_id = faction.faction_id
+	s.place(Transform3D(Basis(), at))
+	return s
+
+
+## A player aboard [param ship]. Spawned as an NPC, then made a player: a
+## player spawned straight onto a fighter wants its camera, which a test ship
+## has none of.
+func _pilot(ship: Ship) -> Character:
+	var c := ship.spawn_crew(Character.pilot_data("Pilot", zeta.faction_id, 1, galaxy.ids.next_pilot()))  # Peer 1: this machine.
+	c._player_pilot_id = 5
+	return c
+
+
+func test_targets_go_nearest_first_and_round() -> void:
+	var near := _ship(&"b5:aurora_starfury", zeta, Vector3(100, 0, 0))
+	var far := _ship(&"b5:aurora_starfury", zeta, Vector3(900, 0, 0))
+	var mid := _ship(&"b5:aurora_starfury", narn, Vector3(400, 0, 0))
+	var list := TargetSelector.ordered([far, near, mid] as Array[Ship], Vector3.ZERO)
+	assert_eq(list, [near, mid, far] as Array[Ship])
+	assert_eq(TargetSelector.step(list, null, 1), near, "T with nothing selected: the nearest")
+	assert_eq(TargetSelector.step(list, null, -1), far, "Shift+T: the farthest")
+	assert_eq(TargetSelector.step(list, near, 1), mid)
+	assert_eq(TargetSelector.step(list, far, 1), near, "round again")
+	assert_eq(TargetSelector.step(list, near, -1), far)
+	assert_null(TargetSelector.step([] as Array[Ship], null, 1))
+
+
+func test_the_hud_has_targeting_comms_and_status() -> void:
+	var hud: HudLayer = galaxy.hud
+	assert_not_null(hud.targets)
+	assert_not_null(hud.get_node("CommsMenu"))
+	assert_not_null(hud.get_node("DockStatusLabel"))
+	for action in ["target_next", "target_prev", "comms"]:
+		assert_true(InputMap.has_action(action), action)
+
+
+func test_comms_offers_docking_with_an_own_side_carrier() -> void:
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var me := _pilot(fighter)
+	var options := CommsMenu.options_for(me, hyperion)
+	assert_eq(options.size(), 1)
+	assert_eq(options[0].action, "request_docking")
+	fighter.dock_status = {"state": "waiting", "carrier": hyperion.ship_id, "place": 2}
+	assert_eq(CommsMenu.options_for(me, hyperion)[0].action, "cancel_docking", "once asked")
+	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
+	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "", "nothing to say to the Narn yet")
+	assert_eq(CommsMenu.options_for(me, _ship(&"b5:aurora_starfury", zeta, Vector3(50, 0, 0)))[0].action, "",
+			"a fighter takes no ships")
+	assert_eq(CommsMenu.options_for(me, null)[0].action, "")
+
+
+func test_the_server_turns_away_requests_it_cannot_take() -> void:
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	assert_eq(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)), "")
+	assert_ne(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", narn, Vector3.ZERO)), "",
+			"another side")
+	assert_ne(DockingPolicy.request_refusal(hyperion, _ship(&"b5:hyperion", ea, Vector3(0, 0, 9000))), "",
+			"too big")
+	assert_ne(DockingPolicy.request_refusal(hyperion, hyperion), "")
+
+
+func test_the_pilot_is_told_where_they_stand() -> void:
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	_pilot(fighter)
+	assert_eq(hyperion.deck.status_of(fighter).state, "none")
+	hyperion.deck.request_dock(fighter)
+	hyperion.deck.update(10)
+	var status := hyperion.deck.status_of(fighter)
+	assert_eq(status.state, "cleared")
+	assert_eq(status.carrier, hyperion.ship_id)
+	assert_true(String(status.bay).begins_with("Spawner/Bay"))
+	assert_eq(fighter.dock_status, status, "sent to the pilot (here, as the host's own)")
+	hyperion.deck.release(fighter)
+	hyperion.deck.update(11)
+	assert_eq(fighter.dock_status.state, "none", "told once it is over")
+
+
+func test_status_lines() -> void:
+	assert_eq(DockStatusLabel.text_for({"state": "cleared", "bay": "Spawner/Bay2", "seconds": 112}, "EASS Hyperion"),
+			"Cleared to dock at EASS Hyperion, Bay2 (1:52 left)")
+	assert_eq(DockStatusLabel.text_for({"state": "waiting", "place": 2}, "Babylon 5"),
+			"Waiting to dock at Babylon 5: number 2")
+	assert_eq(DockStatusLabel.text_for({"state": "denied", "seconds": 25}, "Babylon 5"),
+			"Docking denied at Babylon 5: ask again in 25 s")
+	assert_string_contains(DockStatusLabel.text_for({"state": "refused", "reason": "not on X's side"}, "X"), "refuses")
+	assert_eq(DockStatusLabel.text_for({}, "X"), "")
+	assert_eq(DockStatusLabel.text_for({"state": "none"}, "X"), "")
+
+
+func test_the_cleared_bay_is_marked() -> void:
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	assert_eq(ContactBrackets.cleared_bay_position(galaxy, fighter), Vector3.INF, "nothing to mark")
+	fighter.dock_status = {"state": "cleared", "carrier": hyperion.ship_id, "bay": "Spawner/Bay2", "seconds": 60}
+	var middle := (hyperion.get_node("Spawner/Bay2").get_child(0) as Node3D).global_position
+	assert_almost_eq(ContactBrackets.cleared_bay_position(galaxy, fighter), middle, Vector3.ONE * 0.01)
+
+
+func test_a_ship_that_did_not_ask_is_refused_at_the_bay() -> void:
+	# Until comms, a player's ship was cleared on entering a free bay; now it must ask.
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var bay: Area3D = hyperion.deck.lanes()[0]
+	var fighter := _ship(&"b5:aurora_starfury", zeta, (bay.get_child(0) as Node3D).global_position)
+	_pilot(fighter)
+	fighter.linear_velocity = hyperion.linear_velocity
+	assert_eq(DockingPolicy.try_dock(hyperion, fighter, bay), "no clearance")
+	assert_false(fighter.is_queued_for_deletion())
+
+
+# Review fixes ----------------------------------------------------------------
+
+func test_only_the_pilot_asks_for_their_ship() -> void:
+	# A passenger or gunner aboard could ask the carrier to dock their ship.
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var pilot := _pilot(fighter)
+	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
+	cockpit.vacate()
+	assert_null(DockingPolicy.piloted_by(pilot), "aboard, but not at the helm")
+	cockpit.occupy(pilot)
+	assert_eq(DockingPolicy.piloted_by(pilot), fighter)
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var gunner := hyperion.spawn_crew(Character.pilot_data("Gunner", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_null(DockingPolicy.piloted_by(gunner), "not a helm")
+
+
+func test_a_refusal_fades_and_another_carriers_none_keeps_a_clearance() -> void:
+	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	fighter._receive_dock_status({"state": "refused", "carrier": 3, "reason": "x"})
+	assert_true(DockStatusLabel.shows(fighter, fighter.dock_status_usec + 1000))
+	assert_false(DockStatusLabel.shows(fighter, fighter.dock_status_usec + DockStatusLabel.REFUSED_USEC + 1),
+			"a refusal is said once, then goes")
+	fighter._receive_dock_status({"state": "cleared", "carrier": 2, "bay": "Spawner/Bay1", "seconds": 90})
+	fighter._receive_dock_status({"state": "none", "carrier": 3})
+	assert_eq(fighter.dock_status.state, "cleared", "carrier 3 having nothing doesn't end carrier 2's clearance")
+	fighter._receive_dock_status({"state": "none", "carrier": 2})
+	assert_eq(fighter.dock_status.state, "none")

@@ -49,6 +49,7 @@ var _dock_queue: Array[WeakRef] = []  # Ships waiting for a lane, in order.
 var _launch_queue: Array[WeakRef] = []  # Characters waiting to launch, in order.
 var _denied := {}  # Ship instance id -> the tick its requests are heard again.
 var _launch_denied := {}  # Pilot id -> the tick it may ask to launch again.
+var _told := {}  # Ship instance id -> hash of the dock status its players last got.
 
 
 func _init(carrier: Ship) -> void:
@@ -95,30 +96,6 @@ func request_dock(ship: Ship) -> Area3D:
 		_dock_queue.append(weakref(ship))
 	_grant_docking()
 	return cleared_lane(ship)
-
-
-## Interim, until players ask by comms (slice 3): [param ship], already inside
-## lane [param area] without a clearance, gets it if nobody else holds it,
-## nobody waits, its cooldown is over and nothing else is inside. True when
-## cleared.
-func clear_on_entry(ship: Ship, area: Area3D) -> bool:
-	if is_manual() or _now < _denied.get(ship.get_instance_id(), 0):
-		return false  # A controller decides; a denied ship waits out its denial.
-	var lane: Lane = null
-	for l in _all():
-		if l.area == area:
-			lane = l
-	_prune(_dock_queue)
-	if lane == null or lane.cleared_ship() or not _dock_queue.is_empty() or _now < lane.cool_until:
-		return false
-	for body in area.get_overlapping_bodies():
-		if body != ship and not _own(body):
-			return false
-	lane.cleared = weakref(ship)
-	lane.cleared_until = _now + CLEARANCE_TICKS
-	Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", area.name, " on entering"],
-			Log.MessageType.INFO)
-	return true
 
 
 ## [param ship] no longer wants to dock here (its order changed): its
@@ -197,6 +174,7 @@ func update(tick: int) -> void:
 				d.erase(k)
 	_grant_docking()
 	_launch_waiting()
+	tell_pilots()
 	if controller():
 		var shown := view()
 		for console in deck_consoles():
@@ -464,3 +442,67 @@ static func _remove(queue: Array[WeakRef], node: Node) -> void:
 	for i in range(queue.size() - 1, -1, -1):
 		if queue[i].get_ref() == node:
 			queue.remove_at(i)
+
+
+
+# Telling pilots (slice 3) --------------------------------------------------
+
+## What [param ship]'s pilots are told about docking here: "state" is
+## "cleared" (with "bay", the bay's path from the carrier, and "seconds" left),
+## "waiting" ("place" in the queue), "denied" ("seconds" until it may ask
+## again) or "none"; "carrier" is this carrier's ship_id.
+func status_of(ship: Ship) -> Dictionary:
+	var out := {"state": "none", "carrier": _carrier.ship_id}
+	var lane := _lane_of(ship)
+	if lane:
+		out.state = "cleared"
+		out.bay = String(_carrier.get_path_to(lane.area))
+		out.seconds = maxi(0, ceili((lane.cleared_until - _now) / 60.0))
+	elif place_in_queue(ship) > 0:
+		out.state = "waiting"
+		out.place = place_in_queue(ship)
+	elif _now < _denied.get(ship.get_instance_id(), 0):
+		out.state = "denied"
+		out.seconds = ceili((_denied[ship.get_instance_id()] - _now) / 60.0)
+	return out
+
+
+## Server: sends each player-flown ship that asked here its status when it
+## changed (Ship._receive_dock_status), and "none" once when it no longer has one.
+func tell_pilots() -> void:
+	var ships := {}
+	for lane in _all():
+		if lane.cleared_ship():
+			ships[lane.cleared_ship().get_instance_id()] = lane.cleared_ship()
+	for w in _dock_queue:
+		var queued: Ship = w.get_ref()
+		if queued:
+			ships[queued.get_instance_id()] = queued
+	for id in _denied.keys() + _told.keys():
+		var s := instance_from_id(id) as Ship
+		if s and is_instance_valid(s) and not s.is_queued_for_deletion():
+			ships[id] = s
+		elif not s or not is_instance_valid(s):
+			_told.erase(id)
+	for id in ships:
+		var s: Ship = ships[id]
+		var status := status_of(s)
+		var h := var_to_str(status).hash()
+		if _told.get(id, 0) == h:
+			continue
+		if status.state == "none":
+			_told.erase(id)
+		else:
+			_told[id] = h
+		tell(s, status)
+
+
+## Server: [param status] (status_of) to every player aboard [param ship].
+static func tell(ship: Ship, status: Dictionary) -> void:
+	for c in ship.get_crew():
+		if not c.is_player() or not c.player_connected:
+			continue
+		if c._plays_here():
+			ship._receive_dock_status(status)
+		elif c.multiplayer_id in ship.multiplayer.get_peers():
+			ship._receive_dock_status.rpc_id(c.multiplayer_id, status)

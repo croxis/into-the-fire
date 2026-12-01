@@ -183,6 +183,35 @@ func _after_launch() -> void:
 		Input.action_press("fire_primary")
 	if options.fly:
 		_fly_pattern()
+	if options.dock:
+		_dock_request()
+
+
+## --dock: asks the carrier it launched from to dock, as the comms menu would,
+## and logs each status the server sends.
+func _dock_request() -> void:
+	await get_tree().create_timer(5.0).timeout  # In the fighter by then.
+	var me: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+	var carrier: Ship = null
+	if me and me.current_ship:
+		var near := INF
+		for s in System.find_for(me.current_ship).get_ships():
+			if s != me.current_ship and CommsMenu.is_carrier_for(s, me.current_ship) \
+					and s.global_position.distance_to(me.current_ship.global_position) < near:
+				carrier = s
+				near = s.global_position.distance_to(me.current_ship.global_position)
+	if carrier == null or not is_instance_valid(carrier):
+		Log.log(["Test player: no carrier to dock with"], Log.MessageType.WARNING)
+		return
+	Log.log(["Test player asking ", carrier.name, " to dock"], Log.MessageType.INFO)
+	carrier.request_docking.rpc_id(1)
+	var last := {}
+	while is_inside_tree() and me and is_instance_valid(me) and me.current_ship:
+		if me.current_ship.dock_status != last:
+			last = me.current_ship.dock_status
+			Log.log(["Test player dock status: ", DockStatusLabel.text_for(last, String(carrier.name)), " ", last],
+					Log.MessageType.INFO)
+		await get_tree().create_timer(0.5).timeout
 
 
 ## --fly: full thrust, then turns that change every 2 s (yaw, pitch, roll and

@@ -22,6 +22,13 @@ const EDGE_MARGIN := 28.0
 const BRACKET := 16.0
 const HOSTILE_ICON := preload("res://ui/crosshair/crosshair042.png")
 const OTHER_ICON := preload("res://ui/crosshair/crosshair043.png")
+## The frame round the selected target (owner, 2026-11-30), drawn larger than
+## the mark: its shape, not its colour, says which ship is selected.
+const TARGET_ICON := preload("res://ui/crosshair/crosshair147.png")
+const TARGET_SCALE := 1.75
+## The cleared bay's marker (DockStatusLabel tells the rest).
+const BAY_ICON := preload("res://ui/crosshair/crosshair027.png")
+const BAY_COLOR := Color(0.55, 0.85, 1.0, 0.95)
 const COLORS := {Side.OWN: Color(0.35, 1.0, 0.45, 0.9), Side.OTHER: Color(1.0, 0.75, 0.2, 0.9),
 		Side.HOSTILE: Color(1.0, 0.25, 0.2, 0.95)}
 
@@ -55,6 +62,8 @@ func _draw() -> void:
 	var mine := me.faction if me else null
 	var arena := (_galaxy.zone_view.zone as System).arena if _galaxy.zone_view.zone is System else false
 	var font := get_theme_default_font()
+	var hud := get_parent() as HudLayer
+	var selected: Ship = hud.targets.target() if hud else null
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
 		var side := side_of(ship, mine, arena)
 		var color: Color = COLORS[side]
@@ -64,8 +73,45 @@ func _draw() -> void:
 					Vector2.ONE * BRACKET * 2.0), false, color)
 			var text := "%s  %s" % [label_of(ship), distance_text(camera.global_position.distance_to(ship.global_position))]
 			draw_string(font, mark.position + Vector2(BRACKET + 4.0, 4.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+			if ship == selected:
+				var half := Vector2.ONE * BRACKET * TARGET_SCALE
+				draw_texture_rect(TARGET_ICON, Rect2(mark.position - half, half * 2.0), false, color)
 		else:
 			_draw_arrow(mark.position, mark.angle, color, side == Side.HOSTILE)
+			if ship == selected:
+				draw_arc(mark.position, 18.0, 0.0, TAU, 24, color, 2.0)  # The selected one's arrow is ringed.
+	_draw_bay(camera, own, size, font)
+
+
+## The bay the player's ship is cleared for, marked where it is (owner: a
+## status line and a marker on the bay).
+func _draw_bay(camera: Camera3D, own: Ship, size: Vector2, font: Font) -> void:
+	var at := cleared_bay_position(_galaxy, own)
+	if at == Vector3.INF:
+		return
+	var mark := place(camera, at, size)
+	if mark.on_screen:
+		draw_texture_rect(BAY_ICON, Rect2(mark.position - Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
+				BAY_COLOR)
+		draw_string(font, mark.position + Vector2(BRACKET + 4.0, -8.0),
+				String(own.dock_status.get("bay", "")).get_file(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
+	else:
+		_draw_arrow(mark.position, mark.angle, BAY_COLOR, false)
+
+
+## Where [param own]'s cleared bay is (its middle, world space), or INF when
+## it isn't cleared or this client doesn't know the carrier.
+static func cleared_bay_position(galaxy: Galaxy, own: Ship) -> Vector3:
+	if own == null or own.dock_status.get("state", "") != "cleared":
+		return Vector3.INF
+	var carrier := DockStatusLabel.find_carrier(galaxy, own.dock_status)
+	var bay := carrier.get_node_or_null(NodePath(own.dock_status.get("bay", ""))) as Node3D if carrier else null
+	if bay == null:
+		return Vector3.INF
+	for child in bay.get_children():
+		if child is CollisionShape3D:
+			return (child as Node3D).global_position
+	return bay.global_position
 
 
 ## The mark for a ship on [param side]: its shape tells hostile from not,

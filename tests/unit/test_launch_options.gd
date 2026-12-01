@@ -177,6 +177,9 @@ func test_test_players_can_fly_a_pattern() -> void:
 	var gunner := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--gun"]))
 	assert_true(gunner.gun)
 	assert_false("--gun" in gunner.unknown)
+	var docker := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--dock"]))
+	assert_true(docker.dock)
+	assert_false("--dock" in docker.unknown)
 
 
 func test_test_players_can_have_their_own_names() -> void:

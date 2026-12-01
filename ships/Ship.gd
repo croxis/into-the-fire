@@ -128,6 +128,10 @@ var is_spawning := false
 ## (its root Area3DDock is the capital ships' port, for capital docking, a later
 ## feature); the Hyperion: its launch bays, Spawner/Bay1..3.
 @export var small_craft_bays: Array[NodePath] = []
+## Client: what a carrier's deck last said about this ship docking
+## (_receive_dock_status); empty when nothing.
+var dock_status := {}
+var dock_status_usec := 0  # When it came.
 ## Server: launch and recovery traffic (DeckControl), made when first used.
 var deck: DeckControl:
 	get:
@@ -786,17 +790,70 @@ func request_leave_console() -> void:
 		character.current_console.vacate(character)
 
 
+## A player asks this carrier, by comms (deck control slice 3), to dock the
+## ship they pilot (DockingPolicy.piloted_by). Who asks comes from the connection; the request goes
+## through DockingPolicy.request_refusal, then DeckControl.request_dock (queued,
+## or cleared for a bay). They hear back through _receive_dock_status.
+@rpc("any_peer", "call_local", "reliable")
+func request_docking() -> void:
+	if not multiplayer.is_server():
+		return
+	var asker := _sender_character()
+	var ship := DockingPolicy.piloted_by(asker)  # Only a ship's pilot asks for it.
+	if ship == null or ship == self:
+		return
+	var why := DockingPolicy.request_refusal(self, ship)
+	if why:
+		DeckControl.tell(ship, {"state": "refused", "carrier": ship_id, "reason": why})
+		Log.log([asker.name, " asks ", name, " to dock: ", why], Log.MessageType.INFO)
+		return
+	deck.request_dock(ship)
+	deck.tell_pilots()
+
+
+## A player withdraws their ship's docking request or clearance here.
+@rpc("any_peer", "call_local", "reliable")
+func cancel_docking() -> void:
+	if not multiplayer.is_server():
+		return
+	var ship := DockingPolicy.piloted_by(_sender_character())
+	if ship == null or ship == self:
+		return
+	deck.release(ship)
+	deck.tell_pilots()
+
+
+## Client: what the deck of carrier ship_id [code]status.carrier[/code] says
+## about this ship docking (DeckControl.status_of, or "refused" with a reason);
+## the HUD's status line and bay marker read it.
+@rpc("authority", "call_remote", "reliable")
+func _receive_dock_status(status: Dictionary) -> void:
+	# One slot for all carriers: another carrier having nothing to say doesn't
+	# end a request or clearance here.
+	if status.get("state") == "none" and dock_status.get("carrier", -1) != status.get("carrier") \
+			and dock_status.get("state", "") in ["waiting", "cleared"]:
+		return
+	dock_status = status
+	dock_status_usec = Time.get_ticks_usec()
+
+
 ## Server: the character of the player whose peer sent the RPC being handled,
 ## if it is aboard this ship; else null.
 func _requesting_character() -> Character:
+	var character := _sender_character()
+	return character if character and character.current_ship == self else null
+
+
+## Server: the character of the player whose peer sent the RPC being handled,
+## wherever it is; null when none.
+func _sender_character() -> Character:
 	if galaxy == null:
 		return null
 	var sender := multiplayer.get_remote_sender_id()
 	if sender == 0:
 		sender = multiplayer.get_unique_id()  # The host asking itself.
 	var player: Player = galaxy.get_node("Players").find_player_by_netid(sender)
-	var character := galaxy.zones.player_character(player.player_id) if player else null
-	return character if character and character.current_ship == self else null
+	return galaxy.zones.player_character(player.player_id) if player else null
 
 
 ## The Console at [param path] under this ship's Consoles node, or null (a path

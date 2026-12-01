@@ -1,0 +1,119 @@
+class_name CommsMenu
+extends VBoxContainer
+## Client: the comms menu (C; deck control slice 3, owner 2026-11-30): what the
+## player can say to their selected target (TargetSelector). For now: a carrier
+## of their side, Request docking, or Cancel docking request once asked;
+## anyone else, nothing to say. Pick an option by clicking it or its number key;
+## C again closes it. Requests go to the server (Ship.request_docking,
+## cancel_docking), which checks them; the answer comes back as the ship's
+## dock_status (DockStatusLabel shows it).
+
+## Emitted when an option is picked: its action ("request_docking",
+## "cancel_docking") and the target it is for.
+signal option_chosen(action: String, target: Ship)
+
+var selector: TargetSelector
+var _galaxy: Galaxy
+var _options: Array[Dictionary] = []
+
+
+func _init() -> void:
+	name = "CommsMenu"
+	visible = false
+
+
+func _ready() -> void:
+	# Upper middle of the screen, out of the reticle's way.
+	set_anchors_preset(Control.PRESET_CENTER_TOP)
+	offset_top = 80.0
+	offset_left = -160.0
+	offset_right = 160.0
+	_galaxy = Galaxy.find_for(self)
+	option_chosen.connect(_send)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("comms"):
+		toggle()
+		get_viewport().set_input_as_handled()
+	elif visible and event is InputEventKey and event.pressed and not event.echo:
+		var n := (event as InputEventKey).keycode - KEY_1
+		if n >= 0 and n < 9 and n < _options.size():
+			choose(n)
+			get_viewport().set_input_as_handled()
+
+
+func toggle() -> void:
+	if visible:
+		visible = false
+		return
+	var me := _galaxy.zones.player_character(LocalGameManager.player_id) if _galaxy else null
+	show_for(me, selector.target() if selector else null)
+
+
+## Opens the menu with what [param me] can say to [param target].
+func show_for(me: Character, target: Ship) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_options = options_for(me, target)
+	var title := Label.new()
+	title.text = "Comms: %s" % target.name if target else "Comms: no target (T to select one)"
+	add_child(title)
+	for i in _options.size():
+		var o: Dictionary = _options[i]
+		var button := Button.new()
+		button.text = "%d. %s" % [i + 1, o.text]
+		button.disabled = o.action == ""
+		button.focus_mode = Control.FOCUS_NONE  # Keys stay with flying.
+		var index := i
+		button.pressed.connect(func() -> void: choose(index))
+		add_child(button)
+	set_meta(&"target", weakref(target) if target else null)
+	visible = true
+
+
+## Picks option [param index] and closes the menu.
+func choose(index: int) -> void:
+	var o: Dictionary = _options[index]
+	visible = false
+	var w: WeakRef = get_meta(&"target", null)
+	var target: Ship = w.get_ref() if w else null
+	if o.action and target:
+		option_chosen.emit(o.action, target)
+
+
+func _send(action: String, target: Ship) -> void:
+	match action:
+		"request_docking":
+			target.request_docking.rpc_id(1)
+		"cancel_docking":
+			target.cancel_docking.rpc_id(1)
+
+
+## What [param me] can say to [param target]: [{text, action}], action "" for
+## nothing to do.
+static func options_for(me: Character, target: Ship) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var own := me.current_ship if me else null
+	if target and own and own != target and is_carrier_for(target, own):
+		var asked: Dictionary = own.dock_status
+		if asked.get("carrier", -1) == target.ship_id and asked.get("state", "") in ["waiting", "cleared"]:
+			out.append({"text": "Cancel docking request", "action": "cancel_docking"})
+		else:
+			out.append({"text": "Request docking", "action": "request_docking"})
+	if out.is_empty():
+		out.append({"text": "Nothing to say", "action": ""})
+	return out
+
+
+## Whether [param carrier] takes small craft like [param ship] from its side
+## (the server checks again: DockingPolicy.request_refusal).
+static func is_carrier_for(carrier: Ship, ship: Ship) -> bool:
+	if not carrier.accepts_docking or DockingPolicy.bays_of(carrier).is_empty():
+		return false
+	if ship.is_capital or ship.is_station:
+		return false
+	var a := carrier.faction
+	var b := ship.faction
+	return a != null and b != null and a.top_faction == b.top_faction

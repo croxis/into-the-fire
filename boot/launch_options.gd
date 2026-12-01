@@ -48,6 +48,9 @@ var fly := false
 ## (Consoles/Turret1) and traverses it, reversing every 2 s; with --fire it
 ## also holds the trigger (lag runs of turret prediction).
 var gun := false
+## --dock: after --launch, a test player asks the carrier it left to dock
+## (deck control slice 3) and logs what it is told.
+var dock := false
 ## The display server is "headless": no window, nothing on screen.
 var headless := false
 ## Arguments that were not recognised, kept for logging.
@@ -110,9 +113,10 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.fire = flags.has("fire")
 	options.fly = flags.has("fly")
 	options.gun = flags.has("gun")
+	options.dock = flags.has("dock")
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "spawn-at", "launch", "fire", "fly", "gun", "max-rewind", "name"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "spawn-at", "launch", "fire", "fly", "gun", "dock", "max-rewind", "name"]:
 			options.unknown.append("--" + key)
 	return options
 

@@ -184,7 +184,7 @@ How a ship appears and disappears on a client:
 
 - The server validates every request a client makes against what that player's character may do.
 - Never trust an ID a client sends: the sender is `multiplayer.get_remote_sender_id()`.
-- What a client can send (audited 2026-11-27, ten since 2026-11-30): `any_peer` RPCs and its own
+- What a client can send (audited 2026-11-27, twelve since 2026-11-30): `any_peer` RPCs and its own
   `InputsSync`.
   - `SpawnService._request_spawn` and `_request_spawn_points` (logged in, a faction that takes players, a
     valid spawn point, not already in the world), `Ship.request_launch` (aboard that carrier),
@@ -195,6 +195,8 @@ How a ship appears and disappears on a client:
   - `Ship.request_console` and `request_leave_console` (consoles: the sender's character must be aboard
     that ship; the path must be relative and lead to a `Console` under its `Consoles`, and
     `Console.take` checks side, rank and seats).
+  - `Ship.request_docking` and `cancel_docking` (comms: for the ship the sender's character is aboard;
+    `DockingPolicy.request_refusal` checks side, size and system, the deck queues or clears it).
   - `DeckControlCapability.command` (the deck controller's buttons: only the player seated at that deck
     console is heard; the ids only pick ships and pilots from the server's own queues).
   - `InputsSync`: the pilot's client is its authority, so the server accepts what it syncs into the

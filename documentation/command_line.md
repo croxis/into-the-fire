@@ -46,6 +46,7 @@ A process also runs as a dedicated server, with no mode flag, when:
 | `--fire` | `--testplayer` with `--launch` | off | Once flying (3 s after launch), hold the trigger. Used by automated lag runs of weapons. |
 | `--fly` | `--testplayer` with `--launch` | off | Once flying (3 s after launch), thrust and turn in a fixed pattern that changes every 2 s. Used by lag runs of own-ship prediction while steering. |
 | `--gun` | `--testplayer` with `--faction` | off | Once aboard, take the first turret console (`Consoles/Turret1`, e.g. with `--spawn-at="EASS Hyperion"`) and traverse it, reversing every 2 s; with `--fire`, hold the trigger. Used by lag runs of turret prediction. |
+| `--dock` | `--testplayer` with `--launch` | off | 5 s after launching, ask the carrier it launched from to dock (as the comms menu's Request docking) and log each docking status the server sends. |
 
 Flags take their value after `=`. A space-separated value (`--port 3000`) is not read: `3000` is
 reported as an unknown argument. Unknown arguments are logged at startup ("Ignored arguments") and

@@ -162,23 +162,6 @@ func test_a_player_waits_for_a_bay_and_launches_when_one_frees() -> void:
 	assert_false(player in hyperion.get_crew() and not player.is_queued_for_deletion(), "out of the carrier")
 
 
-func test_until_comms_a_player_entering_a_free_bay_is_cleared() -> void:
-	var hyperion := _hyperion()
-	var bay: Area3D = hyperion.deck.lanes()[1]
-	var fighter := _fighter(_bay_middle(bay))
-	assert_true(hyperion.deck.clear_on_entry(fighter, bay))
-	assert_eq(hyperion.deck.cleared_lane(fighter), bay)
-	var next := _fighter()
-	hyperion.deck.request_dock(next)
-	hyperion.deck.request_dock(_fighter())
-	var queued := _fighter()
-	hyperion.deck.request_dock(queued)  # All held now: one waits.
-	var late := _fighter(_bay_middle(hyperion.deck.lanes()[0]))
-	assert_false(hyperion.deck.clear_on_entry(late, hyperion.deck.lanes()[0]), "no jumping the queue")
-
-
-# Review fixes ----------------------------------------------------------------
-
 func test_a_clearance_holds_while_its_ship_is_in_the_bay() -> void:
 	# Slowing down inside the bay must not cost the ship its clearance (it then
 	# blocked its own bay and could never be cleared again).
@@ -365,23 +348,6 @@ func test_only_the_seated_controllers_commands_count() -> void:
 	assert_eq(cap.apply("approve_dock", 9999), "not waiting", "ids only pick from the queue")
 	assert_eq(cap.apply("launch_everyone", 0), "no such action")
 	assert_true(controller in (cap.get_parent() as Console).occupants)
-
-
-func test_a_player_controller_or_a_denial_stops_clearing_on_entry() -> void:
-	# Review: the interim player rule cleared ships behind a human controller's
-	# back, and let a just-denied ship straight in.
-	var hyperion := _hyperion()
-	var controller := _controller(hyperion)
-	var bay: Area3D = hyperion.deck.lanes()[0]
-	var fighter := _fighter(_bay_middle(bay))
-	assert_false(hyperion.deck.clear_on_entry(fighter, bay), "the controller decides")
-	(hyperion.get_node("Consoles/DeckControl") as Console).vacate(controller)
-	var denied := _fighter()
-	hyperion.deck.request_dock(denied)
-	_controller(hyperion)
-	hyperion.deck.deny_dock(denied.ship_id)
-	(hyperion.get_node("Consoles/DeckControl") as Console).vacate()
-	assert_false(hyperion.deck.clear_on_entry(denied, bay), "denied a moment ago")
 
 
 func test_a_denied_launch_is_not_asked_again_at_once() -> void:
