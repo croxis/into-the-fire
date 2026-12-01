@@ -73,15 +73,15 @@ transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473
 
 [node name="Thruster" parent="Engines" index="0" unique_id=1261964367 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 0, -2.03283, -456.706)
-max_force = 2657300000.0
+max_force = 4049280000.0
 
 [node name="Thruster2" parent="Engines" index="1" unique_id=1937290545 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 72.8579, 4.89849, -456.706)
-max_force = 2657300000.0
+max_force = 1961310000.0
 
 [node name="Thruster3" parent="Engines" index="2" unique_id=1264559809 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, -72.858, 4.898, -456.706)
-max_force = 2657300000.0
+max_force = 1961310000.0
 
 [node name="Thruster4" parent="Engines" index="3" unique_id=1319138669 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.7509, -32.3958, 83.3093)
