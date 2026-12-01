@@ -7,6 +7,8 @@ extends GutTest
 
 const SystemScene := preload("res://systems/system_template.tscn")
 
+const Ticks := preload("res://tests/unit/ticks.gd")
+
 var system: System
 
 
@@ -39,3 +41,26 @@ func test_a_ship_turned_as_it_enters_pushes_the_same_way() -> void:
 		var b := _push(turned, throttles[0], throttles[1])
 		assert_almost_eq(b[0], a[0], Vector3.ONE * 1e-3, "force for %s" % [throttles])
 		assert_almost_eq(b[1], a[1], Vector3.ONE * 1e-2, "torque for %s" % [throttles])
+
+
+## Forward thrust alone must not turn a ship: the drives are balanced about its
+## centre of mass (Starfury thruster positions, 2026-11-30; Hyperion drive
+## outputs, 2026-11-30). Each burns through the real ticks, no turn input.
+func test_forward_thrust_leaves_a_ship_straight() -> void:
+	var stepper := ZoneStepper.new()
+	add_child_autofree(stepper)
+	for id in [&"b5:aurora_starfury", &"b5:hyperion"]:
+		var zone: System = preload("res://systems/system_template.tscn").instantiate()
+		add_child_autofree(zone)
+		stepper.add_zone(zone)
+		var ship: Ship = Content.instantiate(id)
+		zone.add_ship(ship)
+		var console := ship.get_node_or_null("Consoles/Helm") as Console
+		if console == null:
+			console = ship.get_node("Consoles/Cockpit") as Console
+		var helm := console.get_capability(HelmCapability)
+		helm.throttle = Vector3(0, 0, -1)
+		await Ticks.run(120)
+		Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
+		assert_gt(ship.linear_velocity.length(), 10.0, "%s really burned" % id)
+		assert_lt(ship.angular_velocity.length(), 1e-5, "%s turned on forward thrust alone" % id)
