@@ -138,3 +138,15 @@ func test_a_crewed_fighter_is_named_for_its_pilot() -> void:
 	station.name = "EASS Hyperion"
 	(w.system as System).add_ship(station)
 	assert_eq(ContactBrackets.label_of(station), "EASS Hyperion")
+
+
+func test_the_name_sits_to_the_right_of_the_mark_unless_the_lead_pip_is_on_it() -> void:
+	var font := ThemeDB.fallback_font
+	var text := "Alpha 2  4.2 km"
+	var right := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2.INF)
+	assert_eq(right, Vector2(ContactBrackets.BRACKET + 4.0, 4.0), "no pip: as before")
+	var on_text := right + Vector2(20.0, -5.0)
+	var below := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, on_text)
+	assert_gt(below.y, ContactBrackets.BRACKET, "pip on the text: under the mark")
+	assert_eq(ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2(-60, -60)), right,
+			"pip well away from the text: stays")

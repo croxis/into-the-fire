@@ -26,6 +26,10 @@ const OTHER_ICON := preload("res://ui/crosshair/crosshair043.png")
 ## the mark: its shape, not its colour, says which ship is selected.
 const TARGET_ICON := preload("res://ui/crosshair/crosshair147.png")
 const TARGET_SCALE := 1.75
+## The name and distance text's size, and how far the lead pip (LeadIndicator)
+## must stay from it: its ring's radius plus a margin.
+const LABEL_SIZE := 13
+const PIP_CLEARANCE := 10.0
 ## The cleared bay's marker (DockStatusLabel tells the rest).
 const BAY_ICON := preload("res://ui/crosshair/crosshair027.png")
 const BAY_COLOR := Color(0.55, 0.85, 1.0, 0.95)
@@ -73,7 +77,10 @@ func _draw() -> void:
 			draw_texture_rect(icon_of(side), Rect2(-Vector2.ONE * BRACKET,
 					Vector2.ONE * BRACKET * 2.0), false, color)
 			var text := "%s  %s" % [label_of(ship), distance_text(surface.eye().distance_to(ship.global_position))]
-			draw_string(font, Vector2(BRACKET + 4.0, 4.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+			var avoid := _pip_offset(me, ship, mark) if ship == selected else Vector2.INF
+			var reach := BRACKET * (TARGET_SCALE if ship == selected else 1.0)
+			var at := label_origin(font, text, reach, avoid)
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
 			if ship == selected:
 				var half := Vector2.ONE * BRACKET * TARGET_SCALE
 				draw_texture_rect(TARGET_ICON, Rect2(-half, half * 2.0), false, color)
@@ -83,6 +90,35 @@ func _draw() -> void:
 				draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 24, color, 2.0)  # The selected one's arrow is ringed.
 	_draw_bay(own, font)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Where the selected ship's lead pip is, from [param mark]'s origin, when the
+## player's guns would draw one there; INF otherwise.
+func _pip_offset(me: Character, ship: Ship, mark: Dictionary) -> Vector2:
+	var armed := LeadIndicator.armed_ship(me)
+	if armed == null or armed == ship or not mark.on_screen:
+		return Vector2.INF
+	if side_of(ship, me.faction, (_galaxy.zone_view.zone as System).arena) == Side.OWN:
+		return Vector2.INF
+	var aim := LeadIndicator.aim_at(armed, ship)
+	if aim.is_empty():
+		return Vector2.INF
+	var pip := surface.mark(aim.pip)
+	if not pip.on_screen:
+		return Vector2.INF
+	return (pip.frame.origin as Vector2) - (mark.frame.origin as Vector2)
+
+
+## Where the name and distance text starts, from the mark's origin: to the
+## right of the mark, or, when the lead pip [param avoid] would sit on it,
+## centred under the mark (its reach [param reach] down).
+static func label_origin(font: Font, text: String, reach: float, avoid: Vector2) -> Vector2:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+	var right := Vector2(BRACKET + 4.0, 4.0)
+	var box := Rect2(right + Vector2(0.0, -LABEL_SIZE), Vector2(width, LABEL_SIZE + 3.0))
+	if avoid == Vector2.INF or not box.grow(PIP_CLEARANCE).has_point(avoid):
+		return right
+	return Vector2(-width / 2.0, reach + LABEL_SIZE + 4.0)
 
 
 ## The bay the player's ship is cleared for, marked where it is (owner: a
