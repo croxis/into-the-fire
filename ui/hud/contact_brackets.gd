@@ -12,7 +12,7 @@ extends Control
 ## a filled arrow for hostile ships and a hollow one for the rest.
 ##
 ## Only ships this client knows are drawn, so fog of war (network/) already
-## decides what shows. Part of HudLayer; drawn only where something renders.
+## decides what shows. Part of a targeting HUD (HudLayer.targeting); drawn only where something renders.
 
 enum Side { OWN, OTHER, HOSTILE }
 
@@ -62,8 +62,7 @@ func _draw() -> void:
 	var mine := me.faction if me else null
 	var arena := (_galaxy.zone_view.zone as System).arena if _galaxy.zone_view.zone is System else false
 	var font := get_theme_default_font()
-	var hud := get_parent() as HudLayer
-	var selected: Ship = hud.targets.target() if hud else null
+	var selected := _galaxy.hud.targets.target()
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
 		var side := side_of(ship, mine, arena)
 		var color: Color = COLORS[side]

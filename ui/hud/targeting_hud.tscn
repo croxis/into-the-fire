@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://b7targethud01"]
+
+[ext_resource type="Script" uid="uid://djnaisavjibk5" path="res://ui/hud/contact_brackets.gd" id="1_brack"]
+[ext_resource type="Script" uid="uid://cgl3ihpxlf1bc" path="res://ui/hud/lead_indicator.gd" id="2_lead"]
+
+[node name="TargetingHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ContactBrackets" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_brack")
+
+[node name="LeadIndicator" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_lead")

@@ -32,6 +32,9 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **HUD list** (`ui/hud/console_panel.gd`, in `HudLayer`): the ship's consoles, who sits there (from
   characters' replicated seats) and Take/Leave, greyed with `refusal`'s reason. Aboard capitals,
   stations and multi-seat craft only.
+- **Targeting HUD** (contact brackets, lead indicator): `Console.targeting_hud_scene`, else the ship's
+  `Ship.targeting_hud_scene`, whose default `ui/hud/targeting_hud.tscn` is set in `ships/Ship.tscn`. Shown by
+  `HudLayer.update_targeting`; a replacement reads the selected ship from `Galaxy.hud.targets`.
 - **Ready room** (`ready_room.tscn`: seats 0, `npc_fill` off, `HangarCapability`, HUD = the Launch button
   `ui/capital/capital_ui.tscn` via `bind_console`): `Ship.spawn_crew` seats arriving players there
   (`Ship.ready_room()`); else the old passenger HUD. Launching vacates the seat. Babylon 5 and the

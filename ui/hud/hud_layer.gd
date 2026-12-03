@@ -8,6 +8,8 @@ extends CanvasLayer
 ## - passenger: aboard a capital ship or space station (Launch).
 ## - console: sitting at a console. The console's [member Console.hud_scene],
 ##   so a turret and a pilot seat can look different.
+## - targeting: aboard any ship. Contact brackets and lead indicator, as the
+##   player's console or else their ship presents them (update_targeting).
 ## In-world 3D displays, like Starfury cockpit screens, stay in the ship.
 ##
 ## Each HUD belongs to a node (its ship or console) and goes away when that node
@@ -27,6 +29,10 @@ class Slot:
 ## The player's selected ship (T): ContactBrackets frames it, CommsMenu talks to it.
 var targets := TargetSelector.new()
 
+## The targeting HUD on screen, or null.
+var targeting: Control
+var _targeting_scene: PackedScene  # What it was made from.
+
 var _passenger := Slot.new()
 var _console := Slot.new()
 
@@ -43,7 +49,6 @@ var console_hud: Control:
 func _init() -> void:
 	name = "HudLayer"
 	layer = 1  # Below the join menu (Galaxy's CanvasLayer is 2).
-	add_child(ContactBrackets.new())  # Every other ship in view, at any range.
 	add_child(ObjectivesPanel.new())  # The player's objectives: accept, drop.
 	add_child(ConsolePanel.new())  # The consoles aboard: take, leave.
 	add_child(targets)
@@ -51,6 +56,42 @@ func _init() -> void:
 	comms.selector = targets
 	add_child(comms)
 	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
+
+
+func _ready() -> void:
+	set_process(DisplayServer.get_name() != "headless")
+
+
+func _process(_delta: float) -> void:
+	update_targeting()
+
+
+## The targeting HUD for [param me]: their console's, else their ship's, else
+## none.
+static func targeting_scene_for(me: Character) -> PackedScene:
+	if me == null:
+		return null
+	if me.current_console and me.current_console.targeting_hud_scene:
+		return me.current_console.targeting_hud_scene
+	return me.current_ship.targeting_hud_scene if me.current_ship else null
+
+
+## Shows the targeting HUD the local player should have now. Asked each frame,
+## not told: seats are replicated, so a client sees every change by itself.
+func update_targeting() -> void:
+	var galaxy := Galaxy.find_for(self)
+	var me := galaxy.zones.player_character(LocalGameManager.player_id) if galaxy else null
+	var scene := targeting_scene_for(me)
+	if scene == _targeting_scene:
+		return
+	_targeting_scene = scene
+	if targeting:
+		targeting.queue_free()
+		targeting = null
+	if scene:
+		targeting = scene.instantiate()
+		add_child(targeting)
+		move_child(targeting, 0)  # Under the panels and menus.
 
 
 ## Shows the passenger HUD for [param ship]. Pressing Launch calls

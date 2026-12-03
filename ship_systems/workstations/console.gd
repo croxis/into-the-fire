@@ -31,6 +31,9 @@ class_name Console
 ## a console without one shows no HUD. The scene's root may define
 ## bind_console(console) to get this console.
 @export var hud_scene: PackedScene
+## The targeting HUD of a player here, instead of their ship's
+## (Ship.targeting_hud_scene). Empty: the ship's.
+@export var targeting_hud_scene: PackedScene
 ## Set this to use a HUD layer directly (unit tests). Otherwise Galaxy.hud.
 var hud_layer: HudLayer
 

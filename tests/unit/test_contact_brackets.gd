@@ -138,8 +138,3 @@ func test_a_crewed_fighter_is_named_for_its_pilot() -> void:
 	station.name = "EASS Hyperion"
 	(w.system as System).add_ship(station)
 	assert_eq(ContactBrackets.label_of(station), "EASS Hyperion")
-
-
-func test_the_hud_layer_has_brackets() -> void:
-	var w := _world()
-	assert_not_null((w.galaxy as Galaxy).hud.get_node_or_null("ContactBrackets"))

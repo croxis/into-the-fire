@@ -35,6 +35,7 @@ var _last_sent_to: Dictionary[int, int] = {}
 
 var _ship: Ship
 var _drawn := false  # Client: drawn from snapshots, kinematic.
+var _drawn_velocity := Vector3.ZERO  # Client: of the moment last drawn.
 var _drawn_frames := 0  # Since the last drawing report.
 var _drawn_behind := 0.0  # Summed ticks behind the newest snapshot.
 var _drawn_past_newest := 0  # Frames drawn past the newest (extrapolated).
@@ -160,9 +161,8 @@ func draw(local_now: float) -> void:
 ## kinematic: Jolt doesn't fly it, but other bodies still hit it. Its velocities
 ## are zeroed: on a kinematic body they would be a conveyor-belt surface
 ## velocity. So on a client another ship's linear_velocity reads zero: code that
-## needs it there (a lead indicator, a target's speed) reads the snapshot,
-## buffer.sample(at). False with no snapshots of this ship yet (it stays as it
-## spawned).
+## needs it there (a lead indicator, a target's speed) asks velocity(). False
+## with no snapshots of this ship yet (it stays as it spawned).
 func show(at: float) -> bool:
 	var s := buffer.sample(at)
 	if s == null:
@@ -173,9 +173,16 @@ func show(at: float) -> bool:
 		_ship.freeze = true
 		_ship.linear_velocity = Vector3.ZERO
 		_ship.angular_velocity = Vector3.ZERO
+	_drawn_velocity = s.linear_velocity
 	_ship.place(s.transform)
 	_ship.show_turret_angles(s.turret_angles)  # Turned as at that moment too.
 	return true
+
+
+## The ship's velocity as this machine shows it: its snapshots' where it is drawn
+## from them (its linear_velocity is zero there: show), else the body's own.
+func velocity() -> Vector3:
+	return _drawn_velocity if _drawn else _ship.linear_velocity
 
 
 ## Client: every 5 s, how far behind its newest snapshot the ship was drawn and

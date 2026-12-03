@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://1ihpd5wkcfij" path="res://ships/Engines.gd" id="4_ob5l3"]
 [ext_resource type="Script" uid="uid://d4gd45lh7saav" path="res://ships/crew.gd" id="5_tgeno"]
 [ext_resource type="Script" uid="uid://cgo6tfowdnsli" path="res://ships/crew_multiplayer_spawner.gd" id="6_1a8so"]
+[ext_resource type="PackedScene" uid="uid://b7targethud01" path="res://ui/hud/targeting_hud.tscn" id="7_target"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_2c0xb"]
 properties/0/path = NodePath(".:linear_velocity")
@@ -35,6 +36,7 @@ properties/6/replication_mode = 2
 can_sleep = false
 continuous_cd = true
 script = ExtResource("1_lh74f")
+targeting_hud_scene = ExtResource("7_target")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=378789863]
 replication_config = SubResource("SceneReplicationConfig_2c0xb")

@@ -45,6 +45,11 @@ var factions: FactionRegistry:
 @export_node_path("Camera3D") var camera_path: NodePath
 @onready var passenger_camera: Camera3D = get_node_or_null(camera_path)
 
+## The targeting HUD (contact brackets, lead indicator) of a player aboard, unless
+## their console has its own (Console.targeting_hud_scene). Ship.tscn sets the
+## default, ui/hud/targeting_hud.tscn; a ship's scene may override it, or have none.
+@export var targeting_hud_scene: PackedScene
+
 @export var ship_class := ""
 
 @export var max_health := 100
