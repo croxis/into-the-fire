@@ -87,18 +87,32 @@ func test_no_lead_on_a_ship_no_bolt_can_reach() -> void:
 	assert_true(LeadIndicator.aim_at(own, enemy).is_empty(), "bolts are gone after 10 s, 7.65 km")
 
 
-func test_only_whoever_fires_the_ships_guns_has_one() -> void:
+func test_only_whoever_fires_a_gun_has_one() -> void:
 	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
 	var pilot := _pilot(fighter)
 	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
 	cockpit.occupy(pilot)
-	assert_eq(LeadIndicator.armed_ship(pilot), fighter)
+	assert_eq(LeadIndicator.armed_system(pilot), fighter.get_node("Guns"))
 	cockpit.vacate()
-	assert_null(LeadIndicator.armed_ship(pilot), "not at the console")
-	assert_null(LeadIndicator.armed_ship(null))
+	assert_null(LeadIndicator.armed_system(pilot), "not at the console")
+	assert_null(LeadIndicator.armed_system(null))
+
+
+func test_a_turret_gunner_gets_a_lead_along_the_turret() -> void:
 	var hyperion := _ship(&"b5:hyperion", zeta, Vector3(5000, 0, 0))
-	var officer := _pilot(hyperion)
+	var gunner := _pilot(hyperion)
+	var checked := 0
 	for console in hyperion.get_node("Consoles").get_children():
-		if console is Console and (console as Console).occupy(officer):
-			assert_null(LeadIndicator.armed_ship(officer), "%s: a turret's guns aren't the ship's" % console.name)
-			(console as Console).vacate()
+		if not console is Console or not (console as Console).occupy(gunner):
+			continue
+		var system := LeadIndicator.armed_system(gunner)
+		if system is Turret:
+			var turret := system as Turret
+			var enemy := _ship(&"b5:aurora_starfury", narn, turret.gun_axis_origin() + turret.gun_axis() * 800.0)
+			var aim := LeadIndicator.aim_at(hyperion, enemy, turret)
+			assert_false(aim.is_empty(), "%s: a target ahead of the turret" % console.name)
+			if not aim.is_empty():
+				assert_almost_eq((aim.cross - aim.muzzle).normalized(), turret.gun_axis(), Vector3.ONE * 0.001)
+			checked += 1
+		(console as Console).vacate()
+	assert_gt(checked, 0, "the Hyperion has turret consoles")

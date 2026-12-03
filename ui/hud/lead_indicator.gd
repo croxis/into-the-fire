@@ -44,7 +44,8 @@ func _draw() -> void:
 		return
 	var target := _galaxy.hud.targets.target()
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
-	var own := armed_ship(me)
+	var gun := armed_system(me)
+	var own := me.current_ship if gun else null
 	if target == null or own == null or target == own:
 		return
 	var system := System.find_for(own)
@@ -53,7 +54,7 @@ func _draw() -> void:
 	var side := ContactBrackets.side_of(target, me.faction, system.arena)
 	if side == ContactBrackets.Side.OWN:
 		return
-	var aim := aim_at(own, target)
+	var aim := aim_at(own, target, gun)
 	if aim.is_empty():
 		return
 	var pip := surface.mark(aim.pip)
@@ -69,27 +70,37 @@ func _draw() -> void:
 			draw_line(arm * CROSS_INNER, arm * CROSS_OUTER, CROSS_COLOR, 2.0)
 
 
-## The ship whose own guns (its Guns node) [param me] fires from their console,
-## or null. A turret's gunner aims the turret, not the ship: none yet.
-static func armed_ship(me: Character) -> Ship:
+## What [param me] fires from their console: the ship's Guns or a Turret (what
+## the console's WeaponsCapability fires, found the same way a turret's gunner
+## gets it: by its TurretCapability, so the turret's tick need not have run).
+## Null: not at a console, or nothing there can fire.
+static func armed_system(me: Character) -> Node:
 	if me == null or me.current_console == null or me.current_ship == null:
 		return null
-	var weapons := me.current_console.get_capability(WeaponsCapability) as WeaponsCapability
-	if weapons == null or not weapons.is_available():
+	var console := me.current_console
+	var weapons := console.get_capability(WeaponsCapability) as WeaponsCapability
+	if weapons == null:
 		return null
-	return me.current_ship if weapons.system == me.current_ship.get_node_or_null("Guns") else null
+	var gunner := console.get_capability(TurretCapability) as TurretCapability
+	var system: Node = gunner.turret() if gunner and gunner.turret() else weapons.system
+	if system == null or not is_instance_valid(system):
+		return null
+	if system.has_method("is_operational") and not system.is_operational():
+		return null
+	return system
 
 
-## Aiming [param own]'s guns at [param target] (world space): {muzzle: the
-## middle of the guns, pip: where to point them, cross: where they point now, as
-## far out as the pip}. Empty when there are no guns or no bolt would reach it
-## before it is gone (Shot.LIFETIME_TICKS).
-static func aim_at(own: Ship, target: Ship) -> Dictionary:
-	var guns := AiPilot.gun_axis(own)
-	var speed: float = guns.speed
-	if speed <= 0.0:
+## Aiming [param own]'s guns at [param target] (world space) with [param system]
+## (a ship's Guns node, or a Turret; null: own's Guns): {muzzle: where the bolts
+## start, pip: where to point them, cross: where they point now, as far out as
+## the pip}. Empty when there are no guns or no bolt would reach it before it is
+## gone (Shot.LIFETIME_TICKS).
+static func aim_at(own: Ship, target: Ship, system: Node = null) -> Dictionary:
+	var barrel := barrel_of(own, system)
+	if barrel.is_empty():
 		return {}
-	var muzzle := _muzzle(own)
+	var speed: float = barrel.speed
+	var muzzle: Vector3 = barrel.origin
 	var at := target.global_position
 	var velocity := target.snapshots.velocity()
 	var pip := AiPilot.lead_point(muzzle, own.linear_velocity, at, velocity, speed)
@@ -100,8 +111,27 @@ static func aim_at(own: Ship, target: Ship) -> Dictionary:
 	var met := at + (velocity - own.linear_velocity) * seconds
 	if seconds > Shot.LIFETIME_TICKS * NetworkTime.ticktime or pip.distance_to(met) > 1.0:
 		return {}
-	var axis: Vector3 = guns.axis
+	var axis: Vector3 = barrel.axis
 	return {"muzzle": muzzle, "pip": pip, "cross": muzzle + axis * distance}
+
+
+## Where [param system]'s bolts start and point, and how fast they go: {origin,
+## axis, speed}, or empty when it has no guns. A Turret is aimed by its gimbal;
+## anything else (null: own's Guns) by its Gun nodes.
+static func barrel_of(own: Ship, system: Node = null) -> Dictionary:
+	if system is Turret:
+		var turret := system as Turret
+		var guns := turret.guns()
+		if guns.is_empty():
+			return {}
+		var fast := 0.0
+		for g in guns:
+			fast += g.speed
+		return {"origin": turret.gun_axis_origin(), "axis": turret.gun_axis(), "speed": fast / guns.size()}
+	var guns_axis := AiPilot.gun_axis(own)
+	if guns_axis.speed <= 0.0:
+		return {}
+	return {"origin": _muzzle(own), "axis": guns_axis.axis, "speed": guns_axis.speed}
 
 
 ## The middle of [param ship]'s guns. It has some (gun_axis gave a speed).
