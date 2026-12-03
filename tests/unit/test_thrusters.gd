@@ -28,7 +28,7 @@ func _starfury(turned: Basis) -> Ship:
 func _push(ship: Ship, linear: Vector3, rotation: Vector3) -> Array[Vector3]:
 	ship.get_node("Engines").request_thrust(linear, rotation)
 	var basis := ship.global_basis
-	var push := ship.thrust(basis * Vector3(0, 0, 1.3), basis)
+	var push := ship.thrust(basis * ship.center_of_mass, basis)
 	return [basis.inverse() * push[0], basis.inverse() * push[1]]
 
 
@@ -76,3 +76,28 @@ func test_full_reverse_thrust_does_not_turn_the_starfury() -> void:
 	for thruster in engines.reverse_thrusters:
 		torque += thruster.max_torque_vector
 	assert_lt(torque.length(), 1.0, "net torque of all reverse thrusters at full power (N m)")
+
+
+## Autobreak stops the Starfury without turning it, with autospin off to hide
+## nothing (owner's playtest, 2026-12-02). The side thrusters are placed about
+## the ship's origin, but Jolt took the centre of mass from the collision box,
+## 1.3 m behind it, so every sideways or vertical push also turned the ship.
+func test_autobreak_stops_the_starfury_without_turning_it() -> void:
+	var stepper := ZoneStepper.new()
+	add_child_autofree(stepper)
+	stepper.add_zone(system)
+	for velocity in [Vector3(0, 0, -30), Vector3(10, 0, 0), Vector3(0, 10, 0), Vector3(-8, 6, -30)]:
+		var ship := _starfury(Basis())
+		var helm := (ship.get_node("Consoles/Cockpit") as Console).get_capability(HelmCapability) as HelmCapability
+		helm.autobreak = true
+		helm.autospin = false
+		ship.linear_velocity = velocity
+		var most_spin := 0.0
+		for i in 240:
+			helm.throttle = Vector3.ZERO  # The pilot's hands are off, as Character sets each tick.
+			await Ticks.run(1, i)
+			most_spin = maxf(most_spin, ship.angular_velocity.length())
+		Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
+		assert_lt(ship.linear_velocity.length(), velocity.length() * 0.5, "really braked from %s" % velocity)
+		assert_lt(most_spin, 1e-4, "spin (rad/s) while braking from %s" % velocity)
+		ship.free()
