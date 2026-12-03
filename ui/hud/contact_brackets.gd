@@ -99,8 +99,6 @@ func _pip_offset(me: Character, ship: Ship, mark: Dictionary) -> Vector2:
 	var armed := me.current_ship if system else null
 	if armed == null or armed == ship or not mark.on_screen:
 		return Vector2.INF
-	if side_of(ship, me.faction, (_galaxy.zone_view.zone as System).arena) == Side.OWN:
-		return Vector2.INF
 	var aim := LeadIndicator.aim_at(armed, ship, system)
 	if aim.is_empty():
 		return Vector2.INF

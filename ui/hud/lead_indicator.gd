@@ -3,7 +3,8 @@ extends Control
 ## Client: helps the pilot hit the selected ship (T). A ringed dot (the pip)
 ## marks where to aim for bolts to meet it, and an open cross where the guns
 ## point now: put the cross on the pip and fire. Shapes, not colours, tell them
-## apart. Not drawn for the player's own side, nor for a ship out of reach.
+## apart. Drawn for any ship the guns can reach, friend or foe (the colour and
+## shape say which); not for one out of reach.
 ##
 ## Both are drawn at the pip's range, so they line up from any of the ship's
 ## cameras: the guns sit below the pilot's eye and well ahead of the chase
@@ -52,8 +53,6 @@ func _draw() -> void:
 	if system == null or system != System.find_for(target):
 		return
 	var side := ContactBrackets.side_of(target, me.faction, system.arena)
-	if side == ContactBrackets.Side.OWN:
-		return
 	var aim := aim_at(own, target, gun)
 	if aim.is_empty():
 		return

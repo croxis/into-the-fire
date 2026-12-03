@@ -116,3 +116,11 @@ func test_a_turret_gunner_gets_a_lead_along_the_turret() -> void:
 			checked += 1
 		(console as Console).vacate()
 	assert_gt(checked, 0, "the Hyperion has turret consoles")
+
+
+func test_a_wingmate_gets_a_lead_too() -> void:
+	# The lead is drawn for any ship the guns reach, friend or foe: aim_at takes no side.
+	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var wingmate := _ship(&"b5:aurora_starfury", zeta, Vector3(0, 0, -1000))
+	wingmate.linear_velocity = Vector3(100, 0, 0)
+	assert_false(LeadIndicator.aim_at(own, wingmate).is_empty())
