@@ -79,8 +79,8 @@ func _draw() -> void:
 			var text := "%s  %s" % [label_of(ship), distance_text(surface.eye().distance_to(ship.global_position))]
 			var avoid := _pip_offset(me, ship, mark) if ship == selected else Vector2.INF
 			var reach := BRACKET * (TARGET_SCALE if ship == selected else 1.0)
-			var at := label_origin(font, text, reach, avoid)
-			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+			var text_at := label_origin(font, text, reach, avoid, mark.frame.origin, surface.canvas_size())
+			draw_string(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
 			if ship == selected:
 				var half := Vector2.ONE * BRACKET * TARGET_SCALE
 				draw_texture_rect(TARGET_ICON, Rect2(-half, half * 2.0), false, color)
@@ -109,16 +109,25 @@ func _pip_offset(me: Character, ship: Ship, mark: Dictionary) -> Vector2:
 	return (pip.frame.origin as Vector2) - (mark.frame.origin as Vector2)
 
 
-## Where the name and distance text starts, from the mark's origin: to the
-## right of the mark, or, when the lead pip [param avoid] would sit on it,
-## centred under the mark (its reach [param reach] down).
-static func label_origin(font: Font, text: String, reach: float, avoid: Vector2) -> Vector2:
+## Where the name and distance text starts, from the mark's origin. It goes to
+## the right of the mark, else to its left, else under it: the first that stays
+## on the pane (canvas [param canvas], the mark at [param at]) and clear of the
+## lead pip [param avoid] (from the mark). Else the right. [param reach] is how
+## far down the mark goes.
+static func label_origin(font: Font, text: String, reach: float, avoid: Vector2,
+		at: Vector2, canvas: Vector2) -> Vector2:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 	var right := Vector2(BRACKET + 4.0, 4.0)
-	var box := Rect2(right + Vector2(0.0, -LABEL_SIZE), Vector2(width, LABEL_SIZE + 3.0))
-	if avoid == Vector2.INF or not box.grow(PIP_CLEARANCE).has_point(avoid):
-		return right
-	return Vector2(-width / 2.0, reach + LABEL_SIZE + 4.0)
+	var candidates := [right, Vector2(-BRACKET - 4.0 - width, 4.0),
+			Vector2(-width / 2.0, reach + LABEL_SIZE + 4.0)]
+	for origin: Vector2 in candidates:
+		var box := Rect2(at + origin + Vector2(0.0, -LABEL_SIZE), Vector2(width, LABEL_SIZE + 3.0))
+		var on_pane := box.position.x >= 0.0 and box.position.y >= 0.0 \
+				and box.end.x <= canvas.x and box.end.y <= canvas.y
+		var clear := avoid == Vector2.INF or not box.grow(PIP_CLEARANCE).has_point(at + avoid)
+		if on_pane and clear:
+			return origin
+	return right
 
 
 ## The bay the player's ship is cleared for, marked where it is (owner: a

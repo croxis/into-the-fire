@@ -50,6 +50,10 @@ func begin(item: CanvasItem, galaxy: Galaxy) -> bool:
 	return item.is_inside_tree()
 
 
+func canvas_size() -> Vector2:
+	return _canvas
+
+
 ## Sets the eye (world space).
 func look_from(view: Transform3D) -> void:
 	_view = _glass.global_transform.affine_inverse() * view.orthonormalized()

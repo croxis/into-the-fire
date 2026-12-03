@@ -143,10 +143,22 @@ func test_a_crewed_fighter_is_named_for_its_pilot() -> void:
 func test_the_name_sits_to_the_right_of_the_mark_unless_the_lead_pip_is_on_it() -> void:
 	var font := ThemeDB.fallback_font
 	var text := "Alpha 2  4.2 km"
-	var right := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2.INF)
+	var right := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2.INF, Vector2(400, 300), SIZE)
 	assert_eq(right, Vector2(ContactBrackets.BRACKET + 4.0, 4.0), "no pip: as before")
 	var on_text := right + Vector2(20.0, -5.0)
-	var below := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, on_text)
-	assert_gt(below.y, ContactBrackets.BRACKET, "pip on the text: under the mark")
-	assert_eq(ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2(-60, -60)), right,
+	var below := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, on_text, Vector2(400, 300), SIZE)
+	assert_ne(below, right, "pip on the text: the text moves")
+	assert_eq(ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2(-60, -60), Vector2(400, 300), SIZE), right,
 			"pip well away from the text: stays")
+
+
+func test_the_name_stays_on_the_pane_when_the_mark_is_at_its_edge() -> void:
+	var font := ThemeDB.fallback_font
+	var text := "Alpha 2  4.2 km"
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, ContactBrackets.LABEL_SIZE).x
+	var canvas := Vector2(300, 200)
+	var at := Vector2(canvas.x - 10.0, 100.0)
+	var origin := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2.INF, at, canvas)
+	assert_lt(origin.x, 0.0, "flipped to the left of the mark")
+	assert_gte(at.x + origin.x, 0.0, "the left end is on the pane")
+	assert_lte(at.x + origin.x + width, canvas.x, "the right end is on the pane")

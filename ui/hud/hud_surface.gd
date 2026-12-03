@@ -15,6 +15,11 @@ func begin(item: CanvasItem, _galaxy: Galaxy) -> bool:
 	return _camera != null
 
 
+## The size of what is drawn on, in canvas pixels (marks must stay on it).
+func canvas_size() -> Vector2:
+	return _size
+
+
 ## Where the player looks from (world space).
 func eye() -> Vector3:
 	return _camera.global_position
