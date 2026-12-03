@@ -34,7 +34,9 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   stations and multi-seat craft only.
 - **Targeting HUD** (contact brackets, lead indicator): `Console.targeting_hud_scene`, else the ship's
   `Ship.targeting_hud_scene`, whose default `ui/hud/targeting_hud.tscn` is set in `ships/Ship.tscn`. Shown by
-  `HudLayer.update_targeting`; a replacement reads the selected ship from `Galaxy.hud.targets`.
+  `HudLayer.update_targeting`; a replacement reads the selected ship from `Galaxy.hud.targets`. Marks are drawn
+  on a `HudSurface` (the game window) or a `GlassSurface` (a cockpit window's mesh, via its SubViewport and UVs).
+  The Starfury (`starfury_targeting_hud.tscn`) uses its glass from the pilot's camera, else the game window.
 - **Ready room** (`ready_room.tscn`: seats 0, `npc_fill` off, `HangarCapability`, HUD = the Launch button
   `ui/capital/capital_ui.tscn` via `bind_console`): `Ship.spawn_crew` seats arriving players there
   (`Ship.ready_room()`); else the old passenger HUD. Launching vacates the seat. Babylon 5 and the

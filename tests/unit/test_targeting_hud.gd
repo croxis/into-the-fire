@@ -50,8 +50,8 @@ func _other_scene() -> PackedScene:
 	return scene
 
 
-func test_every_ship_inherits_the_default() -> void:
-	for id: StringName in [&"b5:aurora_starfury", &"b5:hyperion", &"b5:babylon_5"]:
+func test_ships_inherit_the_default() -> void:
+	for id: StringName in [&"b5:hyperion", &"b5:babylon_5"]:
 		var ship: Ship = Content.instantiate(id)
 		autofree(ship)
 		assert_not_null(ship.targeting_hud_scene, id)
@@ -59,9 +59,41 @@ func test_every_ship_inherits_the_default() -> void:
 			assert_eq(ship.targeting_hud_scene.resource_path, DEFAULT, id)
 
 
-func test_the_starfury_cockpit_shows_the_default() -> void:
+func test_the_starfury_draws_on_its_window_from_the_pilots_camera() -> void:
 	var fighter := _ship(&"b5:aurora_starfury")
-	(fighter.get_node("Consoles/Cockpit") as Console).occupy(_player(fighter))
+	var window: SubViewport = fighter.get_node("SubViewportWindow")
+	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
+	var before := window.size
+	cockpit.occupy(_player(fighter))
+	galaxy.zone_view.view(system)
+	cockpit.camera.current = true
+	galaxy.hud.update_targeting()
+	var hud := galaxy.hud.targeting
+	hud.update()
+	var on_glass := window.get_node_or_null("TargetingHud") as Control
+	assert_not_null(on_glass)
+	assert_true(on_glass.visible)
+	assert_false(hud.get_node("OnScreen").visible)
+	assert_true(on_glass.get_node("ContactBrackets").surface is GlassSurface)
+	assert_false(hud.get_node("OnScreenFlight").visible, "the velocity bars are on the glass")
+	(fighter.get_node("Consoles/Cockpit/Camera3DChase") as Camera3D).current = true
+	fighter.linear_velocity = fighter.global_basis * Vector3(12, -5, -80)
+	hud.update()
+	assert_true(hud.get_node("OnScreenFlight").visible, "from the chase camera, on the game window")
+	assert_almost_eq(hud.get_node("OnScreenFlight/Forward").current_velocity, 80, 1)
+	assert_almost_eq(hud.get_node("OnScreenFlight/Sideways").current_velocity, 12, 1)
+	assert_almost_eq(hud.get_node("OnScreenFlight/Vertical").current_velocity, -5, 1)
+	assert_false(on_glass.visible, "the window can't be read from the chase camera")
+	assert_true(hud.get_node("OnScreen").visible)
+	LocalGameManager.player_id = -1  # Not flying it any more.
+	galaxy.hud.update_targeting()
+	await wait_process_frames(2)
+	assert_null(window.get_node_or_null("TargetingHud"))
+	assert_eq(window.size, before, "its small texture again")
+
+
+func test_a_ship_with_the_default_shows_it_on_the_game_window() -> void:
+	_player(_ship(&"b5:hyperion"))
 	galaxy.hud.update_targeting()
 	assert_not_null(galaxy.hud.targeting)
 	assert_not_null(galaxy.hud.targeting.get_node_or_null("ContactBrackets"))

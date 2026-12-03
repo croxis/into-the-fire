@@ -32,6 +32,9 @@ const BAY_COLOR := Color(0.55, 0.85, 1.0, 0.95)
 const COLORS := {Side.OWN: Color(0.35, 1.0, 0.45, 0.9), Side.OTHER: Color(1.0, 0.75, 0.2, 0.9),
 		Side.HOSTILE: Color(1.0, 0.25, 0.2, 0.95)}
 
+## What the marks are drawn on: the game window, unless a cockpit sets its glass.
+var surface := HudSurface.new()
+
 var _galaxy: Galaxy
 
 
@@ -53,10 +56,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _galaxy == null or _galaxy.zone_view.zone == null:
 		return
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
+	if not surface.begin(self, _galaxy):
 		return
-	var size := get_viewport_rect().size
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
 	var own := me.current_ship if me else null
 	var mine := me.faction if me else null
@@ -66,36 +67,39 @@ func _draw() -> void:
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
 		var side := side_of(ship, mine, arena)
 		var color: Color = COLORS[side]
-		var mark := place(camera, ship.global_position, size)
+		var mark := surface.mark(ship.global_position)
+		draw_set_transform_matrix(mark.frame)  # Its middle is the origin.
 		if mark.on_screen:
-			draw_texture_rect(icon_of(side), Rect2(mark.position - Vector2.ONE * BRACKET,
+			draw_texture_rect(icon_of(side), Rect2(-Vector2.ONE * BRACKET,
 					Vector2.ONE * BRACKET * 2.0), false, color)
-			var text := "%s  %s" % [label_of(ship), distance_text(camera.global_position.distance_to(ship.global_position))]
-			draw_string(font, mark.position + Vector2(BRACKET + 4.0, 4.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+			var text := "%s  %s" % [label_of(ship), distance_text(surface.eye().distance_to(ship.global_position))]
+			draw_string(font, Vector2(BRACKET + 4.0, 4.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
 			if ship == selected:
 				var half := Vector2.ONE * BRACKET * TARGET_SCALE
-				draw_texture_rect(TARGET_ICON, Rect2(mark.position - half, half * 2.0), false, color)
+				draw_texture_rect(TARGET_ICON, Rect2(-half, half * 2.0), false, color)
 		else:
-			_draw_arrow(mark.position, mark.angle, color, side == Side.HOSTILE)
+			_draw_arrow(Vector2.ZERO, mark.angle, color, side == Side.HOSTILE)
 			if ship == selected:
-				draw_arc(mark.position, 18.0, 0.0, TAU, 24, color, 2.0)  # The selected one's arrow is ringed.
-	_draw_bay(camera, own, size, font)
+				draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 24, color, 2.0)  # The selected one's arrow is ringed.
+	_draw_bay(own, font)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The bay the player's ship is cleared for, marked where it is (owner: a
 ## status line and a marker on the bay).
-func _draw_bay(camera: Camera3D, own: Ship, size: Vector2, font: Font) -> void:
+func _draw_bay(own: Ship, font: Font) -> void:
 	var at := cleared_bay_position(_galaxy, own)
 	if at == Vector3.INF:
 		return
-	var mark := place(camera, at, size)
+	var mark := surface.mark(at)
+	draw_set_transform_matrix(mark.frame)
 	if mark.on_screen:
-		draw_texture_rect(BAY_ICON, Rect2(mark.position - Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
+		draw_texture_rect(BAY_ICON, Rect2(-Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
 				BAY_COLOR)
-		draw_string(font, mark.position + Vector2(BRACKET + 4.0, -8.0),
+		draw_string(font, Vector2(BRACKET + 4.0, -8.0),
 				String(own.dock_status.get("bay", "")).get_file(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
 	else:
-		_draw_arrow(mark.position, mark.angle, BAY_COLOR, false)
+		_draw_arrow(Vector2.ZERO, mark.angle, BAY_COLOR, false)
 
 
 ## Where [param own]'s cleared bay is (its middle, world space), or INF when

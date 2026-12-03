@@ -30,6 +30,8 @@ offset_top = 276.0
 offset_right = 154.0
 offset_bottom = 525.0
 draw_outline = false
+display_scale = 0.75
+text_down = Vector2(-0.45, 1.5)
 
 [node name="Y_Velocity" parent="." unique_id=1991163281 instance=ExtResource("1_erljw")]
 layout_mode = 0
@@ -42,6 +44,8 @@ offset_right = 452.0
 offset_bottom = 525.0
 right_justify = true
 draw_outline = false
+display_scale = 0.75
+text_down = Vector2(0.45, 1.5)
 
 [node name="X_Velocity" parent="." unique_id=714621440 instance=ExtResource("3_aiy7f")]
 layout_mode = 0
@@ -56,6 +60,7 @@ grow_horizontal = 1
 grow_vertical = 1
 draw_outline = false
 little_line_length = 3.0
+display_scale = 0.75
 
 [node name="ColorRect3" type="ColorRect" parent="." unique_id=1458966550]
 visible = false

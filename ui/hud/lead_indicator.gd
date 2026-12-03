@@ -18,6 +18,9 @@ const CROSS_INNER := 5.0
 const CROSS_OUTER := 13.0
 const CROSS_COLOR := Color(0.55, 0.85, 1.0, 0.95)
 
+## What the marks are drawn on: the game window, unless a cockpit sets its glass.
+var surface := HudSurface.new()
+
 var _galaxy: Galaxy
 
 
@@ -37,8 +40,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var camera := get_viewport().get_camera_3d()
-	if _galaxy == null or camera == null:
+	if _galaxy == null or not surface.begin(self, _galaxy):
 		return
 	var target := _galaxy.hud.targets.target()
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
@@ -54,16 +56,17 @@ func _draw() -> void:
 	var aim := aim_at(own, target)
 	if aim.is_empty():
 		return
-	var size := get_viewport_rect().size
-	var pip := ContactBrackets.place(camera, aim.pip, size)
+	var pip := surface.mark(aim.pip)
 	if pip.on_screen:
+		draw_set_transform_matrix(pip.frame)
 		var color: Color = ContactBrackets.COLORS[side]
-		draw_arc(pip.position, PIP_RADIUS, 0.0, TAU, 24, color, 2.0, true)
-		draw_circle(pip.position, PIP_DOT, color)
-	var cross := ContactBrackets.place(camera, aim.cross, size)
+		draw_arc(Vector2.ZERO, PIP_RADIUS, 0.0, TAU, 24, color, 2.0, true)
+		draw_circle(Vector2.ZERO, PIP_DOT, color)
+	var cross := surface.mark(aim.cross)
 	if cross.on_screen:
+		draw_set_transform_matrix(cross.frame)
 		for arm: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			draw_line(cross.position + arm * CROSS_INNER, cross.position + arm * CROSS_OUTER, CROSS_COLOR, 2.0)
+			draw_line(arm * CROSS_INNER, arm * CROSS_OUTER, CROSS_COLOR, 2.0)
 
 
 ## The ship whose own guns (its Guns node) [param me] fires from their console,
