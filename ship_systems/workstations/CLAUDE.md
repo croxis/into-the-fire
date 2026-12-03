@@ -37,6 +37,12 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `HudLayer.update_targeting`; a replacement reads the selected ship from `Galaxy.hud.targets`. Marks are drawn
   on a `HudSurface` (the game window) or a `GlassSurface` (a cockpit window's mesh, via its SubViewport and UVs).
   The Starfury (`starfury_targeting_hud.tscn`) uses its glass from the pilot's camera, else the game window.
+- **Lead indicator**: aims the gun the console fires (`LeadIndicator.armed_system`): a turret through its
+  `TurretCapability`, else the `WeaponsCapability`'s system (a ship's Guns). Turret gunners get it from the
+  ship's targeting HUD.
+- **Priority target** (`ui/hud/priority_indicator.gd`, in HudLayer, every crew member): `Ship.priority_target_id`,
+  synced on change; set by `Ship.request_priority` from a commander's P key (their selected target, or 0). Crew
+  still pick their own targets. On screen only, for now.
 - **Ready room** (`ready_room.tscn`: seats 0, `npc_fill` off, `HangarCapability`, HUD = the Launch button
   `ui/capital/capital_ui.tscn` via `bind_console`): `Ship.spawn_crew` seats arriving players there
   (`Ship.ready_room()`); else the old passenger HUD. Launching vacates the seat. Babylon 5 and the

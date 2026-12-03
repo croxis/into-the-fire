@@ -137,6 +137,11 @@ var is_spawning := false
 ## (_receive_dock_status); empty when nothing.
 var dock_status := {}
 var dock_status_usec := 0  # When it came.
+
+## The ship the captain has named as the priority target (its ship_id; 0 for
+## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
+## each crew member may still target something else.
+var priority_target_id := 0
 ## Server: launch and recovery traffic (DeckControl), made when first used.
 var deck: DeckControl:
 	get:
@@ -793,6 +798,32 @@ func request_leave_console() -> void:
 	var character := _requesting_character()
 	if character and character.current_console and character.current_console.ship() == self:
 		character.current_console.vacate(character)
+
+
+## A commander names this ship's priority target (its ship_id), or clears it
+## with 0 (PriorityIndicator). The sender must be aboard, seated at a console
+## with a CommandCapability, and the target a ship this ship detects. Who asks
+## comes from the connection; the ID is checked here.
+@rpc("any_peer", "call_local", "reliable")
+func request_priority(target_id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var character := _requesting_character()
+	var console := character.current_console if character else null
+	if console == null or console.ship() != self or console.get_capability(CommandCapability) == null:
+		return
+	var target: Ship = null
+	if target_id != 0:
+		for s in detected_ships:
+			if is_instance_valid(s) and s.ship_id == target_id and s != self:
+				target = s
+		if target == null:
+			Log.log([character.name, " names no priority target: ", target_id, " is not detected"],
+					Log.MessageType.WARNING)
+			return
+	priority_target_id = target.ship_id if target else 0
+	Log.log([character.name, " sets the priority target of ", name, " to ",
+			target.name if target else "none"], Log.MessageType.INFO)
 
 
 ## A player asks this carrier, by comms (deck control slice 3), to dock the

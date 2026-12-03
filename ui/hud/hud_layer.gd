@@ -52,6 +52,7 @@ func _init() -> void:
 	add_child(ObjectivesPanel.new())  # The player's objectives: accept, drop.
 	add_child(ConsolePanel.new())  # The consoles aboard: take, leave.
 	add_child(targets)
+	add_child(PriorityIndicator.new())  # The captain's priority target, shipwide.
 	var comms := CommsMenu.new()  # C: talk to the target (request docking).
 	comms.selector = targets
 	add_child(comms)
