@@ -162,3 +162,19 @@ func test_the_name_stays_on_the_pane_when_the_mark_is_at_its_edge() -> void:
 	assert_lt(origin.x, 0.0, "flipped to the left of the mark")
 	assert_gte(at.x + origin.x, 0.0, "the left end is on the pane")
 	assert_lte(at.x + origin.x + width, canvas.x, "the right end is on the pane")
+
+
+func test_names_of_ships_at_the_same_spot_do_not_overlap() -> void:
+	# Playtest 2026-12-03: two Starfuries side by side drew their names on top
+	# of each other. Each label keeps clear of the ones already drawn.
+	var font := ThemeDB.fallback_font
+	var at := Vector2(400, 300)
+	var taken: Array[Rect2] = []
+	for text in ["Alpha 1  4.2 km", "Alpha 2  4.2 km", "Alpha 3  4.2 km"]:
+		var origin := ContactBrackets.label_origin(font, text, ContactBrackets.BRACKET, Vector2.INF, at, SIZE, taken)
+		var box := ContactBrackets.label_box(font, text, at, origin)
+		for other in taken:
+			assert_false(box.intersects(other), "%s clear of the names before it" % text)
+		taken.append(box)
+	assert_eq(ContactBrackets.label_origin(font, "Alpha 1  4.2 km", ContactBrackets.BRACKET, Vector2.INF, at, SIZE),
+			Vector2(ContactBrackets.BRACKET + 4.0, 4.0), "nothing drawn yet: to the right, as before")
