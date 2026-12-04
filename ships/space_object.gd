@@ -105,6 +105,26 @@ var _pending_system_points := PackedFloat32Array()
 ## Its systems' health, in scene order: found once in _ready (they don't change).
 var system_healths: Array[SystemHealth] = []
 
+## Its components' state for clients ({place in components(): state}, for those
+## that have one): a spawn and on-change property of its synchronizer, so it
+## reaches only clients that know it, and fresh to one that comes to later.
+var component_state: Dictionary:
+	get:
+		var out := {}
+		var list := components()
+		for i in list.size():
+			var state: Variant = list[i].get_state()
+			if state != null:
+				out[i] = state
+		return out
+	set(values):
+		_pending_component_state = values
+		if is_node_ready():
+			_apply_component_state()
+var _pending_component_state := {}
+var _components: Array[SpaceObjectComponent] = []
+var _components_found := false
+
 
 func _ready() -> void:
 	if not _health_set:
@@ -115,10 +135,41 @@ func _ready() -> void:
 	system_healths = SystemHealth.all_of(self)  # Read every sync: found once.
 	if not _pending_system_points.is_empty():
 		_apply_system_points()
+	if not _pending_component_state.is_empty():
+		_apply_component_state()
 	can_sleep = false
 	# What it gives off to others' sensors (fog of war); power use will vary it.
 	_set_emissions(emissions_for(0.0))
 	galaxy = Galaxy.find_for(self)
+
+
+## Its components (SpaceObjectComponent), at any depth, in scene order: the same
+## list on every machine. Found once; a component of an object inside this one
+## belongs to that one.
+func components() -> Array[SpaceObjectComponent]:
+	if not _components_found:
+		_components_found = true
+		# Filtered here: find_children's type matches engine classes, not class_names.
+		for n in find_children("*", "", true, false):
+			if n is SpaceObjectComponent and owning(n) == self:
+				_components.append(n)
+	return _components
+
+
+## Its first component that is a [param type] (a SpaceObjectComponent script), or null.
+func get_component(type: Script) -> SpaceObjectComponent:
+	for c in components():
+		if is_instance_of(c, type):
+			return c
+	return null
+
+
+## The nearest SpaceObject above [param node], or null.
+static func owning(node: Node) -> SpaceObject:
+	var n := node.get_parent()
+	while n and not n is SpaceObject:
+		n = n.get_parent()
+	return n as SpaceObject
 
 
 ## What this object gives off with [param thrust_newtons] of thrust, as (EM,
@@ -197,6 +248,17 @@ func _faction_label(f: Faction) -> String:
 	if f:
 		return f.resource_name
 	return "none" if faction_id == FactionRegistry.NO_FACTION else "not in world yet"
+
+
+func _apply_component_state() -> void:
+	var list := components()
+	for i in _pending_component_state:
+		if i is int and i >= 0 and i < list.size():
+			list[i].apply_state(_pending_component_state[i])
+		else:
+			Log.log([name, ": state for component ", i, " of ", list.size(), ": the server's list differs"],
+					Log.MessageType.WARNING)
+	_pending_component_state = {}
 
 
 func _apply_system_points() -> void:

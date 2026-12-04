@@ -1,7 +1,8 @@
 # ship_systems/
 
 Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`. Consoles: `workstations/`;
-weapons: `weapons/`.
+weapons: `weapons/`. `JumpDrive` (`jump_drive/`): a component opening a jump point, a gate's or a capital ship's;
+its effect is an AnimationPlayer with "open" and "close", shown from the server's start tick.
 
 ## System health (consoles slice 2, owner 2026-11-29)
 

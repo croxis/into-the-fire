@@ -32,6 +32,9 @@ properties/6/replication_mode = 2
 properties/7/path = NodePath(".:priority_target_id")
 properties/7/spawn = true
 properties/7/replication_mode = 2
+properties/8/path = NodePath(".:component_state")
+properties/8/spawn = true
+properties/8/replication_mode = 2
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_5ebqf"]
 
