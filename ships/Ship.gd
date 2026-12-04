@@ -802,8 +802,11 @@ func request_leave_console() -> void:
 
 ## A commander names this ship's priority target (its ship_id), or clears it
 ## with 0 (PriorityIndicator). The sender must be aboard, seated at a console
-## with a CommandCapability, and the target a ship this ship detects. Who asks
-## comes from the connection; the ID is checked here.
+## with a CommandCapability, and the target a ship their side's sensor picture
+## holds (FogOfWar.view_of: what their client is told about, so whatever they
+## can select), not only what this ship detects: a station's own sensors miss
+## its quiet patrol (playtest 2026-12-03). Who asks comes from the connection;
+## the ID is checked here.
 @rpc("any_peer", "call_local", "reliable")
 func request_priority(target_id: int) -> void:
 	if not multiplayer.is_server():
@@ -814,11 +817,15 @@ func request_priority(target_id: int) -> void:
 		return
 	var target: Ship = null
 	if target_id != 0:
-		for s in detected_ships:
-			if is_instance_valid(s) and s.ship_id == target_id and s != self:
+		var picture: Dictionary = galaxy.fog.view_of(character)["picture"]
+		var here := System.find_for(self)
+		for s in picture:
+			if is_instance_valid(s) and s is Ship and s.ship_id == target_id and s != self \
+					and System.find_for(s) == here:
 				target = s
+				break
 		if target == null:
-			Log.log([character.name, " names no priority target: ", target_id, " is not detected"],
+			Log.log([character.name, " names no priority target: ", target_id, " is not known to their side"],
 					Log.MessageType.WARNING)
 			return
 	priority_target_id = target.ship_id if target else 0

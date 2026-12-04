@@ -1,6 +1,6 @@
 extends GutTest
 ## Priority target (the captain names it; every crew aboard sees it): only a
-## seated commander may name one, only a ship the ship detects, 0 clears it, and
+## seated commander may name one, only a ship the side knows, 0 clears it, and
 ## crew see it only for a ship they know (PriorityIndicator.named_ship).
 
 var galaxy: Galaxy
@@ -85,6 +85,34 @@ func test_an_undetected_ship_or_the_ship_itself_is_refused() -> void:
 	ship.detected_ships = [enemy]
 	ship.request_priority(ship.ship_id)
 	assert_eq(ship.priority_target_id, 0, "not itself")
+
+
+func test_any_ship_the_commanders_side_knows_may_be_named() -> void:
+	# Playtest 2026-12-03: Babylon 5's own sensors missed its quiet patrol, which
+	# the commander saw and selected through the side's picture (fog of war).
+	_command_console()
+	_player("Ann", COMMANDER)
+	ship.request_console(NodePath("Consoles/Command"))
+	ship.detected_ships = []
+	var wingmate: Ship = Content.instantiate(&"b5:aurora_starfury")
+	wingmate.ship_id = galaxy.ids.next_ship()
+	system.add_ship(wingmate)
+	wingmate.faction_id = ea.faction_id
+	wingmate.place(Transform3D(Basis(), Vector3(0, 0, 20000)))
+	ship.request_priority(wingmate.ship_id)
+	assert_eq(ship.priority_target_id, wingmate.ship_id, "an own-side ship the ship's sensors miss")
+	wingmate.detected_ships = [enemy]
+	ship.request_priority(enemy.ship_id)
+	assert_eq(ship.priority_target_id, enemy.ship_id, "a ship another of the side detects")
+	var elsewhere: System = preload("res://systems/system_template.tscn").instantiate()
+	elsewhere.name = "proxima"
+	galaxy.zones.add_system(elsewhere)
+	var away: Ship = Content.instantiate(&"b5:aurora_starfury")
+	away.ship_id = galaxy.ids.next_ship()
+	elsewhere.add_ship(away)
+	away.faction_id = ea.faction_id
+	ship.request_priority(away.ship_id)
+	assert_eq(ship.priority_target_id, enemy.ship_id, "not a ship in another system")
 
 
 func test_crew_see_the_priority_ship_only_when_they_know_it() -> void:
