@@ -1,6 +1,6 @@
 extends GutTest
 ## Fighter UI pass (owner, 2026-12-03): the lead pip shows only for the
-## selected target (T) and the captain's priority target, and Shift+T picks one
+## selected target (T) and the captain's priority target, and Y picks one
 ## of the target's damageable subsystems (SystemHealth) to aim at.
 
 var galaxy: Galaxy
@@ -41,7 +41,7 @@ func test_the_pip_is_for_the_target_and_the_priority_only() -> void:
 	assert_eq(LeadIndicator.lead_targets(own, own, null), [] as Array[Ship], "never its own ship")
 
 
-func test_shift_t_steps_through_the_subsystems_then_back_to_the_hull() -> void:
+func test_y_steps_through_the_subsystems_then_back_to_the_hull() -> void:
 	var enemy := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -800))
 	var list := TargetSelector.subsystems_of(enemy)
 	assert_gt(list.size(), 1, "a Starfury has thrusters and guns")

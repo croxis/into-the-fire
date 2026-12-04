@@ -105,7 +105,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## A small square on the selected subsystem [param h] (Shift+T). Leaves the
+## A small square on the selected subsystem [param h] (Y). Leaves the
 ## transform at its mark.
 func _draw_subsystem(h: SystemHealth, color: Color) -> void:
 	var at := surface.mark(h.aim_point())

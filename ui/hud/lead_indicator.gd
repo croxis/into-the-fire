@@ -5,7 +5,7 @@ extends Control
 ## where to aim for bolts to meet each, and an open cross where the guns point
 ## now: put the cross on the pip and fire. Shapes, not colours, tell them
 ## apart. Drawn for either ship, friend or foe (the colour says which), when the
-## guns can reach it. With a subsystem selected (Shift+T, TargetSelector) the
+## guns can reach it. With a subsystem selected (Y, TargetSelector) the
 ## selected ship's pip leads that subsystem rather than the ship's middle.
 ##
 ## Both are drawn at the pip's range, so they line up from any of the ship's

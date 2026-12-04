@@ -7,9 +7,9 @@ extends Node
 ## menu (C) talks to it. Nothing here reaches the server: what a player may do
 ## with a target is checked by each request.
 ##
-## Shift+T (owner, 2026-12-03) steps through the target's damageable
-## subsystems (its SystemHealths not yet destroyed), then back to the whole
-## ship; the lead pip then leads that subsystem. A new target starts on its
+## Y (owner, 2026-12-03; not Shift+T: Shift is thrust) steps through the
+## target's damageable subsystems (its SystemHealths not yet destroyed), then
+## back to the whole ship; the lead pip then leads that subsystem. A new target starts on its
 ## hull. Hits already land on the system nearest them (SystemHealth.hit_by), so
 ## this only changes where the player is helped to aim.
 
@@ -57,7 +57,7 @@ func cycle_subsystem() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Shift+T and Ctrl+T also match target_next (modifiers aren't exact), so ask first.
+	# Ctrl+T also matches target_next (modifiers aren't exact), so ask first.
 	if event.is_action_pressed("target_subsystem"):
 		cycle_subsystem()
 		get_viewport().set_input_as_handled()

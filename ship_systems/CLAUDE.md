@@ -26,4 +26,4 @@ weapons: `weapons/`.
 - Launch bays are hit near any bay (the `Spawner`'s children), not its origin.
 - Not yet (owner): repair; hardpoints and upgrades; sensors, comms, power and life support (not nodes
   yet: `Ship.sensor` is a resource); a HUD for system damage (only the targeted subsystem so far:
-  Shift+T, `TargetSelector`).
+  Y, `TargetSelector`).
