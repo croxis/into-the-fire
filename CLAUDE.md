@@ -23,6 +23,7 @@ management, fog of war), `zones/` (Jolt job pool warning).
 - The README says no vibe coding; keep changes reviewable and small.
 - Search with `rg`, which honours `.ignore` (addons, `demo/`, `*.import`, `*.uid` and the action maps are
   skipped). To search an addon, name its path: `rg NetworkTime addons/netfox`.
+- Use the `researcher` agent for code lookups before reading files.
 - This file holds only what applies everywhere; it loads in every session. A feature's detail goes in the
   `CLAUDE.md` of the folder its code lives in (create one if needed), with at most a one-line pointer here.
   `tests/unit/test_claude_md_budget.gd` fails past 10 KB here or 8 KB in a folder: move detail, don't raise it.
