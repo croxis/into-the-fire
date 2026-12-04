@@ -1,10 +1,12 @@
 class_name LeadIndicator
 extends Control
-## Client: helps the pilot hit the selected ship (T). A ringed dot (the pip)
-## marks where to aim for bolts to meet it, and an open cross where the guns
-## point now: put the cross on the pip and fire. Shapes, not colours, tell them
-## apart. Drawn for any ship the guns can reach, friend or foe (the colour and
-## shape say which); not for one out of reach.
+## Client: helps the pilot hit the selected ship (T) and the captain's priority
+## target (P), and only those (owner, 2026-12-03). A ringed dot (the pip) marks
+## where to aim for bolts to meet each, and an open cross where the guns point
+## now: put the cross on the pip and fire. Shapes, not colours, tell them
+## apart. Drawn for either ship, friend or foe (the colour says which), when the
+## guns can reach it. With a subsystem selected (Shift+T, TargetSelector) the
+## selected ship's pip leads that subsystem rather than the ship's middle.
 ##
 ## Both are drawn at the pip's range, so they line up from any of the ship's
 ## cameras: the guns sit below the pilot's eye and well ahead of the chase
@@ -43,30 +45,49 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _galaxy == null or not surface.begin(self, _galaxy):
 		return
-	var target := _galaxy.hud.targets.target()
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
 	var gun := armed_system(me)
 	var own := me.current_ship if gun else null
-	if target == null or own == null or target == own:
+	if own == null:
 		return
 	var system := System.find_for(own)
-	if system == null or system != System.find_for(target):
+	if system == null:
 		return
-	var side := ContactBrackets.side_of(target, me.faction, system.arena)
-	var aim := aim_at(own, target, gun)
-	if aim.is_empty():
+	var selected := _galaxy.hud.targets.target()
+	var subsystem := _galaxy.hud.targets.subsystem()
+	var cross_at := Vector3.INF
+	for target in lead_targets(own, selected, PriorityIndicator.named_ship(own)):
+		if system != System.find_for(target):
+			continue
+		var point := subsystem.aim_point() if target == selected and subsystem else Vector3.INF
+		var aim := aim_at(own, target, gun, point)
+		if aim.is_empty():
+			continue
+		if not cross_at.is_finite():
+			cross_at = aim.cross  # The selected ship's range when it has a pip, else the priority's.
+		var pip := surface.mark(aim.pip)
+		if pip.on_screen:
+			draw_set_transform_matrix(pip.frame)
+			var color: Color = ContactBrackets.COLORS[ContactBrackets.side_of(target, me.faction, system.arena)]
+			draw_arc(Vector2.ZERO, PIP_RADIUS, 0.0, TAU, 24, color, 2.0, true)
+			draw_circle(Vector2.ZERO, PIP_DOT, color)
+	if not cross_at.is_finite():
 		return
-	var pip := surface.mark(aim.pip)
-	if pip.on_screen:
-		draw_set_transform_matrix(pip.frame)
-		var color: Color = ContactBrackets.COLORS[side]
-		draw_arc(Vector2.ZERO, PIP_RADIUS, 0.0, TAU, 24, color, 2.0, true)
-		draw_circle(Vector2.ZERO, PIP_DOT, color)
-	var cross := surface.mark(aim.cross)
+	var cross := surface.mark(cross_at)
 	if cross.on_screen:
 		draw_set_transform_matrix(cross.frame)
 		for arm: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			draw_line(arm * CROSS_INNER, arm * CROSS_OUTER, CROSS_COLOR, 2.0)
+
+
+## The ships [param own]'s guns are led to: the [param selected] one and the
+## [param priority] target, once each, never [param own] itself.
+static func lead_targets(own: Ship, selected: Ship, priority: Ship) -> Array[Ship]:
+	var out: Array[Ship] = []
+	for s: Ship in [selected, priority]:
+		if s and s != own and not out.has(s):
+			out.append(s)
+	return out
 
 
 ## What [param me] fires from their console: the ship's Guns or a Turret (what
@@ -93,14 +114,16 @@ static func armed_system(me: Character) -> Node:
 ## (a ship's Guns node, or a Turret; null: own's Guns): {muzzle: where the bolts
 ## start, pip: where to point them, cross: where they point now, as far out as
 ## the pip}. Empty when there are no guns or no bolt would reach it before it is
-## gone (Shot.LIFETIME_TICKS).
-static func aim_at(own: Ship, target: Ship, system: Node = null) -> Dictionary:
+## gone (Shot.LIFETIME_TICKS). [param point] (world space, finite) aims at that
+## part of the target, a subsystem, instead of its middle; it moves with the
+## target's velocity (its spin is left out: a small error at these ranges).
+static func aim_at(own: Ship, target: Ship, system: Node = null, point := Vector3.INF) -> Dictionary:
 	var barrel := barrel_of(own, system)
 	if barrel.is_empty():
 		return {}
 	var speed: float = barrel.speed
 	var muzzle: Vector3 = barrel.origin
-	var at := target.global_position
+	var at := point if point.is_finite() else target.global_position
 	var velocity := target.snapshots.velocity()
 	var pip := AiPilot.lead_point(muzzle, own.linear_velocity, at, velocity, speed)
 	var distance := pip.distance_to(muzzle)

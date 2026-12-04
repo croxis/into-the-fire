@@ -54,6 +54,33 @@ func system() -> Node:
 	return get_parent()
 
 
+## Where to aim to hit it (world space): its system, or for launch bays (the
+## Spawner, a container) its first bay.
+func aim_point() -> Vector3:
+	var s := get_parent()
+	if s and s.has_method(&"find_free_spawner"):
+		for bay in s.get_children():
+			if bay is Node3D:
+				return (bay as Node3D).global_position
+	return (s as Node3D).global_position if s is Node3D else Vector3.INF
+
+
+## Its name on the HUD: its system's path in the ship less the group it sits
+## in (Engines/Thruster3: "Thruster3"; a turret's gun: "Hyperion Turret/Gun").
+func label() -> String:
+	var s := get_parent()
+	if s and s.has_method(&"find_free_spawner"):
+		return "Launch bays"
+	var ship := s.get_parent()
+	while ship and not ship is Ship:
+		ship = ship.get_parent()
+	if ship == null:
+		return String(s.name)
+	var path := String(ship.get_path_to(s))
+	var slash := path.find("/")
+	return path.substr(slash + 1) if slash >= 0 else path
+
+
 ## Tells its system how well it works: a thruster's health scales its force.
 func _apply() -> void:
 	var s := get_parent()

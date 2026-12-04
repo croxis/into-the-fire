@@ -30,6 +30,8 @@ const TARGET_SCALE := 1.75
 ## must stay from it: its ring's radius plus a margin.
 const LABEL_SIZE := 13
 const PIP_CLEARANCE := 10.0
+## Half the selected subsystem's square, in pixels.
+const SUBSYSTEM_MARK := 5.0
 ## The cleared bay's marker (DockStatusLabel tells the rest).
 const BAY_ICON := preload("res://ui/crosshair/crosshair027.png")
 const BAY_COLOR := Color(0.55, 0.85, 1.0, 0.95)
@@ -68,6 +70,8 @@ func _draw() -> void:
 	var arena := (_galaxy.zone_view.zone as System).arena if _galaxy.zone_view.zone is System else false
 	var font := get_theme_default_font()
 	var selected := _galaxy.hud.targets.target()
+	var subsystem := _galaxy.hud.targets.subsystem()
+	var priority := PriorityIndicator.named_ship(own)
 	var taken: Array[Rect2] = []  # The names drawn so far, on the canvas.
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
 		var side := side_of(ship, mine, arena)
@@ -78,7 +82,12 @@ func _draw() -> void:
 			draw_texture_rect(icon_of(side), Rect2(-Vector2.ONE * BRACKET,
 					Vector2.ONE * BRACKET * 2.0), false, color)
 			var text := "%s  %s" % [label_of(ship), distance_text(surface.eye().distance_to(ship.global_position))]
-			var avoid := _pip_offset(me, ship, mark) if ship == selected else Vector2.INF
+			var aim_point := Vector3.INF
+			if ship == selected and subsystem:
+				text += "  [%s]" % TargetSelector.subsystem_text(subsystem)
+				aim_point = subsystem.aim_point()
+			var avoid := _pip_offset(me, ship, mark, aim_point) if ship == selected or ship == priority \
+					else Vector2.INF
 			var reach := BRACKET * (TARGET_SCALE if ship == selected else 1.0)
 			var text_at := label_origin(font, text, reach, avoid, mark.frame.origin, surface.canvas_size(), taken)
 			taken.append(label_box(font, text, mark.frame.origin, text_at))
@@ -86,6 +95,8 @@ func _draw() -> void:
 			if ship == selected:
 				var half := Vector2.ONE * BRACKET * TARGET_SCALE
 				draw_texture_rect(TARGET_ICON, Rect2(-half, half * 2.0), false, color)
+				if subsystem:
+					_draw_subsystem(subsystem, color)
 		else:
 			_draw_arrow(Vector2.ZERO, mark.angle, color, side == Side.HOSTILE)
 			if ship == selected:
@@ -94,14 +105,25 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## Where the selected ship's lead pip is, from [param mark]'s origin, when the
-## player's guns would draw one there; INF otherwise.
-func _pip_offset(me: Character, ship: Ship, mark: Dictionary) -> Vector2:
+## A small square on the selected subsystem [param h] (Shift+T). Leaves the
+## transform at its mark.
+func _draw_subsystem(h: SystemHealth, color: Color) -> void:
+	var at := surface.mark(h.aim_point())
+	if not at.on_screen:
+		return
+	draw_set_transform_matrix(at.frame)
+	draw_rect(Rect2(-Vector2.ONE * SUBSYSTEM_MARK, Vector2.ONE * SUBSYSTEM_MARK * 2.0), color, false, 1.5)
+
+
+## Where [param ship]'s lead pip is (aimed at [param point] when finite, a
+## subsystem), from [param mark]'s origin, when the player's guns would draw
+## one there; INF otherwise.
+func _pip_offset(me: Character, ship: Ship, mark: Dictionary, point := Vector3.INF) -> Vector2:
 	var system := LeadIndicator.armed_system(me)
 	var armed := me.current_ship if system else null
 	if armed == null or armed == ship or not mark.on_screen:
 		return Vector2.INF
-	var aim := LeadIndicator.aim_at(armed, ship, system)
+	var aim := LeadIndicator.aim_at(armed, ship, system, point)
 	if aim.is_empty():
 		return Vector2.INF
 	var pip := surface.mark(aim.pip)

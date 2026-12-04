@@ -1,15 +1,23 @@
 class_name TargetSelector
 extends Node
 ## Client: the ship the local player has selected (deck control slice 3,
-## owner 2026-11-30): T selects the next ship, Shift+T the one before, among
+## owner 2026-11-30): T selects the next ship, Ctrl+T the one before, among
 ## every ship they know of in the zone they are viewing, nearest first, sorted
 ## again on each press. ContactBrackets frames it (crosshair147); the comms
 ## menu (C) talks to it. Nothing here reaches the server: what a player may do
 ## with a target is checked by each request.
+##
+## Shift+T (owner, 2026-12-03) steps through the target's damageable
+## subsystems (its SystemHealths not yet destroyed), then back to the whole
+## ship; the lead pip then leads that subsystem. A new target starts on its
+## hull. Hits already land on the system nearest them (SystemHealth.hit_by), so
+## this only changes where the player is helped to aim.
 
 signal target_changed(ship: Ship)
+signal subsystem_changed(health: SystemHealth)
 
 var _target: WeakRef = null
+var _subsystem: WeakRef = null
 var _galaxy: Galaxy
 
 
@@ -29,12 +37,31 @@ func target() -> Ship:
 
 func select(ship: Ship) -> void:
 	_target = weakref(ship) if ship else null
+	_subsystem = null
 	target_changed.emit(ship)
 
 
+## The selected subsystem of the target, or null (the whole ship). It stays
+## selected once destroyed, so the player sees it go to 0%.
+func subsystem() -> SystemHealth:
+	var h: SystemHealth = _subsystem.get_ref() if _subsystem else null
+	var ship := target()
+	return h if h and ship and ship.is_ancestor_of(h) else null
+
+
+## Selects the target's next damageable subsystem, or the whole ship after the last.
+func cycle_subsystem() -> void:
+	var h := next_subsystem(subsystems_of(target()), subsystem())
+	_subsystem = weakref(h) if h else null
+	subsystem_changed.emit(h)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	# Shift+T also matches target_next (modifiers aren't exact), so ask first.
-	if event.is_action_pressed("target_prev"):
+	# Shift+T and Ctrl+T also match target_next (modifiers aren't exact), so ask first.
+	if event.is_action_pressed("target_subsystem"):
+		cycle_subsystem()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("target_prev"):
 		cycle(-1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("target_next"):
@@ -71,3 +98,30 @@ static func step(list: Array[Ship], current: Ship, by: int) -> Ship:
 	if at < 0:
 		return list[0] if by >= 0 else list[list.size() - 1]
 	return list[posmod(at + by, list.size())]
+
+
+## [param ship]'s subsystems that can still be damaged, in scene order.
+static func subsystems_of(ship: Ship) -> Array[SystemHealth]:
+	var out: Array[SystemHealth] = []
+	if ship == null:
+		return out
+	for h in (ship.system_healths if not ship.system_healths.is_empty() else SystemHealth.all_of(ship)):
+		if not h.is_destroyed() and h.aim_point().is_finite():
+			out.append(h)
+	return out
+
+
+## The subsystem after [param current] in [param list]: the first when none
+## (or one no longer listed) is selected, null (the whole ship) after the last.
+static func next_subsystem(list: Array[SystemHealth], current: SystemHealth) -> SystemHealth:
+	if list.is_empty():
+		return null
+	var at := list.find(current)
+	if at < 0:
+		return list[0]
+	return list[at + 1] if at + 1 < list.size() else null
+
+
+## A subsystem's name and health for the HUD: "Thruster3 50%".
+static func subsystem_text(h: SystemHealth) -> String:
+	return "%s %d%%" % [h.label(), roundi(h.efficiency() * 100.0)]
