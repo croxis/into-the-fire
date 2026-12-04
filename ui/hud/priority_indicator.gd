@@ -81,5 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if own == null or me.current_console == null or me.current_console.get_capability(CommandCapability) == null:
 		return
 	var selected := _galaxy.hud.targets.target()
+	if selected and not selected is Ship:
+		return  # Only ships can be the priority (a jump point can't); the server checks too.
 	own.request_priority.rpc_id(1, selected.ship_id if selected else 0)
 	get_viewport().set_input_as_handled()

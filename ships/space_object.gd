@@ -73,6 +73,8 @@ var _visual_radius := -1.0  # Worked out once, from the body's shapes.
 
 ## The world it is in; null when it runs on its own (tests, tools).
 var galaxy: Galaxy
+## Server: which clients this object exists on and is synced to (netcode N5a2).
+var interest := ShipInterest.new(self)
 
 ## Set from max_health in _ready unless something set it first (a client's
 ## spawn carries the server's): at declaration max_health is still the default,
@@ -141,6 +143,41 @@ func _ready() -> void:
 	# What it gives off to others' sensors (fog of war); power use will vary it.
 	_set_emissions(emissions_for(0.0))
 	galaxy = Galaxy.find_for(self)
+	# A client that now has this object tells the server, which then starts
+	# what isn't part of the spawn (a ship's snapshots: ShipSnapshots.recipients).
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server() \
+			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_have_ship.rpc_id(1)
+		if galaxy:
+			galaxy.fog.regained(ship_id)  # Its ghost, if any, goes (N5c).
+
+
+func _enter_tree() -> void:
+	# Before its spawner sees it, so the first spawn already asks Interest.
+	if multiplayer.is_server():
+		interest.follow(self)
+
+
+## Server: a client has this object now (sent from its _ready there), so the
+## syncs that aren't part of the spawn (and a ship's snapshots) can start
+## (N5a2). The peer comes from the sender, never from arguments.
+@rpc("any_peer", "call_remote", "reliable")
+func _have_ship() -> void:
+	if not multiplayer.is_server():
+		return
+	have_ship_from(multiplayer.get_remote_sender_id())
+
+
+## Server: client [param peer] says it has this object. Only believed of one
+## the server has it hold (spawned there): a client can't confirm its way to an
+## object it was never sent. (Everything sent also checks that the client knows
+## it; this keeps the record true too.)
+func have_ship_from(peer: int) -> void:
+	if not interest.is_held_by(peer):
+		return
+	interest.confirm(peer)
+	if interest.source():
+		interest.update(peer, true)
 
 
 ## Its components (SpaceObjectComponent), at any depth, in scene order: the same

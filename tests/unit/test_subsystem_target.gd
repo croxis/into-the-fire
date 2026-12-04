@@ -33,12 +33,12 @@ func test_the_pip_is_for_the_target_and_the_priority_only() -> void:
 	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
 	var a := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -800))
 	var b := _ship(&"b5:aurora_starfury", narn, Vector3(100, 0, -800))
-	assert_eq(LeadIndicator.lead_targets(own, null, null), [] as Array[Ship], "neither: no pip")
-	assert_eq(LeadIndicator.lead_targets(own, a, null), [a] as Array[Ship])
-	assert_eq(LeadIndicator.lead_targets(own, null, b), [b] as Array[Ship], "the priority alone")
-	assert_eq(LeadIndicator.lead_targets(own, a, b), [a, b] as Array[Ship], "both")
-	assert_eq(LeadIndicator.lead_targets(own, a, a), [a] as Array[Ship], "one pip when they are the same")
-	assert_eq(LeadIndicator.lead_targets(own, own, null), [] as Array[Ship], "never its own ship")
+	assert_eq(LeadIndicator.lead_targets(own, null, null), [] as Array[SpaceObject], "neither: no pip")
+	assert_eq(LeadIndicator.lead_targets(own, a, null), [a] as Array[SpaceObject])
+	assert_eq(LeadIndicator.lead_targets(own, null, b), [b] as Array[SpaceObject], "the priority alone")
+	assert_eq(LeadIndicator.lead_targets(own, a, b), [a, b] as Array[SpaceObject], "both")
+	assert_eq(LeadIndicator.lead_targets(own, a, a), [a] as Array[SpaceObject], "one pip when they are the same")
+	assert_eq(LeadIndicator.lead_targets(own, own, null), [] as Array[SpaceObject], "never its own ship")
 
 
 func test_y_steps_through_the_subsystems_then_back_to_the_hull() -> void:

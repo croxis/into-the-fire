@@ -22,10 +22,10 @@ var confirmed: Dictionary[int, bool] = {}
 ## keep a node spawned) or the "known" one.
 var filtered: Dictionary[MultiplayerSynchronizer, bool] = {}
 
-var _ship: Ship
+var _ship: SpaceObject  # Any SpaceObject: a ship, a station, a jump point.
 
 
-func _init(ship: Ship) -> void:
+func _init(ship: SpaceObject) -> void:
 	_ship = ship
 
 
@@ -84,7 +84,7 @@ func forget(peer: int) -> void:
 ## spawns before anything inside it, and last when hidden, after its crew have
 ## despawned (a client must never hold crew without their ship).
 func synchronizers_in_order(shown: bool) -> Array[MultiplayerSynchronizer]:
-	var root: MultiplayerSynchronizer = _ship.get_node("MultiplayerSynchronizer")
+	var root := _ship.get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
 	var crew_node := _ship.get_node_or_null("Crew")
 	var crew: Array[MultiplayerSynchronizer] = []
 	var others: Array[MultiplayerSynchronizer] = []
@@ -97,13 +97,15 @@ func synchronizers_in_order(shown: bool) -> Array[MultiplayerSynchronizer]:
 			others.append(sync)
 	var out: Array[MultiplayerSynchronizer] = []
 	if shown:
-		out.append(root)
+		if root:
+			out.append(root)
 		out.append_array(others)
 		out.append_array(crew)
 	else:
 		out.append_array(crew)
 		out.append_array(others)
-		out.append(root)
+		if root:
+			out.append(root)
 	return out
 
 

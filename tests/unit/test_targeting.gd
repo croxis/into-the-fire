@@ -44,14 +44,14 @@ func test_targets_go_nearest_first_and_round() -> void:
 	var near := _ship(&"b5:aurora_starfury", zeta, Vector3(100, 0, 0))
 	var far := _ship(&"b5:aurora_starfury", zeta, Vector3(900, 0, 0))
 	var mid := _ship(&"b5:aurora_starfury", narn, Vector3(400, 0, 0))
-	var list := TargetSelector.ordered([far, near, mid] as Array[Ship], Vector3.ZERO)
-	assert_eq(list, [near, mid, far] as Array[Ship])
+	var list := TargetSelector.ordered([far, near, mid] as Array[SpaceObject], Vector3.ZERO)
+	assert_eq(list, [near, mid, far] as Array[SpaceObject])
 	assert_eq(TargetSelector.step(list, null, 1), near, "T with nothing selected: the nearest")
 	assert_eq(TargetSelector.step(list, null, -1), far, "R: the farthest")
 	assert_eq(TargetSelector.step(list, near, 1), mid)
 	assert_eq(TargetSelector.step(list, far, 1), near, "round again")
 	assert_eq(TargetSelector.step(list, near, -1), far)
-	assert_null(TargetSelector.step([] as Array[Ship], null, 1))
+	assert_null(TargetSelector.step([] as Array[SpaceObject], null, 1))
 
 
 func test_the_hud_has_targeting_comms_and_status() -> void:

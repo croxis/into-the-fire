@@ -82,9 +82,9 @@ func _draw() -> void:
 
 ## The ships [param own]'s guns are led to: the [param selected] one and the
 ## [param priority] target, once each, never [param own] itself.
-static func lead_targets(own: Ship, selected: Ship, priority: Ship) -> Array[Ship]:
-	var out: Array[Ship] = []
-	for s: Ship in [selected, priority]:
+static func lead_targets(own: Ship, selected: SpaceObject, priority: Ship) -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
+	for s: SpaceObject in [selected, priority]:
 		if s and s != own and not out.has(s):
 			out.append(s)
 	return out
@@ -117,14 +117,15 @@ static func armed_system(me: Character) -> Node:
 ## gone (Shot.LIFETIME_TICKS). [param point] (world space, finite) aims at that
 ## part of the target, a subsystem, instead of its middle; it moves with the
 ## target's velocity (its spin is left out: a small error at these ranges).
-static func aim_at(own: Ship, target: Ship, system: Node = null, point := Vector3.INF) -> Dictionary:
+static func aim_at(own: Ship, target: SpaceObject, system: Node = null, point := Vector3.INF) -> Dictionary:
 	var barrel := barrel_of(own, system)
 	if barrel.is_empty():
 		return {}
 	var speed: float = barrel.speed
 	var muzzle: Vector3 = barrel.origin
 	var at := point if point.is_finite() else target.global_position
-	var velocity := target.snapshots.velocity()
+	# A ship as drawn from its snapshots; anything else doesn't move.
+	var velocity := (target as Ship).snapshots.velocity() if target is Ship else target.linear_velocity
 	var pip := AiPilot.lead_point(muzzle, own.linear_velocity, at, velocity, speed)
 	var distance := pip.distance_to(muzzle)
 	var seconds := distance / speed

@@ -118,7 +118,7 @@ func _draw_subsystem(h: SystemHealth, color: Color) -> void:
 ## Where [param ship]'s lead pip is (aimed at [param point] when finite, a
 ## subsystem), from [param mark]'s origin, when the player's guns would draw
 ## one there; INF otherwise.
-func _pip_offset(me: Character, ship: Ship, mark: Dictionary, point := Vector3.INF) -> Vector2:
+func _pip_offset(me: Character, ship: SpaceObject, mark: Dictionary, point := Vector3.INF) -> Vector2:
 	var system := LeadIndicator.armed_system(me)
 	var armed := me.current_ship if system else null
 	if armed == null or armed == ship or not mark.on_screen:
@@ -241,13 +241,14 @@ static func place(camera: Camera3D, point: Vector3, size: Vector2) -> Dictionary
 	return {"on_screen": false, "position": center + direction * scale, "angle": direction.angle()}
 
 
-## The other ships in [param zone] (a System) besides [param own].
-static func contacts_in(zone: Node, own: Ship) -> Array[Ship]:
-	var out: Array[Ship] = []
+## The other objects in [param zone] (a System) besides [param own]: ships, and
+## objects that aren't ships (a jump point).
+static func contacts_in(zone: Node, own: Ship) -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
 	var system := zone as System
 	if system == null:
 		return out
-	for ship in system.get_ships():
+	for ship in system.get_objects():
 		if ship != own and not ship.is_queued_for_deletion():
 			out.append(ship)
 	return out
@@ -255,7 +256,7 @@ static func contacts_in(zone: Node, own: Ship) -> Array[Ship]:
 
 ## How [param ship] stands to [param mine] (the player's faction; null: none)
 ## in a system that is or isn't an [param arena]: hostile first, then side.
-static func side_of(ship: Ship, mine: Faction, arena := false) -> int:
+static func side_of(ship: SpaceObject, mine: Faction, arena := false) -> int:
 	var theirs := ship.faction
 	if mine == null or theirs == null:
 		return Side.OTHER
@@ -264,10 +265,10 @@ static func side_of(ship: Ship, mine: Faction, arena := false) -> int:
 	return Side.OWN if theirs.top_faction == mine.top_faction else Side.OTHER
 
 
-## A crewed fighter by its pilot's name; anything else by the ship's.
-static func label_of(ship: Ship) -> String:
-	if not ship.is_station and not ship.is_capital:
-		for c in ship.get_crew():
+## A crewed fighter by its pilot's name; anything else by its own.
+static func label_of(ship: SpaceObject) -> String:
+	if ship is Ship and not ship.is_station and not ship.is_capital:
+		for c in (ship as Ship).get_crew():
 			if not c.is_queued_for_deletion():
 				return String(c.name)
 	return String(ship.name)

@@ -55,7 +55,7 @@ static func reach(ship: PhysicsBody3D) -> float:
 ## 1.0 is a signal of 1.0 at 1 km). Higher sensitivity is better: sensitivity
 ## S picks up signals down to 1/S, so 0 is blind. It is also seen when it looks
 ## bigger than the sensor's visual acuity (degrees across), whatever it emits.
-static func detects(sensor: Sensor, from: Vector3, other: Ship) -> bool:
+static func detects(sensor: Sensor, from: Vector3, other: SpaceObject) -> bool:
 	var distance_squared := from.distance_squared_to(other.global_position)
 	var km_squared := distance_squared / 1e6
 	var em_signal := other.em_output / km_squared

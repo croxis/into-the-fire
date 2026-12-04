@@ -10,7 +10,7 @@ extends VBoxContainer
 
 ## Emitted when an option is picked: its action ("request_docking",
 ## "cancel_docking") and the target it is for.
-signal option_chosen(action: String, target: Ship)
+signal option_chosen(action: String, target: SpaceObject)
 
 var selector: TargetSelector
 var _galaxy: Galaxy
@@ -61,13 +61,13 @@ func toggle() -> void:
 
 
 ## The target changed: while the menu is open, it now talks to the new one.
-func _on_target_changed(ship: Ship) -> void:
+func _on_target_changed(ship: SpaceObject) -> void:
 	if visible:
 		show_for(_speaker, ship)
 
 
 ## Opens the menu with what [param me] can say to [param target].
-func show_for(me: Character, target: Ship) -> void:
+func show_for(me: Character, target: SpaceObject) -> void:
 	_speaker = me
 	for child in get_children():
 		remove_child(child)
@@ -94,25 +94,28 @@ func choose(index: int) -> void:
 	var o: Dictionary = _options[index]
 	visible = false
 	var w: WeakRef = get_meta(&"target", null)
-	var target: Ship = w.get_ref() if w else null
+	var target: SpaceObject = w.get_ref() if w else null
 	if o.action and target:
 		option_chosen.emit(o.action, target)
 
 
-func _send(action: String, target: Ship) -> void:
+func _send(action: String, target: SpaceObject) -> void:
+	var ship := target as Ship
+	if ship == null:
+		return
 	match action:
 		"request_docking":
-			target.request_docking.rpc_id(1)
+			ship.request_docking.rpc_id(1)
 		"cancel_docking":
-			target.cancel_docking.rpc_id(1)
+			ship.cancel_docking.rpc_id(1)
 
 
 ## What [param me] can say to [param target]: [{text, action}], action "" for
 ## nothing to do.
-static func options_for(me: Character, target: Ship) -> Array[Dictionary]:
+static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var own := me.current_ship if me else null
-	if target and own and own != target and is_carrier_for(target, own):
+	if target is Ship and own and own != target and is_carrier_for(target, own):
 		var asked: Dictionary = own.dock_status
 		if asked.get("carrier", -1) == target.ship_id and asked.get("state", "") in ["waiting", "cleared"]:
 			out.append({"text": "Cancel docking request", "action": "cancel_docking"})

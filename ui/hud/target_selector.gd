@@ -13,7 +13,7 @@ extends Node
 ## hull. Hits already land on the system nearest them (SystemHealth.hit_by), so
 ## this only changes where the player is helped to aim.
 
-signal target_changed(ship: Ship)
+signal target_changed(ship: SpaceObject)
 signal subsystem_changed(health: SystemHealth)
 
 var _target: WeakRef = null
@@ -29,13 +29,13 @@ func _ready() -> void:
 	_galaxy = Galaxy.find_for(self)
 
 
-## The selected ship, or null (none, or it is gone).
-func target() -> Ship:
-	var s: Ship = _target.get_ref() if _target else null
+## The selected object (a ship, or a jump point), or null (none, or it is gone).
+func target() -> SpaceObject:
+	var s: SpaceObject = _target.get_ref() if _target else null
 	return s if s and s.is_inside_tree() and not s.is_queued_for_deletion() else null
 
 
-func select(ship: Ship) -> void:
+func select(ship: SpaceObject) -> void:
 	_target = weakref(ship) if ship else null
 	_subsystem = null
 	target_changed.emit(ship)
@@ -81,16 +81,16 @@ func cycle(by: int) -> void:
 
 
 ## [param ships] nearest [param from] first.
-static func ordered(ships: Array[Ship], from: Vector3) -> Array[Ship]:
+static func ordered(ships: Array[SpaceObject], from: Vector3) -> Array[SpaceObject]:
 	var out := ships.duplicate()
-	out.sort_custom(func(a: Ship, b: Ship) -> bool:
+	out.sort_custom(func(a: SpaceObject, b: SpaceObject) -> bool:
 			return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
 	return out
 
 
 ## The ship [param by] places from [param current] in [param list], round
 ## and round; with no current one in it, the first (forward) or the last.
-static func step(list: Array[Ship], current: Ship, by: int) -> Ship:
+static func step(list: Array[SpaceObject], current: SpaceObject, by: int) -> SpaceObject:
 	if list.is_empty():
 		return null
 	var at := list.find(current)
@@ -100,7 +100,7 @@ static func step(list: Array[Ship], current: Ship, by: int) -> Ship:
 
 
 ## [param ship]'s subsystems that can still be damaged, in scene order.
-static func subsystems_of(ship: Ship) -> Array[SystemHealth]:
+static func subsystems_of(ship: SpaceObject) -> Array[SystemHealth]:
 	var out: Array[SystemHealth] = []
 	if ship == null:
 		return out

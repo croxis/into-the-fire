@@ -3,7 +3,11 @@
 Loaded when working in `network/`. Project-wide rules are in the top-level `CLAUDE.md`. Fog of war is
 `fog_of_war.gd` (`FogOfWar`, `Galaxy.fog`: refresh, pictures, contacts; the RPC `Galaxy._contact_lost` stays
 on the Galaxy), with `Galaxy.interest`, `Galaxy.contacts` and `Ship.sensor_check`, each ship's side in
-`ships/ship_interest.gd` (`ShipInterest`, `Ship.interest`) and the detection maths in `ships/ship_sensors.gd`.
+`ships/ship_interest.gd` (`ShipInterest`, `SpaceObject.interest`) and the detection maths in `ships/ship_sensors.gd`.
+
+Not only ships: any `SpaceObject` under a system's `ships` node (`System.add_object`; a jump point, a gate)
+is spawned, filtered, detected and shown the same way. Fog of war, sensor targets and the HUD read
+`System.get_objects()`; `get_ships()` stays ships-only for flight, AI, docking and snapshots.
 
 ## Interest management (fog of war)
 
@@ -41,7 +45,7 @@ yet: sharing pictures between sides, and the host's own player (the server has e
   on the client), then despawned: unreliable packets sent just before would otherwise arrive after it went.
   Synchronizers that keep a node spawned (the ship's own, crew's) must send nothing unreliable.
 - Snapshots and the syncs that aren't part of the spawn start only once the client confirms it has the ship
-  (`Ship._have_ship`, from its `_ready` there); a despawn forgets that. Sent at once they overtook the spawn.
+  (`SpaceObject._have_ship`, from its `_ready` there); a despawn forgets that. Sent at once they overtook the spawn.
 - A player's own client sends its `InputsSync` to nobody (`Character.keep_inputs_local`): its input goes
   through `InputChannel`. The server never acts on a remote player's `Inputs` (their client is that
   synchronizer's authority, so a tampered one could write it): `test_request_audit.gd`. New broadcast RPCs (`.rpc()`) on ship

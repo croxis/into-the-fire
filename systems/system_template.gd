@@ -66,11 +66,35 @@ static func find_for(node: Node) -> System:
 	return null
 
 
+## Its ships (stations too), not other objects: for ship-only code (AI, docking,
+## crew, spawn points).
 func get_ships() -> Array[Ship]:
 	var ships: Array[Ship] = []
-	for ship: Ship in $ships.get_children():
-		ships.append(ship)
+	for node in $ships.get_children():
+		if node is Ship:
+			ships.append(node)
 	return ships
+
+
+## Everything in it: ships, and objects that aren't ships (a jump point). For
+## what every object takes part in: fog of war, sensors, the HUD.
+func get_objects() -> Array[SpaceObject]:
+	var objects: Array[SpaceObject] = []
+	for node in $ships.get_children():
+		if node is SpaceObject:
+			objects.append(node)
+	return objects
+
+
+## Server: puts [param object] (not a ship: add_ship) in this system, where the
+## ships' spawner sends it to clients that know it. One without a world ID gets
+## one (ghosts and contacts are keyed by it).
+func add_object(object: SpaceObject) -> void:
+	var galaxy := Galaxy.find_for(self)
+	if object.ship_id == 0 and galaxy:
+		object.ship_id = galaxy.ids.next_ship()
+	$ships.add_child(object, true)
+	object.owner = $ships
 
 
 ## Server: names of the ships here with launch bays on [param faction]'s side,
@@ -137,7 +161,9 @@ func fill_consoles() -> void:
 
 
 func ship_scanner_check():
-	for ship: Ship in $ships.get_children():
-		for other_ship: Ship in $ships.get_children():
-			if ship != other_ship:
-				ship.sensor_check(other_ship)
+	# Ships have sensors; anything may be detected.
+	var objects := get_objects()
+	for ship in get_ships():
+		for other in objects:
+			if ship != other:
+				ship.sensor_check(other)

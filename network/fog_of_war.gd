@@ -37,7 +37,7 @@ func refresh() -> void:
 	var interest := g.interest
 	var ships := {}
 	for system in g.zones.systems():
-		for ship in system.get_ships():
+		for ship in system.get_objects():
 			ships[ship] = system
 	var peers := {}
 	var pictures := {}  # One per top-level faction this refresh.
@@ -51,17 +51,17 @@ func refresh() -> void:
 	for peer in changes:
 		# Lost contact (still in the world, no longer known): the client leaves a
 		# ghost where it was last seen (N5c). Freed ones go as "hidden" only.
-		for ship: Ship in changes[peer]["leaving"]:
+		for ship: SpaceObject in changes[peer]["leaving"]:
 			g._contact_lost.rpc_id(peer, ship.ship_id, contact_data(ship, NetworkTime.tick))
 		for key in ["leaving", "hidden"]:
 			for ship in changes[peer][key]:  # Untyped: a hidden one may have been freed.
-				if is_instance_valid(ship) and (ship as Ship).is_inside_tree():
-					(ship as Ship).interest.update(peer, false, key == "hidden")
-		for ship: Ship in changes[peer]["shown"]:
+				if is_instance_valid(ship) and (ship as SpaceObject).is_inside_tree():
+					(ship as SpaceObject).interest.update(peer, false, key == "hidden")
+		for ship: SpaceObject in changes[peer]["shown"]:
 			ship.interest.update(peer, true)
 	for peer in changes:
 		Log.log(["Interest: peer ", peer, " now knows ", ships.keys().filter(
-				func(s: Ship) -> bool: return interest.knows(peer, s)).size(), " ships (",
+				func(s: SpaceObject) -> bool: return interest.knows(peer, s)).size(), " objects (",
 				changes[peer]["shown"].size(), " more, ", changes[peer]["leaving"].size(), " leaving, ",
 				changes[peer]["hidden"].size(), " gone)"],
 				Log.MessageType.INFO)
@@ -69,15 +69,15 @@ func refresh() -> void:
 
 
 ## Server: what a client is told about [param ship] when its side loses contact
-## (N5c), as last seen at server tick [param tick]. Stations are immobile: their
-## ghosts don't drift or fade.
-static func contact_data(ship: Ship, tick: int) -> Dictionary:
+## (N5c), as last seen at server tick [param tick]. Stations, and objects that
+## aren't ships, are immobile: their ghosts don't drift or fade.
+static func contact_data(ship: SpaceObject, tick: int) -> Dictionary:
 	var system := System.find_for(ship)
 	return {
 		"name": String(ship.name), "faction_id": ship.faction_id,
 		"system": String(system.name) if system else "",
 		"transform": ship.global_transform, "velocity": ship.linear_velocity,
-		"immobile": ship.is_station, "tick": tick,
+		"immobile": not ship is Ship or (ship as Ship).is_station, "tick": tick,
 	}
 
 
@@ -144,10 +144,11 @@ static func pictures_of(top: Faction) -> Dictionary:
 	var groups := {}  # Excluded faction -> its ships.
 	var detections := {}
 	for ship in top.owned_ships:  # Untyped: a destroyed ship may be listed until freed.
-		if not is_instance_valid(ship) or (ship as Ship).excluded_from_picture:
+		if not is_instance_valid(ship) or (ship as SpaceObject).excluded_from_picture:
 			continue
-		detections[ship] = (ship as Ship).detected_ships
-		var group := _excluded_group((ship as Ship).faction, top)
+		# Only ships have sensors; another object is just known to its side.
+		detections[ship] = (ship as Ship).detected_ships if ship is Ship else []
+		var group := _excluded_group((ship as SpaceObject).faction, top)
 		if group:
 			if not groups.has(group):
 				groups[group] = []

@@ -38,7 +38,8 @@ class_name Ship
 
 ## Its engines: what thrust gives off. Chemical unless the ship says otherwise.
 @export var drive: DriveProfile = preload("res://ship_systems/drives/chemical.tres")
-var detected_ships: Array[Ship] = []
+## What its sensors pick up now (sensor_check): ships, and other objects (a jump point).
+var detected_ships: Array[SpaceObject] = []
 var engine_length = 7.5
 #var thruster_force: Vector3 = Vector3(0, 0, 0)
 #var thruster_torque: Vector3 = Vector3(0, 0, 0)
@@ -83,8 +84,6 @@ var prediction_forced := false
 ## The pilot's client: a launch arm here holds this ship (it is placed on the
 ## arm as drawn with the station, not at the server's frozen states).
 var held_by_local_arm := false
-## Server: which clients this ship exists on and is synced to (netcode N5a2).
-var interest := ShipInterest.new(self)
 ## Its motion as snapshots: sent by the server, drawn on clients (N4b/N4c).
 var snapshots := ShipSnapshots.new(self)
 ## Own-ship prediction: the server's states to the pilot, the pilot's client
@@ -137,12 +136,6 @@ func _ready() -> void:
 	if galaxy:
 		destroyed.connect(galaxy.spawns.on_ship_destroyed)
 		snapshots.clock = galaxy.snapshot_clock
-	# A client that now has this ship asks for its snapshots (ShipSnapshots.recipients).
-	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server() \
-			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		_have_ship.rpc_id(1)
-		if galaxy:
-			galaxy.fog.regained(ship_id)  # Its ghost, if any, goes (N5c).
 
 
 func _health_changed() -> void:
@@ -234,9 +227,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D):
 func _enter_tree() -> void:
 	NetworkTime.on_tick.connect(_on_tick)
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
-	# Before the ship's spawner sees it, so the first spawn already asks Interest.
+	super()
+	# Crew that board later follow Interest too.
 	if multiplayer.is_server():
-		interest.follow(self)
 		var crew := get_node_or_null("Crew")
 		if crew and not crew.child_entered_tree.is_connected(interest.follow):
 			crew.child_entered_tree.connect(interest.follow)
@@ -258,28 +251,6 @@ func _after_tick_loop() -> void:
 				turret.send_state()
 	elif is_predicted_here():
 		reconciler.report()
-
-
-## Server: a client has this ship now (sent from its _ready there), so its
-## snapshots and the syncs that aren't part of the spawn can start (N5a2). The
-## peer comes from the sender, never from arguments.
-@rpc("any_peer", "call_remote", "reliable")
-func _have_ship() -> void:
-	if not multiplayer.is_server():
-		return
-	have_ship_from(multiplayer.get_remote_sender_id())
-
-
-## Server: client [param peer] says it has this ship. Only believed of a ship
-## the server has it hold (spawned there): a client can't confirm its way to a
-## ship it was never sent. (Everything sent also checks that the client knows
-## the ship; this keeps the record true too.)
-func have_ship_from(peer: int) -> void:
-	if not interest.is_held_by(peer):
-		return
-	interest.confirm(peer)
-	if interest.source():
-		interest.update(peer, true)
 
 
 ## Clients: this ship's state after server tick [param tick]. Unreliable and
@@ -769,7 +740,7 @@ func emissions_for(thrust_newtons: float) -> Vector3:
 
 ## Server: whether this ship's sensors pick up [param other_ship] now
 ## (ShipSensors.detects), kept in detected_ships.
-func sensor_check(other_ship: Ship) -> bool:
+func sensor_check(other_ship: SpaceObject) -> bool:
 	var detected := sensor != null and ShipSensors.detects(sensor, global_position, other_ship)
 	if detected:
 		if other_ship not in detected_ships:
