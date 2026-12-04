@@ -13,6 +13,8 @@ var main_menu: Control
 ## The faction and spawn picker; only with a UI, and not for a test player
 ## given --faction (it spawns without the menu).
 var join_flow: JoinFlow
+## Debug console commands for jump gates (host only).
+var jump_commands: JumpCommands
 
 
 func _input(event):
@@ -30,6 +32,8 @@ func _ready():
 	if not options.unknown.is_empty():
 		Log.log(["Ignored arguments: ", options.unknown], Log.MessageType.INFO)
 	$network.players = $Galaxy/Players
+	jump_commands = JumpCommands.new($Galaxy)
+	jump_commands.register()
 	$Galaxy.scene_loader = $loading.load_scenes  # In the background, with a progress bar.
 	if not options.headless:
 		add_child(RenderWarmup.new())  # Draws every ship once behind the title screen.

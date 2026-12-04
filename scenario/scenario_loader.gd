@@ -135,7 +135,8 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 	return registry
 
 
-## Places the scenario's ships and crew. Returns the ships, in scenario order.
+## Places the scenario's ships and crew, and its other objects (a jump gate).
+## Returns the ships, in scenario order.
 ## [param systems] maps a system content ID to its node in the tree (a System,
 ## or anything with add_ship and add_station). [param peer_id] is the server's
 ## peer, which owns the NPCs' inputs.
@@ -146,14 +147,21 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 		var system: Node = systems.get(entry.system)
 		if system == null:
 			continue  # Its system failed to load (logged where it was loaded).
-		var ship := content.instantiate(entry.content_id) as Ship
-		if ship == null:
+		var object := content.instantiate(entry.content_id) as SpaceObject
+		if object == null:
 			continue
 		if entry.ship_name:
-			ship.name = entry.ship_name
-		ship.ship_id = ids.next_ship()
-		ship.position = entry.position
-		ship.excluded_from_picture = entry.excluded_from_picture
+			object.name = entry.ship_name
+		object.ship_id = ids.next_ship()
+		object.position = entry.position
+		object.rotation_degrees = entry.rotation_degrees
+		object.excluded_from_picture = entry.excluded_from_picture
+		var ship := object as Ship
+		if ship == null:  # An object that isn't a ship: a jump gate.
+			system.add_object(object)
+			var object_faction := registry.find_by_name(entry.faction)
+			object.faction_id = object_faction.faction_id if object_faction else FactionRegistry.NO_FACTION
+			continue
 		if ship.is_station:
 			system.add_station(ship)
 		else:

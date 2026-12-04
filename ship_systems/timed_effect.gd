@@ -14,6 +14,10 @@ extends SpaceObjectComponent
 ## about 100 ms behind (SnapshotClock.DELAY_TICKS), so is_open() is true on the
 ## server that long before a client sees it fully open. Anything that acts on
 ## it should allow for it.
+##
+## Sounds in the effect that its "open" animation starts at its beginning (an
+## AudioStreamPlayer's playing key at 0) are joined where they would be by
+## now, loop included: one arriving late hears the loop, not the opening.
 
 enum Target { CLOSED, OPEN }
 
@@ -24,6 +28,9 @@ enum Target { CLOSED, OPEN }
 var target := Target.CLOSED
 ## The server tick the last open or close started; -1 if it has never opened.
 var since_tick := -1
+
+## Shown later than this after it started, sounds are joined part way in.
+const LATE_SECONDS := 0.1
 
 var _shown: Array = []  # [target, since_tick] the effect last started showing.
 
@@ -95,8 +102,42 @@ func update_to(tick: float) -> void:
 	if not player.has_animation(animation):
 		return
 	var length := player.get_animation(animation).length
+	var elapsed := (tick - since_tick) * NetworkTime.ticktime
 	player.play(animation)
-	player.seek(clampf((tick - since_tick) * NetworkTime.ticktime, 0.0, length), true)
+	player.seek(clampf(elapsed, 0.0, length), true)
+	if animation == &"open" and elapsed > LATE_SECONDS:
+		_join_sounds(player, elapsed)
+
+
+## Where [param stream] is [param seconds] after it started: within its loop
+## once past its end, or -1 if it doesn't loop and is over.
+static func stream_position(stream: AudioStream, seconds: float) -> float:
+	var length := stream.get_length()
+	if seconds < length:
+		return seconds
+	var wav := stream as AudioStreamWAV
+	if wav == null or wav.loop_mode == AudioStreamWAV.LOOP_DISABLED or wav.mix_rate <= 0:
+		return -1.0
+	var begin := float(wav.loop_begin) / wav.mix_rate
+	var end := float(wav.loop_end) / wav.mix_rate if wav.loop_end > 0 else length
+	if end <= begin:
+		return -1.0
+	return begin + fmod(seconds - begin, end - begin)
+
+
+## Restarts the effect's playing sounds [param elapsed] seconds in.
+func _join_sounds(player: AnimationPlayer, elapsed: float) -> void:
+	var root := player.get_node_or_null(player.root_node)
+	if root == null:
+		return
+	for node in root.find_children("*", "", true, false):
+		if not (node is AudioStreamPlayer3D or node is AudioStreamPlayer) or not node.playing or node.stream == null:
+			continue
+		var at := stream_position(node.stream, elapsed)
+		if at < 0.0:
+			node.stop()
+		else:
+			node.play(at)
 
 
 func _player() -> AnimationPlayer:

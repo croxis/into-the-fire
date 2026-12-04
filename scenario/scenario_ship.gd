@@ -1,6 +1,6 @@
 class_name ScenarioShip
 extends Resource
-## One ship or station in a Scenario.
+## One ship, station or other object (a jump gate) in a Scenario.
 
 ## Content ID of the ship scene, e.g. b5:hyperion.
 @export var content_id: StringName
@@ -9,6 +9,8 @@ extends Resource
 ## Content ID of the system it starts in. Must be listed in Scenario.systems.
 @export var system: StringName
 @export var position := Vector3.ZERO
+## Its turn, in degrees (Euler, as Node3D.rotation_degrees).
+@export var rotation_degrees := Vector3.ZERO
 ## Owning faction's name, or empty for no faction.
 @export var faction := ""
 @export var crew: Array[ScenarioCrew] = []

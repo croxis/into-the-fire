@@ -17,6 +17,13 @@ weapons: `weapons/`.
   Touching the wall (rim, sides, back) or crossing it between ticks destroys; in only through the mouth;
   `occupants()`. At `transition_depth` (9.5 km) `JumpEntrance.enter`: logs and destroys the ship until
   hyperspace exists. Not yet (owner): destroying ships inside a collapsing vortex.
+- `JumpDrive` makes the jump point at its `vortex_at` marker `vortex_delay` s into opening (on the server's
+  clock), closes it with itself, and with `hold_open_while_occupied` refuses to close on a ship in it.
+- The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`) is a frozen `SpaceObject`:
+  its `JumpDrive` plays the flashes and sound (`JumpPointAnimation`) and opens the vortex at `VortexMouth` 2.7 s
+  in. Scenarios place it like a ship (`ScenarioShip.rotation_degrees`); playtest has one 35 km from B5.
+- Late arrivals: `TimedEffect` joins the open animation's sounds where they'd be by now, loop included.
+- Debug: console (`) `jump_open [name]` / `jump_close [name]`, host only (`jump_drive/jump_commands.gd`).
 
 ## System health (consoles slice 2, owner 2026-11-29)
 

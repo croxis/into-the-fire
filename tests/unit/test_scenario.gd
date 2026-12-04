@@ -288,6 +288,8 @@ func test_playtest_has_an_enemy_its_players_cannot_see_at_first() -> void:
 	var ours: Array[ScenarioShip] = []
 	var enemies: Array[ScenarioShip] = []
 	for s in playtest.ships:
+		if registry.get_kind(s.content_id) != &"ship":
+			continue  # A jump gate: no sensors, and not an enemy.
 		if top_of.call(s.faction) == "Earth Alliance":
 			ours.append(s)
 		else:

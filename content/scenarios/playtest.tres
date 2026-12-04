@@ -128,9 +128,18 @@ system = &"b5:test_system"
 position = Vector3(-80000, 0, 0)
 faction = "Narn Regime"
 
+[sub_resource type="Resource" id="Resource_gate1"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:jump_gate"
+ship_name = "Babylon 5 Jump Gate"
+system = &"b5:test_system"
+position = Vector3(0, 0, 35000)
+rotation_degrees = Vector3(0, 90, 0)
+faction = "Babylon 5"
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Babylon 5 playtest"
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_oaji0"), SubResource("Resource_dfhoc"), SubResource("Resource_63tai"), SubResource("Resource_5o215"), SubResource("Resource_narn1")])
 systems = Array[StringName]([&"b5:test_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_narn2")])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_narn2"), SubResource("Resource_gate1")])

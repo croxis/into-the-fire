@@ -1,0 +1,202 @@
+extends GutTest
+## The four-pylon jump gate as a SpaceObject (step 5): its JumpDrive plays the
+## gate's flashes and sound, and opens a jump point (the vortex, an object of
+## its own) at its mouth when the flashes end. A gate never closes its vortex
+## while a ship is in it (owner, 2026-12-03); it fails if the gate is destroyed.
+
+var galaxy: Galaxy
+var system: System
+var gate: SpaceObject
+var drive: JumpDrive
+
+
+func before_each() -> void:
+	galaxy = load("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	system = load("res://systems/system_template.tscn").instantiate()
+	galaxy.zones.add_system(system)
+	gate = Content.instantiate(&"b5:jump_gate")
+	system.add_object(gate)
+	drive = gate.get_component(JumpDrive)
+
+
+func _points() -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
+	for o in system.get_objects():
+		if o.get_component(VortexTimeline) and not o.is_queued_for_deletion():
+			out.append(o)
+	return out
+
+
+## Opens the gate at tick 0 and runs the drive until its vortex is fully open.
+func _open() -> SpaceObject:
+	drive.open(0)
+	var at := drive.vortex_tick()
+	drive.server_tick(at)
+	var point: SpaceObject = _points()[0]
+	var timeline: VortexTimeline = point.get_component(VortexTimeline)
+	return point if timeline.is_open(at + timeline.ticks_for(&"open")) else null
+
+
+func test_it_is_a_space_object_with_a_jump_drive() -> void:
+	assert_not_null(drive)
+	assert_eq(drive.object, gate)
+	assert_true(drive.has_vortex(), "a gate makes the vortex")
+
+
+func test_systems_can_spawn_it() -> void:
+	var spawner: MultiplayerSpawner = system.get_node("ShipSpawner")
+	var scenes: Array[String] = []
+	for i in spawner.get_spawnable_scene_count():
+		scenes.append(ResourceUID.ensure_path(spawner.get_spawnable_scene(i)))
+	assert_has(scenes, gate.scene_file_path)
+
+
+func test_the_vortex_is_no_longer_the_gates() -> void:
+	var animation: AnimationPlayer = gate.get_node("JumpPointAnimation")
+	for name in [&"open", &"close"]:
+		var a := animation.get_animation(name)
+		for t in a.get_track_count():
+			assert_false(String(a.track_get_path(t)).contains("VortexOut"), "%s: %s" % [name, a.track_get_path(t)])
+	assert_false((gate.get_node("1/VortexOut") as Node3D).visible)
+
+
+func test_the_vortex_opens_when_the_flashes_end() -> void:
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick() - 1)
+	assert_eq(_points().size(), 0, "flashes first")
+	drive.server_tick(drive.vortex_tick())
+	assert_eq(_points().size(), 1)
+	var point: SpaceObject = _points()[0]
+	var timeline: VortexTimeline = point.get_component(VortexTimeline)
+	assert_eq(timeline.target, TimedEffect.Target.OPEN)
+	assert_eq(timeline.since_tick, drive.vortex_tick(), "on the gate's clock")
+	drive.server_tick(drive.vortex_tick() + 1)
+	assert_eq(_points().size(), 1, "one vortex per opening")
+
+
+func test_the_vortex_sits_at_the_gates_mouth() -> void:
+	gate.place(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0, 35000)))
+	var point := _open()
+	var mouth: Node3D = drive.get_node(drive.vortex_at)
+	assert_almost_eq(point.global_position.distance_to(mouth.global_position), 0.0, 0.01)
+	# Ships enter flying along the gate's -X: into the point's -Z.
+	var into := -point.global_basis.z
+	assert_almost_eq(into.dot(-gate.global_basis.x), 1.0, 0.0001)
+	# The cone's wide radius lies along the gate's Z, as the gate's own vortex did.
+	assert_almost_eq(absf(point.global_basis.y.dot(gate.global_basis.z)), 1.0, 0.0001)
+
+
+func test_the_vortex_mouth_is_where_the_gates_vortex_opened() -> void:
+	# The old VortexOut, fully open, ended 13.3 km from its tip at gate (-7875, 90.7, 163.9).
+	var mouth: Node3D = drive.get_node(drive.vortex_at)
+	assert_almost_eq(mouth.position, Vector3(5453.7, 90.7, 163.9), Vector3.ONE * 1.0)
+
+
+func test_its_vortex_is_its_sides() -> void:
+	var b5 := galaxy.factions.create("Babylon 5")
+	gate.faction_id = b5.faction_id
+	var point := _open()
+	assert_eq(point.faction_id, b5.faction_id)
+
+
+func test_closing_closes_the_vortex() -> void:
+	var point := _open()
+	var at := drive.vortex_tick() + 600
+	assert_true(drive.close(at))
+	assert_eq((point.get_component(VortexTimeline) as VortexTimeline).target, TimedEffect.Target.CLOSED)
+
+
+func test_never_closes_on_a_ship_in_the_vortex() -> void:
+	var point := _open()
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	system.add_ship(ship)
+	ship.place(Transform3D(Basis(), point.global_transform * Vector3(0, 0, -3000)))
+	assert_false(drive.close(drive.vortex_tick() + 600), "a ship is in it")
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+	ship.place(Transform3D(Basis(), point.global_transform * Vector3(0, 0, 3000)))
+	assert_true(drive.close(drive.vortex_tick() + 601), "clear now")
+
+
+func test_destroyed_its_vortex_fails() -> void:
+	var point := _open()
+	gate.destroy()
+	assert_eq((point.get_component(VortexTimeline) as VortexTimeline).target, TimedEffect.Target.CLOSED)
+
+
+func test_closed_during_the_flashes_no_vortex_opens() -> void:
+	drive.open(0)
+	assert_true(drive.close(10))
+	drive.server_tick(drive.vortex_tick())
+	assert_eq(_points().size(), 0)
+
+
+func test_a_late_arrival_hears_the_loop_not_the_opening() -> void:
+	# A client that comes to know the gate 20 s after it opened.
+	var sound: AudioStreamPlayer3D = gate.get_node("Sound")
+	var stream := sound.stream as AudioStreamWAV
+	var begin := float(stream.loop_begin) / stream.mix_rate
+	var tick := ceili(20.0 / NetworkTime.ticktime)
+	drive.apply_state([TimedEffect.Target.OPEN, 0])
+	drive.update_to(tick)
+	assert_true(sound.playing)
+	var expected := begin + fmod(20.0 - begin, stream.get_length() - begin)
+	assert_almost_eq(TimedEffect.stream_position(stream, 20.0), expected, 0.001)
+	assert_almost_eq(sound.get_playback_position(), expected, 0.1)
+
+
+func test_stream_position() -> void:
+	var stream := AudioStreamWAV.new()
+	stream.mix_rate = 100
+	var data := PackedByteArray()
+	data.resize(1000)  # 8-bit mono: 10 s.
+	stream.data = data
+	assert_almost_eq(TimedEffect.stream_position(stream, 3.0), 3.0, 0.001)
+	assert_eq(TimedEffect.stream_position(stream, 12.0), -1.0, "a sound that doesn't loop is over")
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 500
+	stream.loop_end = 1000
+	assert_almost_eq(TimedEffect.stream_position(stream, 12.0), 7.0, 0.001, "5 s into the 5 s loop, plus 2")
+
+
+func test_the_debug_command_opens_and_closes_it() -> void:
+	var commands := JumpCommands.new(galaxy)
+	assert_true(commands.jump_open(""), "the only gate")
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+	assert_false(commands.jump_open("No Such Gate"))
+	assert_true(commands.jump_close(String(gate.name)))
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
+func test_a_scenario_places_it_turned() -> void:
+	var b5 := galaxy.factions.create("Babylon 5")
+	var scenario := Scenario.new()
+	scenario.systems = [&"b5:test_system"] as Array[StringName]
+	var entry := ScenarioShip.new()
+	entry.content_id = &"b5:jump_gate"
+	entry.ship_name = "Gate"
+	entry.system = &"b5:test_system"
+	entry.position = Vector3(0, 0, 35000)
+	entry.rotation_degrees = Vector3(0, 90, 0)
+	entry.faction = "Babylon 5"
+	scenario.ships = [entry] as Array[ScenarioShip]
+	var placed := ScenarioLoader.populate(scenario, Content.registry, galaxy.factions,
+			{&"b5:test_system": system}, galaxy.ids, 1)
+	assert_eq(placed.size(), 0, "only ships are returned")
+	var placed_gate := system.get_node("ships/Gate") as SpaceObject
+	assert_not_null(placed_gate)
+	assert_eq(placed_gate.faction_id, b5.faction_id)
+	assert_ne(placed_gate.ship_id, 0)
+	assert_almost_eq(placed_gate.global_basis.x, Vector3(0, 0, -1), Vector3.ONE * 0.0001, "its mouth faces B5")
+
+
+func test_the_playtest_has_a_gate_by_babylon_5() -> void:
+	var scenario: Scenario = load("res://content/scenarios/playtest.tres")
+	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool: return e.content_id == &"b5:jump_gate")
+	assert_eq(gates.size(), 1)
+	if gates.is_empty():
+		return
+	var g: ScenarioShip = gates[0]
+	assert_eq(g.faction, "Babylon 5")
+	var mouth := Transform3D(Basis.from_euler(g.rotation_degrees * PI / 180.0), g.position) * Vector3(5453.7, 90.7, 163.9)
+	assert_almost_eq(mouth.length(), 30000.0, 1000.0, "about 30 km from the station")
