@@ -1,7 +1,7 @@
 class_name TargetSelector
 extends Node
 ## Client: the ship the local player has selected (deck control slice 3,
-## owner 2026-11-30): T selects the next ship, Ctrl+T the one before, among
+## owner 2026-11-30): T selects the next ship, R the one before, among
 ## every ship they know of in the zone they are viewing, nearest first, sorted
 ## again on each press. ContactBrackets frames it (crosshair147); the comms
 ## menu (C) talks to it. Nothing here reaches the server: what a player may do
@@ -57,7 +57,6 @@ func cycle_subsystem() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Ctrl+T also matches target_next (modifiers aren't exact), so ask first.
 	if event.is_action_pressed("target_subsystem"):
 		cycle_subsystem()
 		get_viewport().set_input_as_handled()

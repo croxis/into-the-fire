@@ -1,5 +1,5 @@
 extends GutTest
-## Deck control slice 3 (owner, 2026-11-30): T / Ctrl+T (Shift+T until 2026-12-03) select ships nearest
+## Deck control slice 3 (owner, 2026-11-30): T / R (Shift+T until 2026-12-03) select ships nearest
 ## first; C opens comms with the target (Request / Cancel docking for an
 ## own-side carrier); the pilot sees a status line and a marker on the cleared
 ## bay. No more clearing on entry: a bay takes only a ship that asked.
@@ -47,7 +47,7 @@ func test_targets_go_nearest_first_and_round() -> void:
 	var list := TargetSelector.ordered([far, near, mid] as Array[Ship], Vector3.ZERO)
 	assert_eq(list, [near, mid, far] as Array[Ship])
 	assert_eq(TargetSelector.step(list, null, 1), near, "T with nothing selected: the nearest")
-	assert_eq(TargetSelector.step(list, null, -1), far, "Ctrl+T: the farthest")
+	assert_eq(TargetSelector.step(list, null, -1), far, "R: the farthest")
 	assert_eq(TargetSelector.step(list, near, 1), mid)
 	assert_eq(TargetSelector.step(list, far, 1), near, "round again")
 	assert_eq(TargetSelector.step(list, near, -1), far)
