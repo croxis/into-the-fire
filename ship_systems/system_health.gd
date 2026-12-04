@@ -107,7 +107,7 @@ static func efficiency_of(node: Node) -> float:
 ## Gives [param ship]'s thrusters, guns and launch bays a SystemHealth each
 ## (those without one), worth [param share] of the hull's max_health. Run on
 ## server and clients alike, in scene order, so the list matches everywhere.
-static func equip(ship: Ship, share := DEFAULT_SHARE) -> void:
+static func equip(ship: SpaceObject, share := DEFAULT_SHARE) -> void:
 	for s in systems_to_equip(ship):
 		if of(s) == null:
 			var h := SystemHealth.new()
@@ -122,7 +122,7 @@ const DEFAULT_SHARE := 0.25
 
 ## The nodes of [param ship] that are systems: its thrusters (under Engines),
 ## guns (Gun nodes under Guns, at any depth) and launch bays (its Spawner).
-static func systems_to_equip(ship: Ship) -> Array[Node]:
+static func systems_to_equip(ship: SpaceObject) -> Array[Node]:
 	var out: Array[Node] = []
 	var engines := ship.get_node_or_null("Engines")
 	if engines:
@@ -142,7 +142,7 @@ static func systems_to_equip(ship: Ship) -> Array[Node]:
 
 ## Every SystemHealth aboard [param ship], in scene order (the order its
 ## points are synced in).
-static func all_of(ship: Ship) -> Array[SystemHealth]:
+static func all_of(ship: SpaceObject) -> Array[SystemHealth]:
 	var out: Array[SystemHealth] = []
 	# Filtered here: find_children's type matches engine classes, not class_names.
 	for n in ship.find_children("*", "", true, false):
@@ -153,7 +153,7 @@ static func all_of(ship: Ship) -> Array[SystemHealth]:
 
 ## The SystemHealth of [param ship] a hit at [param at] (world space) lands
 ## on: the nearest whose system is within its hit_radius, or null.
-static func hit_by(ship: Ship, at: Vector3) -> SystemHealth:
+static func hit_by(ship: SpaceObject, at: Vector3) -> SystemHealth:
 	var best: SystemHealth = null
 	var best_d := INF
 	for h in (ship.system_healths if not ship.system_healths.is_empty() else all_of(ship)):

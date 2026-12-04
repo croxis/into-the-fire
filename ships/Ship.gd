@@ -1,46 +1,7 @@
 #@tool
-extends RigidBody3D
+extends SpaceObject
 class_name Ship
-
-@export var ship_id: int
-
-## 0 (FactionRegistry.NO_FACTION) means no faction.
-@export var faction_id: int:
-	#TODO: Need to give the ship faction ownership. There needs to be rules on this.
-	# Option 1: Ships are owned at the top level faction. Simple.
-	# Option 2: Fancy permission system...
-	# 1) Factions need some sort of permission control. If B5 owns a ship, can any earthforce fly it?
-	# 2) If alpha wing member flies the B5 ship, the ownership should stay b5
-	# 3) A ship can be gifted by the faction owner.
-	# 4) A transfer can happen by parent faction commanders
-	# For now....
-	set(new_id):
-		if new_id == faction_id:
-			return
-		# Ownership lists live on the factions. They only matter on the server, and
-		# are only kept when the registry can be found (the ship is in the world).
-		var old := faction
-		if old:
-			old.remove_ship(self)
-		faction_id = new_id
-		var f := faction
-		if f:
-			f.add_ship(self)
-		Log.log(["Ship ", name, " faction: ", _faction_label(f), " (", faction_id, ")"], Log.MessageType.INFO)
-## The faction for faction_id, or null (no faction, or no registry reachable yet).
-var faction: Faction:
-	get:
-		var r := factions
-		return r.get_by_id(faction_id) if r else null
-## Set this to use a registry directly (unit tests). Otherwise the Galaxy above
-## this ship is used.
-var faction_registry: FactionRegistry
-var factions: FactionRegistry:
-	get:
-		if faction_registry:
-			return faction_registry
-		var g := Galaxy.find_for(self)
-		return g.factions if g else null
+## A space object that flies (SpaceObject has what every object shares).
 
 @export_node_path("Camera3D") var camera_path: NodePath
 @onready var passenger_camera: Camera3D = get_node_or_null(camera_path)
@@ -52,7 +13,6 @@ var factions: FactionRegistry:
 
 @export var ship_class := ""
 
-@export var max_health := 100
 @export var is_station := false:
 	set(set_station):
 		if set_station:
@@ -76,41 +36,9 @@ var factions: FactionRegistry:
 @export var sensor: Sensor
 @onready var crew := $Crew
 
-## What this ship gives off to others' sensors (fog of war), signal 1.0 at
-## 1 km. The base EM stands for its subsystems' power use (no power system
-## yet); its drive adds to it with thrust each tick (emissions_for).
-@export var em_output_base: float = 1.0
-## Neutrinos: esoteric ships only (Shadows, Vorlons). None today.
-@export var neutron_output_base: float = 0.0
-## Kept out of its side's shared picture (fog of war): where it is and what it
-## detects are known only to its own crew (and to sides that detect it).
-## Changed through FogOfWar.check_exclusion_change.
-@export var excluded_from_picture := false
 ## Its engines: what thrust gives off. Chemical unless the ship says otherwise.
 @export var drive: DriveProfile = preload("res://ship_systems/drives/chemical.tres")
-var em_output := 1.0
-var neutron_output := 0.0
-var gravimetric_output := 0.0
-
 var detected_ships: Array[Ship] = []
-var _visual_radius := -1.0  # Worked out once, from the body's shapes.
-
-var galaxy: Galaxy
-
-## Set from max_health in _ready unless something set it first (a client's
-## spawn carries the server's): at declaration max_health is still the default,
-## not the scene's. Only the server destroys a ship at zero, once; clients see
-## the despawn.
-var health := max_health:
-	set(new_health):
-		health = new_health
-		_health_set = true
-		if has_node("SubViewportCenter"):
-			$SubViewportCenter/center_ui.set_health(health)
-		if health <= 0.0 and not _destroyed and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
-			destroy()
-var _health_set := false
-var _destroyed := false
 var engine_length = 7.5
 #var thruster_force: Vector3 = Vector3(0, 0, 0)
 #var thruster_torque: Vector3 = Vector3(0, 0, 0)
@@ -197,32 +125,15 @@ func _helm_player(here: bool) -> Character:
 			return character
 	return null
 
-signal destroyed(ship: Ship)
-
-
-# Called when the node enters the scene tree for the first time.
-func _ready():
+func _ready() -> void:
 	# If in editor simply disable processing as it's not needed here
 	if (Engine.is_editor_hint()):
-		set_physics_process(false)	
-	if not _health_set:
-		health = max_health
-	# Its systems' own health (consoles slice 2), the same list on every machine;
-	# points that arrived with its spawn apply now.
-	SystemHealth.equip(self)
-	system_healths = SystemHealth.all_of(self)  # Read every sync: found once.
-	if not _pending_system_points.is_empty():
-		_apply_system_points()
-	can_sleep = false
+		set_physics_process(false)
+	super()
 	# Ships move by FlightIntegrator, not Jolt's force integration (see _fly).
 	# Stations don't fly; Jolt keeps them as they are.
 	custom_integrator = not is_station
-	# What it gives off to others' sensors (fog of war); power use will vary it.
-	_set_emissions(emissions_for(0.0))
-	#target_rot = rotation_degrees
-	
 	# No Galaxy when a ship runs on its own (tests, tools).
-	galaxy = Galaxy.find_for(self)
 	if galaxy:
 		destroyed.connect(galaxy.spawns.on_ship_destroyed)
 		snapshots.clock = galaxy.snapshot_clock
@@ -234,13 +145,13 @@ func _ready():
 			galaxy.fog.regained(ship_id)  # Its ghost, if any, goes (N5c).
 
 
+func _health_changed() -> void:
+	if has_node("SubViewportCenter"):
+		$SubViewportCenter/center_ui.set_health(health)
 
-## For logs: the faction name, "none" for no faction, or a note that the
-## registry isn't reachable yet (not in the world).
-func _faction_label(f: Faction) -> String:
-	if f:
-		return f.resource_name
-	return "none" if faction_id == FactionRegistry.NO_FACTION else "not in world yet"
+
+func _kind_label() -> String:
+	return "Ship"
 
 
 ## Server only. Creates a crew member from [method Character.pilot_data] or
@@ -309,10 +220,6 @@ func set_capital_ui():
 func disable_capital_ui():
 	if galaxy:
 		galaxy.hud.hide_passenger(self)
-
-
-func debug_set_health(new_health):
-	health = new_health
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D):
@@ -410,16 +317,6 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 	server.linear_velocity = server_velocity
 	server.angular_velocity = server_spin
 	reconciler.receive(ack, server, frozen, queued, cushion)
-
-
-## Moves the ship to [param to] now, in Jolt as well as on the node. Setting
-## global_transform alone isn't enough between ticks: Godot sends a node's new
-## transform to the physics engine only at the start of the next physics frame,
-## our ticks step the zone before that, and the step writes the old place back.
-## (Velocity setters go to the physics engine at once.)
-func place(to: Transform3D) -> void:
-	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, to)
-	global_transform = to
 
 
 ## One netfox tick (netcode slice N2), in on_tick: characters have already
@@ -616,33 +513,6 @@ func _shot_hit(packet: PackedByteArray) -> void:
 	system.shots.show_hit(hit.position)
 
 
-## Server: [param shot] hit this ship for [param damage] (ShotField) at
-## [param at] (world space). The hull takes it, and so does the system nearest
-## the hit, if one is that close (SystemHealth.hit_by; owner, 2026-11-29).
-func take_shot(damage: float, _shot: Shot, at := Vector3.INF) -> void:
-	health -= damage
-	if at.is_finite():
-		var system := SystemHealth.hit_by(self, at)
-		if system:
-			system.damage(damage)
-
-
-## The points of every system aboard, in scene order (SystemHealth.all_of):
-## synced to clients (MultiplayerSynchronizer, on change) so a damaged thruster
-## pushes the same in the pilot's prediction as on the server.
-var system_points: PackedFloat32Array:
-	get:
-		var out := PackedFloat32Array()
-		for h in system_healths:
-			out.append(h.points)
-		return out
-	set(values):
-		_pending_system_points = values
-		if is_node_ready():
-			_apply_system_points()
-var _pending_system_points := PackedFloat32Array()
-## Its systems' health, in scene order: found once in _ready (they don't change).
-var system_healths: Array[SystemHealth] = []
 var _gun_list: Array[Gun] = []
 
 
@@ -712,24 +582,6 @@ func show_turret_angles(angles: PackedFloat32Array) -> void:
 		turrets[i].traverse = angles[i * 2]
 		turrets[i].elevation = angles[i * 2 + 1]
 		turrets[i].show_angles()
-
-
-func _apply_system_points() -> void:
-	if system_healths.size() != _pending_system_points.size():
-		Log.log([name, ": ", _pending_system_points.size(), " system points for ", system_healths.size(),
-				" systems: the server's list differs"], Log.MessageType.WARNING)
-	for i in mini(system_healths.size(), _pending_system_points.size()):
-		system_healths[i].points = _pending_system_points[i]
-
-
-func destroy() -> void:
-	if _destroyed:
-		return
-	_destroyed = true
-	emit_signal("destroyed", self)
-	if faction:
-		faction.remove_ship(self)
-	queue_free()
 
 
 ## [launch_point, position] for a free launch bay, or [] when none is free.
@@ -909,29 +761,10 @@ func _own_console(path: NodePath) -> Console:
 	return node if node and consoles.is_ancestor_of(node) else null
 
 
-## The star system this ship is in, or null (not placed yet).
-func get_current_system() -> System:
-	return System.find_for(self)
-
-
 ## What this ship gives off with [param thrust_newtons] of thrust, as (EM,
 ## neutrino, gravimetric). See ShipSensors.
 func emissions_for(thrust_newtons: float) -> Vector3:
 	return ShipSensors.emissions(em_output_base, neutron_output_base, drive, thrust_newtons)
-
-
-func _set_emissions(e: Vector3) -> void:
-	em_output = e.x
-	neutron_output = e.y
-	gravimetric_output = e.z
-
-
-## How far this ship reaches from its origin, in metres, for visual detection
-## (ShipSensors.reach). Worked out once its shapes exist.
-func visual_radius() -> float:
-	if _visual_radius < 0.0:
-		_visual_radius = ShipSensors.reach(self)
-	return maxf(_visual_radius, 0.0)
 
 
 ## Server: whether this ship's sensors pick up [param other_ship] now

@@ -52,7 +52,7 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 ## hostility differs within a side (arena wings).
 var contact_memory := {}
 
-var owned_ships: Array[Ship] = []:
+var owned_ships: Array[SpaceObject] = []:
 	get:
 		if parent_faction:
 			return parent_faction.owned_ships
@@ -151,13 +151,13 @@ func _on_fleet_ship_detected(ship: Ship):
 func _on_fleet_ship_sensor_lost(ship: Ship):
 	detected_ships.erase(ship)
 
-func add_ship(ship: Ship) -> bool:
+func add_ship(ship: SpaceObject) -> bool:
 	if ship not in owned_ships:
 		owned_ships.append(ship)
 		return true
 	return false
 
-func remove_ship(ship: Ship) -> bool:
+func remove_ship(ship: SpaceObject) -> bool:
 	if ship in owned_ships:
 		owned_ships.erase(ship)
 		return true

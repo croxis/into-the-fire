@@ -4,7 +4,8 @@ Loaded when working in `ships/`. Project-wide rules are in the top-level `CLAUDE
 
 ## Flight
 
-`Ship.gd` (RigidBody3D), `Engines.gd` (per-thruster forces), `crew.gd`, `PID.gd`. Split out of `Ship.gd`:
+`Ship.gd` extends `SpaceObject` (`space_object.gd`: what every object has) and adds flight. `Engines.gd`
+(per-thruster forces), `crew.gd`, `PID.gd`. Split out of `Ship.gd`:
 `ship_sensors.gd` (emissions, size and detection maths for fog of war), `ship_interest.gd` (which clients a
 ship exists on; both in `network/CLAUDE.md`), `ship_snapshots.gd` and `ship_reconciler.gd` (below),
 `ship_launch.gd` (server: a player launching from a carrier, `request_launch`). `FlightIntegrator`
@@ -16,10 +17,9 @@ contacts. Stations keep Jolt's own integration. It clamps to Jolt's speed limits
 Thrust is `max_force` x the thruster node's scale (the Starfury is tuned so). No reverse thrust: flip and
 burn (`HelmCapability.flip_and_burn`). Hyperion: `earth alliance/hyperion/CLAUDE.md`.
 
-Thrust uses the ship's basis for both force direction and thruster lever arms (`Ship.thrust`), so a scaled
-ship thrusts differently. Place ships with position and rotation only (`orthonormalized()`): Babylon 5's
-launch-arm spawn points sit at a global scale of 0.81. `FlightIntegrator.step` keeps any scale when it turns
-a ship, as Jolt does.
+`Ship.thrust` uses the ship's basis for force directions and lever arms, so scale changes thrust: place
+ships with position and rotation only (`orthonormalized()`; Babylon 5's launch-arm spawn points sit at scale
+0.81). `FlightIntegrator.step` keeps any scale, as Jolt does.
 
 ## Own-ship prediction
 
