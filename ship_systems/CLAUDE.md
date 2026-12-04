@@ -1,8 +1,22 @@
 # ship_systems/
 
 Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`. Consoles: `workstations/`;
-weapons: `weapons/`. `JumpDrive` (`jump_drive/`): a component opening a jump point, a gate's or a capital ship's;
-its effect is an AnimationPlayer with "open" and "close", shown from the server's start tick.
+weapons: `weapons/`.
+
+## Jump drives and jump points (owner, 2026-12-03)
+
+- `TimedEffect` (`timed_effect.gd`): a component that opens and closes on the server's clock; its effect is an
+  AnimationPlayer with "open" and "close", shown from the start tick. `JumpDrive` (`jump_drive/`, a gate's or
+  capital's own look and sound) and `VortexTimeline` extend it.
+- The vortex is its own object: `jump_point/jump_point.tscn` (`b5:jump_point`, in the system spawner's list), a
+  `SpaceObject` that stays where it opened, `takes_fire` false. Origin = mouth centre; the cone runs along -Z
+  (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open). Its mesh is copied from the gate's glTF.
+- `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
+  the maker is destroyed (`bind_maker`); the server frees it once closed.
+- `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.
+  Touching the wall (rim, sides, back) or crossing it between ticks destroys; in only through the mouth;
+  `occupants()`. At `transition_depth` (9.5 km) `JumpEntrance.enter`: logs and destroys the ship until
+  hyperspace exists. Not yet (owner): destroying ships inside a collapsing vortex.
 
 ## System health (consoles slice 2, owner 2026-11-29)
 

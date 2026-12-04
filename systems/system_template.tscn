@@ -23,7 +23,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 0)
 [node name="ships" type="Node3D" parent="." unique_id=424811600]
 
 [node name="ShipSpawner" type="MultiplayerSpawner" parent="." unique_id=231975775]
-_spawnable_scenes = PackedStringArray("uid://cdmfpwxkn7p4l", "uid://c8kn4ojrwda3e", "uid://bx03e1mn48l58", "uid://bcyhqn6r6h3a5", "uid://dmpj0ge68t2li")
+_spawnable_scenes = PackedStringArray("uid://cdmfpwxkn7p4l", "uid://c8kn4ojrwda3e", "uid://bx03e1mn48l58", "uid://bcyhqn6r6h3a5", "uid://dmpj0ge68t2li", "uid://ccthuv62o33fc")
 spawn_path = NodePath("../ships")
 script = ExtResource("3_hjsre")
 

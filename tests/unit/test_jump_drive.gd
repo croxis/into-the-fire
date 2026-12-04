@@ -67,7 +67,7 @@ func test_state_carries_what_and_when() -> void:
 	drive.open(42)
 	var other: JumpDrive = autofree(JumpDrive.new())
 	other.apply_state(drive.get_state())
-	assert_eq(other.target, JumpDrive.Target.OPEN)
+	assert_eq(other.target, TimedEffect.Target.OPEN)
 	assert_eq(other.since_tick, 42)
 
 

@@ -1,0 +1,204 @@
+extends GutTest
+## A jump point: the jump vortex as an object of its own, placed in a system,
+## staying where it opened (owner, 2026-12-03). Ships enter through the mouth;
+## touching its wall (sides, back) destroys them; at the transition, about
+## 9.5 km in, they go to hyperspace (for now: they leave the system). It stays
+## open until its maker closes it, and fails if its maker is destroyed.
+##
+## Its origin is the centre of the mouth; the cone runs along its -Z.
+
+var galaxy: Galaxy
+var system: System
+var point: SpaceObject
+var timeline: VortexTimeline
+var hazard: VortexHazard
+var entrance: JumpEntrance
+var open_at: int  # The first tick it is fully open.
+
+
+func before_each() -> void:
+	galaxy = load("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	system = load("res://systems/system_template.tscn").instantiate()
+	galaxy.zones.add_system(system)
+	point = Content.instantiate(&"b5:jump_point")
+	system.add_object(point)
+	timeline = point.get_component(VortexTimeline)
+	hazard = point.get_component(VortexHazard)
+	entrance = point.get_component(JumpEntrance)
+	timeline.open(0)
+	open_at = timeline.ticks_for(&"open")
+
+
+func _ship(at: Vector3) -> Ship:
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	system.add_ship(ship)
+	_move(ship, at)
+	return ship
+
+
+## Puts [param ship] at [param at] in the jump point's frame.
+func _move(ship: Ship, at: Vector3) -> void:
+	ship.place(Transform3D(Basis(), point.global_transform * at))
+
+
+## A point [param outside] metres beyond the wall (negative: inside it), on
+## its X side, [param depth] metres in from the mouth.
+func _by_wall(depth: float, outside: float) -> Vector3:
+	return Vector3(hazard.mouth_width * (1.0 - depth / hazard.length) + outside, 0, -depth)
+
+
+func _gone(ship: Ship) -> bool:
+	return not is_instance_valid(ship) or ship.is_queued_for_deletion()
+
+
+func test_it_is_made_of_its_parts() -> void:
+	assert_not_null(timeline)
+	assert_not_null(hazard)
+	assert_not_null(entrance)
+	assert_false(point.takes_fire, "weapon fire doesn't affect it (owner): no lead pip")
+
+
+func test_the_vortex_starts_closed() -> void:
+	var fresh: SpaceObject = Content.instantiate(&"b5:jump_point")
+	var vortex: Node3D = fresh.get_node("Vortex")
+	assert_false(vortex.visible, "its timeline shows it opening")
+	assert_lt(vortex.scale.x, 1.0)
+	fresh.free()
+
+
+func test_the_cone_shape() -> void:
+	assert_true(hazard.is_inside(Vector3(0, 0, -1000)), "on the axis, in from the mouth")
+	assert_false(hazard.is_inside(Vector3(0, 0, 1000)), "in front of the mouth")
+	assert_false(hazard.is_inside(Vector3(0, 0, -hazard.length - 10)), "beyond its end")
+	assert_false(hazard.is_inside(_by_wall(4000, 10)))
+	assert_true(hazard.is_inside(_by_wall(4000, -10)))
+	assert_almost_eq(hazard.wall_distance(Vector3(hazard.mouth_width, 0, 0)), 0.0, 0.01, "the rim, across")
+	assert_almost_eq(hazard.wall_distance(Vector3(0, hazard.mouth_height, 0)), 0.0, 0.01, "the rim, up")
+	assert_gt(hazard.wall_distance(Vector3(0, 0, -1000)), 500.0)
+
+
+func test_a_ship_flying_in_through_the_mouth_lives() -> void:
+	var ship := _ship(Vector3(0, 0, 500))
+	hazard.server_tick(open_at)
+	_move(ship, Vector3(0, 0, -500))
+	hazard.server_tick(open_at + 1)
+	_move(ship, Vector3(0, 0, -3000))
+	hazard.server_tick(open_at + 2)
+	assert_false(_gone(ship))
+	assert_has(hazard.occupants(), ship)
+
+
+func test_a_ship_partway_in_is_in_it() -> void:
+	var ship := _ship(Vector3(0, 0, ship_radius_part()))
+	assert_has(hazard.occupants(), ship, "its nose is past the mouth")
+
+
+func ship_radius_part() -> float:
+	var probe: Ship = Content.instantiate(&"b5:aurora_starfury")
+	system.add_ship(probe)
+	var r := probe.visual_radius()
+	probe.free()
+	return r * 0.5
+
+
+func test_touching_the_side_destroys_it() -> void:
+	var ship := _ship(_by_wall(4000, 1.0))
+	hazard.server_tick(open_at)
+	assert_true(_gone(ship))
+
+
+func test_touching_the_back_destroys_it() -> void:
+	var ship := _ship(Vector3(0, 0, -hazard.length - 1.0))
+	hazard.server_tick(open_at)
+	assert_true(_gone(ship))
+
+
+func test_clear_of_the_wall_it_lives() -> void:
+	var beside := _ship(_by_wall(4000, 300))
+	var behind := _ship(Vector3(0, 0, -hazard.length - 500))
+	hazard.server_tick(open_at)
+	assert_false(_gone(beside))
+	assert_false(_gone(behind))
+	assert_does_not_have(hazard.occupants(), beside)
+
+
+func test_crossing_the_wall_between_ticks_destroys_it() -> void:
+	# Fast ships move further than their size in a tick: what counts is the path.
+	var ship := _ship(_by_wall(4000, 300))
+	hazard.server_tick(open_at)
+	_move(ship, _by_wall(4000, -300))
+	hazard.server_tick(open_at + 1)
+	assert_true(_gone(ship))
+
+
+func test_backing_out_through_the_mouth_lives() -> void:
+	var ship := _ship(Vector3(0, 0, 500))
+	hazard.server_tick(open_at)
+	_move(ship, Vector3(0, 0, -800))
+	hazard.server_tick(open_at + 1)
+	_move(ship, Vector3(0, 0, 800))
+	hazard.server_tick(open_at + 2)
+	assert_false(_gone(ship))
+	assert_does_not_have(hazard.occupants(), ship)
+
+
+func test_at_the_transition_it_enters_hyperspace() -> void:
+	watch_signals(entrance)
+	var ship := _ship(Vector3(0, 0, 500))
+	hazard.server_tick(open_at)
+	_move(ship, Vector3(0, 0, -hazard.transition_depth + 100))
+	hazard.server_tick(open_at + 1)
+	assert_false(_gone(ship), "not yet")
+	_move(ship, Vector3(0, 0, -hazard.transition_depth - 10))
+	hazard.server_tick(open_at + 2)
+	assert_signal_emitted_with_parameters(entrance, "entered", [ship])
+	assert_true(_gone(ship), "it leaves the system (until hyperspace exists)")
+
+
+func test_harmless_until_fully_open() -> void:
+	var ship := _ship(_by_wall(4000, 1.0))
+	hazard.server_tick(open_at - 1)
+	assert_false(_gone(ship))
+
+
+func test_closed_by_its_maker_it_goes() -> void:
+	var at := open_at + 100
+	assert_true(timeline.close(at))
+	var done := at + timeline.ticks_for(&"close")
+	timeline.server_tick(done - 1)
+	assert_false(point.is_queued_for_deletion(), "still closing")
+	timeline.server_tick(done)
+	assert_true(point.is_queued_for_deletion())
+
+
+func test_closing_it_is_harmless() -> void:
+	# Owner, 2026-12-03: ships inside a collapsing vortex are not destroyed yet.
+	var ship := _ship(_by_wall(4000, 1.0))
+	timeline.close(open_at + 10)
+	hazard.server_tick(open_at + 11)
+	assert_false(_gone(ship))
+
+
+func test_it_fails_when_its_maker_is_destroyed() -> void:
+	var maker := _ship(Vector3(0, 0, 5000))
+	timeline.bind_maker(maker)
+	maker.destroy()
+	assert_eq(timeline.target, TimedEffect.Target.CLOSED)
+
+
+func test_its_state_reaches_clients() -> void:
+	var copy: SpaceObject = Content.instantiate(&"b5:jump_point")
+	copy.component_state = point.component_state
+	add_child_autofree(copy)
+	var t: VortexTimeline = copy.get_component(VortexTimeline)
+	assert_eq(t.target, TimedEffect.Target.OPEN)
+	assert_eq(t.since_tick, 0)
+
+
+func test_systems_can_spawn_it() -> void:
+	var spawner: MultiplayerSpawner = system.get_node("ShipSpawner")
+	var scenes: Array[String] = []
+	for i in spawner.get_spawnable_scene_count():
+		scenes.append(ResourceUID.ensure_path(spawner.get_spawnable_scene(i)))
+	assert_has(scenes, point.scene_file_path, "else clients never get it")
