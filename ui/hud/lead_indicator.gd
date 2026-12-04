@@ -85,7 +85,7 @@ func _draw() -> void:
 static func lead_targets(own: Ship, selected: SpaceObject, priority: Ship) -> Array[SpaceObject]:
 	var out: Array[SpaceObject] = []
 	for s: SpaceObject in [selected, priority]:
-		if s and s != own and not out.has(s):
+		if s and s != own and s.takes_fire and not out.has(s):
 			out.append(s)
 	return out
 

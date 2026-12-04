@@ -55,6 +55,9 @@ var factions: FactionRegistry:
 		return g.factions if g else null
 
 @export var max_health := 100
+## False for what weapon fire passes through (a jump vortex, owner 2026-12-03):
+## guns show no lead pip on it.
+@export var takes_fire := true
 
 ## What this object gives off to others' sensors (fog of war), signal 1.0 at
 ## 1 km. The base EM stands for its subsystems' power use (no power system

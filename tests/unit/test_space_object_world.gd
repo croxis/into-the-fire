@@ -170,3 +170,26 @@ func test_it_gets_a_world_id_of_its_own() -> void:
 	var b := _beacon(w, w.narn)
 	assert_ne(a.ship_id, 0, "ghosts and contacts are keyed by it")
 	assert_ne(a.ship_id, b.ship_id)
+
+
+func test_guns_lead_it_by_their_own_motion() -> void:
+	# Still, but the shooter moves: the pip allows for that relative velocity.
+	var w := _world()
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	(w.system as System).add_ship(fighter)
+	fighter.position = Vector3(0, 0, 3000)
+	fighter.linear_velocity = Vector3(200, 0, 0)
+	var beacon := _beacon(w, w.narn, Vector3(0, 0, 2000))
+	var aim := LeadIndicator.aim_at(fighter, beacon)
+	assert_false(aim.is_empty())
+	assert_lt((aim.pip as Vector3).x, beacon.global_position.x - 10.0, "aim behind it, against our drift")
+
+
+func test_no_lead_on_what_fire_cannot_touch() -> void:
+	# A jump vortex: weapon fire doesn't affect it (owner, 2026-12-03).
+	var w := _world()
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	(w.system as System).add_ship(fighter)
+	var vortex := _beacon(w, null)
+	vortex.takes_fire = false
+	assert_eq(LeadIndicator.lead_targets(fighter, vortex, null), [] as Array[SpaceObject])
