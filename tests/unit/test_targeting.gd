@@ -59,7 +59,7 @@ func test_the_hud_has_targeting_comms_and_status() -> void:
 	assert_not_null(hud.targets)
 	assert_not_null(hud.get_node("CommsMenu"))
 	assert_not_null(hud.get_node("DockStatusLabel"))
-	for action in ["target_next", "target_prev", "target_subsystem", "comms"]:
+	for action in ["target_next", "target_prev", "target_subsystem", "priority_target", "comms"]:
 		assert_true(InputMap.has_action(action), action)
 
 

@@ -72,7 +72,7 @@ static func named_ship(ship: Ship) -> Ship:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P):
+	if not event.is_action_pressed("priority_target"):  # P
 		return
 	if _galaxy == null:
 		return
