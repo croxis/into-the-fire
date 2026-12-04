@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://ships/jump_gates/four_pylon/gate_metal.jpg" id="1"]
+
+[resource]
+cull_mode = 2
+albedo_color = Color(0.55, 0.57, 0.77, 1)
+albedo_texture = ExtResource("1")
+uv1_triplanar = true
+uv1_scale = Vector3(1.2, 0.45, 2.4)
+metallic = 0.3
+roughness = 0.45

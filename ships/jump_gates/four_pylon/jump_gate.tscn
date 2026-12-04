@@ -2,6 +2,14 @@
 
 [ext_resource type="PackedScene" uid="uid://d0ktafc687puh" path="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf" id="1_dr4yx"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="2_5f5s0"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_blue_metal.tres" id="2_bqsr2"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_grey_metal.tres" id="3_fu361"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_yellow_glow.tres" id="4_nvcva"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_red_metal.tres" id="5_7exhk"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_panel.tres" id="6_ac6j5"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_flash.tres" id="8_fu361"]
+
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_washout.tres" id="9_washo"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syh0j"]
 cull_mode = 2
@@ -34,9 +42,93 @@ tracks/1/keys = {
 "update": 0,
 "values": [true, false]
 }
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Flashes/PylonFlash1:instance_shader_parameters/intensity")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Flashes/PylonFlash2:instance_shader_parameters/intensity")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Flashes/PylonFlash3:instance_shader_parameters/intensity")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Flashes/PylonFlash4:instance_shader_parameters/intensity")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Flashes/Burst:instance_shader_parameters/intensity")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("BurstLight:light_energy")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Flashes/Washout:instance_shader_parameters/intensity")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
 
-[sub_resource type="Animation" id="Animation_iks56"]
-length = 1.68
+[sub_resource type="Animation" id="Animation_fu361"]
+length = 4.38
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -44,10 +136,10 @@ tracks/0/path = NodePath("1/VortexOut:scale")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat64Array(0, 0.21, 0.42, 0.63, 0.84, 1.05, 1.26, 1.47, 1.68),
-"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat64Array(0, 2.7, 2.91, 3.12, 3.33, 3.54, 3.75, 3.96, 4.17, 4.38),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0.318, 0.635, 0.318), Vector3(13.95, 18.14, 13.33), Vector3(49.78, 64.15, 47.53), Vector3(100.51, 129.3, 95.96), Vector3(158.85, 204.22, 151.64), Vector3(217.19, 279.14, 207.33), Vector3(267.92, 344.28, 255.76), Vector3(303.75, 390.29, 289.96), Vector3(317.38, 407.8, 302.97)]
+"values": [Vector3(0.318, 0.635, 0.318), Vector3(0.318, 0.635, 0.318), Vector3(13.95, 18.14, 13.33), Vector3(49.78, 64.15, 47.53), Vector3(100.51, 129.3, 95.96), Vector3(158.85, 204.22, 151.64), Vector3(217.19, 279.14, 207.33), Vector3(267.92, 344.28, 255.76), Vector3(303.75, 390.29, 289.96), Vector3(317.38, 407.8, 302.97)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -56,29 +148,299 @@ tracks/1/path = NodePath("1/VortexOut:visible")
 tracks/1/interp = 0
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat64Array(0),
-"transitions": PackedFloat64Array(1),
+"times": PackedFloat64Array(0, 2.7),
+"transitions": PackedFloat64Array(1, 1),
 "update": 0,
-"values": [true]
+"values": [false, true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Flashes/PylonFlash1:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(5.8, 0, -5.4), Vector3(5.8, 0, -5.4), Vector3(0.9, 0, -5.4), Vector3(0.9, 0, -5.4), Vector3(-4.1, 0, -5.4), Vector3(-4.1, 0, -5.4), Vector3(-9.1, 0, -5.4), Vector3(-9.1, 0, -5.4), Vector3(-14, 0, -5.4), Vector3(-14, 0, -5.4), Vector3(-14.5, 0, -3.6), Vector3(-15, 0, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Flashes/PylonFlash2:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(5.8, 0, 5.4), Vector3(5.8, 0, 5.4), Vector3(0.9, 0, 5.4), Vector3(0.9, 0, 5.4), Vector3(-4.1, 0, 5.4), Vector3(-4.1, 0, 5.4), Vector3(-9.1, 0, 5.4), Vector3(-9.1, 0, 5.4), Vector3(-14, 0, 5.4), Vector3(-14, 0, 5.4), Vector3(-14.5, 0, 3.6), Vector3(-15, 0, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Flashes/PylonFlash3:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(5.8, 4.4, 0), Vector3(5.8, 4.4, 0), Vector3(0.9, 4.4, 0), Vector3(0.9, 4.4, 0), Vector3(-4.1, 4.4, 0), Vector3(-4.1, 4.4, 0), Vector3(-9.1, 4.4, 0), Vector3(-9.1, 4.4, 0), Vector3(-14, 4.4, 0), Vector3(-14, 4.4, 0), Vector3(-14.5, 2.9, 0), Vector3(-15, 0, 0)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Flashes/PylonFlash4:position")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(5.8, -4.4, 0), Vector3(5.8, -4.4, 0), Vector3(0.9, -4.4, 0), Vector3(0.9, -4.4, 0), Vector3(-4.1, -4.4, 0), Vector3(-4.1, -4.4, 0), Vector3(-9.1, -4.4, 0), Vector3(-9.1, -4.4, 0), Vector3(-14, -4.4, 0), Vector3(-14, -4.4, 0), Vector3(-14.5, -2.9, 0), Vector3(-15, 0, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Flashes/PylonFlash1:instance_shader_parameters/intensity")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.04, 1.08, 1.12, 1.16, 1.2, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44, 1.48, 1.6, 1.76, 1.92, 2.1, 2.24, 2.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.2, 0.5, 0.275, 0.1, 0.26, 0.65, 0.3575, 0.1, 0.328, 0.82, 0.451, 0.1, 0.4, 1.0, 0.55, 0.1, 0.488, 1.22, 0.671, 0.1, 0.5, 1.4, 1.8, 1.9, 1.4, 0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Flashes/PylonFlash2:instance_shader_parameters/intensity")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.04, 1.08, 1.12, 1.16, 1.2, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44, 1.48, 1.6, 1.76, 1.92, 2.1, 2.24, 2.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.2, 0.5, 0.275, 0.1, 0.26, 0.65, 0.3575, 0.1, 0.328, 0.82, 0.451, 0.1, 0.4, 1.0, 0.55, 0.1, 0.488, 1.22, 0.671, 0.1, 0.5, 1.4, 1.8, 1.9, 1.4, 0.0]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Flashes/PylonFlash3:instance_shader_parameters/intensity")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.04, 1.08, 1.12, 1.16, 1.2, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44, 1.48, 1.6, 1.76, 1.92, 2.1, 2.24, 2.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.2, 0.5, 0.275, 0.1, 0.26, 0.65, 0.3575, 0.1, 0.328, 0.82, 0.451, 0.1, 0.4, 1.0, 0.55, 0.1, 0.488, 1.22, 0.671, 0.1, 0.5, 1.4, 1.8, 1.9, 1.4, 0.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Flashes/PylonFlash4:instance_shader_parameters/intensity")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.68, 0.72, 0.76, 0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.04, 1.08, 1.12, 1.16, 1.2, 1.24, 1.28, 1.32, 1.36, 1.4, 1.44, 1.48, 1.6, 1.76, 1.92, 2.1, 2.24, 2.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.2, 0.5, 0.275, 0.1, 0.26, 0.65, 0.3575, 0.1, 0.328, 0.82, 0.451, 0.1, 0.4, 1.0, 0.55, 0.1, 0.488, 1.22, 0.671, 0.1, 0.5, 1.4, 1.8, 1.9, 1.4, 0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Flashes/Burst:instance_shader_parameters/intensity")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat64Array(0, 1.84, 1.96, 2.08, 2.2, 2.28, 2.4, 2.52),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.5, 1.3, 1.8, 2.4, 2.4, 0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Flashes/Burst:scale")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat64Array(0, 1.84, 2.08, 2.2, 2.28, 2.4, 2.52),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(6, 6, 6), Vector3(6, 6, 6), Vector3(14, 14, 14), Vector3(18, 18, 18), Vector3(40, 40, 40), Vector3(40, 40, 40), Vector3(20, 20, 20)]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("BurstLight:light_energy")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.68, 0.76, 0.84, 0.92, 1, 1.08, 1.16, 1.24, 1.32, 1.4, 1.52, 1.76, 2.08, 2.28, 2.4, 2.56),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.2, 0.0, 0.4, 0.0, 0.65, 0.0, 1.0, 0.0, 1.5, 0.1, 2.5, 4.5, 9.0, 9.0, 0.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("BurstLight:position")
+tracks/13/interp = 0
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat64Array(0, 0.84, 1, 1.16, 1.32, 1.76),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [{
+"x": 1719.0,
+"y": 90.7,
+"z": 232.0
+}, {
+"x": 163.0,
+"y": 90.7,
+"z": 232.0
+}, {
+"x": -1425.0,
+"y": 90.7,
+"z": 232.0
+}, {
+"x": -3013.0,
+"y": 90.7,
+"z": 232.0
+}, {
+"x": -4569.0,
+"y": 90.7,
+"z": 232.0
+}, {
+"x": -4887.0,
+"y": 90.7,
+"z": 232.0
+}]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Flashes/Washout:instance_shader_parameters/intensity")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.68, 0.76, 0.86, 0.92, 1.02, 1.08, 1.18, 1.24, 1.34, 1.4, 1.52, 1.76, 2.08, 2.24, 2.4, 2.56, 2.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.1, 0.0, 0.17, 0.0, 0.25, 0.0, 0.34, 0.0, 0.45, 0.15, 0.62, 0.88, 1.0, 1.0, 0.6, 0.0]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_0q8hg"]
 _data = {
 &"close": SubResource("Animation_s5apy"),
-&"open": SubResource("Animation_iks56")
+&"open": SubResource("Animation_fu361")
 }
+
+[sub_resource type="QuadMesh" id="QuadMesh_7exhk"]
+size = Vector2(2, 2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_ac6j5"]
+size = Vector2(2, 2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_bw7s2"]
+size = Vector2(2, 2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_d4xqc"]
+size = Vector2(2, 2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_yptvf"]
+size = Vector2(2, 2)
 
 [node name="JumpGate" type="Node3D" unique_id=1837560892]
 
 [node name="1" parent="." unique_id=1860874259 instance=ExtResource("1_dr4yx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2755903973962415, 0, 2.486781792080446)
 
+[node name="BlackPlane" parent="1" index="0" unique_id=1274450415]
+visible = false
+
+[node name="Jumpgate" parent="1" index="1" unique_id=2057810183]
+surface_material_override/0 = ExtResource("2_bqsr2")
+surface_material_override/1 = ExtResource("3_fu361")
+surface_material_override/2 = ExtResource("4_nvcva")
+surface_material_override/3 = ExtResource("5_7exhk")
+surface_material_override/4 = ExtResource("6_ac6j5")
+
+[node name="LightArray1" parent="1" index="2" unique_id=156007820]
+transform = Transform3D(2.0449518475600635e-12, 3.5964251211049063e-05, -317.57394409179483, -3.5964251211049063e-05, -317.5739440917928, -3.5964251211049063e-05, -317.57394409179483, 3.5964251211049063e-05, 2.0278865865577506e-12, -1.1752746e-06, -1.8524318e-13, -15.596645)
+
+[node name="Plane" parent="1" index="4" unique_id=1776744562]
+visible = false
+
+[node name="RedGlow" parent="1" index="5" unique_id=1381104792]
+visible = false
+
 [node name="VortexOut" parent="1" index="6" unique_id=1685170414]
 transform = Transform3D(317.38, 0, 0, 0, 2.4970548234614534e-14, -302.97, 0, 407.8, 1.855156203688368e-14, -7873.041, 90.70440673828124, 161.4334)
 surface_material_override/0 = ExtResource("2_5f5s0")
 surface_material_override/1 = SubResource("StandardMaterial3D_syh0j")
 
+[node name="VortexOutMatRotObj" parent="1" index="7" unique_id=531218654]
+transform = Transform3D(763.67566, 0, 0, 0, 33.311298626396095, -762.9487378489009, 0, 762.9487378489009, 33.311298626396095, -23.174995, 0, 0)
+
 [node name="JumpPointAnimation" type="AnimationPlayer" parent="." unique_id=956561124]
 libraries/ = SubResource("AnimationLibrary_0q8hg")
+
+[node name="Flashes" type="Node3D" parent="." unique_id=248245566]
+transform = Transform3D(317.574, 0, 0, 0, 317.574, 0, 0, 0, 317.574, -123.24, 90.7, 232.04)
+
+[node name="PylonFlash1" type="MeshInstance3D" parent="Flashes" unique_id=1347466826]
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 0, -5.4)
+material_override = ExtResource("8_fu361")
+extra_cull_margin = 4.0
+instance_shader_parameters/intensity = 0.0
+mesh = SubResource("QuadMesh_7exhk")
+
+[node name="PylonFlash2" type="MeshInstance3D" parent="Flashes" unique_id=1856941253]
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 0, 5.4)
+material_override = ExtResource("8_fu361")
+extra_cull_margin = 4.0
+instance_shader_parameters/intensity = 0.0
+mesh = SubResource("QuadMesh_ac6j5")
+
+[node name="PylonFlash3" type="MeshInstance3D" parent="Flashes" unique_id=1571668842]
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 4.4, 0)
+material_override = ExtResource("8_fu361")
+extra_cull_margin = 4.0
+instance_shader_parameters/intensity = 0.0
+mesh = SubResource("QuadMesh_bw7s2")
+
+[node name="PylonFlash4" type="MeshInstance3D" parent="Flashes" unique_id=366255442]
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, -4.4, 0)
+material_override = ExtResource("8_fu361")
+extra_cull_margin = 4.0
+instance_shader_parameters/intensity = 0.0
+mesh = SubResource("QuadMesh_d4xqc")
+
+[node name="Burst" type="MeshInstance3D" parent="Flashes" unique_id=1619209476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 0)
+material_override = ExtResource("8_fu361")
+extra_cull_margin = 40.0
+instance_shader_parameters/intensity = 0.0
+instance_shader_parameters/redness = 0.15
+mesh = SubResource("QuadMesh_yptvf")
+
+[node name="Washout" type="MeshInstance3D" parent="Flashes" unique_id=1730954211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 0)
+material_override = ExtResource("9_washo")
+extra_cull_margin = 16384.0
+instance_shader_parameters/intensity = 0.0
+mesh = SubResource("QuadMesh_yptvf")
+
+[node name="BurstLight" type="OmniLight3D" parent="." unique_id=443980519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4887, 90.7, 232)
+light_color = Color(1, 0.9411765, 0.93333334, 1)
+light_energy = 0.0
+omni_range = 20000.0
+omni_attenuation = 0.0
 
 [editable path="1"]

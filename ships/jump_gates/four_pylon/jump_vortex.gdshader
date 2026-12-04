@@ -9,8 +9,11 @@ uniform sampler2D edge_fade : repeat_disable, filter_linear;
 uniform vec3 base_color = vec3(0.0, 0.0, 0.564);
 uniform vec3 streak_color_1 = vec3(0.504, 1.0, 1.0);
 uniform vec3 streak_color_2 = vec3(0.063, 0.551, 1.0);
-uniform float brightness = 1.8;
+uniform float brightness = 1.3;
 uniform float swirl_speed = 1.0;
+/** Along the funnel (0 tip, 1 mouth): black below the first, full colour above the second. */
+uniform float core_black = 0.08;
+uniform float core_edge = 0.68;
 uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 /** Negative: animate from TIME. Otherwise freeze at this Blender frame (for comparing). */
 uniform float frozen_frame = -1.0;
@@ -65,9 +68,8 @@ void fragment() {
 
 	// 0 at the far tip, 1 at the mouth.
 	float along = (b.x - MESH_MIN_X) / (MESH_MAX_X - MESH_MIN_X);
-	// Dark far end.
-	float t = clamp((1.3 - 0.8 * (2.0 * along - 1.0)) * 0.5, 0.0, 1.0);
-	float glow = 1.0 - bricont(t * t * (3.0 - 2.0 * t), 1.2005, 1.3411);
+	// Dark far end: sizes matched by eye to the on-screen jump point.
+	float glow = 0.761 * smoothstep(core_black, core_edge, along);
 	// Soft mouth.
 	float alpha = bricont(textureLod(edge_fade, vec2(along), 0.0).r, 0.9365, 1.0);
 
