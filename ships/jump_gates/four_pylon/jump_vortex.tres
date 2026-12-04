@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://ships/jump_gates/four_pylon/jump_vortex.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://ships/jump_gates/four_pylon/vortex_streaks.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://ships/jump_gates/four_pylon/vortex_alpha.jpg" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/streaks = ExtResource("2")
+shader_parameter/edge_fade = ExtResource("3")

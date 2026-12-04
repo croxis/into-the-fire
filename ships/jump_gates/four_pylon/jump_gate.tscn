@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://b7au7mgro1f5g"]
+
+[ext_resource type="PackedScene" uid="uid://d0ktafc687puh" path="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf" id="1_dr4yx"]
+[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="2_5f5s0"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syh0j"]
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 1)
+
+[sub_resource type="Animation" id="Animation_s5apy"]
+length = 0.88
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("1/VortexOut:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat64Array(0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77, 0.88),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(317.38, 407.8, 302.97), Vector3(303.75, 390.29, 289.96), Vector3(267.92, 344.28, 255.76), Vector3(217.19, 279.14, 207.33), Vector3(158.85, 204.22, 151.64), Vector3(100.51, 129.3, 95.96), Vector3(49.78, 64.15, 47.53), Vector3(13.95, 18.14, 13.33), Vector3(0.318, 0.635, 0.318)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("1/VortexOut:visible")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat64Array(0, 0.88),
+"transitions": PackedFloat64Array(1, 1),
+"update": 0,
+"values": [true, false]
+}
+
+[sub_resource type="Animation" id="Animation_iks56"]
+length = 1.68
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("1/VortexOut:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat64Array(0, 0.21, 0.42, 0.63, 0.84, 1.05, 1.26, 1.47, 1.68),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.318, 0.635, 0.318), Vector3(13.95, 18.14, 13.33), Vector3(49.78, 64.15, 47.53), Vector3(100.51, 129.3, 95.96), Vector3(158.85, 204.22, 151.64), Vector3(217.19, 279.14, 207.33), Vector3(267.92, 344.28, 255.76), Vector3(303.75, 390.29, 289.96), Vector3(317.38, 407.8, 302.97)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("1/VortexOut:visible")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 0,
+"values": [true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_0q8hg"]
+_data = {
+&"close": SubResource("Animation_s5apy"),
+&"open": SubResource("Animation_iks56")
+}
+
+[node name="JumpGate" type="Node3D" unique_id=1837560892]
+
+[node name="1" parent="." unique_id=1860874259 instance=ExtResource("1_dr4yx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2755903973962415, 0, 2.486781792080446)
+
+[node name="VortexOut" parent="1" index="6" unique_id=1685170414]
+transform = Transform3D(317.38, 0, 0, 0, 2.4970548234614534e-14, -302.97, 0, 407.8, 1.855156203688368e-14, -7873.041, 90.70440673828124, 161.4334)
+surface_material_override/0 = ExtResource("2_5f5s0")
+surface_material_override/1 = SubResource("StandardMaterial3D_syh0j")
+
+[node name="JumpPointAnimation" type="AnimationPlayer" parent="." unique_id=956561124]
+libraries/ = SubResource("AnimationLibrary_0q8hg")
+
+[editable path="1"]

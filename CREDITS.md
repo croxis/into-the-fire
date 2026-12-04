@@ -26,3 +26,7 @@ Reticle tutorial by Legion Games: https://www.youtube.com/watch?v=EKVYfF8oG0s
 
 
 Star Data from: https://codeberg.org/astronexus/athyg/src/branch/main/
+
+Jump point vortex textures and material design by C@rtman (freeware, not for sale)
+
+Four-pylon jumpgate by Yuri A. Parovin (freeware, non-commercial; credit Foundation Imaging, Netter Digital, Warner Bros. and the author)
