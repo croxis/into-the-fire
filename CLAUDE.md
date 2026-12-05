@@ -41,25 +41,14 @@ Jolt physics, zero gravity and damping. Speed cap raised to 10 km/s, spin cap 13
 (`physics/jolt_physics_3d/limits/*`). Zone spaces are inactive and stepped by `ZoneStepper`; a space created
 outside a zone is still stepped by the engine.
 
-Engine changes live in the godot-custom repo (usually `../godot-custom`, https://gitlab.com/croxis/godot-custom):
-`versions.env` pins the Godot release and LimboAI commit, `patches/` the engine patches. Its tagged
-releases (`<godot version>-itf.<n>`) publish editors, export templates (`.tpz`), Tracy templates,
-`extension_api.json` and the CI image (`ci-image/Dockerfile`). `.gitlab-ci.yml` uses
-`registry.gitlab.com/croxis/godot-custom:<release>`; bump it to move CI to a new release. godot-ci is no
-longer used.
+Engine changes live in the godot-custom repo (usually `../godot-custom`), not here; releases and the CI
+image: `documentation/engine.md`.
 
 ## Running
 
-Main scene `res://entry.tscn`; flags parsed by `boot/launch_options.gd`, dispatched in `entry.gd`, full
-reference in `documentation/command_line.md`. The main menu exists only when there is a UI.
-
-| Flags | Mode |
-| --- | --- |
-| (none) | Client with title screen and menu |
-| `--server [--game=NAME --password=PW --port=N]` | Dedicated server (also `dedicated_server` feature, or `--headless` alone) |
-| `--testserver` | Hosts "Test Server" on port 2258 and plays |
-| `--testplayer [--host=ADDR --faction=NAME --launch]` | Joins after 5 s; `--faction` spawns without the menu, `--launch` also presses Launch |
-| `--xr-mode on` | OpenXR (low priority) |
+Main scene `res://entry.tscn`; flags parsed by `boot/launch_options.gd`, dispatched in `entry.gd`, all
+listed in `documentation/command_line.md`. Modes: none (client with menu), `--server` (dedicated),
+`--testserver` (host and play), `--testplayer` (auto-join).
 
 Default port 2258, max 12 peers (`network/network.gd`). Dedicated servers run `--headless` on GPU-less
 machines; nothing on the server path may depend on rendering.
@@ -102,8 +91,7 @@ Autoloads include netfox (`NetworkTime`, `NetworkRollback`, ...), `Log`, `LimboC
 
 - ENet, encrypted with DTLS (`ServerIdentity`, `KnownServers` pins certificates), with Godot's high-level multiplayer (RPCs, `MultiplayerSpawner`, `MultiplayerSynchronizer`). Server
   authoritative. netfox 1.35 is installed, rollback disabled; own-ship prediction is our own (`ships/CLAUDE.md`).
-  netfox carries two ITF patches, marked "ITF patch": `network-time.gd` (`lead_seconds`, time dilation) and
-  `network-time-synchronizer.gd` (drops stalled clock samples); see `characters/CLAUDE.md`. Reapply on updates.
+  netfox carries two patches marked "ITF patch" (`characters/CLAUDE.md`): reapply on updates.
 - The simulation runs on netfox ticks, 60 Hz inside the physics frame, in a fixed order: `before_tick`
   characters hand input to their console's helm, `on_tick` ships run their helms then fly
   (`Ship._rollback_tick`), `after_tick` `ZoneStepper` steps each zone. Nothing ticks until a game is hosted or
@@ -120,7 +108,7 @@ Autoloads include netfox (`NetworkTime`, `NetworkRollback`, ...), `Log`, `LimboC
 
 ## Tests and CI
 
-Tests need the custom engine binary (`GODOT` below); stock Godot lacks LimboAI and doubles.
+Tests need the custom engine binary (`GODOT` below). Details and CI jobs: `documentation/testing.md`.
 
 - Unit tests: GUT 9.7.1, `tests/unit/test_*.gd`. GUT fails a test on any engine error, script error or
   `push_error` during it. `tests/run.sh` prints one line on a pass, only the failing tests' output otherwise
@@ -128,20 +116,15 @@ Tests need the custom engine binary (`GODOT` below); stock Godot lacks LimboAI a
   ```bash
   GODOT=$GODOT tests/run.sh
   ```
-- Smoke test: boots `--server` headless for 1800 frames, checks startup markers, fails on any error not in
-  `tests/smoke/known_issues.txt` (remove a line when its cause is fixed).
+- Smoke (headless server boot) and join (server plus client) tests; remove a `tests/smoke/known_*issues.txt`
+  line when its cause is fixed.
   ```bash
   GODOT=$GODOT tests/smoke/server_smoke.sh
-  ```
-- Join test: a headless server and a `--testplayer --launch` client over ENet (port 2270); fails on a missing
-  join step in either log or an error not in `tests/smoke/known_issues.txt` / `known_client_issues.txt`.
-  ```bash
   GODOT=$GODOT tests/smoke/join_smoke.sh
   ```
 - Write a failing test first when fixing a bug. No game state in statics; tests make their own (e.g. a fresh
   `FactionRegistry` in `before_each`).
 - `test_ship_flight.gd` run on its own fails on a known Jolt warning (`zones/CLAUDE.md`); the full suite passes.
-- CI (`.gitlab-ci.yml`): import, `unit-tests` (JUnit), `server-smoke` and `join-smoke`, then Linux and Windows debug exports.
 
 ## godot-ai MCP
 
