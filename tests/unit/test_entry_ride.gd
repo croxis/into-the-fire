@@ -311,3 +311,112 @@ func test_a_ride_hyperspace_never_takes_ends_its_ship() -> void:
 	hazard.transition_depth = 12000.0  # Its end no longer reaches the transition.
 	await Ticks.run(3, 1000 + TICKS + EntryRide.LOST_TICKS)
 	assert_true(not is_instance_valid(ship) or ship.is_queued_for_deletion(), "lost in the vortex")
+
+
+# --- Leftovers (owner, 2026-12-05) --------------------------------------------
+
+## A server state for our ship: at local [param local] moving at local
+## [param velocity], after input [param ack].
+func _server_state(local: Vector3, velocity: Vector3) -> FlightIntegrator.FlightState:
+	var s := FlightIntegrator.FlightState.new()
+	s.transform = Transform3D(point.global_basis, _world(local))
+	s.linear_velocity = point.global_basis * velocity
+	return s
+
+
+func test_a_replay_that_crosses_the_mouth_starts_the_ride_there() -> void:
+	# Our live prediction didn't cross (or dropped its ride), but replaying
+	# from the server's state does: that is what the server will do, so the
+	# ride starts at the tick the replay crossed, from the replayed state.
+	var ship := _starfury(Vector3(100, 0, 50), Vector3(0, 0, -400))
+	ship.prediction_forced = true
+	var ack := open_at + 10
+	ship.reconciler.reconcile(_server_state(Vector3(100, 0, 3), Vector3(0, 0, -400)), ack, ack + 5)
+	assert_not_null(ship.entry_ride, "riding in")
+	if ship.entry_ride == null:
+		return
+	assert_eq(ship.entry_ride.start_tick, ack + 2, "crossed while stepping tick ack + 1, found at the next")
+	assert_lt(-_local(ship.entry_ride.start.origin).z, 10.0, "just in")
+	assert_gt(-_local(ship.entry_ride.start.origin).z, 0.0)
+	assert_true(ship.freeze, "held on it")
+	assert_false(ship.entry_ride_confirmed, "ours until the server's comes")
+
+
+func test_a_late_server_crossing_keeps_the_pilot_riding() -> void:
+	# Our prediction crossed at 1000; the server's ship, a little behind ours,
+	# crosses later. When its states show it still flying, we drop our ride and
+	# replay: the replay crosses again, so we ride on with no snap back.
+	var ship := _riding()
+	var start := ship.entry_ride.start_tick
+	var ack := start + ShipReconciler.ENTRY_SLACK_TICKS
+	ship.reconciler.reconcile(_server_state(Vector3(0, 0, 12), Vector3(0, 0, -400)), ack, ack + 4)
+	assert_not_null(ship.entry_ride, "riding again")
+	if ship.entry_ride:
+		assert_eq(ship.entry_ride.start_tick, ack + 3, "where the server's ship crosses (12 m at 6.7 m a tick, plus the pull)")
+
+
+func test_the_servers_ride_eases_in() -> void:
+	# The server's ride differs a little from ours (its state at the mouth):
+	# no jump, it eases over to it within about 100 ms.
+	var ship := _riding()
+	var tick := 1010
+	ship.place(ship.entry_ride.transform_at(tick))
+	var shown := ship.global_position
+	var server_ride := _ride(Vector3(0.5, 0, -5), Vector3(0, 0, -401))
+	var was: int = NetworkTime._tick
+	NetworkTime._tick = tick  # The client's own tick (netfox doesn't run in tests).
+	ship._receive_entry_ride(server_ride.to_data())
+	NetworkTime._tick = was
+	assert_almost_eq(ship.global_position, shown, Vector3.ONE * 1e-6, "no jump when it arrives")
+	ship._follow_ride(tick)
+	var gap := ship.global_position.distance_to(server_ride.transform_at(tick + 1).origin)
+	assert_gt(gap, 0.05, "still easing")
+	for t in range(tick + 1, tick + 20):
+		ship._follow_ride(t)
+	assert_almost_eq(ship.global_position, server_ride.transform_at(tick + 20).origin, Vector3.ONE * 1e-3, "on it")
+
+
+func test_players_aboard_get_the_ride_too() -> void:
+	# A passenger's client, not predicting the ship, keeps its ride: their
+	# flash, and their helm if they take it partway (then prediction follows it).
+	var ship := _starfury(Vector3(0, 0, -5), Vector3(0, 0, -400))
+	var ride := _ride(Vector3(0, 0, -5), Vector3(0, 0, -400))
+	ship._receive_entry_ride(ride.to_data())
+	assert_not_null(ship.entry_ride)
+	assert_true(ship.is_riding(), "no one aboard fires")
+	ship.prediction_forced = true  # They took the helm.
+	for t in range(1040, 1080):
+		ship._follow_ride(t)
+	assert_almost_eq(ship.global_position, ride.transform_at(1080).origin, Vector3.ONE * 1e-2,
+			"on the ride (eased over from where it was drawn)")
+	var server := FlightIntegrator.FlightState.new()
+	assert_eq(ship.reconciler.ride_overrides(server, 1040, 1045, false).size(), 1, "the server's own: kept")
+
+
+func test_taking_the_helm_partway_eases_onto_the_ride() -> void:
+	# A passenger's client drew the ship from snapshots, a little behind; once
+	# they predict it, it eases onto the ride instead of jumping.
+	var ship := _starfury(Vector3(0, 0, -5), Vector3(0, 0, -400))
+	var ride := _ride(Vector3(0, 0, -5), Vector3(0, 0, -400))
+	ship._receive_entry_ride(ride.to_data())
+	ship.place(ride.transform_at(1037))  # Drawn 3 ticks behind.
+	var shown := ship.global_position
+	ship.prediction_forced = true
+	ship._follow_ride(1040)
+	assert_lt(ship.global_position.distance_to(shown), ship.global_position.distance_to(
+			ride.transform_at(1041).origin), "nearer where it was drawn than the ride, at first")
+	for t in range(1041, 1070):
+		ship._follow_ride(t)
+	assert_almost_eq(ship.global_position, ride.transform_at(1070).origin, Vector3.ONE * 1e-2,
+			"on it within half a second")
+
+
+func test_a_ship_crossing_by_itself_is_on_its_ride_at_once() -> void:
+	# The pilot's own crossing (check_entry) starts the ride where the ship is:
+	# nothing to ease.
+	var ship := _starfury(Vector3(100, 0, 3), Vector3(0, 0, -400))
+	await Ticks.run(2, open_at + 1)
+	var ride := ship.entry_ride
+	assert_not_null(ride)
+	if ride:
+		assert_almost_eq(ship.global_position, ride.transform_at(open_at + 3).origin, Vector3.ONE * 1e-6)

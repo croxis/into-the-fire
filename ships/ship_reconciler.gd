@@ -101,9 +101,17 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 	if ship.flight == null:
 		ship.flight = FlightIntegrator.from_body(PhysicsServer3D.body_get_direct_state(ship.get_rid()))
 	var now := prediction.reconcile(server, ack, last_tick, ship.flight, NetworkTime.ticktime,
-			ship.replay_thrust, ship.vortex_force)
+			ship.replay_thrust, ship.vortex_force, _entry_crossing)
 	if now == null:
 		return  # Older than a state already used.
+	if prediction.stopped_tick >= 0:
+		# The replay came in through an entry vortex's mouth, as the server's
+		# ship will (or did): ride in from there, as it does (slice 1c).
+		var shown := ship.global_position
+		ship.begin_entry_ride(prediction.stopped_by, now.transform, now.linear_velocity,
+				prediction.stopped_tick)
+		ship.ease_onto_entry_ride(last_tick + 1, shown)
+		return
 	ship.place(smoother.apply(ship.global_transform, now.transform))
 	var error := smoother.last_correction
 	if error > 0.001:
@@ -111,6 +119,13 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		_largest_correction = maxf(_largest_correction, error)
 	ship.linear_velocity = now.linear_velocity
 	ship.angular_velocity = now.angular_velocity
+
+
+## A replay step from [param before] to [param after], at [param tick] next:
+## the entry vortex whose mouth it came in through, or null.
+func _entry_crossing(before: FlightIntegrator.FlightState, after: FlightIntegrator.FlightState,
+		tick: int) -> Variant:
+	return _ship.entry_crossed(before.transform.origin, after.transform.origin, tick)
 
 
 ## The pilot's client, for a server state [param server] after input

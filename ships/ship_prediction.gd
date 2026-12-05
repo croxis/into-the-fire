@@ -30,6 +30,11 @@ func record(tick: int, input: Variant) -> void:
 		_history.erase(_history.keys().min())
 
 
+## Where and why the last reconcile stopped early (see stop_when), or -1 and null.
+var stopped_tick := -1
+var stopped_by: Variant = null
+
+
 ## The ship's state at [param last_tick], replayed from [param server] (the
 ## server's state after applying input [param ack]). [param thrust_for] gives
 ## [force, torque] in world space for (input, state before the tick). A tick
@@ -37,10 +42,16 @@ func record(tick: int, input: Variant) -> void:
 ## adds forces that act on the ship whatever its input (a jump vortex:
 ## Ship.vortex_force): world force for (state, thrust force, tick), every tick.
 ## Returns null for an ack older than one already used. Input up to the ack is
-## forgotten.
+## forgotten. [param stop_when], if given, is asked after each tick with (state
+## before, state after, the next tick) and returns something to stop there, or
+## null: the replay then ends early with that state, and stopped_tick and
+## stopped_by say where and why (a ship crossing an entry vortex's mouth,
+## which takes it from that tick on: Ship.entry_crossed).
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		flight: FlightIntegrator, dt: float, thrust_for: Callable,
-		outside_for := Callable()) -> FlightIntegrator.FlightState:
+		outside_for := Callable(), stop_when := Callable()) -> FlightIntegrator.FlightState:
+	stopped_tick = -1
+	stopped_by = null
 	if not confirm(ack):
 		return null
 	var s := server.duplicate()
@@ -51,7 +62,14 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		var force := push[0]
 		if outside_for.is_valid():
 			force += outside_for.call(s, push[0], tick)
+		var before := s
 		s = flight.step(s, force, push[1], dt)
+		if stop_when.is_valid():
+			var why: Variant = stop_when.call(before, s, tick + 1)
+			if why != null:
+				stopped_tick = tick + 1
+				stopped_by = why
+				return s
 	return s
 
 

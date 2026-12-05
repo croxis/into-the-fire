@@ -502,3 +502,27 @@ func test_no_state_before_the_pilots_client_has_the_ship() -> void:
 	ship.interest.confirm(99)
 	assert_true(ship.reconciler.can_send_to(pilot, connected), "confirmed")
 	assert_false(ship.reconciler.can_send_to(pilot, PackedInt32Array()), "not connected")
+
+
+func test_a_replay_can_stop_where_something_takes_the_ship() -> void:
+	# A ship crossing an entry vortex's mouth in the replay (slice 1c): the
+	# replay stops there and says which tick the ride starts and why.
+	var start := FlightIntegrator.FlightState.new()
+	var at_5 := _fly(start, 1, 5)
+	var ahead := _fly(at_5, 6, 12)
+	var seen: Array[int] = []
+	var stop_at_9 := func(_before: FlightIntegrator.FlightState, _after: FlightIntegrator.FlightState,
+			tick: int) -> Variant:
+		seen.append(tick)
+		return &"mouth" if tick == 9 else null
+	var s := prediction.reconcile(at_5, 5, 12, flight, DT, _thrust, Callable(), stop_at_9)
+	assert_eq(seen, [7, 8, 9], "asked with the tick that follows each step")
+	assert_eq(prediction.stopped_tick, 9)
+	assert_eq(prediction.stopped_by, &"mouth")
+	assert_almost_eq(s.transform.origin, _fly(at_5, 6, 8).transform.origin, Vector3.ONE * 1e-9,
+			"the state after stepping tick 8 (the start of 9)")
+	assert_ne(s.transform.origin, ahead.transform.origin)
+	assert_eq(prediction.oldest_tick(), 6, "input up to the ack is forgotten as usual")
+	_replay(at_5, 6, 12)
+	assert_eq(prediction.stopped_tick, -1, "the next replay starts afresh")
+	assert_null(prediction.stopped_by)

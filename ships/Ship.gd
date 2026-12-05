@@ -100,6 +100,10 @@ var entry_ride_confirmed := false
 ## ZoneView the eye with it, about its origin). Drawing machines only.
 var view_scale := 1.0
 var _entry_check_from := Vector3.INF  # Where it was at the last mouth check.
+var _ride_offset := Vector3.ZERO  # The pilot's client: shown minus ride, easing out.
+## Gaps beyond this onto an entry ride snap instead of easing, metres.
+const RIDE_SNAP_DISTANCE := 2000.0
+var _entry_held := false  # Whether this machine has held the ship on its entry ride yet.
 
 
 ## How fast it is moving: its body's velocity, or its speed along a ride into
@@ -124,40 +128,55 @@ func start_entry_ride(data: Dictionary) -> void:
 
 
 ## The pilot's client: our prediction took the ship into an entry vortex, the
-## server's ship didn't go (ShipReconciler.ride_overrides). We fly it again.
+## server's ship didn't go (ShipReconciler.ride_overrides). We fly it again
+## (unless replaying from the server's state crosses again: it was only late).
 func cancel_entry_ride() -> void:
-	Log.log(["Ship ", name, ": the server didn't take it into the vortex; flying again"],
+	Log.log(["Ship ", name, ": the server didn't take it into the vortex yet; flying again"],
 			Log.MessageType.INFO)
 	entry_ride = null
 	entry_ride_confirmed = false
 	_ride_velocity = Vector3.ZERO
+	_ride_offset = Vector3.ZERO
+	_entry_held = false
 	freeze = false
 
 
-## The pilot's client: the server's ride into an entry vortex, which replaces
-## the one our prediction started (the same, unless it mispredicted).
+## Clients of the players aboard: the server's ride into an entry vortex. The
+## pilot's replaces the one their prediction started (the same, unless it
+## mispredicted), easing over to it; a passenger's keeps it for their flash and
+## for the helm, if they take it partway (prediction then follows it).
 @rpc("authority", "call_remote", "reliable")
 func _receive_entry_ride(data: Dictionary) -> void:
-	if not is_predicted_here():
-		return
 	var ours := entry_ride
+	var shown := global_position
 	start_entry_ride(data)
 	entry_ride_confirmed = true
+	if not is_predicted_here():
+		return
 	var tick := NetworkTime.tick
 	if ours == null or ours.transform_at(tick).origin.distance_to(entry_ride.transform_at(tick).origin) > 0.001:
 		reconciler.corrections += 1  # Counted in the prediction report.
+	ease_onto_entry_ride(tick, shown)
 
 
-## Server and the pilot's client, each tick before the ship flies: whether it
-## has just come in through an open entry vortex's mouth (from where it was at
-## the last check). Then it rides in (EntryRide) from this tick: its pilot has
-## lost control. The server tells the pilot's client its ride.
-func check_entry(tick: int) -> void:
-	var here := global_position
-	var from := _entry_check_from
-	_entry_check_from = here
-	if entry_ride or from == Vector3.INF or (not _ride_over and ride):
-		return
+## The pilot's client: the ship is shown at [param shown] at the start of
+## [param tick], and its entry ride has just changed: it eases over to the ride
+## (CorrectionSmoother's pace) instead of jumping.
+func ease_onto_entry_ride(tick: int, shown: Vector3) -> void:
+	var truth := entry_ride.transform_at(tick)
+	_ride_offset = shown - truth.origin
+	# Wider than CorrectionSmoother's: riding at km/s, a few ticks are hundreds of metres.
+	if _ride_offset.length() > RIDE_SNAP_DISTANCE:
+		_ride_offset = Vector3.ZERO
+	reconciler.smoother.reset()
+	_entry_held = true
+	_hold_on(Transform3D(truth.basis, truth.origin + _ride_offset), entry_ride.velocity_at(tick))
+
+
+## The entry vortex whose mouth a ship going from world [param from] to
+## [param to] came in through at [param tick], or null. Also for replays
+## (ShipReconciler.reconcile).
+func entry_crossed(from: Vector3, to: Vector3, tick: int) -> VortexHazard:
 	var system: System = null
 	for f: VortexForce in get_tree().get_nodes_in_group(VortexForce.GROUP):
 		if f.object == null or f.object.is_queued_for_deletion():
@@ -167,18 +186,43 @@ func check_entry(tick: int) -> void:
 		if System.find_for(f) != system:
 			continue
 		var hazard: VortexHazard = f.object.get_component(VortexHazard)
-		var entrance: JumpEntrance = f.object.get_component(JumpEntrance)
-		if hazard == null or entrance == null or not hazard.crossed_mouth(from, here, tick):
-			continue
-		var data := EntryRide.into(hazard, global_transform, linear_velocity, visual_radius(), tick,
-				roundi(entrance.entry_seconds / NetworkTime.ticktime),
-				roundi(entrance.smooth_seconds / NetworkTime.ticktime)).to_data()
-		start_entry_ride(data)
-		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-			var pilot := remote_pilot()
-			if pilot and pilot.multiplayer_id in multiplayer.get_peers():
-				_receive_entry_ride.rpc_id(pilot.multiplayer_id, data)
+		if hazard and f.object.get_component(JumpEntrance) and hazard.crossed_mouth(from, to, tick):
+			return hazard
+	return null
+
+
+## Starts riding into [param hazard]'s vortex from tick [param tick], the ship
+## then at [param at] moving at [param velocity]. Returns the ride's data.
+func begin_entry_ride(hazard: VortexHazard, at: Transform3D, velocity: Vector3, tick: int) -> Dictionary:
+	var entrance: JumpEntrance = hazard.object.get_component(JumpEntrance)
+	var data := EntryRide.into(hazard, at, velocity, visual_radius(), tick,
+			roundi(entrance.entry_seconds / NetworkTime.ticktime),
+			roundi(entrance.smooth_seconds / NetworkTime.ticktime)).to_data()
+	start_entry_ride(data)
+	return data
+
+
+## Server and the pilot's client, each tick before the ship flies: whether it
+## has just come in through an open entry vortex's mouth (from where it was at
+## the last check). Then it rides in (EntryRide) from this tick: its pilot has
+## lost control. The server tells the clients of the players aboard its ride.
+func check_entry(tick: int) -> void:
+	var here := global_position
+	var from := _entry_check_from
+	_entry_check_from = here
+	if entry_ride or from == Vector3.INF or (not _ride_over and ride):
 		return
+	var hazard := entry_crossed(from, here, tick)
+	if hazard == null:
+		return
+	var data := begin_entry_ride(hazard, global_transform, linear_velocity, tick)
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	for c in get_crew():
+		# Only clients that have this ship (an RPC to a node it lacks fails).
+		if c.is_player() and c.player_connected and not c._plays_here() \
+				and c.multiplayer_id in multiplayer.get_peers() and interest.confirmed.has(c.multiplayer_id):
+			_receive_entry_ride.rpc_id(c.multiplayer_id, data)
 ## Server: launch and recovery traffic (DeckControl), made when first used.
 var deck: DeckControl:
 	get:
@@ -450,7 +494,16 @@ func _follow_ride(tick: int) -> void:
 					Log.MessageType.WARNING)
 			destroy()
 			return
-		_hold_on(entry_ride.transform_at(tick + 1), entry_ride.velocity_at(tick + 1))
+		var to := entry_ride.transform_at(tick + 1)
+		if not _entry_held and tick > entry_ride.start_tick and is_predicted_here():
+			# Ridden here only from partway (a passenger took the helm): from
+			# where it was drawn, easing over.
+			ease_onto_entry_ride(tick + 1, global_position)
+		_entry_held = true
+		_ride_offset *= CorrectionSmoother.KEEP  # A changed ride easing in (ease_onto_entry_ride).
+		if _ride_offset.length_squared() < 1e-8:
+			_ride_offset = Vector3.ZERO
+		_hold_on(Transform3D(to.basis, to.origin + _ride_offset), entry_ride.velocity_at(tick + 1))
 		return
 	if ride == null or _ride_over:
 		return
