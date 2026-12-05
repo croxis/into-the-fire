@@ -35,9 +35,6 @@ uniform float core_size = 0.1;
 /** The soft white glow round the core, as a share of the mouth's radius. */
 uniform float halo_size = 0.33;
 uniform float brightness = 1.25;
-/** The faint rim at the mouth, where the wall kills (owner: for playtesting). */
-uniform float rim_strength = 0.18;
-uniform float rim_width = 0.006;
 /** 0..1, animated by the style: the close shrinks it to a bright oval. Per instance. */
 instance uniform float flare = 0.0;
 
@@ -105,16 +102,14 @@ void fragment() {
 
 	float density = arm * mix(0.5, 1.0, s);
 	// Gas fills the disc, a little brighter inward, gone softly at the mouth (cinematic: no hard edge;
-	// the rim below marks the wall).
+	// the HUD's approach cue shows pilots where the wall is, owner 2026-12-05).
 	float mouth_fade = 1.0 - smoothstep(0.62, 1.0, r);
 	float grow = 1.0 + 5.0 * flare;
 	float core = exp(-r / (core_size * grow));
 	float halo = exp(-r / (halo_size * grow)) * 0.6 * mix(0.6, 1.0, arm);
-	float rim = exp(-pow((1.0 - r) / rim_width, 2.0)) * rim_strength;
 
 	vec3 color = gas_color * density * (0.6 + 0.9 * (1.0 - r)) * brightness;
 	color = mix(color, core_color * (1.2 + 2.0 * flare), clamp(core * 1.3 + halo, 0.0, 1.0));
-	color += gas_color * rim * 1.5;
 	ALBEDO = color;
-	ALPHA = clamp(density * mouth_fade * 1.6 + core * 1.5 + halo + rim, 0.0, 1.0);
+	ALPHA = clamp(density * mouth_fade * 1.6 + core * 1.5 + halo, 0.0, 1.0);
 }
