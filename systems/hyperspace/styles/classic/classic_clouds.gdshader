@@ -3,7 +3,7 @@ shader_type sky;
 // cloud at every scale with near-black holes, drifting slowly, filling the view.
 // Drawn as the sky, at infinity, so it needs nothing placed in the huge zone.
 //
-// Cost: one pass over the screen, octaves x one 3D value noise per pixel. The
+// Cost: one pass over the screen, octaves + 4 3D value noises per pixel. The
 // radiance cubemap (aerial-perspective fog, reflections) is drawn with fewer
 // octaves (AT_CUBEMAP_PASS), as it is blurred anyway.
 
@@ -17,8 +17,13 @@ uniform float scale = 6.0;
 uniform int octaves : hint_range(1, 8) = 5;
 // Noise layers in the radiance cubemap.
 uniform int cubemap_octaves : hint_range(1, 8) = 3;
-// Churn: how fast the noise field slides through itself.
-uniform vec3 drift_velocity = vec3(0.004, 0.0015, -0.003);
+// How fast the cloud field slides past (noise units a second).
+uniform vec3 drift_velocity = vec3(0.6, 0.25, -0.45);
+// Boiling: how fast the clouds change shape, and how far the warp pushes them.
+uniform float boil_speed = 1.6;
+uniform float boil_amount = 0.4;
+// How fast the large light and dark regions sweep across.
+uniform vec3 region_velocity = vec3(-0.35, 0.15, 0.25);
 // Where the medium has moved to (a script sets it; later, currents).
 uniform vec3 drift_offset = vec3(0.0);
 // How much of the sky is hole: the cloud threshold (higher: more black).
@@ -64,9 +69,15 @@ float fbm(vec3 p, int layers) {
 void sky() {
 	int layers = AT_CUBEMAP_PASS ? cubemap_octaves : octaves;
 	vec3 p = EYEDIR * scale + drift_offset + drift_velocity * TIME;
-	float n = fbm(p, layers);
+	// Boil: warp the field by a slow, coarse noise that itself moves on.
+	vec3 q = p * 0.45;
+	float t = TIME * boil_speed;
+	vec3 warp = vec3(value_noise(q + vec3(0.0, 0.0, t)),
+			value_noise(q + vec3(5.2, 1.3, -t)),
+			value_noise(q + vec3(t, 8.7, 2.9))) - 0.5;
+	float n = fbm(p + warp * boil_amount * 2.0, layers);
 	// A second, much larger field makes whole regions darker or brighter.
-	float region = value_noise(EYEDIR * scale * 0.35 + drift_offset * 0.5 + vec3(4.1));
+	float region = value_noise(EYEDIR * scale * 0.35 + drift_offset * 0.5 + region_velocity * TIME + vec3(4.1));
 	float cloud = smoothstep(coverage - contrast * 0.5, coverage + contrast * 0.5, n);
 	float glow = smoothstep(0.62, 0.85, n) * region;
 	vec3 color = mix(dark_color, cloud_color, cloud * mix(0.55, 1.0, region));

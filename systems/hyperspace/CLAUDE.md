@@ -36,5 +36,9 @@ falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "mo
   custom data, so the per-cloud data is also in `clouds` for tests.
 - Editor gotcha: saving a scene whose script the editor hasn't rescanned drops its exports (`title`); check
   the `.tscn` after saving.
-- Cloud motion is `drift_velocity * TIME + drift_offset`; `drift_offset` is the hook for currents (not built).
+- The background never holds still (owner, 2026-12-05, from the video): the field drifts (`drift_velocity`),
+  boils (a domain warp that evolves: `boil_speed`, `boil_amount`; too much warp smears clouds into streaks) and
+  its large dark regions sweep (`region_velocity`). Tuned by mean frame-to-frame change against the video
+  (ours ~1.2, the video's calm shots 1.5-3, in 64x36 grey per 24 fps frame). `drift_offset` is the hook for
+  currents (not built). Keep tunables in the shader, not as overrides in the style `.tscn`.
 - Visual only. Sensor range in hyperspace is gameplay (owner wants it reduced; not built here).
