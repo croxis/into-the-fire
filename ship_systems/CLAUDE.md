@@ -25,15 +25,21 @@ weapons: `weapons/`.
   can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to
   `ShipPrediction.reconcile` as `outside_for`, every tick).
 - `VortexLook` (drawing machines only): in an entry or exit, a ship's visible parts (GeometryInstance3D) shrink about its
-  origin, (1 - depth / transition)^2, never its body, thrusters or shapes; not the ship the local player is aboard.
+  origin, (1 - depth / transition)^2, never its body, thrusters or shapes. The local player's own ship
+  shrinks 1 - depth / length and their eye with it (`Ship.view_scale`, `ZoneView.eye_of`): inside, a tunnel.
   `JumpEntrance.enter` flashes (jump_flash material, white) on the host and on `watchers()` as the ship leaves.
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.
   Touching the wall (rim, sides, back) or crossing it between ticks destroys; in only through the mouth;
-  `occupants()`. At `transition_depth` (9.5 km) `JumpEntrance.enter` moves the ship to hyperspace
+  `occupants()`. Crossing an entry's mouth starts an `EntryRide` (slice 1c, owner 2026-12-05;
+  `Ship.check_entry` on server and pilot's client): no control, 2 s to the transition, keeping its place
+  in the narrowing cone (ships never meet; parallel in the tunnel), drift eased out over 0.5 s, nose along
+  the axis. The server's ride replaces the client's (`_receive_entry_ride`). `CockpitFlash` (HUD): white
+  from the client's own transition until the new ship arrives (cap 2 s, fade 0.5 s).
+  At `transition_depth` (9.5 km) `JumpEntrance.enter` moves the ship to hyperspace
   (`ZoneTransfer`, `zones/CLAUDE.md`) on a `VortexRide` out of the blue pair: transition depth to mouth,
-  parallel to its axis, facing out, 1.5 s, slowing to its entry speed; frozen and placed each tick
+  in its cone lane, facing out, 1.5 s, slowing to its speed at the yellow mouth; frozen and placed each tick
   (`Ship._follow_ride`; its velocity only in snapshots, `motion_velocity`: a frozen body's velocity is a
   conveyor belt in Jolt). `Ship.ride_data` is spawn data, so the pilot's client rides it too and
   `ShipReconciler.ride_overrides` keeps the server's frozen states off it; control returns at `end_tick` on

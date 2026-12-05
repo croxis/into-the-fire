@@ -31,7 +31,7 @@ func _huds() -> Array:
 	return hud.get_children().filter(func(c: Node) -> bool:
 			return not c is ObjectivesPanel and not c is ConsolePanel \
 					and not c is TargetSelector and not c is CommsMenu and not c is DockStatusLabel \
-					and not c is CommsReplyLabel \
+					and not c is CommsReplyLabel and not c is CockpitFlash \
 					and not c is PriorityIndicator)
 
 

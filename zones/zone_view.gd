@@ -71,13 +71,43 @@ func follow() -> void:
 	var source := zone.get_camera_3d()
 	if source == null:
 		return
+	var scale := view_scale_of(source)
 	if _rig_is_xr:
-		_rig.global_transform = source.global_transform
+		_rig.global_transform = eye_of(source)
 		var xr_camera := _rig.get_child(0) as XRCamera3D
-		xr_camera.near = source.near
+		xr_camera.near = source.near * scale
 		xr_camera.far = maxf(source.far, MIN_FAR)
 	else:
 		_copy_camera(source, _rig as Camera3D)
+		_rig.global_transform = eye_of(source)
+		(_rig as Camera3D).near = source.near * scale
+
+
+## Where [param source] (a zone camera) looks from: its own place, or inside a
+## vortex, where its ship is drawn smaller (Ship.view_scale, VortexLook), that
+## much nearer the ship's origin (tunnel_view).
+static func eye_of(source: Camera3D) -> Transform3D:
+	var ship := SpaceObject.owning(source) as Ship
+	if ship == null or ship.view_scale >= 1.0:
+		return source.global_transform
+	return tunnel_view(source.global_transform, ship.global_position, ship.view_scale)
+
+
+## How small the ship [param source] is in is drawn (1: as it is).
+static func view_scale_of(source: Camera3D) -> float:
+	var ship := SpaceObject.owning(source) as Ship
+	return ship.view_scale if ship else 1.0
+
+
+## The eye [param view] in a ship drawn [param scale] times its size about
+## [param pivot] (its origin): moved toward the pivot as much, looking the same
+## way. Hyperspace slice 1c (owner, 2026-12-05): from inside, a vortex is a
+## tunnel. The ship and the view shrink as its cone narrows, so its walls stay
+## as far away; a perspective view of a scene scaled about the eye is the same.
+static func tunnel_view(view: Transform3D, pivot: Vector3, scale: float) -> Transform3D:
+	if scale >= 1.0:
+		return view
+	return Transform3D(view.basis, pivot + (view.origin - pivot) * scale)
 
 
 ## Sends [param event] to the viewed zone, for zone nodes that read input

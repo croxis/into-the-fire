@@ -95,12 +95,26 @@ func test_ships_riding_out_of_an_exit_are_small_deep_in() -> void:
 			mesh_at.basis.get_scale().x * look.scale_at(hazard.transition_depth * 0.5), 1e-6)
 
 
-func test_the_ship_you_are_aboard_keeps_its_size() -> void:
-	# Its cockpit is around you: shrinking it would shrink your view of it.
-	var ship := _ship(hazard.transition_depth * 0.5)
-	var mesh_at := _body_mesh(ship).transform
+func test_the_ship_you_are_aboard_shrinks_with_the_cone() -> void:
+	# Seen from inside, the vortex is a tunnel (owner, 2026-12-05): your ship
+	# and your view (ZoneView, from Ship.view_scale) shrink just as the cone
+	# narrows, so its walls stay as far away.
+	var depth := hazard.transition_depth * 0.5
+	var ship := _ship(depth)
+	var full := _size(_body_mesh(ship))
 	look.update_looks(open_at, ship)
-	assert_eq(_body_mesh(ship).transform, mesh_at)
+	var tunnel := 1.0 - depth / hazard.length
+	assert_almost_eq(look.tunnel_scale_at(depth), tunnel, 1e-6)
+	assert_almost_eq(_size(_body_mesh(ship)), full * tunnel, 1e-4)
+	assert_almost_eq(ship.view_scale, tunnel, 1e-6)
+
+
+func test_out_of_the_vortex_your_view_is_full_size_again() -> void:
+	var ship := _ship(hazard.transition_depth * 0.5)
+	look.update_looks(open_at, ship)
+	_move(ship, -3000.0)
+	look.update_looks(open_at + 1, ship)
+	assert_eq(ship.view_scale, 1.0)
 
 
 func test_closing_gives_ships_their_size_back() -> void:

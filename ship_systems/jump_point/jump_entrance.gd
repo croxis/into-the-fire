@@ -25,6 +25,11 @@ const FLASH_MATERIAL := preload("res://ships/jump_gates/four_pylon/jump_flash.tr
 ## How long a ship takes to ride out of the blue pair, seconds (owner's
 ## reference clip: about 1.5 s in the tunnel after the flash).
 @export var exit_seconds := 1.5
+## How long a ship takes from crossing the yellow mouth to the transition,
+## sucked in (EntryRide; owner, 2026-12-05).
+@export var entry_seconds := 2.0
+## How long an angled entry takes to ease onto its lane (EntryRide).
+@export var smooth_seconds := 0.5
 
 var _exit: WeakRef  # The blue pair in hyperspace, if any.
 
@@ -58,7 +63,9 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 		return
 	var exit := exit_point()
 	if exit == null or System.find_for(exit) != hyperspace:
-		ZoneTransfer.move(ship, hyperspace, ship.global_transform, ship.linear_velocity, ship.angular_velocity)
+		# Riding in, its nose is along the axis: on that way at its mouth speed.
+		var velocity := -ship.global_basis.z * exit_speed(ship) if ship.entry_ride else ship.linear_velocity
+		ZoneTransfer.move(ship, hyperspace, ship.global_transform, velocity, ship.angular_velocity)
 		return
 	var local := object.global_transform.affine_inverse() * ship.global_position
 	var exit_hazard: VortexHazard = exit.get_component(VortexHazard)
@@ -66,13 +73,22 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	# From the next tick: the new ship first ticks then (it joins this one's
 	# tick signal while it is being emitted).
 	var ride := VortexRide.out_of(exit.global_transform, Vector2(local.x, local.y), depth,
-			ship.linear_velocity.length(), tick + 1, roundi(exit_seconds / NetworkTime.ticktime))
+			exit_speed(ship), tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
+			exit_hazard.length if exit_hazard else 0.0)
 	var moved := ZoneTransfer.move(ship, hyperspace, ride.start, Vector3.ZERO, Vector3.ZERO, ride.to_data())
 	if moved and moved.galaxy:
 		# Its own sensors see the vortex around it now, not at the next scan:
 		# the pilot is shown the tunnel they are in.
 		moved.sensor_check(exit)
 		moved.galaxy.fog.refresh()
+
+
+## How fast [param ship] leaves the blue exit: the speed it crossed the yellow
+## mouth at (owner, 2026-12-05), or, not riding in, its speed now; at most
+## Jolt's speed limit.
+static func exit_speed(ship: Ship) -> float:
+	var speed := ship.entry_ride.entry_speed() if ship.entry_ride else ship.motion_velocity().length()
+	return minf(speed, ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 10000.0))
 
 
 ## Clients: a ship left for hyperspace at [param at].

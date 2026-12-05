@@ -9,6 +9,11 @@ extends RefCounted
 ## stays on the ship: Godot routes RPCs by node path.
 
 const REPORT_TICKS := 300  # Every 5 s at 60 Hz.
+## The pilot's client: how many ticks after our prediction took the ship into
+## an entry vortex a server state may still show it flying before we give the
+## ride up (the server can cross a tick or two after us; its own ride comes by
+## a reliable RPC, about when its first riding state does).
+const ENTRY_SLACK_TICKS := 6
 
 ## The pilot's client records its helms' input here each tick and replays it
 ## when the server's state arrives.
@@ -75,7 +80,7 @@ func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queue
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		frozen := false) -> void:
 	var ship := _ship
-	var riding := ride_overrides(server, ack, last_tick)
+	var riding := ride_overrides(server, ack, last_tick, frozen)
 	if riding.size() == 1:
 		prediction.confirm(ack)
 		return  # Our own ride drives it (Ship._follow_ride).
@@ -118,7 +123,18 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 ## instead, as if the server had acked its last tick. Assumes the server
 ## applies input N at its tick N (a steady cushion); after held inputs the
 ## replay is a few ticks off, one small correction (not yet measured).
-func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: int) -> Array:
+## Riding into an entry vortex (Ship.entry_ride, slice 1c) it is always [null]:
+## that ride never gives the ship back. Unless it is only our prediction's and
+## a state [param frozen] false from ENTRY_SLACK_TICKS after its start shows
+## the server's ship still flying: then the ride is dropped and it is [].
+func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
+		frozen := false) -> Array:
+	var entry := _ship.entry_ride
+	if entry:
+		if _ship.entry_ride_confirmed or frozen or ack < entry.start_tick + ENTRY_SLACK_TICKS:
+			return [null]
+		_ship.cancel_entry_ride()
+		return []
 	var ride := _ship.ride
 	# ack + 1 == end_tick too: that state is from the last riding tick, still
 	# frozen on the server; taken as it is it would freeze us at the mouth.

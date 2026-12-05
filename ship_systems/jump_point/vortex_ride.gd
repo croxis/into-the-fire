@@ -1,9 +1,12 @@
 class_name VortexRide
 extends RefCounted
 ## A ship's way out of a blue exit vortex (hyperspace slice 1b, owner
-## 2026-12-05): from the transition depth to the mouth, parallel to the
-## vortex's axis (ships arriving together keep apart), facing out, with no
-## control. It slows to [member exit_speed] at the mouth, where its pilot has
+## 2026-12-05): from the transition depth to the mouth, facing out, with no
+## control. It keeps its place in the widening cone (slice 1c, owner: its
+## offset from the axis over the cone's size stays the same, a straight line
+## from the cone's point), so ships arriving together keep apart; from inside,
+## where the vortex is a tunnel (VortexLook), that is parallel to it, as on
+## the way in (EntryRide). It slows to [member exit_speed] at the mouth, where its pilot has
 ## it back from [member end_tick], already flying out.
 ##
 ## A function of the tick alone: the server and the pilot's client place the
@@ -24,24 +27,27 @@ var exit_speed := 0.0
 
 
 ## The ride out of an exit vortex with frame [param frame] (mouth centre, its
-## cone along -Z, ships leaving along +Z) for a ship [param offset] off the
-## axis (in the frame's X and Y), [param depth] metres in, leaving at
-## [param speed] after [param ticks] ticks from [param from_tick].
+## cone along -Z, ships leaving along +Z, [param length] metres to its point)
+## for a ship [param offset] off the axis (in the frame's X and Y),
+## [param depth] metres in, leaving at [param speed] after [param ticks] ticks
+## from [param from_tick]. A length of 0 (or no deeper than depth): parallel.
 static func out_of(frame: Transform3D, offset: Vector2, depth: float, speed: float,
-		from_tick: int, ticks: int) -> VortexRide:
+		from_tick: int, ticks: int, length := 0.0) -> VortexRide:
 	var ride := VortexRide.new()
 	var f := frame.orthonormalized()
 	# A ship's nose is its -Z: turned half round from the frame, it faces out (+Z).
 	var facing := Basis(-f.basis.x, f.basis.y, -f.basis.z)
 	ride.start = Transform3D(facing, f * Vector3(offset.x, offset.y, -depth))
-	ride.end = Transform3D(facing, f * Vector3(offset.x, offset.y, 0.0))
+	var widening := 1.0 / (1.0 - depth / length) if length > depth else 1.0
+	ride.end = Transform3D(facing, f * Vector3(offset.x * widening, offset.y * widening, 0.0))
 	ride.start_tick = from_tick
 	ride.end_tick = from_tick + maxi(1, ticks)
 	# Any faster and the path would overshoot the mouth and come back
 	# (see transform_at): capped just under twice its average speed (about
 	# 12.5 km/s for 9.5 km in 1.5 s, over Jolt's 10 km/s limit). A shallower
 	# vortex or a longer ride would cap a real exit speed: logged.
-	var average := depth / (ride.end_tick - ride.start_tick) / NetworkTime.ticktime if depth > 0.0 else 0.0
+	var average := ride.start.origin.distance_to(ride.end.origin) / (ride.end_tick - ride.start_tick) \
+			/ NetworkTime.ticktime
 	ride.exit_speed = clampf(speed, 0.0, 1.98 * average)
 	if ride.exit_speed < speed:
 		Log.log(["Vortex ride: exit speed capped at %.0f m/s (was %.0f)" % [ride.exit_speed, speed]],
@@ -76,9 +82,10 @@ func velocity_at(tick: int) -> Vector3:
 	return ((delta * 2.0 - out) + (out - delta) * 2.0 * s) / (span * NetworkTime.ticktime)
 
 
-## Its velocity out of the mouth.
+## Its velocity out of the mouth, along its lane.
 func exit_velocity() -> Vector3:
-	return -end.basis.z * exit_speed
+	var lane := end.origin - start.origin
+	return (lane.normalized() if lane.length_squared() > 0.0 else -end.basis.z) * exit_speed
 
 
 ## For the network: plain values.

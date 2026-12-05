@@ -1,8 +1,9 @@
 extends GutTest
 ## Coming out of a blue exit vortex (hyperspace slice 1b, owner 2026-12-05): a
 ## ship arriving through a jump point rides out of the paired exit on a fixed
-## path, parallel to its axis from the transition depth to the mouth, with no
-## control, and is given back to its pilot at a known tick, already flying out.
+## path from the transition depth to the mouth, with no control: keeping its
+## place in the widening cone (slice 1c, owner: a straight line from the cone's
+## point, so ships riding out together never meet; parallel in the tunnel), and is given back to its pilot at a known tick, already flying out.
 ## The path is a function of the tick alone, so the pilot's client places its
 ## own ship exactly as the server does: no prediction, no correction.
 
@@ -10,10 +11,13 @@ const DT := 1.0 / 60.0
 
 ## A blue exit at the origin facing +Z out of its mouth (ships came in along -Z).
 var frame := Transform3D(Basis(Vector3.UP, 0.4), Vector3(100, 20, -50))
+const LENGTH := 13330.0  # The cone's length, mouth to point.
+## Its lane at the mouth: (150, -80) at the transition, in line with the point.
+var lane := Vector2(150, -80) / (1.0 - 9500.0 / LENGTH)
 
 
 func _ride(exit_speed := 300.0) -> VortexRide:
-	return VortexRide.out_of(frame, Vector2(150, -80), 9500.0, exit_speed, 1000, 90)
+	return VortexRide.out_of(frame, Vector2(150, -80), 9500.0, exit_speed, 1000, 90, LENGTH)
 
 
 func test_it_starts_at_the_transition_depth_and_ends_at_the_mouth() -> void:
@@ -21,16 +25,17 @@ func test_it_starts_at_the_transition_depth_and_ends_at_the_mouth() -> void:
 	var local_start := frame.affine_inverse() * ride.transform_at(1000).origin
 	var local_end := frame.affine_inverse() * ride.transform_at(1090).origin
 	assert_almost_eq(local_start, Vector3(150, -80, -9500), Vector3.ONE * 1e-6, "deep in, off the axis as it came in")
-	assert_almost_eq(local_end, Vector3(150, -80, 0), Vector3.ONE * 1e-6, "at the mouth")
+	assert_almost_eq(local_end, Vector3(lane.x, lane.y, 0), Vector3.ONE * 1e-6, "at the mouth, in its lane")
 
 
-func test_it_moves_parallel_to_the_axis_and_only_outward() -> void:
-	# Ships arriving together must not cross paths (owner, 2026-12-05).
+func test_it_keeps_its_place_in_the_cone_and_only_goes_outward() -> void:
+	# Ships arriving together must not cross paths (owner, 2026-12-05): each
+	# keeps its offset over the cone's size at its depth.
 	var ride := _ride()
 	var last := -INF
 	for tick in range(1000, 1091):
 		var local := frame.affine_inverse() * ride.transform_at(tick).origin
-		assert_almost_eq(Vector2(local.x, local.y), Vector2(150, -80), Vector2.ONE * 1e-6)
+		assert_almost_eq(Vector2(local.x, local.y) / (1.0 + local.z / LENGTH), lane, Vector2.ONE * 1e-3)
 		assert_gt(local.z, last, "always outward (tick %d)" % tick)
 		last = local.z
 
@@ -54,7 +59,8 @@ func test_it_leaves_at_its_exit_speed() -> void:
 	# The last tick's average speed: the speed falls evenly (from about 12 km/s
 	# here) to the exit speed at the mouth, so a little over it.
 	assert_almost_eq(last_step.length() / DT, 300.0, 100.0, "about the exit speed at the end")
-	assert_almost_eq(ride.exit_velocity(), frame.basis.z.normalized() * 300.0, Vector3.ONE * 1e-6)
+	var line := (ride.transform_at(1090).origin - ride.transform_at(1000).origin).normalized()
+	assert_almost_eq(ride.exit_velocity(), line * 300.0, Vector3.ONE * 1e-6, "along its lane")
 
 
 func test_a_fast_ship_still_never_goes_backward() -> void:
@@ -105,7 +111,7 @@ func _starfury() -> Ship:
 
 func test_a_riding_ship_follows_the_path_then_flies_on() -> void:
 	var ship := _starfury()
-	var ride := VortexRide.out_of(frame, Vector2(150, -80), 9500.0, 300.0, 1, 30)
+	var ride := VortexRide.out_of(frame, Vector2(150, -80), 9500.0, 300.0, 1, 30, LENGTH)
 	ship.ride_data = ride.to_data()
 	await Ticks.run(15, 1)
 	assert_almost_eq(ship.global_position, ride.transform_at(16).origin, Vector3.ONE * 0.01, "on the path")
@@ -126,7 +132,7 @@ func test_the_pilots_client_keeps_its_ride_against_older_server_states() -> void
 	# While its own ride drives the ship, a server state (frozen, behind) changes
 	# nothing; one from before the release is replaced by the ride's end.
 	var ship := _starfury()
-	var ride := VortexRide.out_of(frame, Vector2(0, 0), 9500.0, 300.0, 100, 30)
+	var ride := VortexRide.out_of(frame, Vector2(0, 0), 9500.0, 300.0, 100, 30, LENGTH)
 	ship.ride_data = ride.to_data()
 	var server := FlightIntegrator.FlightState.new()
 	server.transform = Transform3D(Basis(), Vector3(1e6, 0, 0))  # Wherever: it must not be used.

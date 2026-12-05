@@ -88,12 +88,90 @@ var ride_data := {}:
 var ride: VortexRide
 var _ride_over := true
 var _ride_velocity := Vector3.ZERO  # Its speed on the ride, while held on it.
+## Riding into a yellow entry vortex (hyperspace slice 1c), or null: from the
+## tick it crossed the mouth until hyperspace takes it (or it dies). On the
+## server and the pilot's client (check_entry); the server's replaces the
+## client's own (_receive_entry_ride).
+var entry_ride: EntryRide
+## The pilot's client: whether entry_ride is the server's (else our prediction's).
+var entry_ride_confirmed := false
+## How big the view from inside it is drawn, times its size: under 1 in a
+## vortex, where it is a tunnel (VortexLook shrinks it with the cone and
+## ZoneView the eye with it, about its origin). Drawing machines only.
+var view_scale := 1.0
+var _entry_check_from := Vector3.INF  # Where it was at the last mouth check.
 
 
-## How fast it is moving: its body's velocity, or its speed along a ride out
-## of an exit vortex (held there, the body has none). Snapshots send this.
+## How fast it is moving: its body's velocity, or its speed along a ride into
+## an entry vortex or out of an exit (held there, the body has none).
+## Snapshots send this.
 func motion_velocity() -> Vector3:
-	return _ride_velocity if not _ride_over and ride else linear_velocity
+	if entry_ride or (not _ride_over and ride):
+		return _ride_velocity
+	return linear_velocity
+
+
+## Starts riding into an entry vortex: [param data] is EntryRide.to_data().
+func start_entry_ride(data: Dictionary) -> void:
+	entry_ride = EntryRide.from_data(data)
+
+
+## The pilot's client: our prediction took the ship into an entry vortex, the
+## server's ship didn't go (ShipReconciler.ride_overrides). We fly it again.
+func cancel_entry_ride() -> void:
+	Log.log(["Ship ", name, ": the server didn't take it into the vortex; flying again"],
+			Log.MessageType.INFO)
+	entry_ride = null
+	entry_ride_confirmed = false
+	_ride_velocity = Vector3.ZERO
+	freeze = false
+
+
+## The pilot's client: the server's ride into an entry vortex, which replaces
+## the one our prediction started (the same, unless it mispredicted).
+@rpc("authority", "call_remote", "reliable")
+func _receive_entry_ride(data: Dictionary) -> void:
+	if not is_predicted_here():
+		return
+	var ours := entry_ride
+	start_entry_ride(data)
+	entry_ride_confirmed = true
+	var tick := NetworkTime.tick
+	if ours == null or ours.transform_at(tick).origin.distance_to(entry_ride.transform_at(tick).origin) > 0.001:
+		reconciler.corrections += 1  # Counted in the prediction report.
+
+
+## Server and the pilot's client, each tick before the ship flies: whether it
+## has just come in through an open entry vortex's mouth (from where it was at
+## the last check). Then it rides in (EntryRide) from this tick: its pilot has
+## lost control. The server tells the pilot's client its ride.
+func check_entry(tick: int) -> void:
+	var here := global_position
+	var from := _entry_check_from
+	_entry_check_from = here
+	if entry_ride or from == Vector3.INF or (not _ride_over and ride):
+		return
+	var system: System = null
+	for f: VortexForce in get_tree().get_nodes_in_group(VortexForce.GROUP):
+		if f.object == null or f.object.is_queued_for_deletion():
+			continue
+		if system == null:
+			system = System.find_for(self)
+		if System.find_for(f) != system:
+			continue
+		var hazard: VortexHazard = f.object.get_component(VortexHazard)
+		var entrance: JumpEntrance = f.object.get_component(JumpEntrance)
+		if hazard == null or entrance == null or not hazard.crossed_mouth(from, here, tick):
+			continue
+		var data := EntryRide.into(hazard, global_transform, linear_velocity, visual_radius(), tick,
+				roundi(entrance.entry_seconds / NetworkTime.ticktime),
+				roundi(entrance.smooth_seconds / NetworkTime.ticktime)).to_data()
+		start_entry_ride(data)
+		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+			var pilot := remote_pilot()
+			if pilot and pilot.multiplayer_id in multiplayer.get_peers():
+				_receive_entry_ride.rpc_id(pilot.multiplayer_id, data)
+		return
 ## Server: launch and recovery traffic (DeckControl), made when first used.
 var deck: DeckControl:
 	get:
@@ -342,6 +420,8 @@ func _rollback_tick(dt, tick, is_fresh):
 			DockingPolicy.check_bays(self)
 	if is_station:
 		return
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server() or is_predicted_here():
+		check_entry(tick)
 	_follow_ride(tick)
 	if custom_integrator and not freeze:  # Frozen: held by a launch arm, or riding.
 		_fly(dt, tick)
@@ -354,18 +434,21 @@ func _rollback_tick(dt, tick, is_fresh):
 ## client (others draw it from snapshots): held where the ride has it after
 ## [param tick]; from its end tick the pilot has it, flying out of the mouth.
 func _follow_ride(tick: int) -> void:
-	if ride == null or _ride_over or not (not multiplayer.has_multiplayer_peer()
-			or multiplayer.is_server() or is_predicted_here()):
+	if not (not multiplayer.has_multiplayer_peer() or multiplayer.is_server() or is_predicted_here()):
+		return
+	if entry_ride and entry_ride.drives(tick):
+		if tick > entry_ride.end_tick + EntryRide.LOST_TICKS \
+				and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+			Log.log(["Ship ", name, " was lost in the jump vortex (nothing took it to hyperspace)"],
+					Log.MessageType.WARNING)
+			destroy()
+			return
+		_hold_on(entry_ride.transform_at(tick + 1), entry_ride.velocity_at(tick + 1))
+		return
+	if ride == null or _ride_over:
 		return
 	if ride.drives(tick):
-		freeze = true
-		place(ride.transform_at(tick + 1))  # Placed, not flown: frozen, the step leaves it there.
-		# Not on the body: Jolt takes a frozen body's velocity as a conveyor-belt
-		# surface for whatever touches it. Snapshots send it (motion_velocity),
-		# so others draw the ride smoothly.
-		linear_velocity = Vector3.ZERO
-		angular_velocity = Vector3.ZERO
-		_ride_velocity = ride.velocity_at(tick + 1)
+		_hold_on(ride.transform_at(tick + 1), ride.velocity_at(tick + 1))
 		return
 	if tick < ride.start_tick:
 		return
@@ -377,6 +460,18 @@ func _follow_ride(tick: int) -> void:
 	place(out)
 	linear_velocity = velocity
 	angular_velocity = Vector3.ZERO
+
+
+## Held on a ride at [param to], moving at [param velocity] along it.
+func _hold_on(to: Transform3D, velocity: Vector3) -> void:
+	freeze = true
+	place(to)  # Placed, not flown: frozen, the step leaves it there.
+	# Not on the body: Jolt takes a frozen body's velocity as a conveyor-belt
+	# surface for whatever touches it. Snapshots send it (motion_velocity),
+	# so others draw the ride smoothly.
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_ride_velocity = velocity
 
 
 ## Mass, inertia and centre of mass come from Jolt (worked out from the

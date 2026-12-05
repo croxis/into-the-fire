@@ -10,7 +10,9 @@ extends SpaceObjectComponent
 ## visible parts (GeometryInstance3D: meshes, thruster sprites) are scaled
 ## about its origin. Its body, thrusters and collision shapes keep their size,
 ## so flight and prediction don't change. The ship the local player is aboard
-## keeps its size: its cockpit is around them.
+## is the exception: from inside, the vortex is a tunnel (owner, 2026-12-05),
+## so it shrinks just as the cone narrows (tunnel_scale_at) and the view with
+## it (Ship.view_scale, ZoneView.tunnel_view): the walls stay as far away.
 
 ## How fast ships shrink: scale = (1 - depth / transition depth) ^ this.
 @export var shrink_power := 2.0
@@ -45,8 +47,18 @@ func scale_at(depth: float) -> float:
 	return maxf(smallest, pow(1.0 - f, shrink_power))
 
 
+## How big the ship the local player is aboard is drawn [param depth] metres
+## in, and their view with it: as much as the cone has narrowed there.
+func tunnel_scale_at(depth: float) -> float:
+	var hazard: VortexHazard = object.get_component(VortexHazard) if object else null
+	if hazard == null or depth <= 0.0:
+		return 1.0
+	return maxf(smallest, 1.0 - depth / hazard.length)
+
+
 ## Shrinks the ships in this vortex at [param tick] and gives the others back
-## their size. [param own] (the ship the local player is aboard) is left alone.
+## their size. [param own] (the ship the local player is aboard) shrinks with
+## the tunnel.
 func update_looks(tick: int, own: Ship) -> void:
 	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
 	var hazard: VortexHazard = object.get_component(VortexHazard) if object else null
@@ -57,12 +69,14 @@ func update_looks(tick: int, own: Ship) -> void:
 	var to_point := object.global_transform.affine_inverse()
 	var inside := {}
 	for ship in system.get_ships():
-		if ship == own or ship.is_queued_for_deletion():
+		if ship.is_queued_for_deletion():
 			continue
 		var local := to_point * ship.global_position
 		if -local.z > 0.0 and hazard.in_reach(local, ship.visual_radius()):
 			inside[ship.get_instance_id()] = true
-			_shrink(ship, scale_at(-local.z))
+			var s := tunnel_scale_at(-local.z) if ship == own else scale_at(-local.z)
+			_shrink(ship, s)
+			ship.view_scale = s if ship == own else 1.0
 	for id in _shrunk.keys():
 		if not inside.has(id):
 			_restore(id)
@@ -109,6 +123,7 @@ func _restore(id: int) -> void:
 	_shrunk.erase(id)
 	if entry.is_empty() or entry.ship.get_ref() == null:
 		return
+	(entry.ship.get_ref() as Ship).view_scale = 1.0
 	for part: Node3D in entry.parts:
 		if is_instance_valid(part):
 			part.transform = entry.parts[part]

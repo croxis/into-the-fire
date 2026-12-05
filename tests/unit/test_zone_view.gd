@@ -133,3 +133,16 @@ func test_far_enough_to_see_the_jump_gate_from_babylon_5() -> void:
 	source.far = 200000.0
 	ZoneView._copy_camera(source, rig)
 	assert_eq(rig.far, 200000.0, "a camera that sees further keeps its own")
+
+
+func test_inside_a_vortex_the_view_shrinks_with_the_ship() -> void:
+	# Hyperspace slice 1c (owner, 2026-12-05): from inside, the vortex is a
+	# tunnel. The ship the camera is in is drawn smaller (VortexLook,
+	# Ship.view_scale), and the eye moves toward the ship's origin by as much,
+	# so the cockpit looks the same and the narrowing walls stay as far away.
+	var eye := Transform3D(Basis.from_euler(Vector3(0.1, 0.5, 0)), Vector3(10, 2, -1))
+	var pivot := Vector3(10, 0, 0)
+	var seen := ZoneView.tunnel_view(eye, pivot, 0.25)
+	assert_eq(seen.basis, eye.basis, "looking the same way")
+	assert_almost_eq(seen.origin, Vector3(10, 0.5, -0.25), Vector3.ONE * 1e-9)
+	assert_eq(ZoneView.tunnel_view(eye, pivot, 1.0), eye, "outside a vortex, as it is")

@@ -44,7 +44,7 @@ func begin(item: CanvasItem, galaxy: Galaxy) -> bool:
 	var source := galaxy.zone_view.zone.get_camera_3d()
 	if source == null:
 		return false
-	var view := source.global_transform
+	var view := ZoneView.eye_of(source)  # Nearer the ship's origin in a vortex's tunnel.
 	var head := galaxy.get_viewport().get_camera_3d() as XRCamera3D
 	look_from(view * head.transform if head else view)
 	return item.is_inside_tree()

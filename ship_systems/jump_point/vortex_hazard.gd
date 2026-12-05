@@ -128,8 +128,25 @@ func through_mouth(from: Vector3, to: Vector3) -> bool:
 	return Vector2(at.x, at.y).length() < _mouth_radius_toward(at)
 
 
+## Whether a ship that was at world [param from] and is now at world
+## [param to] has just come in through the mouth of this entry vortex, fully
+## open at [param tick]: it starts riding in then (EntryRide, Ship.check_entry).
+func crossed_mouth(from: Vector3, to: Vector3, tick: int) -> bool:
+	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
+	if timeline == null or not timeline.is_open(tick) or not _is_entry():
+		return false
+	var to_point := object.global_transform.affine_inverse()
+	var a := to_point * from
+	var b := to_point * to
+	return is_inside(b) and through_mouth(a, b)
+
+
 ## The mouth's radius in the direction of [param local] from the axis (an
 ## ellipse's radius at that angle).
+func mouth_radius_toward(local: Vector3) -> float:
+	return _mouth_radius_toward(local)
+
+
 func _mouth_radius_toward(local: Vector3) -> float:
 	var across := Vector2(local.x, local.y)
 	if across.length_squared() < 0.000001:
