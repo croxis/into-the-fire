@@ -8,11 +8,18 @@ extends Node3D
 ##
 ## Its frame is the vortex's (mouth centre, the cone along -Z). Its "forming"
 ## animation is played stretched over the wait for the vortex, so key its
-## pulses as fractions of that wait. A ring that shows direction by colour
-## overrides [method show_direction].
+## pulses as fractions of that wait. It shows the direction by setting
+## [member mesh]'s surface 0 to [member entry_material] or [member exit_material]
+## (as VortexStyle does); a ring that does more overrides [method show_direction].
 
 ## Its AnimationPlayer with "forming".
 @export var animation: NodePath = ^"Animation"
+## The mesh whose surface 0 shows the direction (empty: none).
+@export var mesh: NodePath
+## Its look forming an entry (into hyperspace).
+@export var entry_material: Material
+## Its look forming an exit (out of hyperspace).
+@export var exit_material: Material
 
 ## The direction it shows (a JumpVortex.Direction).
 var shown_direction := JumpVortex.Direction.ENTRY
@@ -21,6 +28,10 @@ var shown_direction := JumpVortex.Direction.ENTRY
 ## Shows [param direction] (into or out of hyperspace).
 func show_direction(direction: JumpVortex.Direction) -> void:
 	shown_direction = direction
+	var m := get_node_or_null(mesh) as MeshInstance3D if not mesh.is_empty() else null
+	if m:
+		m.set_surface_override_material(0,
+				entry_material if direction == JumpVortex.Direction.ENTRY else exit_material)
 
 
 ## Its AnimationPlayer, or null.

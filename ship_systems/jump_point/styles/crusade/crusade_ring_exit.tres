@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://ship_systems/jump_point/styles/crusade/crusade_ring.gdshader" id="1_shader"]
+[ext_resource type="NoiseTexture2D" path="res://ship_systems/jump_point/styles/crusade/crusade_strands.tres" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/crackle = ExtResource("2_noise")
+shader_parameter/arc_color = Color(0.5, 0.62, 1, 1)

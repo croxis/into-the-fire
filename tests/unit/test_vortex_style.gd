@@ -17,6 +17,13 @@ func test_every_style_is_a_vortex_style_scene_with_open_and_close() -> void:
 		assert_not_null(player, "%s has its AnimationPlayer" % id)
 		if player:
 			assert_true(player.has_animation(&"open") and player.has_animation(&"close"), id)
+		if style.ring:
+			var ring := style.ring.instantiate() as VortexRing
+			assert_not_null(ring, "%s's ring is a VortexRing" % id)
+			if ring:
+				var rp := ring.animation_player()
+				assert_true(rp != null and rp.has_animation(&"forming"), "%s's ring has \"forming\"" % id)
+				ring.free()
 		style.free()
 
 
@@ -56,3 +63,19 @@ func test_the_options_menu_offers_every_style() -> void:
 	assert_has(ids, VortexVisual.DEFAULT_STYLE)
 	assert_ne(button.selected, -1, "the current choice is shown")
 	menu.free()
+
+
+func test_crusade_forms_with_a_ring_in_its_direction_colour() -> void:
+	var scene := VortexVisual.ring_of(&"b5:vortex_crusade")
+	assert_not_null(scene, "Crusade's crackling ring (owner, 2026-12-05)")
+	if scene == null:
+		return
+	var ring := scene.instantiate() as VortexRing
+	add_child_autofree(ring)
+	var mesh := ring.get_node(ring.mesh) as GeometryInstance3D
+	ring.show_direction(JumpVortex.Direction.ENTRY)
+	var entry := (mesh as MeshInstance3D).get_surface_override_material(0)
+	ring.show_direction(JumpVortex.Direction.EXIT)
+	var exit := (mesh as MeshInstance3D).get_surface_override_material(0)
+	assert_not_null(entry)
+	assert_ne(entry, exit, "orange in, blue out")

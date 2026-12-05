@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://c5q7yrav5y02y"]
+
+[ext_resource type="Script" uid="uid://cnusol8jmuysr" path="res://ship_systems/jump_point/vortex_ring.gd" id="1_ring"]
+[ext_resource type="Material" path="res://ship_systems/jump_point/styles/crusade/crusade_ring_entry.tres" id="2_entry"]
+[ext_resource type="Material" path="res://ship_systems/jump_point/styles/crusade/crusade_ring_exit.tres" id="3_exit"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_ring"]
+size = Vector2(2, 2)
+
+[sub_resource type="Animation" id="Animation_forming"]
+length = 2.7
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Ring:instance_shader_parameters/ring_radius")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat64Array(0, 0.75, 1, 1.25, 1.35, 1.45, 1.6, 1.72, 1.8, 2.1, 2.5, 2.7),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.05, 0.3, 0.3, 0.02, 0.05, 0.5, 0.5, 0.45, 0.75, 0.95, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Ring:instance_shader_parameters/intensity")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat64Array(0, 0.75, 0.95, 1.2, 1.32, 1.45, 1.55, 1.68, 1.75, 1.85, 2.3, 2.55, 2.7),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 0.8, 0.0, 0.0, 1.0, 0.7, 0.2, 1.0, 1.0, 0.6, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Ring:instance_shader_parameters/spark")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat64Array(0, 0.2, 0.75, 1, 1.4, 1.6, 2.2, 2.7),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.6, 1.0, 0.7, 1.0, 0.8, 1.0, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_ring"]
+_data = {
+&"forming": SubResource("Animation_forming")
+}
+
+[node name="CrusadeRing" type="Node3D" unique_id=1699368254]
+script = ExtResource("1_ring")
+mesh = NodePath("Ring")
+entry_material = ExtResource("2_entry")
+exit_material = ExtResource("3_exit")
+
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=1927227031]
+transform = Transform3D(1325, 0, 0, 0, 1780, 0, 0, 0, 1, 0, 0, 0)
+extra_cull_margin = 2000.0
+instance_shader_parameters/intensity = 0.0
+instance_shader_parameters/ring_radius = 0.0
+instance_shader_parameters/spark = 0.0
+mesh = SubResource("QuadMesh_ring")
+surface_material_override/0 = ExtResource("2_entry")
+
+[node name="Animation" type="AnimationPlayer" parent="." unique_id=1771432973]
+libraries/ = SubResource("AnimationLibrary_ring")
