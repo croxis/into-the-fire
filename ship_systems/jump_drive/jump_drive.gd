@@ -23,6 +23,7 @@ extends TimedEffect
 
 var _point: WeakRef  # The jump point this opening made.
 var _point_for := -1  # The since_tick it was made for.
+var _direction := JumpVortex.Direction.ENTRY  # This opening's: into hyperspace, or out of it.
 
 
 func _ready() -> void:
@@ -50,13 +51,18 @@ func jump_point() -> SpaceObject:
 	return p if p and not p.is_queued_for_deletion() else null
 
 
-## Server: starts opening at [param tick]. False if it is open or opening,
-## its last vortex is still collapsing (one vortex per drive at a time), or it
-## is still recharging.
-func open(tick: int = NetworkTime.tick) -> bool:
+## Server: starts opening at [param tick] a vortex going [param direction]
+## (a yellow entry into hyperspace, or a blue exit out of it). False if it is
+## open or opening, its last vortex is still collapsing (one vortex per drive at
+## a time), or it is still recharging.
+func open(tick: int = NetworkTime.tick,
+		direction: JumpVortex.Direction = JumpVortex.Direction.ENTRY) -> bool:
 	if jump_point() or recharge_left(tick) > 0:
 		return false
-	return super(tick)
+	if not super(tick):
+		return false
+	_direction = direction
+	return true
 
 
 ## recharge_seconds in ticks.
@@ -106,6 +112,9 @@ func _open_vortex(tick: int) -> void:
 	if point == null:
 		return
 	point.name = String(object.name) + " Vortex"
+	var vortex: JumpVortex = point.get_component(JumpVortex)
+	if vortex:
+		vortex.direction = _direction  # Before it spawns: clients get it with the point.
 	point.transform = Transform3D(at.global_basis.orthonormalized(), at.global_position)
 	system.add_object(point)
 	point.faction_id = object.faction_id

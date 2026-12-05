@@ -15,12 +15,22 @@ func _init(galaxy: Galaxy) -> void:
 func register() -> void:
 	LimboConsole.register_command(jump_open, "jump_open", "Open a jump gate [name] (host only)")
 	LimboConsole.register_command(jump_close, "jump_close", "Close a jump gate [name] (host only)")
+	LimboConsole.register_command(jump_exit, "jump_exit",
+			"Open a jump gate's blue exit vortex, as if ships were coming out of hyperspace [name] (host only)")
 
 
 ## Opens the gate named [param gate_name], or the first gate when empty.
 func jump_open(gate_name: String = "") -> bool:
 	var drive := _find(gate_name)
 	return drive != null and _done(drive.open(), "Opening ", drive)
+
+
+## Opens the gate named [param gate_name] (or the first) as an exit: the blue
+## vortex ships come out of hyperspace through. Until hyperspace exists, only
+## this makes one.
+func jump_exit(gate_name: String = "") -> bool:
+	var drive := _find(gate_name)
+	return drive != null and _done(drive.open(NetworkTime.tick, JumpVortex.Direction.EXIT), "Opening an exit at ", drive)
 
 
 ## Closes the gate named [param gate_name], or the first open gate when empty.

@@ -10,6 +10,7 @@ uniform vec3 base_color = vec3(0.0, 0.0, 0.564);
 uniform vec3 streak_color_1 = vec3(0.504, 1.0, 1.0);
 uniform vec3 streak_color_2 = vec3(0.063, 0.551, 1.0);
 uniform float brightness = 1.3;
+/** Positive: the swirl flows out of the mouth (blue exit); negative: inward (yellow entry). */
 uniform float swirl_speed = 1.0;
 /** Along the funnel (0 tip, 1 mouth): black below the first, full colour above the second. */
 uniform float core_black = 0.08;

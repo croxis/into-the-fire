@@ -75,6 +75,19 @@ func test_the_vortex_opens_when_the_flashes_end() -> void:
 	assert_eq(_points().size(), 1, "one vortex per opening")
 
 
+func test_a_gate_opens_a_yellow_entry() -> void:
+	var point := _open()
+	assert_eq((point.get_component(JumpVortex) as JumpVortex).direction, JumpVortex.Direction.ENTRY)
+
+
+func test_it_can_open_a_blue_exit() -> void:
+	# Ships coming out of hyperspace (debug only until hyperspace exists).
+	drive.open(0, JumpVortex.Direction.EXIT)
+	drive.server_tick(drive.vortex_tick())
+	var point: SpaceObject = _points()[0]
+	assert_eq((point.get_component(JumpVortex) as JumpVortex).direction, JumpVortex.Direction.EXIT)
+
+
 func test_the_vortex_sits_at_the_gates_mouth() -> void:
 	gate.place(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0, 35000)))
 	var point := _open()

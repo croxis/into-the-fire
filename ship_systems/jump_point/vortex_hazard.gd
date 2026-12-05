@@ -3,7 +3,8 @@ extends SpaceObjectComponent
 ## Server: what a jump point's open vortex does to ships (owner, 2026-12-03).
 ## A ship may enter only through the mouth. Touching the wall anywhere (rim,
 ## sides, back) destroys it; a ship deep enough in reaches the transition and
-## goes to hyperspace (JumpEntrance).
+## goes to hyperspace (JumpEntrance), through an entry vortex only (JumpVortex:
+## nobody goes into hyperspace through a blue exit).
 ##
 ## The vortex is a cone checked by maths, not Jolt shapes: its mouth is an
 ## ellipse (mouth_width across X, mouth_height along Y) centred on the jump
@@ -55,7 +56,7 @@ func server_tick(tick: int) -> void:
 			_destroy(ship, "touched the jump vortex")
 		elif before != null and is_inside(before) != is_inside(here) and not through_mouth(before, here):
 			_destroy(ship, "flew through the jump vortex's wall")
-		elif is_inside(here) and _depth(here) >= transition_depth:
+		elif is_inside(here) and _depth(here) >= transition_depth and _is_entry():
 			var entrance: JumpEntrance = object.get_component(JumpEntrance)
 			if entrance:
 				entrance.enter(ship)
@@ -116,6 +117,12 @@ func _mouth_radius_toward(local: Vector3) -> float:
 		return minf(mouth_width, mouth_height)
 	var dir := across.normalized()
 	return mouth_width * mouth_height / sqrt(pow(mouth_height * dir.x, 2) + pow(mouth_width * dir.y, 2))
+
+
+## Whether ships go into hyperspace through it (a yellow entry, not a blue exit).
+func _is_entry() -> bool:
+	var vortex: JumpVortex = object.get_component(JumpVortex) if object else null
+	return vortex == null or vortex.is_entry()
 
 
 func _depth(local: Vector3) -> float:

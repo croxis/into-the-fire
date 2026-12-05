@@ -11,6 +11,10 @@ weapons: `weapons/`.
 - The vortex is its own object: `jump_point/jump_point.tscn` (`b5:jump_point`, in the system spawner's list), a
   `SpaceObject` that stays where it opened, `takes_fire` false. Origin = mouth centre; the cone runs along -Z
   (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open). Its mesh is copied from the gate's glTF.
+- Direction (owner, 2026-12-04; `JumpVortex`, in component_state): ENTRY is yellow, swirling inward
+  (`jump_vortex_entry.tres`, `swirl_speed` < 0), into hyperspace; a gate opens one. EXIT is blue, where ships come
+  out; nobody enters hyperspace through it (walls still destroy). Only `jump_exit` (debug) makes one until
+  hyperspace exists. Pull-in and push-out forces: still to come (memory `vortex-entry-exit-design`).
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.
@@ -29,7 +33,7 @@ weapons: `weapons/`.
   its open vortex has been empty 30 s. It can open again only `JumpDrive.recharge_seconds` (120 s, owner
   2026-12-04) after it starts closing; the refusal says how long is left. A refusal is told to the players aboard
   (`Ship.tell_players` → `_receive_comms_reply`), shown 5 s by `ui/hud/comms_reply_label.gd`.
-- Debug: console (`) `jump_open [name]` / `jump_close [name]`, host only (`jump_drive/jump_commands.gd`).
+- Debug: console (`) `jump_open [name]` / `jump_close [name]` / `jump_exit [name]` (a blue exit), host only (`jump_drive/jump_commands.gd`).
 
 ## System health (consoles slice 2, owner 2026-11-29)
 

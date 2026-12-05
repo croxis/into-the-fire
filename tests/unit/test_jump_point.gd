@@ -13,6 +13,7 @@ var point: SpaceObject
 var timeline: VortexTimeline
 var hazard: VortexHazard
 var entrance: JumpEntrance
+var vortex: JumpVortex
 var open_at: int  # The first tick it is fully open.
 
 
@@ -26,6 +27,7 @@ func before_each() -> void:
 	timeline = point.get_component(VortexTimeline)
 	hazard = point.get_component(VortexHazard)
 	entrance = point.get_component(JumpEntrance)
+	vortex = point.get_component(JumpVortex)
 	timeline.open(0)
 	open_at = timeline.ticks_for(&"open")
 
@@ -154,6 +156,52 @@ func test_at_the_transition_it_enters_hyperspace() -> void:
 	hazard.server_tick(open_at + 2)
 	assert_signal_emitted_with_parameters(entrance, "entered", [ship])
 	assert_true(_gone(ship), "it leaves the system (until hyperspace exists)")
+
+
+# --- Entry and exit (owner, 2026-12-04): a yellow vortex goes into hyperspace,
+# a blue one comes out of it.
+
+func _vortex_material() -> Material:
+	return (point.get_node("Vortex") as MeshInstance3D).get_surface_override_material(0)
+
+
+func test_by_default_it_is_a_yellow_entry() -> void:
+	assert_eq(vortex.direction, JumpVortex.Direction.ENTRY)
+	assert_eq(_vortex_material(), vortex.entry_material)
+	assert_ne(vortex.entry_material, vortex.exit_material)
+
+
+func test_an_exit_is_blue() -> void:
+	vortex.direction = JumpVortex.Direction.EXIT
+	assert_eq(_vortex_material(), vortex.exit_material)
+
+
+func test_nobody_enters_hyperspace_through_an_exit() -> void:
+	vortex.direction = JumpVortex.Direction.EXIT
+	watch_signals(entrance)
+	var ship := _ship(Vector3(0, 0, 500))
+	hazard.server_tick(open_at)
+	_move(ship, Vector3(0, 0, -hazard.transition_depth - 10))
+	hazard.server_tick(open_at + 1)
+	assert_signal_not_emitted(entrance, "entered")
+	assert_false(_gone(ship))
+
+
+func test_an_exits_wall_still_destroys() -> void:
+	vortex.direction = JumpVortex.Direction.EXIT
+	var ship := _ship(_by_wall(4000, 0.0))
+	hazard.server_tick(open_at)
+	assert_true(_gone(ship))
+
+
+func test_its_direction_reaches_clients() -> void:
+	vortex.direction = JumpVortex.Direction.EXIT
+	var copy: SpaceObject = Content.instantiate(&"b5:jump_point")
+	copy.component_state = point.component_state
+	add_child_autofree(copy)
+	var v: JumpVortex = copy.get_component(JumpVortex)
+	assert_eq(v.direction, JumpVortex.Direction.EXIT)
+	assert_eq((copy.get_node("Vortex") as MeshInstance3D).get_surface_override_material(0), v.exit_material)
 
 
 func test_harmless_until_fully_open() -> void:
