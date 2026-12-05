@@ -13,8 +13,11 @@ extends SpaceObjectComponent
 ## from where they were the tick before, so a fast ship can't pass through the
 ## wall between ticks: going in or out anywhere but the mouth is a crossing.
 ##
-## Only while fully open (VortexTimeline.is_open): opening and closing are
-## harmless for now.
+## The wall and the transition work only while fully open
+## (VortexTimeline.is_open); opening is harmless. While it collapses (closing,
+## whether its maker closed it or was destroyed) every ship partway or fully in
+## it is destroyed (owner, 2026-12-03): one that has not reached the transition
+## doesn't make it out.
 
 ## Radius of the mouth across its X, metres (the gate's vortex fully open).
 @export var mouth_width := 1324.0
@@ -41,6 +44,11 @@ func _on_tick(_delta: float, tick: int) -> void:
 func server_tick(tick: int) -> void:
 	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
 	var system := System.find_for(self)
+	if timeline and system and is_collapsing(timeline, tick):
+		_last.clear()
+		for ship in occupants():
+			_destroy(ship, "was caught in the collapsing jump vortex")
+		return
 	if timeline == null or system == null or not timeline.is_open(tick):
 		_last.clear()
 		return
@@ -61,6 +69,14 @@ func server_tick(tick: int) -> void:
 			if entrance:
 				entrance.enter(ship)
 	_last = seen
+
+
+## Whether [param timeline] is closing at [param tick] (started, not finished).
+## Every ship partway or fully in it then is destroyed, as is any that flies in
+## before it has closed (owner, 2026-12-03 and 2026-12-05).
+static func is_collapsing(timeline: VortexTimeline, tick: int) -> bool:
+	return timeline.target == TimedEffect.Target.CLOSED and timeline.since_tick >= 0 \
+			and not timeline.is_closed(tick)
 
 
 ## The ships partway or fully in it (whatever it's doing).

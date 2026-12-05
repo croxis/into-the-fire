@@ -27,7 +27,8 @@ weapons: `weapons/`.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.
   Touching the wall (rim, sides, back) or crossing it between ticks destroys; in only through the mouth;
   `occupants()`. At `transition_depth` (9.5 km) `JumpEntrance.enter`: logs and destroys the ship until
-  hyperspace exists. Not yet (owner): destroying ships inside a collapsing vortex.
+  hyperspace exists. While it collapses (closing, by its maker or the maker's death) every ship partway or fully
+  in it is destroyed, also one flying in before it has closed.
 - `JumpDrive` makes the jump point at its `vortex_at` marker `vortex_delay` s into opening (on the server's
   clock), closes it with itself, and with `hold_open_while_occupied` refuses to close on a ship in it.
 - The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`), fully automated and never crewed (owner), is a frozen `SpaceObject`:

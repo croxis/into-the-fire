@@ -4,6 +4,7 @@ extends GutTest
 ## touching its wall (sides, back) destroys them; at the transition, about
 ## 9.5 km in, they go to hyperspace (for now: they leave the system). It stays
 ## open until its maker closes it, and fails if its maker is destroyed.
+## Ships in it while it collapses are destroyed.
 ##
 ## Its origin is the centre of the mouth; the cone runs along its -Z.
 
@@ -220,12 +221,61 @@ func test_closed_by_its_maker_it_goes() -> void:
 	assert_true(point.is_queued_for_deletion())
 
 
-func test_closing_it_is_harmless() -> void:
-	# Owner, 2026-12-03: ships inside a collapsing vortex are not destroyed yet.
+func test_closing_it_spares_ships_outside() -> void:
 	var ship := _ship(_by_wall(4000, 1.0))
 	timeline.close(open_at + 10)
 	hazard.server_tick(open_at + 11)
 	assert_false(_gone(ship))
+
+
+func test_a_ship_inside_when_it_collapses_is_destroyed() -> void:
+	# Owner, 2026-12-03: any ship in it short of the transition when it collapses.
+	var ship := _ship(Vector3(0, 0, -3000))
+	hazard.server_tick(open_at)
+	timeline.close(open_at + 10)
+	hazard.server_tick(open_at + 10)
+	assert_true(_gone(ship))
+
+
+func test_a_ship_partway_in_when_it_collapses_is_destroyed() -> void:
+	var ship := _ship(Vector3(0, 0, ship_radius_part()))
+	timeline.close(open_at + 10)
+	hazard.server_tick(open_at + 11)
+	assert_true(_gone(ship))
+
+
+func test_flying_into_it_while_it_collapses_destroys() -> void:
+	var ship := _ship(Vector3(0, 0, 5000))
+	timeline.close(open_at + 10)
+	hazard.server_tick(open_at + 11)
+	assert_false(_gone(ship), "still outside")
+	_move(ship, Vector3(0, 0, -500))
+	hazard.server_tick(open_at + 12)
+	assert_true(_gone(ship))
+
+
+func test_an_exit_collapsing_destroys_ships_in_it() -> void:
+	vortex.direction = JumpVortex.Direction.EXIT
+	var ship := _ship(Vector3(0, 0, -3000))
+	timeline.close(open_at + 10)
+	hazard.server_tick(open_at + 11)
+	assert_true(_gone(ship))
+
+
+func test_once_closed_it_is_harmless() -> void:
+	var ship := _ship(Vector3(0, 0, -3000))
+	timeline.close(open_at + 10)
+	hazard.server_tick(open_at + 10 + timeline.ticks_for(&"close"))
+	assert_false(_gone(ship))
+
+
+func test_a_ship_inside_dies_when_its_maker_is_destroyed() -> void:
+	var maker := _ship(Vector3(0, 0, 5000))
+	timeline.bind_maker(maker)
+	var ship := _ship(Vector3(0, 0, -3000))
+	maker.destroy()
+	hazard.server_tick(NetworkTime.tick + 1)
+	assert_true(_gone(ship))
 
 
 func test_it_fails_when_its_maker_is_destroyed() -> void:

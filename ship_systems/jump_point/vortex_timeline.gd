@@ -3,10 +3,8 @@ extends TimedEffect
 ## A jump point's vortex opening and collapsing (its effect: the vortex
 ## growing and shrinking). It stays open until its maker closes it, and fails
 ## (collapses) if its maker is destroyed (owner, 2026-12-03). Once closed, the
-## server removes the jump point; clients see it despawn.
-##
-## Not yet (owner, 2026-12-03): ships inside a collapsing vortex are not
-## destroyed.
+## server removes the jump point; clients see it despawn. Ships inside it while
+## it collapses are destroyed (VortexHazard).
 
 var _maker: WeakRef
 
