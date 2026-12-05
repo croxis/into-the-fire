@@ -14,3 +14,14 @@ extends Node3D
 
 ## Its name in the options menu ("Classic").
 @export var title := ""
+
+## Quality presets (graphics/hyperspace_quality). What each costs is the
+## style's own; HIGH may add things, LOW must stay close to free.
+enum Quality { LOW, MEDIUM, HIGH }
+
+
+## Applies the player's settings. Called once it is in the tree, and again
+## whenever the options menu changes them. [param reduce_flashes]: dim, gentle
+## flashes, no sudden change of brightness (photosensitivity).
+func apply_settings(_quality: Quality, _reduce_flashes: bool) -> void:
+	pass

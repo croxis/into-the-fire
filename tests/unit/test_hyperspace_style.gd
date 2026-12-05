@@ -80,3 +80,53 @@ func test_choices_list_every_style_by_title() -> void:
 			func(c: Array) -> bool: return c[0] == HyperspaceVisual.DEFAULT_STYLE)
 	assert_eq(classic.size(), 1)
 	assert_eq(classic[0][1], "Classic")
+
+
+func test_quality_is_medium_unless_chosen() -> void:
+	assert_eq(HyperspaceVisual.quality_for(HyperspaceStyle.Quality.LOW), HyperspaceStyle.Quality.LOW)
+	assert_eq(HyperspaceVisual.quality_for(HyperspaceStyle.Quality.HIGH), HyperspaceStyle.Quality.HIGH)
+	assert_eq(HyperspaceVisual.quality_for(null), HyperspaceStyle.Quality.MEDIUM)
+	assert_eq(HyperspaceVisual.quality_for(7), HyperspaceStyle.Quality.MEDIUM, "a broken config value")
+	assert_eq(HyperspaceVisual.quality_for("high"), HyperspaceStyle.Quality.MEDIUM)
+
+
+func test_classic_quality_presets() -> void:
+	var style := Content.instantiate(HyperspaceVisual.DEFAULT_STYLE) as ClassicHyperspace
+	add_child_autofree(style)
+	style.set_process(false)
+	var sky := ((style.get_node("WorldEnvironment") as WorldEnvironment).environment.sky.sky_material
+			as ShaderMaterial)
+	var light := style.get_node("FlashLight") as DirectionalLight3D
+	style.apply_settings(HyperspaceStyle.Quality.LOW, false)
+	style.show_flash(1.0, 1.0, Vector3.UP)
+	assert_false(light.visible, "Low: flashes don't light ships")
+	assert_eq(sky.get_shader_parameter(&"octaves"), 3)
+	style.apply_settings(HyperspaceStyle.Quality.MEDIUM, false)
+	style.show_flash(1.0, 1.0, Vector3.UP)
+	assert_true(light.visible, "Medium: they do")
+	assert_eq(sky.get_shader_parameter(&"octaves"), 5)
+	style.apply_settings(HyperspaceStyle.Quality.HIGH, true)
+	assert_eq(sky.get_shader_parameter(&"octaves"), 6)
+	assert_true(style.flashes.reduced)
+
+
+func test_the_options_menu_offers_hyperspace_settings() -> void:
+	# Not added to the tree: its _ready applies window settings.
+	var menu: Control = load("res://ui/main_menu/main_menu.tscn").instantiate()
+	menu._fill_hyperspace_options()
+	var grid := menu.get_node("HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer")
+	var styles: OptionButton = grid.get_node("OptionButtonHyperspaceStyle")
+	assert_eq(styles.item_count, HyperspaceVisual.style_choices().size())
+	var quality: OptionButton = grid.get_node("OptionButtonHyperspaceQuality")
+	assert_eq(quality.item_count, HyperspaceStyle.Quality.size())
+	var flashes: CheckButton = grid.get_node("CheckButtonReduceFlashes")
+	assert_true(styles.item_selected.is_connected(menu._on_option_button_hyperspace_style_item_selected))
+	assert_true(quality.item_selected.is_connected(menu._on_option_button_hyperspace_quality_item_selected))
+	assert_true(flashes.toggled.is_connected(menu._on_check_button_reduce_flashes_toggled))
+	menu.free()
+
+
+func test_visuals_join_the_group_the_menu_refreshes() -> void:
+	var visual := HyperspaceVisual.new()
+	add_child_autofree(visual)
+	assert_true(visual.is_in_group(HyperspaceVisual.GROUP))

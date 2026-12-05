@@ -24,6 +24,11 @@ falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "mo
   shadowless `FlashLight` (DirectionalLight3D) that lights ships from the flash's direction. Never 3 flashes
   in a second (photosensitivity). `graphics/reduce_flashes` (owner): peaks 0.3, rising over 0.3 s, shallow
   dark spells. Each instance duplicates its Environment, since it changes it every frame.
+- Settings (options menu, open during play): `graphics/hyperspace_style`, `graphics/hyperspace_quality`
+  (`HyperspaceStyle.Quality`, default MEDIUM), `graphics/reduce_flashes` (shared name: other flashing effects
+  should read it too). The menu calls `refresh` on the `hyperspace_visual` group, which swaps the style or calls
+  its `apply_settings`. Classic: LOW 3 noise layers and no flash light (sky/ambient/fog only); MEDIUM 5 and the
+  light; HIGH 6 (and step 4's near clouds, when built).
 - Editor gotcha: saving a scene whose script the editor hasn't rescanned drops its exports (`title`); check
   the `.tscn` after saving.
 - Cloud motion is `drift_velocity * TIME + drift_offset`; `drift_offset` is the hook for currents (not built).

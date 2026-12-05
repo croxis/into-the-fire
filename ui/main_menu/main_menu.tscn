@@ -355,6 +355,51 @@ tooltip_text = "How jump vortices look to you. Looks only: every style opens, pu
 theme = ExtResource("1_dnqi6")
 theme_override_font_sizes/font_size = 42
 
+[node name="LabelHyperspaceStyle" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=940535997]
+layout_mode = 2
+theme = ExtResource("1_dnqi6")
+theme_type_variation = &"HeaderLarge"
+theme_override_font_sizes/font_size = 48
+text = "Hyperspace"
+
+[node name="OptionButtonHyperspaceStyle" type="OptionButton" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=982228304]
+layout_mode = 2
+tooltip_text = "How hyperspace looks to you. Looks only: what you see by eye, not what your sensors detect."
+theme = ExtResource("1_dnqi6")
+theme_override_font_sizes/font_size = 42
+
+[node name="LabelHyperspaceQuality" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1628414795]
+layout_mode = 2
+theme = ExtResource("1_dnqi6")
+theme_type_variation = &"HeaderLarge"
+theme_override_font_sizes/font_size = 48
+text = "Hyperspace Quality"
+
+[node name="OptionButtonHyperspaceQuality" type="OptionButton" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1831362567]
+layout_mode = 2
+tooltip_text = "Low: simpler clouds, flashes don't light ships. Medium: flashes light ships. High: most cloud detail."
+theme = ExtResource("1_dnqi6")
+theme_override_font_sizes/font_size = 42
+selected = 1
+item_count = 3
+popup/item_0/text = "Low"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "High"
+popup/item_2/id = 2
+
+[node name="LabelReduceFlashes" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1150969235]
+layout_mode = 2
+theme = ExtResource("1_dnqi6")
+theme_type_variation = &"HeaderLarge"
+theme_override_font_sizes/font_size = 48
+text = "Reduce Flashes"
+
+[node name="CheckButtonReduceFlashes" type="CheckButton" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=860097783]
+layout_mode = 2
+tooltip_text = "Dimmer, gentler flashes with no sudden change of brightness, for players sensitive to flashing light."
+
 [node name="LabelVR" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1344127291]
 layout_mode = 2
 text = "VR mode (restarts)"
@@ -384,4 +429,7 @@ grow_vertical = 1
 [connection signal="toggled" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonTAA" to="." method="_on_check_button_taa_toggled"]
 [connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonMSAA" to="." method="_on_option_button_msaa_item_selected"]
 [connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonVortexStyle" to="." method="_on_option_button_vortex_style_item_selected"]
+[connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonHyperspaceStyle" to="." method="_on_option_button_hyperspace_style_item_selected"]
+[connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonHyperspaceQuality" to="." method="_on_option_button_hyperspace_quality_item_selected"]
+[connection signal="toggled" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonReduceFlashes" to="." method="_on_check_button_reduce_flashes_toggled"]
 [connection signal="toggled" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonVR" to="." method="_on_check_button_vr_toggled"]

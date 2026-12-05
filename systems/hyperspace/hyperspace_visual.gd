@@ -6,21 +6,59 @@ extends Node
 ## nothing here.
 ##
 ## The style is a child named "Style". Which style: the player's
-## graphics/hyperspace_style setting (a hyperspace_style content ID), read when
-## the zone is made.
+## graphics/hyperspace_style setting (a hyperspace_style content ID), with
+## graphics/hyperspace_quality and graphics/reduce_flashes. The options menu is
+## open during play (Esc), so a change shows at once: the menu calls
+## [method refresh] on the GROUP.
 
 ## The style when none is chosen, or the choice is gone (a removed mod's).
 const DEFAULT_STYLE := &"b5:hyperspace_classic"
 ## Where the choice is kept (PlayerConfig, user://player_config.cfg).
 const SETTING_SECTION := "graphics"
 const SETTING_KEY := "hyperspace_style"
+const QUALITY_KEY := "hyperspace_quality"
+## Shared by every flashing effect, not only hyperspace's.
+const REDUCE_FLASHES_KEY := "reduce_flashes"
+## Every HyperspaceVisual; the options menu refreshes them.
+const GROUP := &"hyperspace_visual"
 
 var _style: HyperspaceStyle
+var _style_id := &""
 
 
 func _ready() -> void:
-	if DisplayServer.get_name() != "headless":
-		show_style(Content.registry.load_scene(chosen_style()))
+	add_to_group(GROUP)
+	refresh()
+
+
+## Draws with the player's settings as they are now: a new style if they chose
+## another, and its quality and flashes. Nothing on a headless machine.
+func refresh() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var id := chosen_style()
+	if _style == null or id != _style_id:
+		show_style(Content.registry.load_scene(id))
+		_style_id = id
+	if _style:
+		_style.apply_settings(chosen_quality(), reduce_flashes())
+
+
+## The player's hyperspace quality, or MEDIUM.
+static func chosen_quality() -> HyperspaceStyle.Quality:
+	return quality_for(PlayerConfig.get_config(SETTING_SECTION, QUALITY_KEY, HyperspaceStyle.Quality.MEDIUM))
+
+
+## [param setting] as a quality: MEDIUM unless it is one.
+static func quality_for(setting: Variant) -> HyperspaceStyle.Quality:
+	if not setting is int or setting < HyperspaceStyle.Quality.LOW or setting > HyperspaceStyle.Quality.HIGH:
+		return HyperspaceStyle.Quality.MEDIUM
+	return setting as HyperspaceStyle.Quality
+
+
+## Whether the player asked for reduced flashes (default off).
+static func reduce_flashes() -> bool:
+	return PlayerConfig.get_config(SETTING_SECTION, REDUCE_FLASHES_KEY, false) == true
 
 
 ## The style this player chose, or DEFAULT_STYLE.
@@ -60,8 +98,10 @@ func show_style(scene: PackedScene) -> void:
 	if _style:
 		_style.free()
 		_style = null
+	_style_id = &""
 	if scene == null:
 		return
 	_style = scene.instantiate() as HyperspaceStyle
 	_style.name = "Style"
 	add_child(_style)
+	_style.apply_settings(chosen_quality(), reduce_flashes())

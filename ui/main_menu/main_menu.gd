@@ -46,6 +46,7 @@ func _ready():
 
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonVR.set_pressed_no_signal(_xr_running())
 	_fill_vortex_styles()
+	_fill_hyperspace_options()
 
 
 func close_all() -> void:
@@ -172,6 +173,42 @@ func _fill_vortex_styles() -> void:
 func _on_option_button_vortex_style_item_selected(index: int) -> void:
 	var button: OptionButton = $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonVortexStyle
 	PlayerConfig.set_config(VortexVisual.SETTING_SECTION, VortexVisual.SETTING_KEY, str(button.get_item_metadata(index)))
+
+
+## Hyperspace's look (owner, 2026-12-05): its style (one entry per
+## hyperspace_style content ID, kept as the item's metadata), quality preset
+## and reduced flashes. Shown at once: the menu is open during play.
+func _fill_hyperspace_options() -> void:
+	var grid := $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer
+	var styles: OptionButton = grid.get_node("OptionButtonHyperspaceStyle")
+	styles.clear()
+	var chosen := HyperspaceVisual.chosen_style()
+	for choice in HyperspaceVisual.style_choices():
+		styles.add_item(choice[1])
+		styles.set_item_metadata(styles.item_count - 1, choice[0])
+		if choice[0] == chosen:
+			styles.select(styles.item_count - 1)
+	(grid.get_node("OptionButtonHyperspaceQuality") as OptionButton).select(HyperspaceVisual.chosen_quality())
+	(grid.get_node("CheckButtonReduceFlashes") as CheckButton).set_pressed_no_signal(HyperspaceVisual.reduce_flashes())
+
+
+func _on_option_button_hyperspace_style_item_selected(index: int) -> void:
+	var styles: OptionButton = $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonHyperspaceStyle
+	_set_hyperspace(HyperspaceVisual.SETTING_KEY, str(styles.get_item_metadata(index)))
+
+
+func _on_option_button_hyperspace_quality_item_selected(index: int) -> void:
+	_set_hyperspace(HyperspaceVisual.QUALITY_KEY, index)
+
+
+func _on_check_button_reduce_flashes_toggled(button_pressed: bool) -> void:
+	_set_hyperspace(HyperspaceVisual.REDUCE_FLASHES_KEY, button_pressed)
+
+
+func _set_hyperspace(key: String, value: Variant) -> void:
+	PlayerConfig.set_config(HyperspaceVisual.SETTING_SECTION, key, value)
+	if is_inside_tree():
+		get_tree().call_group(HyperspaceVisual.GROUP, &"refresh")
 
 
 ## VR mode. OpenXR can only start with the engine, so switching restarts the
