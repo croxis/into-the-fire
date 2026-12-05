@@ -18,7 +18,10 @@ weapons: `weapons/`.
 - `VortexForce` (while fully open, ships in `VortexHazard.in_reach`): an entry pulls toward the cone's point at
   `pull_acceleration` (600 m/s²); an exit pushes back 1.5x inward thrust and inward momentum per tick, so ships
   can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to
-  `ShipPrediction.reconcile` as `outside_for`, every tick). Shrinking look + flash: still to come.
+  `ShipPrediction.reconcile` as `outside_for`, every tick).
+- `VortexLook` (drawing machines only): in an entry, a ship's visible parts (GeometryInstance3D) shrink about its
+  origin, (1 - depth / transition)^2, never its body, thrusters or shapes; not the ship the local player is aboard.
+  `JumpEntrance.enter` flashes (jump_flash material, white) on the host and on `watchers()` as the ship leaves.
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.

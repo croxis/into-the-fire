@@ -4,15 +4,63 @@ extends SpaceObjectComponent
 ## there is a hyperspace sector to go to (zone transfer, deferred), the ship
 ## leaves the system as if it jumped: the server logs it and removes the ship,
 ## its crew handled as for any lost ship (owner, 2026-12-03).
+##
+## A flash hides it leaving (owner, 2026-12-04, as in the show): shown by every
+## machine that draws and knows the jump point. By then VortexLook has shrunk
+## the ship to almost nothing.
 
 ## Server: [param ship] passed the transition.
 signal entered(ship: Ship)
+
+const FLASH_MATERIAL := preload("res://ships/jump_gates/four_pylon/jump_flash.tres")
+
+## The flash's radius, metres (about the vortex's width at the transition).
+@export var flash_radius := 400.0
+## How long the flash lasts, seconds.
+@export var flash_seconds := 0.8
 
 
 ## Server: [param ship] passed the transition (VortexHazard).
 func enter(ship: Ship) -> void:
 	Log.log(["Ship ", ship.name, " entered hyperspace through ", object.name if object else "?"],
 			Log.MessageType.INFO)
+	var at := ship.global_position
+	for peer in watchers():
+		_flash.rpc_id(peer, at)
+	if DisplayServer.get_name() != "headless":
+		show_flash(at)  # The host's own screen.
 	entered.emit(ship)
 	# TODO: zone transfer to the hyperspace sector, once it exists.
 	ship.destroy()
+
+
+## Clients: a ship left for hyperspace at [param at].
+@rpc("authority", "call_remote", "reliable")
+func _flash(at: Vector3) -> void:
+	show_flash(at)
+
+
+## A blue-white flash at world [param at] in this jump point's system, which
+## frees itself when done. Returns it.
+func show_flash(at: Vector3) -> Node3D:
+	var system := System.find_for(self)
+	if system == null:
+		return null
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2, 2)
+	var flash := MeshInstance3D.new()
+	flash.name = "JumpFlash"
+	flash.mesh = quad
+	flash.material_override = FLASH_MATERIAL
+	flash.extra_cull_margin = flash_radius
+	system.add_child(flash)
+	flash.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * flash_radius), at)  # Scale = radius.
+	flash.set_instance_shader_parameter(&"redness", 0.0)  # White, not the pylons' red.
+	flash.set_instance_shader_parameter(&"intensity", 0.0)
+	var tween := flash.create_tween()
+	tween.tween_method(func(v: float) -> void: flash.set_instance_shader_parameter(&"intensity", v),
+			0.0, 2.0, flash_seconds * 0.25)
+	tween.tween_method(func(v: float) -> void: flash.set_instance_shader_parameter(&"intensity", v),
+			2.0, 0.0, flash_seconds * 0.75)
+	tween.tween_callback(flash.queue_free)
+	return flash
