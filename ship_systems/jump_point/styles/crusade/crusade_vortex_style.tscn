@@ -1,0 +1,113 @@
+[gd_scene format=3 uid="uid://wmc7wllyplmy"]
+
+[ext_resource type="Script" uid="uid://j1i686mk0s2b" path="res://ship_systems/jump_point/vortex_style.gd" id="1_style"]
+[ext_resource type="ArrayMesh" path="res://ship_systems/jump_point/jump_vortex_mesh.res" id="2_35tgm"]
+[ext_resource type="Material" path="res://ship_systems/jump_point/styles/crusade/crusade_vortex_exit.tres" id="3_6ytbp"]
+[ext_resource type="Material" path="res://ship_systems/jump_point/styles/crusade/crusade_vortex_entry.tres" id="8_xl8qr"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bvxda"]
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 1)
+
+[sub_resource type="Animation" id="Animation_f0ola"]
+length = 0.88
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Vortex:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat64Array(0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77, 0.88),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(317.38, 407.8, 302.97), Vector3(303.75, 390.29, 289.96), Vector3(267.92, 344.28, 255.76), Vector3(217.19, 279.14, 207.33), Vector3(158.85, 204.22, 151.64), Vector3(100.51, 129.3, 95.96), Vector3(49.78, 64.15, 47.53), Vector3(13.95, 18.14, 13.33), Vector3(0.318, 0.635, 0.318)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Vortex:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat64Array(0, 0.88),
+"transitions": PackedFloat64Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Vortex:instance_shader_parameters/flare")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat64Array(0, 0.5, 0.88),
+"transitions": PackedFloat64Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.7, 1.0]
+}
+
+[sub_resource type="Animation" id="Animation_m4gtl"]
+length = 1.68
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Vortex:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat64Array(0, 0.21, 0.42, 0.63, 0.84, 1.05, 1.26, 1.47, 1.68),
+"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.318, 0.635, 0.318), Vector3(13.95, 18.14, 13.33), Vector3(49.78, 64.15, 47.53), Vector3(100.51, 129.3, 95.96), Vector3(158.85, 204.22, 151.64), Vector3(217.19, 279.14, 207.33), Vector3(267.92, 344.28, 255.76), Vector3(303.75, 390.29, 289.96), Vector3(317.38, 407.8, 302.97)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Vortex:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat64Array(0),
+"transitions": PackedFloat64Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Vortex:instance_shader_parameters/flare")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat64Array(0, 0.6, 1.68),
+"transitions": PackedFloat64Array(1, 1, 1),
+"update": 0,
+"values": [0.8, 0.3, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_psssl"]
+_data = {
+&"close": SubResource("Animation_f0ola"),
+&"open": SubResource("Animation_m4gtl")
+}
+
+[node name="CrusadeVortexStyle" type="Node3D" unique_id=1047142264]
+script = ExtResource("1_style")
+title = "Crusade"
+mesh = NodePath("Vortex")
+entry_material = ExtResource("8_xl8qr")
+exit_material = ExtResource("3_6ytbp")
+
+[node name="Vortex" type="MeshInstance3D" parent="." unique_id=2076641631]
+transform = Transform3D(0, 0, -0.318, 0, 0.635, 0, 0.318, 0, 0, 0, 0, -13329.476927261352)
+visible = false
+instance_shader_parameters/flare = 0.0
+mesh = ExtResource("2_35tgm")
+surface_material_override/0 = ExtResource("3_6ytbp")
+surface_material_override/1 = SubResource("StandardMaterial3D_bvxda")
+
+[node name="Animation" type="AnimationPlayer" parent="." unique_id=2042464570]
+libraries/ = SubResource("AnimationLibrary_psssl")
