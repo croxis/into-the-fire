@@ -19,6 +19,9 @@ extends Node3D
 
 ## Its name in the options menu ("Babylon 5").
 @export var title := ""
+## Optional: a VortexRing scene shown at a gate's mouth while it opens, before
+## the vortex appears (VortexForming). Null: nothing until the vortex.
+@export var ring: PackedScene
 ## Its AnimationPlayer with "open" and "close".
 @export var animation: NodePath = ^"Animation"
 ## The mesh whose surface 0 shows the direction (empty: none).

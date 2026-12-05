@@ -76,6 +76,26 @@ func open(tick: int = NetworkTime.tick,
 	return true
 
 
+## Which way this opening goes (into hyperspace or out of it); clients know it
+## from the moment it starts opening (a style's forming ring shows it).
+func direction() -> JumpVortex.Direction:
+	return _direction
+
+
+func get_state() -> Variant:
+	var state: Array = super()
+	state.append(_direction)
+	return state
+
+
+func apply_state(state: Variant) -> void:
+	if not (state is Array) or state.size() < 2:
+		return
+	super(state.slice(0, 2))
+	if state.size() >= 3:
+		_direction = state[2]
+
+
 ## recharge_seconds in ticks.
 func recharge_ticks() -> int:
 	return roundi(recharge_seconds / NetworkTime.ticktime)

@@ -15,7 +15,8 @@ weapons: `weapons/`.
   (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open).
 - Vortex styles (owner, 2026-12-05): each client's look (`graphics/vortex_style`, a `vortex_style` content ID,
   options menu), a `VortexStyle` scene in `jump_point/styles/` made by `VortexVisual` on drawing machines only.
-  Cosmetic only: timing, forces, hazard, shrink and flash are shared.
+  Cosmetic only: timing, forces, hazard, shrink and flash are shared. Its optional `ring` (`VortexRing`) shows
+  at a gate's mouth while it flashes (`VortexForming`).
 - Direction (owner, 2026-12-04; `JumpVortex`, in component_state): ENTRY is yellow, swirling inward
   (`jump_vortex_entry.tres`, `swirl_speed` < 0), into hyperspace; a gate opens one. EXIT is blue, where ships come
   out; nobody enters hyperspace through it (walls still destroy). A `JumpDrive` ENTRY opening also opens its

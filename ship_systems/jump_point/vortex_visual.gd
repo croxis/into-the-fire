@@ -44,6 +44,16 @@ static func style_id_for(setting: Variant) -> StringName:
 	return id
 
 
+## The ring scene of the style [param id], or null (it has none, or no such style).
+static func ring_of(id: StringName) -> PackedScene:
+	var style := Content.instantiate(id) as VortexStyle
+	if style == null:
+		return null
+	var scene := style.ring
+	style.free()
+	return scene
+
+
 ## Every style for the options menu: [[id, title], ...] in manifest order.
 static func style_choices() -> Array:
 	var out := []

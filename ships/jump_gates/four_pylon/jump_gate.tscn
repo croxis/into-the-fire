@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="so_script"]
 [ext_resource type="Script" uid="uid://404kwc3qe8la" path="res://ship_systems/jump_drive/jump_drive.gd" id="jd_script"]
+[ext_resource type="Script" uid="uid://coa2f21nfc5pp" path="res://ship_systems/jump_drive/vortex_forming.gd" id="vf_script"]
 [ext_resource type="Script" uid="uid://p7h5u4627j0s" path="res://ship_systems/jump_drive/jump_gate_control.gd" id="gc_script"]
 [ext_resource type="PackedScene" uid="uid://d0ktafc687puh" path="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf" id="1_dr4yx"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="2_5f5s0"]
@@ -483,6 +484,9 @@ open_seconds = 4.38
 close_seconds = 0.88
 vortex_at = NodePath("../VortexMouth")
 vortex_delay = 2.7
+
+[node name="VortexForming" type="Node3D" parent="." unique_id=1288451933]
+script = ExtResource("vf_script")
 
 [node name="JumpGateControl" type="Node3D" parent="." unique_id=388207461]
 script = ExtResource("gc_script")
