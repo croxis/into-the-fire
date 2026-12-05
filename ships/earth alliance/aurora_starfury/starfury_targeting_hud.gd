@@ -61,6 +61,7 @@ func use_glass(ship: Ship, console: Console) -> void:
 	var surface := GlassSurface.new(ship.get_node("AuoraStarfuryWindow"), Vector2(_was_size))
 	_on_glass.get_node("ContactBrackets").surface = surface
 	_on_glass.get_node("LeadIndicator").surface = surface
+	_on_glass.get_node("VortexCue").surface = surface
 	_viewport.add_child(_on_glass)
 
 
