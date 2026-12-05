@@ -82,3 +82,32 @@ func test_no_trigger_no_fire() -> void:
 			InputChannel.make_record(8, Vector3.ZERO, Vector3.ZERO)])
 	await Ticks.run(1)
 	assert_signal_not_emitted(gun, "fired")
+
+
+## Riding into an entry vortex or out of an exit, the pilot has lost control,
+## and so has everyone aboard: nothing fires (owner, 2026-12-05).
+func _fired_with_trigger(ship: Ship, tick: int) -> bool:
+	var fired := [false]
+	_gun(ship).fired.connect(func(_g: Gun, _t: int) -> void: fired[0] = true)
+	_weapons(ship).trigger(true, tick)
+	return fired[0]
+
+
+func test_no_fire_riding_into_a_vortex() -> void:
+	var ship := _starfury()
+	var ride := EntryRide.new()
+	ride.start_tick = 100
+	ride.end_tick = 220
+	ship.start_entry_ride(ride.to_data())
+	assert_true(ship.is_riding())
+	assert_false(_fired_with_trigger(ship, 150))
+
+
+func test_no_fire_riding_out_of_a_vortex_until_its_end() -> void:
+	var ship := _starfury()
+	ship.ride_data = VortexRide.out_of(Transform3D(), Vector2.ZERO, 9500.0, 300.0, 100, 90, 13330.0).to_data()
+	assert_true(ship.is_riding())
+	assert_false(_fired_with_trigger(ship, 150))
+	ship.ride_data = {}  # Over: Ship._follow_ride clears it at the end tick.
+	assert_false(ship.is_riding())
+	assert_true(_fired_with_trigger(ship, 200), "the pilot has it back")

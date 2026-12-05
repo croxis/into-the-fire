@@ -111,6 +111,13 @@ func motion_velocity() -> Vector3:
 	return linear_velocity
 
 
+## Whether a vortex has the ship (riding into an entry, or out of an exit until
+## its end tick): no one aboard controls it, and nothing aboard fires
+## (WeaponsCapability; owner, 2026-12-05).
+func is_riding() -> bool:
+	return entry_ride != null or (not _ride_over and ride != null)
+
+
 ## Starts riding into an entry vortex: [param data] is EntryRide.to_data().
 func start_entry_ride(data: Dictionary) -> void:
 	entry_ride = EntryRide.from_data(data)

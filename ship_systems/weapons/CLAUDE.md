@@ -9,6 +9,7 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   `Character._apply_input` hands it to the console's `WeaponsCapability.trigger(pressed, tick)`, which fires
   its system (a `Guns` node: `Guns.fire_at`, each `Gun.fire_at`). Not in replays: guns fire once per real tick.
 - Cooldowns count ticks (`Gun.cooldown_ticks`), so server and shooter agree on when a gun fires.
+- Nothing aboard fires while a vortex has the ship (`Ship.is_riding`: in an entry or out of an exit; owner 2026-12-05).
 - The Starfury cockpit's Weapons points at `../../../Guns`. The owner decides gun tuning (values under Shots).
 
 ## Shots (W2)
