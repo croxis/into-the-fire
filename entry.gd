@@ -114,6 +114,11 @@ func _start_test_server() -> void:
 		get_tree().quit(1)
 		return
 	_show_role("Host", "Test Host")
+	if options.faction:
+		# The host spawns as soon as its world is built, as if picked in the menu.
+		$Galaxy.ready_to_spawn.connect(func() -> void:
+				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at),
+				CONNECT_ONE_SHOT)
 	$Galaxy.game_name = "Test Server"
 	$Galaxy.start_new_world(true)
 

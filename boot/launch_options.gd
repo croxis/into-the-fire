@@ -27,7 +27,7 @@ var max_rewind_ms := 250
 ## Steam Deck joining a --testserver on the dev machine.
 var host := DEFAULT_HOST
 var xr := false
-## --faction=NAME: a test player spawns in this faction as soon as it joins,
+## --faction=NAME: a test player (or the test server's host) spawns in this faction as soon as it joins,
 ## instead of waiting in the join menu (for automated two-process tests).
 var faction := ""
 ## --spawn-at=NAME: with --faction, the spawn point (a ship with launch bays,
