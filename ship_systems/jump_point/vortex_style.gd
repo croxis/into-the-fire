@@ -17,6 +17,8 @@ extends Node3D
 ## [member entry_material] or [member exit_material]; a style that does more
 ## overrides [method show_direction].
 
+## Its name in the options menu ("Babylon 5").
+@export var title := ""
 ## Its AnimationPlayer with "open" and "close".
 @export var animation: NodePath = ^"Animation"
 ## The mesh whose surface 0 shows the direction (empty: none).

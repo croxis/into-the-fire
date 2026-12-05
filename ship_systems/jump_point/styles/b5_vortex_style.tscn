@@ -72,6 +72,7 @@ _data = {
 
 [node name="B5VortexStyle" type="Node3D" unique_id=1676509142]
 script = ExtResource("1_style")
+title = "Babylon 5"
 mesh = NodePath("Vortex")
 entry_material = ExtResource("8_xl8qr")
 exit_material = ExtResource("3_6ytbp")

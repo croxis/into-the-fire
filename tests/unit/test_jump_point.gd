@@ -66,7 +66,7 @@ func test_it_is_made_of_its_parts() -> void:
 ## by itself).
 func _show_style(p: SpaceObject = point) -> VortexStyle:
 	var visual: VortexVisual = p.get_component(VortexVisual)
-	visual.show_style(visual.style)
+	visual.show_style(Content.registry.load_scene(VortexVisual.DEFAULT_STYLE))
 	return visual.current_style()
 
 

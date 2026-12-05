@@ -7,19 +7,52 @@ extends SpaceObjectComponent
 ##
 ## The style is a child named "Style"; it becomes the timeline's effect, and
 ## shows the direction now and whenever it changes.
+##
+## Which style: the player's graphics/vortex_style setting (a vortex_style
+## content ID, chosen in the options menu), read when the point is made, so a
+## change shows on vortices that open after it.
 
-## The style scene to draw with.
-@export var style: PackedScene
+## The style when none is chosen, or the choice is gone (a removed mod's).
+const DEFAULT_STYLE := &"b5:vortex_b5"
+## Where the choice is kept (PlayerConfig, user://player_config.cfg).
+const SETTING_SECTION := "graphics"
+const SETTING_KEY := "vortex_style"
 
 var _style: VortexStyle
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
-		show_style(style)
+		show_style(Content.registry.load_scene(chosen_style()))
 	var vortex := object.get_component(JumpVortex) as JumpVortex if object else null
 	if vortex:
 		vortex.direction_changed.connect(_show_direction)
+
+
+## The style this player chose, or DEFAULT_STYLE.
+static func chosen_style() -> StringName:
+	return style_id_for(PlayerConfig.get_config(SETTING_SECTION, SETTING_KEY, ""))
+
+
+## [param setting] if it names a vortex style, else DEFAULT_STYLE.
+static func style_id_for(setting: Variant) -> StringName:
+	if not (setting is String or setting is StringName) or str(setting).is_empty():
+		return DEFAULT_STYLE
+	var id := StringName(setting)
+	if Content.registry.get_kind(id) != &"vortex_style":
+		return DEFAULT_STYLE
+	return id
+
+
+## Every style for the options menu: [[id, title], ...] in manifest order.
+static func style_choices() -> Array:
+	var out := []
+	for id in Content.registry.ids(&"vortex_style"):
+		var style := Content.instantiate(id) as VortexStyle
+		if style:
+			out.append([id, style.title if not style.title.is_empty() else str(id)])
+			style.free()
+	return out
 
 
 ## The style it draws with now, or null (none yet, or a headless machine).

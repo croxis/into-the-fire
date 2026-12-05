@@ -45,6 +45,7 @@ func _ready():
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonMSAA.select(PlayerConfig.get_config("graphics", "msaa", 0))
 
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonVR.set_pressed_no_signal(_xr_running())
+	_fill_vortex_styles()
 
 
 func close_all() -> void:
@@ -153,6 +154,24 @@ func _on_option_button_msaa_item_selected(index):
 	print_debug("Set msaa: ", index)
 	PlayerConfig.set_config("graphics", "msaa", index)
 	set_msaa.emit(index)
+
+
+## Jump vortex style (owner, 2026-12-05): one entry per vortex_style content ID,
+## its ID kept as the item's metadata. Shows on vortices that open afterwards.
+func _fill_vortex_styles() -> void:
+	var button: OptionButton = $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonVortexStyle
+	button.clear()
+	var chosen := VortexVisual.chosen_style()
+	for choice in VortexVisual.style_choices():
+		button.add_item(choice[1])
+		button.set_item_metadata(button.item_count - 1, choice[0])
+		if choice[0] == chosen:
+			button.select(button.item_count - 1)
+
+
+func _on_option_button_vortex_style_item_selected(index: int) -> void:
+	var button: OptionButton = $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonVortexStyle
+	PlayerConfig.set_config(VortexVisual.SETTING_SECTION, VortexVisual.SETTING_KEY, str(button.get_item_metadata(index)))
 
 
 ## VR mode. OpenXR can only start with the engine, so switching restarts the
