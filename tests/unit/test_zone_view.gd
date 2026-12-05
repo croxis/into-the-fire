@@ -67,7 +67,7 @@ func test_rig_follows_the_zone_camera() -> void:
 	assert_true(rig.global_transform.is_equal_approx(zone_camera.global_transform))
 	assert_eq(rig.fov, 50.0)
 	assert_eq(rig.near, 0.3)
-	assert_eq(rig.far, 30000.0)
+	assert_eq(rig.far, ZoneView.MIN_FAR, "its 30 km raised to the least")
 
 
 func test_rig_follows_a_camera_switch() -> void:
@@ -119,3 +119,17 @@ func test_render_scale() -> void:
 	assert_eq(ZoneView.render_scale(Vector2i.ZERO, Vector2(1920, 1080)), 1.0, "0 means native")
 	assert_eq(ZoneView.render_scale(Vector2i(960, 540), Vector2(1920, 1080)), 0.5)
 	assert_eq(ZoneView.render_scale(Vector2i(100, 50), Vector2(1920, 1080)), 0.25, "clamped")
+
+
+func test_far_enough_to_see_the_jump_gate_from_babylon_5() -> void:
+	# Ship cameras keep Godot's 4 km default; the gate is 35 km from B5 (owner).
+	var source := Camera3D.new()
+	var rig := Camera3D.new()
+	add_child_autofree(source)
+	add_child_autofree(rig)
+	ZoneView._copy_camera(source, rig)
+	assert_gte(rig.far, ZoneView.MIN_FAR)
+	assert_gte(ZoneView.MIN_FAR, 50000.0)
+	source.far = 200000.0
+	ZoneView._copy_camera(source, rig)
+	assert_eq(rig.far, 200000.0, "a camera that sees further keeps its own")

@@ -38,6 +38,20 @@ func apply_state(_state: Variant) -> void:
 	pass
 
 
+## Server, inside an any_peer RPC: the character of the player whose peer sent
+## it (the host's own when it asks itself), or null. From the connection, never
+## from arguments.
+func sender_character() -> Character:
+	var galaxy := object.galaxy if object else null
+	if galaxy == null:
+		return null
+	var sender := multiplayer.get_remote_sender_id()
+	if sender == 0:
+		sender = multiplayer.get_unique_id()
+	var player: Player = galaxy.get_node("Players").find_player_by_netid(sender)
+	return galaxy.zones.player_character(player.player_id) if player else null
+
+
 ## Server: the peers that know its object (fog of war), to send to.
 func watchers() -> Array[int]:
 	var out: Array[int] = []

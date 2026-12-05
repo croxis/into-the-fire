@@ -126,3 +126,19 @@ func test_nobody_aboard_has_none() -> void:
 	LocalGameManager.player_id = -1
 	galaxy.hud.update_targeting()
 	assert_null(galaxy.hud.targeting)
+
+
+func test_the_starfury_hud_left_behind_on_another_ship_draws_nothing() -> void:
+	# A lost Starfury's pilot comes aboard a carrier (respawn, or a jump): until
+	# the HUD layer swaps it, the Starfury's HUD must not reach for a cockpit
+	# window the carrier hasn't.
+	var fighter := _ship(&"b5:aurora_starfury")
+	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
+	cockpit.occupy(_player(fighter))
+	galaxy.hud.update_targeting()
+	var hud := galaxy.hud.targeting
+	var carrier := _ship(&"b5:hyperion")
+	var helm := carrier.get_node("Consoles/Helm") as Console
+	hud.use_glass(carrier, helm)
+	assert_null(carrier.get_node_or_null("SubViewportWindow"))
+	pass_test("no error")

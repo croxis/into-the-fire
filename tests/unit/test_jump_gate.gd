@@ -200,3 +200,93 @@ func test_the_playtest_has_a_gate_by_babylon_5() -> void:
 	assert_eq(g.faction, "Babylon 5")
 	var mouth := Transform3D(Basis.from_euler(g.rotation_degrees * PI / 180.0), g.position) * Vector3(5453.7, 90.7, 163.9)
 	assert_almost_eq(mouth.length(), 30000.0, 1000.0, "about 30 km from the station")
+
+
+func test_no_reopening_while_its_vortex_still_closes() -> void:
+	var point := _open()
+	var at := drive.vortex_tick() + 600
+	drive.close(at)
+	assert_false(drive.open(at + 1), "the old vortex is still collapsing")
+	point.free()  # Gone: the server frees it once closed.
+	assert_true(drive.open(at + 2))
+
+
+
+# --- Requests and automation (owner, 2026-12-04): a pilot targets the gate,
+# presses C and picks Request jump; the gate, fully automated, opens itself.
+
+func _fighter(at: Vector3, faction: Faction = null) -> Ship:
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	system.add_ship(ship)
+	ship.place(Transform3D(Basis(), at))
+	if faction:
+		ship.faction_id = faction.faction_id
+	return ship
+
+
+func _control() -> JumpGateControl:
+	return gate.get_component(JumpGateControl) as JumpGateControl
+
+
+func test_comms_offer_a_jump() -> void:
+	var fighter := _fighter(Vector3(0, 0, 20000))
+	var me := fighter.get_node("CrewMultiplayerSpawner").spawn(
+			Character.pilot_data("Pilot", 0, 1, 1, 0)) as Character
+	var options := CommsMenu.options_for(me, gate)
+	assert_eq(options.size(), 1)
+	assert_eq(options[0].action, "request_jump")
+	drive.open(0)
+	assert_eq(CommsMenu.options_for(me, gate)[0].action, "", "already open: nothing to ask")
+
+
+func test_a_request_opens_it() -> void:
+	var fighter := _fighter(Vector3(0, 0, 20000))
+	assert_eq(_control().refusal_for(fighter), "")
+	_control().request_from(fighter, 5)
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+	assert_eq(drive.since_tick, 5)
+
+
+func test_too_far_away_it_refuses() -> void:
+	var fighter := _fighter(Vector3(0, 0, _control().request_range + 1000))
+	assert_ne(_control().refusal_for(fighter), "")
+	_control().request_from(fighter, 5)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
+func test_it_refuses_its_owners_enemies() -> void:
+	var b5 := galaxy.factions.create("Babylon 5")
+	var narn := galaxy.factions.create("Narn Regime")
+	b5.relations[narn.faction_id] = -5
+	gate.faction_id = b5.faction_id
+	var fighter := _fighter(Vector3(0, 0, 20000), narn)
+	assert_ne(_control().refusal_for(fighter), "")
+	assert_eq(_control().refusal_for(_fighter(Vector3(0, 0, 20000), b5)), "", "its own side")
+
+
+func test_unused_it_closes_itself() -> void:
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick())
+	var point := drive.jump_point()
+	var open_at := drive.vortex_tick() + (point.get_component(VortexTimeline) as VortexTimeline).ticks_for(&"open")
+	var idle := roundi(_control().idle_close_seconds / NetworkTime.ticktime)
+	_control().server_tick(open_at + idle - 1)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "not yet")
+	_control().server_tick(open_at + idle)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
+func test_in_use_it_stays_open() -> void:
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick())
+	var point := drive.jump_point()
+	var open_at := drive.vortex_tick() + (point.get_component(VortexTimeline) as VortexTimeline).ticks_for(&"open")
+	var idle := roundi(_control().idle_close_seconds / NetworkTime.ticktime)
+	var fighter := _fighter(point.global_transform * Vector3(0, 0, -2000))
+	_control().server_tick(open_at + idle)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "a ship is in it")
+	fighter.place(Transform3D(Basis(), point.global_transform * Vector3(0, 0, 5000)))
+	_control().server_tick(open_at + idle + 1)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "the wait starts again once it's empty")
+	_control().server_tick(open_at + 2 * idle + 1)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)

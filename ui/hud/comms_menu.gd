@@ -2,7 +2,8 @@ class_name CommsMenu
 extends VBoxContainer
 ## Client: the comms menu (C; deck control slice 3, owner 2026-11-30): what the
 ## player can say to their selected target (TargetSelector). For now: a carrier
-## of their side, Request docking, or Cancel docking request once asked;
+## of their side, Request docking, or Cancel docking request once asked; a jump
+## gate, Request jump (JumpGateControl; it opens itself if the server agrees);
 ## anyone else, nothing to say. Pick an option by clicking it or its number key;
 ## C again closes it. Requests go to the server (Ship.request_docking,
 ## cancel_docking), which checks them; the answer comes back as the ship's
@@ -100,6 +101,11 @@ func choose(index: int) -> void:
 
 
 func _send(action: String, target: SpaceObject) -> void:
+	if action == "request_jump":
+		var gate: JumpGateControl = target.get_component(JumpGateControl)
+		if gate:
+			gate.request_jump.rpc_id(1)
+		return
 	var ship := target as Ship
 	if ship == null:
 		return
@@ -121,6 +127,13 @@ static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]
 			out.append({"text": "Cancel docking request", "action": "cancel_docking"})
 		else:
 			out.append({"text": "Request docking", "action": "request_docking"})
+	var gate: JumpGateControl = target.get_component(JumpGateControl) if target and own else null
+	if gate:
+		var drive: JumpDrive = target.get_component(JumpDrive)
+		if drive and drive.target == TimedEffect.Target.OPEN:
+			out.append({"text": "Jump point open", "action": ""})
+		else:
+			out.append({"text": "Request jump", "action": "request_jump"})
 	if out.is_empty():
 		out.append({"text": "Nothing to say", "action": ""})
 	return out

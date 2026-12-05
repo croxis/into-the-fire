@@ -15,6 +15,12 @@ extends Node
 ## In XR the rig is an XROrigin3D placed at the zone camera, with an XRCamera3D
 ## that the headset moves relative to it.
 
+## The least far the zone is drawn to, metres, whatever the source camera says
+## (ship cameras keep Godot's 4 km default): the jump gate is 35 km from
+## Babylon 5 and must be seen from it (owner, 2026-12-04). Godot's reversed
+## depth buffer keeps this precise.
+const MIN_FAR := 100000.0
+
 ## The zone being viewed, or null.
 var zone: SubViewport
 
@@ -69,7 +75,7 @@ func follow() -> void:
 		_rig.global_transform = source.global_transform
 		var xr_camera := _rig.get_child(0) as XRCamera3D
 		xr_camera.near = source.near
-		xr_camera.far = source.far
+		xr_camera.far = maxf(source.far, MIN_FAR)
 	else:
 		_copy_camera(source, _rig as Camera3D)
 
@@ -138,7 +144,7 @@ static func _copy_camera(from: Camera3D, to: Camera3D) -> void:
 	to.fov = from.fov
 	to.size = from.size
 	to.near = from.near
-	to.far = from.far
+	to.far = maxf(from.far, MIN_FAR)
 	to.keep_aspect = from.keep_aspect
 	to.h_offset = from.h_offset
 	to.v_offset = from.v_offset

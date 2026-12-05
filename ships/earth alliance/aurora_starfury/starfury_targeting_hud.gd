@@ -43,11 +43,16 @@ func _release() -> void:
 
 
 ## Puts marks on [param ship]'s window for whoever sits at [param console].
+## A ship with no such window (the carrier a lost Starfury's pilot comes aboard,
+## before the HUD layer swaps this HUD out) gets none.
 func use_glass(ship: Ship, console: Console) -> void:
 	_release()
+	var window := ship.get_node_or_null("SubViewportWindow") as SubViewport
+	if window == null or not ship.has_node("AuoraStarfuryWindow"):
+		return
 	_console = console
 	_camera = console.camera
-	_viewport = ship.get_node("SubViewportWindow")
+	_viewport = window
 	_was_size = _viewport.size
 	_viewport.size_2d_override = _was_size
 	_viewport.size_2d_override_stretch = true

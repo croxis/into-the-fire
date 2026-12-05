@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="so_script"]
 [ext_resource type="Script" uid="uid://404kwc3qe8la" path="res://ship_systems/jump_drive/jump_drive.gd" id="jd_script"]
+[ext_resource type="Script" uid="uid://p7h5u4627j0s" path="res://ship_systems/jump_drive/jump_gate_control.gd" id="gc_script"]
 [ext_resource type="PackedScene" uid="uid://d0ktafc687puh" path="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf" id="1_dr4yx"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="2_5f5s0"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_blue_metal.tres" id="2_bqsr2"]
@@ -125,7 +126,7 @@ tracks/8/loop_wrap = true
 tracks/8/keys = {
 "times": PackedFloat64Array(0.88),
 "transitions": PackedFloat64Array(1),
-"update": 0,
+"update": 1,
 "values": [false]
 }
 
@@ -320,7 +321,7 @@ tracks/13/loop_wrap = true
 tracks/13/keys = {
 "times": PackedFloat64Array(0),
 "transitions": PackedFloat64Array(1),
-"update": 0,
+"update": 1,
 "values": [true]
 }
 tracks/14/type = "value"
@@ -480,5 +481,8 @@ script = ExtResource("jd_script")
 effect = NodePath("../JumpPointAnimation")
 vortex_at = NodePath("../VortexMouth")
 vortex_delay = 2.7
+
+[node name="JumpGateControl" type="Node3D" parent="." unique_id=388207461]
+script = ExtResource("gc_script")
 
 [editable path="1"]

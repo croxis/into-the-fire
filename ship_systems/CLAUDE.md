@@ -19,10 +19,14 @@ weapons: `weapons/`.
   hyperspace exists. Not yet (owner): destroying ships inside a collapsing vortex.
 - `JumpDrive` makes the jump point at its `vortex_at` marker `vortex_delay` s into opening (on the server's
   clock), closes it with itself, and with `hold_open_while_occupied` refuses to close on a ship in it.
-- The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`) is a frozen `SpaceObject`:
+- The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`), fully automated and never crewed (owner), is a frozen `SpaceObject`:
   its `JumpDrive` plays the flashes and sound (`JumpPointAnimation`) and opens the vortex at `VortexMouth` 2.7 s
   in. Scenarios place it like a ship (`ScenarioShip.rotation_degrees`); playtest has one 35 km from B5.
 - Late arrivals: `TimedEffect` joins the open animation's sounds where they'd be by now, loop included.
+  Animate a sound's `playing` with discrete keys: a continuous track sets it each frame, restarting it.
+- Players ask by comms (target the gate, C, Request jump: `JumpGateControl.request_jump`, sender-checked: the
+  asker must pilot a ship within 50 km, not hostile to the gate's side). The gate opens itself, and closes once
+  its open vortex has been empty 30 s. Refusals are only logged so far.
 - Debug: console (`) `jump_open [name]` / `jump_close [name]`, host only (`jump_drive/jump_commands.gd`).
 
 ## System health (consoles slice 2, owner 2026-11-29)

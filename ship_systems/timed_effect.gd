@@ -115,11 +115,21 @@ static func stream_position(stream: AudioStream, seconds: float) -> float:
 	var length := stream.get_length()
 	if seconds < length:
 		return seconds
+	var begin := 0.0
+	var end := length
 	var wav := stream as AudioStreamWAV
-	if wav == null or wav.loop_mode == AudioStreamWAV.LOOP_DISABLED or wav.mix_rate <= 0:
+	if wav:
+		if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED or wav.mix_rate <= 0:
+			return -1.0
+		begin = float(wav.loop_begin) / wav.mix_rate
+		if wav.loop_end > 0:
+			end = float(wav.loop_end) / wav.mix_rate
+	elif stream is AudioStreamOggVorbis or stream is AudioStreamMP3:
+		if not stream.loop:
+			return -1.0
+		begin = stream.loop_offset
+	else:
 		return -1.0
-	var begin := float(wav.loop_begin) / wav.mix_rate
-	var end := float(wav.loop_end) / wav.mix_rate if wav.loop_end > 0 else length
 	if end <= begin:
 		return -1.0
 	return begin + fmod(seconds - begin, end - begin)

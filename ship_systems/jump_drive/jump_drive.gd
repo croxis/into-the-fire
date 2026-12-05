@@ -47,6 +47,14 @@ func jump_point() -> SpaceObject:
 	return p if p and not p.is_queued_for_deletion() else null
 
 
+## Server: starts opening at [param tick]. False if it is open or opening, or
+## its last vortex is still collapsing (one vortex per drive at a time).
+func open(tick: int = NetworkTime.tick) -> bool:
+	if jump_point():
+		return false
+	return super(tick)
+
+
 ## Server: starts closing at [param tick], the vortex with it. False if it is
 ## closed or closing, or (a gate) a ship is in the vortex.
 func close(tick: int = NetworkTime.tick) -> bool:

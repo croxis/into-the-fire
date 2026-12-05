@@ -55,3 +55,17 @@ func test_plays_on_opening_and_stops_after_closing() -> void:
 	_run(&"open", 0.1)
 	assert_true(_sound().playing, "plays again")
 	assert_eq(_sound().volume_db, 0.0, "the closing fade is undone")
+
+
+func test_starts_once_with_the_flashes() -> void:
+	# Continuous keys set playing every frame, and setting it true restarts the
+	# sound: it was stuck at its start until the 4.38 s opening ended (owner,
+	# 2026-12-04: heard only after the vortex opened). Discrete keys set it once.
+	for name in [&"open", &"close"]:
+		var a := animation.get_animation(name)
+		var t := a.find_track(NodePath("Sound:playing"), Animation.TYPE_VALUE)
+		assert_gte(t, 0, name)
+		assert_eq(a.value_track_get_update_mode(t), Animation.UPDATE_DISCRETE, name)
+	var open := animation.get_animation(&"open")
+	var t := open.find_track(NodePath("Sound:playing"), Animation.TYPE_VALUE)
+	assert_eq(open.track_get_key_time(t, 0), 0.0, "with the first flash")
