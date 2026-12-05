@@ -26,11 +26,12 @@ func _launch_button() -> Button:
 
 
 ## The HUDs on screen: not the objectives panel, console list,
-## targeting, comms or the dock status line, which are always there.
+## targeting, comms, the dock status or comms reply line, which are always there.
 func _huds() -> Array:
 	return hud.get_children().filter(func(c: Node) -> bool:
 			return not c is ObjectivesPanel and not c is ConsolePanel \
 					and not c is TargetSelector and not c is CommsMenu and not c is DockStatusLabel \
+					and not c is CommsReplyLabel \
 					and not c is PriorityIndicator)
 
 

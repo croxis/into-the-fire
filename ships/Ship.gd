@@ -66,6 +66,9 @@ var is_spawning := false
 ## (_receive_dock_status); empty when nothing.
 var dock_status := {}
 var dock_status_usec := 0  # When it came.
+## Client: the last comms answer that isn't about docking (_receive_comms_reply).
+var comms_reply := ""
+var comms_reply_usec := 0  # When it came.
 
 ## The ship the captain has named as the priority target (its ship_id; 0 for
 ## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
@@ -701,6 +704,26 @@ func _receive_dock_status(status: Dictionary) -> void:
 		return
 	dock_status = status
 	dock_status_usec = Time.get_ticks_usec()
+
+
+## Client: a one-line answer by comms to a request from this ship that isn't
+## about docking (a jump gate's refusal); the HUD's CommsReplyLabel shows it.
+@rpc("authority", "call_remote", "reliable")
+func _receive_comms_reply(text: String) -> void:
+	comms_reply = text
+	comms_reply_usec = Time.get_ticks_usec()
+
+
+## Server: calls [param method] with [param arg] for every connected player
+## aboard: directly for the one playing on this machine, by RPC for the rest.
+func tell_players(method: StringName, arg: Variant) -> void:
+	for c in get_crew():
+		if not c.is_player() or not c.player_connected:
+			continue
+		if c._plays_here():
+			call(method, arg)
+		elif c.multiplayer_id in multiplayer.get_peers():
+			rpc_id(c.multiplayer_id, method, arg)
 
 
 ## Server: the character of the player whose peer sent the RPC being handled,

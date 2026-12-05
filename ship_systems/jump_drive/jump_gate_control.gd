@@ -5,7 +5,8 @@ extends SpaceObjectComponent
 ## request and the gate opens itself. Once its vortex is fully open and nobody
 ## is in it for [member idle_close_seconds], it closes itself.
 ##
-## Refusals are logged on the server; the pilot sees only whether it opens.
+## A refusal is logged on the server and told to the players aboard the asking
+## ship (Ship._receive_comms_reply, shown by CommsReplyLabel).
 
 ## How close a ship must be to ask, metres.
 @export var request_range := 50000.0
@@ -40,6 +41,7 @@ func request_from(ship: Ship, tick: int) -> void:
 	var why := refusal_for(ship)
 	if why:
 		Log.log([ship.name, " asks ", object.name, " for a jump: ", why], Log.MessageType.INFO)
+		ship.tell_players(&"_receive_comms_reply", "%s refuses a jump: %s" % [object.name, why])
 		return
 	var drive := _drive()
 	if drive.open(tick):
@@ -53,7 +55,7 @@ func refusal_for(ship: Ship) -> String:
 	if ship == null or System.find_for(ship) != System.find_for(object):
 		return "not in its system"
 	if ship.global_position.distance_to(object.global_position) > request_range:
-		return "too far away"
+		return "too far away (ask within %d km)" % roundi(request_range / 1000.0)
 	var system := System.find_for(object)
 	if Hostility.hostile(object.faction, ship.faction, system != null and system.arena):
 		return "hostile"

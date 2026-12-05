@@ -517,10 +517,4 @@ func forget(ship: Ship) -> void:
 
 ## Server: [param status] (status_of) to every player aboard [param ship].
 static func tell(ship: Ship, status: Dictionary) -> void:
-	for c in ship.get_crew():
-		if not c.is_player() or not c.player_connected:
-			continue
-		if c._plays_here():
-			ship._receive_dock_status(status)
-		elif c.multiplayer_id in ship.multiplayer.get_peers():
-			ship._receive_dock_status.rpc_id(c.multiplayer_id, status)
+	ship.tell_players(&"_receive_dock_status", status)

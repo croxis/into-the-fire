@@ -254,6 +254,30 @@ func test_too_far_away_it_refuses() -> void:
 	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
 
+func test_a_refused_pilot_hears_why() -> void:
+	# Refusals were only logged: the pilot saw nothing happen.
+	var fighter := _fighter(Vector3(0, 0, _control().request_range + 1000))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Pilot", 0, 1, galaxy.ids.next_pilot()))  # Peer 1: here.
+	pilot._player_pilot_id = 5
+	_control().request_from(fighter, 5)
+	assert_string_contains(fighter.comms_reply, String(gate.name))
+	assert_string_contains(fighter.comms_reply, "too far away")
+	assert_true(CommsReplyLabel.shows(fighter, fighter.comms_reply_usec + 1000))
+	assert_false(CommsReplyLabel.shows(fighter, fighter.comms_reply_usec + CommsReplyLabel.SHOW_USEC + 1),
+			"said once, then goes")
+
+
+func test_only_connected_players_hear_and_only_refusals() -> void:
+	var fighter := _fighter(Vector3(0, 0, 20000))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Pilot", 0, 1, galaxy.ids.next_pilot()))
+	pilot._player_pilot_id = 5
+	_control().request_from(fighter, 5)
+	assert_eq(fighter.comms_reply, "", "it opens: nothing to say")
+	pilot.player_connected = false
+	fighter.tell_players(&"_receive_comms_reply", "x")
+	assert_eq(fighter.comms_reply, "", "a disconnected player isn't told")
+
+
 func test_it_refuses_its_owners_enemies() -> void:
 	var b5 := galaxy.factions.create("Babylon 5")
 	var narn := galaxy.factions.create("Narn Regime")

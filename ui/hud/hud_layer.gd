@@ -57,6 +57,7 @@ func _init() -> void:
 	comms.selector = targets
 	add_child(comms)
 	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
+	add_child(CommsReplyLabel.new())  # Other comms answers: a jump gate's refusal.
 
 
 func _ready() -> void:
