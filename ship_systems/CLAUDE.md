@@ -6,7 +6,9 @@ weapons: `weapons/`.
 ## Jump drives and jump points (owner, 2026-12-03)
 
 - `TimedEffect` (`timed_effect.gd`): a component that opens and closes on the server's clock; its effect is an
-  AnimationPlayer with "open" and "close", shown from the start tick. `JumpDrive` (`jump_drive/`, a gate's or
+  AnimationPlayer with "open" and "close", shown from the start tick. Timing is its own `open_seconds` /
+  `close_seconds`, never the animation's length: animations are stretched to fit, so a client's choice of
+  vortex style can't change when ships may jump (owner, 2026-12-05). `JumpDrive` (`jump_drive/`, a gate's or
   capital's own look and sound) and `VortexTimeline` extend it.
 - The vortex is its own object: `jump_point/jump_point.tscn` (`b5:jump_point`, in the system spawner's list), a
   `SpaceObject` that stays where it opened, `takes_fire` false. Origin = mouth centre; the cone runs along -Z

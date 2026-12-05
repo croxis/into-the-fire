@@ -6,9 +6,12 @@ extends SpaceObjectComponent
 ## (Galaxy.shown_tick, as Babylon 5's launch arms do), so a client that comes
 ## to know the object late sees it as it is now, not the opening again.
 ##
-## The look and sound are the effect's: an AnimationPlayer with "open" and
-## "close". Their lengths are how long opening and closing take, on the server
-## too.
+## How long opening and closing take is the component's: [member open_seconds]
+## and [member close_seconds], on the server and every client alike. The look
+## and sound are the effect's: an AnimationPlayer with "open" and "close", each
+## played stretched or squeezed to fit those times. A look never changes the
+## timing (owner, 2026-12-05: the vortex style is each client's own choice, so
+## a look's animation length must not decide when ships may jump or die).
 ##
 ## The server runs ahead of what clients see: they draw at Galaxy.shown_tick,
 ## about 100 ms behind (SnapshotClock.DELAY_TICKS), so is_open() is true on the
@@ -23,6 +26,10 @@ enum Target { CLOSED, OPEN }
 
 ## The effect's AnimationPlayer.
 @export var effect: NodePath
+## Seconds opening takes (gameplay: [method is_open]).
+@export var open_seconds := 0.0
+## Seconds closing takes (gameplay: [method is_closed]).
+@export var close_seconds := 0.0
 
 ## What it is opening to or closing to.
 var target := Target.CLOSED
@@ -68,12 +75,14 @@ func is_closed(tick: float) -> bool:
 	return target == Target.CLOSED and (since_tick < 0 or tick >= since_tick + ticks_for(&"close"))
 
 
-## How many ticks the effect's [param animation] takes; 0 without one.
+## How many ticks [param animation] ("open" or "close") takes.
 func ticks_for(animation: StringName) -> int:
-	var player := _player()
-	if player == null or not player.has_animation(animation):
-		return 0
-	return ceili(player.get_animation(animation).length / NetworkTime.ticktime)
+	return ceili(seconds_for(animation) / NetworkTime.ticktime)
+
+
+## How many seconds [param animation] ("open" or "close") takes.
+func seconds_for(animation: StringName) -> float:
+	return open_seconds if animation == &"open" else close_seconds
 
 
 func get_state() -> Variant:
@@ -103,8 +112,11 @@ func update_to(tick: float) -> void:
 		return
 	var length := player.get_animation(animation).length
 	var elapsed := (tick - since_tick) * NetworkTime.ticktime
-	player.play(animation)
-	player.seek(clampf(elapsed, 0.0, length), true)
+	# Fitted to the component's time: speed = animation seconds per real second.
+	var seconds := seconds_for(animation)
+	var speed := length / seconds if seconds > 0.0 else 1.0
+	player.play(animation, -1, speed)
+	player.seek(clampf(elapsed * speed, 0.0, length), true)
 	if animation == &"open" and elapsed > LATE_SECONDS:
 		_join_sounds(player, elapsed)
 

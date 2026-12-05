@@ -112,6 +112,8 @@ libraries/ = SubResource("AnimationLibrary_psssl")
 [node name="Timeline" type="Node3D" parent="." unique_id=317670213]
 script = ExtResource("4_xl8qr")
 effect = NodePath("../VortexAnimation")
+open_seconds = 1.68
+close_seconds = 0.88
 
 [node name="Hazard" type="Node3D" parent="." unique_id=1538333520]
 script = ExtResource("5_0km7p")

@@ -479,6 +479,8 @@ transform = Transform3D(0, 0, 1, 1, 0, 0, 0, 1, 0, 5454.160336863955, 90.7044067
 [node name="JumpDrive" type="Node3D" parent="." unique_id=1960482175]
 script = ExtResource("jd_script")
 effect = NodePath("../JumpPointAnimation")
+open_seconds = 4.38
+close_seconds = 0.88
 vortex_at = NodePath("../VortexMouth")
 vortex_delay = 2.7
 
