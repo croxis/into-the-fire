@@ -19,5 +19,12 @@ falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "mo
   `cubemap_octaves` (`AT_CUBEMAP_PASS`). Fog: depth 200 m to 3 km, ships hidden by eye at 3 km (owner).
   Aerial perspective 0.7 lets far ships fade into the clouds behind them; it needs the sky's realtime
   radiance (`Sky.process_mode` realtime), which is what makes a TIME-animated sky affordable.
+- Flashes: `HyperspaceFlashes` (pure timing, seeded in tests) says when; `ClassicHyperspace` draws them on the
+  sky (`flash`, squared because the sky mixes in linear light; `dim`), ambient and fog energy, and a
+  shadowless `FlashLight` (DirectionalLight3D) that lights ships from the flash's direction. Never 3 flashes
+  in a second (photosensitivity). `graphics/reduce_flashes` (owner): peaks 0.3, rising over 0.3 s, shallow
+  dark spells. Each instance duplicates its Environment, since it changes it every frame.
+- Editor gotcha: saving a scene whose script the editor hasn't rescanned drops its exports (`title`); check
+  the `.tscn` after saving.
 - Cloud motion is `drift_velocity * TIME + drift_offset`; `drift_offset` is the hook for currents (not built).
 - Visual only. Sensor range in hyperspace is gameplay (owner wants it reduced; not built here).

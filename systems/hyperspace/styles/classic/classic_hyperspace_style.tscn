@@ -1,10 +1,20 @@
 [gd_scene format=3 uid="uid://do1v253xqglfd"]
 
-[ext_resource type="Script" uid="uid://d3c3ai2834noj" path="res://systems/hyperspace/hyperspace_style.gd" id="1_xa45b"]
+[ext_resource type="Script" uid="uid://cfg5ex7gm6goa" path="res://systems/hyperspace/styles/classic/classic_hyperspace.gd" id="1_xa45b"]
 [ext_resource type="Shader" uid="uid://duj6t41lxct7k" path="res://systems/hyperspace/styles/classic/classic_clouds.gdshader" id="2_xpyot"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_5p0cb"]
 shader = ExtResource("2_xpyot")
+shader_parameter/dark_color = Color(0.035, 0.008, 0.004, 1)
+shader_parameter/cloud_color = Color(0.42, 0.09, 0.03, 1)
+shader_parameter/bright_color = Color(0.75, 0.25, 0.12, 1)
+shader_parameter/scale = 6.0
+shader_parameter/octaves = 5
+shader_parameter/cubemap_octaves = 3
+shader_parameter/drift_velocity = Vector3(0.004, 0.0015, -0.003)
+shader_parameter/drift_offset = Vector3(0, 0, 0)
+shader_parameter/coverage = 0.46
+shader_parameter/contrast = 0.3
 
 [sub_resource type="Sky" id="Sky_vgjum"]
 sky_material = SubResource("ShaderMaterial_5p0cb")
@@ -20,6 +30,7 @@ fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.3, 0.06, 0.02, 1)
 fog_density = 1.0
+fog_sun_scatter = 0.3
 fog_aerial_perspective = 0.7
 fog_sky_affect = 0.0
 fog_depth_begin = 200.0
@@ -31,3 +42,9 @@ title = "Classic"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1218495594]
 environment = SubResource("Environment_xr8il")
+
+[node name="FlashLight" type="DirectionalLight3D" parent="." unique_id=730691454]
+visible = false
+light_color = Color(1, 0.62, 0.55, 1)
+light_energy = 0.0
+sky_mode = 1

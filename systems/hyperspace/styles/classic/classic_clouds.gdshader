@@ -25,6 +25,12 @@ uniform vec3 drift_offset = vec3(0.0);
 uniform float coverage = 0.46;
 // How hard the edge between cloud and hole is.
 uniform float contrast = 0.3;
+// Lightning (ClassicHyperspace sets these): 0 none, 1 a strong flash's peak,
+// when the whole medium glows pale pink and its holes show as soft shadow.
+uniform float flash = 0.0;
+uniform vec3 flash_color : source_color = vec3(0.95, 0.55, 0.5);
+// Dark spells: 1 normal, lower dims everything.
+uniform float dim = 1.0;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -64,5 +70,9 @@ void sky() {
 	float cloud = smoothstep(coverage - contrast * 0.5, coverage + contrast * 0.5, n);
 	float glow = smoothstep(0.62, 0.85, n) * region;
 	vec3 color = mix(dark_color, cloud_color, cloud * mix(0.55, 1.0, region));
-	COLOR = mix(color, bright_color, glow);
+	color = mix(color, bright_color, glow);
+	vec3 lit = flash_color * mix(0.45, 1.0, smoothstep(0.2, 0.8, n));
+	// Squared: colour mixes in linear light, where 0.3 already looks half lit.
+	float f = clamp(flash, 0.0, 1.0);
+	COLOR = mix(color, lit, f * f) * dim;
 }
