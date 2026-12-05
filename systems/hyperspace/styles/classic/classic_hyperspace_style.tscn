@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://do1v253xqglfd"]
+
+[ext_resource type="Script" uid="uid://d3c3ai2834noj" path="res://systems/hyperspace/hyperspace_style.gd" id="1_xa45b"]
+[ext_resource type="Shader" uid="uid://duj6t41lxct7k" path="res://systems/hyperspace/styles/classic/classic_clouds.gdshader" id="2_xpyot"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5p0cb"]
+shader = ExtResource("2_xpyot")
+
+[sub_resource type="Sky" id="Sky_vgjum"]
+sky_material = SubResource("ShaderMaterial_5p0cb")
+process_mode = 3
+
+[sub_resource type="Environment" id="Environment_xr8il"]
+background_mode = 2
+sky = SubResource("Sky_vgjum")
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.22, 0.12, 1)
+ambient_light_energy = 0.6
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.3, 0.06, 0.02, 1)
+fog_density = 1.0
+fog_aerial_perspective = 0.7
+fog_sky_affect = 0.0
+fog_depth_begin = 200.0
+fog_depth_end = 3000.0
+
+[node name="ClassicHyperspace" type="Node3D" unique_id=1134574467]
+script = ExtResource("1_xa45b")
+title = "Classic"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1218495594]
+environment = SubResource("Environment_xr8il")

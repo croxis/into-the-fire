@@ -1,13 +1,7 @@
 [gd_scene format=3 uid="uid://4wmmq70pdaa7"]
 
 [ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
-
-[sub_resource type="Environment" id="Environment_hyper"]
-background_mode = 1
-background_color = Color(0.06, 0.012, 0.004, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.22, 0.12, 1)
-ambient_light_energy = 0.6
+[ext_resource type="Script" uid="uid://t588aexbjopy" path="res://systems/hyperspace/hyperspace_visual.gd" id="2_1qr7b"]
 
 [node name="hyperspace" unique_id=357357128 instance=ExtResource("1_tmpl")]
 
@@ -15,5 +9,5 @@ ambient_light_energy = 0.6
 visible = false
 celestial_coords = Vector3(1.9012, 2.5439, -0.5295948950393277)
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." index="5" unique_id=1869285394]
-environment = SubResource("Environment_hyper")
+[node name="HyperspaceVisual" type="Node" parent="." index="5" unique_id=619193554]
+script = ExtResource("2_1qr7b")

@@ -1,0 +1,23 @@
+# systems/hyperspace/
+
+Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`; the zone itself and zone
+transfer are in `zones/CLAUDE.md`.
+
+## How hyperspace looks (client-only)
+
+The zone scene draws nothing of its own (no WorldEnvironment), so a headless server loads no visuals.
+`HyperspaceVisual` (a node in `hyperspace.tscn`) makes the player's chosen `HyperspaceStyle` on machines
+that draw (`DisplayServer.get_name() != "headless"`), like `VortexVisual` does for vortices. Styles are content
+(`[hyperspace_style]` in `content/babylon5.cfg`); the choice is `graphics/hyperspace_style` in PlayerConfig,
+falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "modern" style later.
+
+- A style holds everything it draws, its own WorldEnvironment included.
+- The zone is thousands of km across: never fill it. Clouds are a sky shader (drawn at infinity), low
+  visibility is depth fog (by distance from the camera), and anything placed in space must follow the camera.
+- Classic (reference: owner's video, `~/Videos/hyperspace.mp4`): `styles/classic/classic_clouds.gdshader`, 3D
+  value-noise fbm on the view direction; `octaves` is the quality knob, the radiance cubemap uses
+  `cubemap_octaves` (`AT_CUBEMAP_PASS`). Fog: depth 200 m to 3 km, ships hidden by eye at 3 km (owner).
+  Aerial perspective 0.7 lets far ships fade into the clouds behind them; it needs the sky's realtime
+  radiance (`Sky.process_mode` realtime), which is what makes a TIME-animated sky affordable.
+- Cloud motion is `drift_velocity * TIME + drift_offset`; `drift_offset` is the hook for currents (not built).
+- Visual only. Sensor range in hyperspace is gameplay (owner wants it reduced; not built here).
