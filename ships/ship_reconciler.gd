@@ -79,7 +79,7 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 	if ship.flight == null:
 		ship.flight = FlightIntegrator.from_body(PhysicsServer3D.body_get_direct_state(ship.get_rid()))
 	var now := prediction.reconcile(server, ack, last_tick, ship.flight, NetworkTime.ticktime,
-			ship.replay_thrust)
+			ship.replay_thrust, ship.vortex_force)
 	if now == null:
 		return  # Older than a state already used.
 	ship.place(smoother.apply(ship.global_transform, now.transform))

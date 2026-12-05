@@ -70,14 +70,17 @@ func occupants() -> Array[Ship]:
 	if system == null:
 		return out
 	for ship in system.get_ships():
-		if ship.is_queued_for_deletion():
-			continue
-		var here := _local(ship)
-		var d := _depth(here)
-		if is_inside(here) or (d < 0.0 and d > -ship.visual_radius()
-				and Vector2(here.x, here.y).length() < _mouth_radius_toward(here)):
+		if not ship.is_queued_for_deletion() and in_reach(_local(ship), ship.visual_radius()):
 			out.append(ship)
 	return out
+
+
+## Whether a ship of [param radius] at [param local] (in the jump point's frame)
+## is in the vortex: inside the cone, or partway in through the mouth.
+func in_reach(local: Vector3, radius: float) -> bool:
+	var d := _depth(local)
+	return is_inside(local) or (d < 0.0 and d > -radius
+			and Vector2(local.x, local.y).length() < _mouth_radius_toward(local))
 
 
 ## Whether [param local] (in the jump point's frame) is inside the cone.

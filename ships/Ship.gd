@@ -347,9 +347,21 @@ func _fly(dt: float, tick := 0) -> void:
 	now.transform = global_transform
 	now.linear_velocity = linear_velocity
 	now.angular_velocity = angular_velocity
-	var next := flight.step_velocity(now, push[0], push[1], dt)
+	var force := push[0] + vortex_force(now, push[0], tick)
+	var next := flight.step_velocity(now, force, push[1], dt)
 	linear_velocity = next.linear_velocity
 	angular_velocity = next.angular_velocity
+
+
+## The force, world space, that open jump vortices put on this ship in state
+## [param s] with its own [param thrust] at [param tick] (VortexForce: an entry
+## pulls it in, an exit pushes it out). The server's flight and the pilot's
+## prediction replays (ShipPrediction.reconcile) both add it.
+func vortex_force(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick: int) -> Vector3:
+	if flight == null or flight.inverse_mass <= 0.0:
+		return Vector3.ZERO
+	return VortexForce.total_on(self, s.transform.origin, s.linear_velocity, thrust_force,
+			1.0 / flight.inverse_mass, NetworkTime.ticktime, tick)
 
 
 ## The helm capabilities of this ship's consoles, in console order.

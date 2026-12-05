@@ -14,7 +14,11 @@ weapons: `weapons/`.
 - Direction (owner, 2026-12-04; `JumpVortex`, in component_state): ENTRY is yellow, swirling inward
   (`jump_vortex_entry.tres`, `swirl_speed` < 0), into hyperspace; a gate opens one. EXIT is blue, where ships come
   out; nobody enters hyperspace through it (walls still destroy). Only `jump_exit` (debug) makes one until
-  hyperspace exists. Pull-in and push-out forces: still to come (memory `vortex-entry-exit-design`).
+  hyperspace exists.
+- `VortexForce` (while fully open, ships in `VortexHazard.in_reach`): an entry pulls toward the cone's point at
+  `pull_acceleration` (600 m/s²); an exit pushes back 1.5x inward thrust and inward momentum per tick, so ships
+  can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to
+  `ShipPrediction.reconcile` as `outside_for`, every tick). Shrinking look + flash: still to come.
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.

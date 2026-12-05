@@ -33,10 +33,14 @@ func record(tick: int, input: Variant) -> void:
 ## The ship's state at [param last_tick], replayed from [param server] (the
 ## server's state after applying input [param ack]). [param thrust_for] gives
 ## [force, torque] in world space for (input, state before the tick). A tick
-## with no input recorded (none yet) coasts. Returns null for an ack older
-## than one already used. Input up to the ack is forgotten.
+## with no input recorded (none yet) coasts. [param outside_for], if given,
+## adds forces that act on the ship whatever its input (a jump vortex:
+## Ship.vortex_force): world force for (state, thrust force, tick), every tick.
+## Returns null for an ack older than one already used. Input up to the ack is
+## forgotten.
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
-		flight: FlightIntegrator, dt: float, thrust_for: Callable) -> FlightIntegrator.FlightState:
+		flight: FlightIntegrator, dt: float, thrust_for: Callable,
+		outside_for := Callable()) -> FlightIntegrator.FlightState:
 	if not confirm(ack):
 		return null
 	var s := server.duplicate()
@@ -44,7 +48,10 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		var push: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 		if _history.has(tick):
 			push = thrust_for.call(_history[tick], s)
-		s = flight.step(s, push[0], push[1], dt)
+		var force := push[0]
+		if outside_for.is_valid():
+			force += outside_for.call(s, push[0], tick)
+		s = flight.step(s, force, push[1], dt)
 	return s
 
 
