@@ -12,7 +12,12 @@ weapons: `weapons/`.
   capital's own look and sound) and `VortexTimeline` extend it.
 - The vortex is its own object: `jump_point/jump_point.tscn` (`b5:jump_point`, in the system spawner's list), a
   `SpaceObject` that stays where it opened, `takes_fire` false. Origin = mouth centre; the cone runs along -Z
-  (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open). Its mesh is copied from the gate's glTF.
+  (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open).
+- Vortex styles (owner, 2026-12-05: each client picks the look, Babylon 5 or Crusade): a `VortexStyle` scene
+  (`jump_point/styles/`, e.g. `b5_vortex_style.tscn`: the mesh copied from the gate's glTF, "open"/"close"
+  animations, entry/exit materials) drawn by the point's `VortexVisual` on drawing machines only (none on a
+  headless server; tests call `show_style`). It becomes the timeline's effect and shows `JumpVortex.direction`.
+  Cosmetic only: timing, pull, push, hazard, shrink and the leaving flash are the same for every style.
 - Direction (owner, 2026-12-04; `JumpVortex`, in component_state): ENTRY is yellow, swirling inward
   (`jump_vortex_entry.tres`, `swirl_speed` < 0), into hyperspace; a gate opens one. EXIT is blue, where ships come
   out; nobody enters hyperspace through it (walls still destroy). A `JumpDrive` ENTRY opening also opens its

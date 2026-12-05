@@ -62,12 +62,36 @@ func test_it_is_made_of_its_parts() -> void:
 	assert_false(point.takes_fire, "weapon fire doesn't affect it (owner): no lead pip")
 
 
+## The style a drawing machine would make (tests run headless, so none is made
+## by itself).
+func _show_style(p: SpaceObject = point) -> VortexStyle:
+	var visual: VortexVisual = p.get_component(VortexVisual)
+	visual.show_style(visual.style)
+	return visual.current_style()
+
+
+func test_a_headless_machine_draws_no_vortex() -> void:
+	# A dedicated server has no GPU: no style, no mesh, and its timing is its own.
+	assert_null(point.get_component(VortexVisual).current_style())
+	assert_eq(point.find_children("*", "MeshInstance3D", true, false).size(), 0)
+	assert_gt(open_at, 0, "it still takes time to open")
+
+
 func test_the_vortex_starts_closed() -> void:
 	var fresh: SpaceObject = Content.instantiate(&"b5:jump_point")
-	var vortex: Node3D = fresh.get_node("Vortex")
+	system.add_object(fresh)
+	var vortex: Node3D = _show_style(fresh).get_node("Vortex")
 	assert_false(vortex.visible, "its timeline shows it opening")
 	assert_lt(vortex.scale.x, 1.0)
-	fresh.free()
+
+
+func test_the_style_shows_the_timeline() -> void:
+	var style := _show_style()
+	var player := style.animation_player()
+	timeline.update_to(0.0)
+	assert_eq(player.current_animation, "open", "the style's animation is the timeline's effect")
+	timeline.update_to(float(open_at) * 10.0)
+	assert_eq(player.current_animation, "open", "shown once, not restarted")
 
 
 func test_the_cone_shape() -> void:
@@ -180,19 +204,21 @@ func test_with_hyperspace_in_the_world_it_moves_there() -> void:
 # --- Entry and exit (owner, 2026-12-04): a yellow vortex goes into hyperspace,
 # a blue one comes out of it.
 
-func _vortex_material() -> Material:
-	return (point.get_node("Vortex") as MeshInstance3D).get_surface_override_material(0)
+func _vortex_material(style: VortexStyle) -> Material:
+	return (style.get_node("Vortex") as MeshInstance3D).get_surface_override_material(0)
 
 
 func test_by_default_it_is_a_yellow_entry() -> void:
+	var style := _show_style()
 	assert_eq(vortex.direction, JumpVortex.Direction.ENTRY)
-	assert_eq(_vortex_material(), vortex.entry_material)
-	assert_ne(vortex.entry_material, vortex.exit_material)
+	assert_eq(_vortex_material(style), style.entry_material)
+	assert_ne(style.entry_material, style.exit_material)
 
 
 func test_an_exit_is_blue() -> void:
+	var style := _show_style()
 	vortex.direction = JumpVortex.Direction.EXIT
-	assert_eq(_vortex_material(), vortex.exit_material)
+	assert_eq(_vortex_material(style), style.exit_material, "changes with its direction")
 
 
 func test_nobody_enters_hyperspace_through_an_exit() -> void:
@@ -220,7 +246,8 @@ func test_its_direction_reaches_clients() -> void:
 	add_child_autofree(copy)
 	var v: JumpVortex = copy.get_component(JumpVortex)
 	assert_eq(v.direction, JumpVortex.Direction.EXIT)
-	assert_eq((copy.get_node("Vortex") as MeshInstance3D).get_surface_override_material(0), v.exit_material)
+	var style := _show_style(copy)
+	assert_eq(_vortex_material(style), style.exit_material)
 
 
 func test_harmless_until_fully_open() -> void:

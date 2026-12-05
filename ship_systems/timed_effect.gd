@@ -85,6 +85,13 @@ func seconds_for(animation: StringName) -> float:
 	return open_seconds if animation == &"open" else close_seconds
 
 
+## Shows the effect with the AnimationPlayer at [param path] from now on (empty:
+## none), from where it is now: a client's VortexStyle, made after it spawned.
+func show_effect(path: NodePath) -> void:
+	effect = path
+	_shown = []
+
+
 func get_state() -> Variant:
 	return [target, since_tick]
 

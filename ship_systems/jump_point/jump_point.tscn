@@ -1,15 +1,14 @@
 [gd_scene format=3 uid="uid://ccthuv62o33fc"]
 
 [ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="1_arqb0"]
-[ext_resource type="ArrayMesh" path="res://ship_systems/jump_point/jump_vortex_mesh.res" id="2_35tgm"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="3_6ytbp"]
 [ext_resource type="Script" uid="uid://br6l2mdp7q6i1" path="res://ship_systems/jump_point/vortex_timeline.gd" id="4_xl8qr"]
 [ext_resource type="Script" uid="uid://ce4yxfsypjdq8" path="res://ship_systems/jump_point/vortex_hazard.gd" id="5_0km7p"]
 [ext_resource type="Script" uid="uid://cjwwxqikfvx0x" path="res://ship_systems/jump_point/jump_entrance.gd" id="6_q8hg3"]
 [ext_resource type="Script" uid="uid://dy4bdpifclsl4" path="res://ship_systems/jump_point/jump_vortex.gd" id="7_6ytbp"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex_entry.tres" id="8_xl8qr"]
 [ext_resource type="Script" uid="uid://darqi02a0uup7" path="res://ship_systems/jump_point/vortex_force.gd" id="9_xl8qr"]
 [ext_resource type="Script" uid="uid://c2apw1uut5msb" path="res://ship_systems/jump_point/vortex_look.gd" id="10_0km7p"]
+[ext_resource type="Script" uid="uid://dxe7gmncrbucg" path="res://ship_systems/jump_point/vortex_visual.gd" id="11_visual"]
+[ext_resource type="PackedScene" uid="uid://d2jxhdef4kud7" path="res://ship_systems/jump_point/styles/b5_vortex_style.tscn" id="12_b5style"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_3q8os"]
 properties/0/path = NodePath(".:transform")
@@ -25,71 +24,6 @@ properties/3/path = NodePath(".:component_state")
 properties/3/spawn = true
 properties/3/replication_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bvxda"]
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0, 0, 0, 1)
-
-[sub_resource type="Animation" id="Animation_f0ola"]
-length = 0.88
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Vortex:scale")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat64Array(0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77, 0.88),
-"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(317.38, 407.8, 302.97), Vector3(303.75, 390.29, 289.96), Vector3(267.92, 344.28, 255.76), Vector3(217.19, 279.14, 207.33), Vector3(158.85, 204.22, 151.64), Vector3(100.51, 129.3, 95.96), Vector3(49.78, 64.15, 47.53), Vector3(13.95, 18.14, 13.33), Vector3(0.318, 0.635, 0.318)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Vortex:visible")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat64Array(0, 0.88),
-"transitions": PackedFloat64Array(1, 1),
-"update": 1,
-"values": [true, false]
-}
-
-[sub_resource type="Animation" id="Animation_m4gtl"]
-length = 1.68
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Vortex:scale")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat64Array(0, 0.21, 0.42, 0.63, 0.84, 1.05, 1.26, 1.47, 1.68),
-"transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.318, 0.635, 0.318), Vector3(13.95, 18.14, 13.33), Vector3(49.78, 64.15, 47.53), Vector3(100.51, 129.3, 95.96), Vector3(158.85, 204.22, 151.64), Vector3(217.19, 279.14, 207.33), Vector3(267.92, 344.28, 255.76), Vector3(303.75, 390.29, 289.96), Vector3(317.38, 407.8, 302.97)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Vortex:visible")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat64Array(0),
-"transitions": PackedFloat64Array(1),
-"update": 1,
-"values": [true]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_psssl"]
-_data = {
-&"close": SubResource("Animation_f0ola"),
-&"open": SubResource("Animation_m4gtl")
-}
-
 [node name="JumpPoint" type="RigidBody3D" unique_id=8009060]
 freeze = true
 script = ExtResource("1_arqb0")
@@ -99,19 +33,8 @@ em_output_base = 100.0
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=609961698]
 replication_config = SubResource("SceneReplicationConfig_3q8os")
 
-[node name="Vortex" type="MeshInstance3D" parent="." unique_id=898104394]
-transform = Transform3D(0, 0, -0.318, 0, 0.635, 0, 0.318, 0, 0, 0, 0, -13329.476927261352)
-visible = false
-mesh = ExtResource("2_35tgm")
-surface_material_override/0 = ExtResource("3_6ytbp")
-surface_material_override/1 = SubResource("StandardMaterial3D_bvxda")
-
-[node name="VortexAnimation" type="AnimationPlayer" parent="." unique_id=162715422]
-libraries/ = SubResource("AnimationLibrary_psssl")
-
 [node name="Timeline" type="Node3D" parent="." unique_id=317670213]
 script = ExtResource("4_xl8qr")
-effect = NodePath("../VortexAnimation")
 open_seconds = 1.68
 close_seconds = 0.88
 
@@ -126,11 +49,13 @@ script = ExtResource("6_q8hg3")
 
 [node name="Direction" type="Node3D" parent="." unique_id=872084409]
 script = ExtResource("7_6ytbp")
-entry_material = ExtResource("8_xl8qr")
-exit_material = ExtResource("3_6ytbp")
 
 [node name="Force" type="Node3D" parent="." unique_id=531640566]
 script = ExtResource("9_xl8qr")
 
 [node name="Look" type="Node3D" parent="." unique_id=329451920]
 script = ExtResource("10_0km7p")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1743090581]
+script = ExtResource("11_visual")
+style = ExtResource("12_b5style")
