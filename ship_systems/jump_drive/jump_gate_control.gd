@@ -38,7 +38,7 @@ func request_jump() -> void:
 
 ## Server: [param ship] asks the gate to open at [param tick].
 func request_from(ship: Ship, tick: int) -> void:
-	var why := refusal_for(ship)
+	var why := refusal_for(ship, tick)
 	if why:
 		Log.log([ship.name, " asks ", object.name, " for a jump: ", why], Log.MessageType.INFO)
 		ship.tell_players(&"_receive_comms_reply", "%s refuses a jump: %s" % [object.name, why])
@@ -48,9 +48,10 @@ func request_from(ship: Ship, tick: int) -> void:
 		Log.log([object.name, " opens for ", ship.name], Log.MessageType.INFO)
 
 
-## Why the gate won't open for [param ship], or "" if it will.
-func refusal_for(ship: Ship) -> String:
-	if _drive() == null:
+## Why the gate won't open for [param ship] at [param tick], or "" if it will.
+func refusal_for(ship: Ship, tick: int = NetworkTime.tick) -> String:
+	var drive := _drive()
+	if drive == null:
 		return "no jump drive"
 	if ship == null or System.find_for(ship) != System.find_for(object):
 		return "not in its system"
@@ -59,6 +60,9 @@ func refusal_for(ship: Ship) -> String:
 	var system := System.find_for(object)
 	if Hostility.hostile(object.faction, ship.faction, system != null and system.arena):
 		return "hostile"
+	var left := drive.recharge_left(tick)
+	if left > 0:
+		return "recharging, ready in %d s" % ceili(left * NetworkTime.ticktime)
 	return ""
 
 

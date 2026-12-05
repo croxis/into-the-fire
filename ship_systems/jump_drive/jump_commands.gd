@@ -46,7 +46,7 @@ func _find(gate_name: String, open_only := false) -> JumpDrive:
 
 func _done(ok: bool, what: String, drive: JumpDrive) -> bool:
 	_say(what + String(drive.object.name) if ok else "Refused: " + String(drive.object.name)
-			+ " (already that way, or a ship is in its vortex)", not ok)
+			+ " (already that way, recharging, or a ship is in its vortex)", not ok)
 	return ok
 
 

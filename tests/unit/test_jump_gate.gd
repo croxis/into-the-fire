@@ -208,7 +208,26 @@ func test_no_reopening_while_its_vortex_still_closes() -> void:
 	drive.close(at)
 	assert_false(drive.open(at + 1), "the old vortex is still collapsing")
 	point.free()  # Gone: the server frees it once closed.
-	assert_true(drive.open(at + 2))
+	assert_true(drive.open(at + drive.recharge_ticks()), "gone and recharged")
+
+
+func test_it_recharges_two_minutes_after_it_closes() -> void:
+	# Owner, 2026-12-04: a gate opens again only 2 minutes after its last close.
+	assert_eq(drive.recharge_seconds, 120.0)
+	assert_true(drive.open(0), "never closed: ready")
+	drive.close(100)
+	assert_false(drive.open(100 + drive.recharge_ticks() - 1), "still recharging")
+	assert_true(drive.open(100 + drive.recharge_ticks()))
+
+
+func test_a_recharging_gate_says_how_long() -> void:
+	drive.open(0)
+	drive.close(100)
+	var fighter := _fighter(Vector3(0, 0, 20000))
+	var why := _control().refusal_for(fighter, 100 + drive.recharge_ticks() - roundi(30 / NetworkTime.ticktime))
+	assert_string_contains(why, "recharging")
+	assert_string_contains(why, "30 s")
+	assert_eq(_control().refusal_for(fighter, 100 + drive.recharge_ticks()), "")
 
 
 

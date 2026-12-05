@@ -17,6 +17,9 @@ extends TimedEffect
 @export var vortex_delay := 0.0
 ## Refuse to close while a ship is in the vortex.
 @export var hold_open_while_occupied := true
+## Seconds after it starts closing before it can open again (a gate: 2 minutes,
+## owner 2026-12-04; a capital's jump engine recharges too, set in its pass).
+@export var recharge_seconds := 120.0
 
 var _point: WeakRef  # The jump point this opening made.
 var _point_for := -1  # The since_tick it was made for.
@@ -47,12 +50,26 @@ func jump_point() -> SpaceObject:
 	return p if p and not p.is_queued_for_deletion() else null
 
 
-## Server: starts opening at [param tick]. False if it is open or opening, or
-## its last vortex is still collapsing (one vortex per drive at a time).
+## Server: starts opening at [param tick]. False if it is open or opening,
+## its last vortex is still collapsing (one vortex per drive at a time), or it
+## is still recharging.
 func open(tick: int = NetworkTime.tick) -> bool:
-	if jump_point():
+	if jump_point() or recharge_left(tick) > 0:
 		return false
 	return super(tick)
+
+
+## recharge_seconds in ticks.
+func recharge_ticks() -> int:
+	return roundi(recharge_seconds / NetworkTime.ticktime)
+
+
+## Ticks at [param tick] until it can open again after its last close; 0 when
+## ready (never closed, or recharged). Open or opening counts as ready here.
+func recharge_left(tick: int = NetworkTime.tick) -> int:
+	if target != Target.CLOSED or since_tick < 0:
+		return 0
+	return maxi(0, since_tick + recharge_ticks() - tick)
 
 
 ## Server: starts closing at [param tick], the vortex with it. False if it is
