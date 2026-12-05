@@ -8,7 +8,7 @@ extends HyperspaceStyle
 ##
 ## Quality: LOW draws the clouds with fewer noise layers and flashes without the
 ## light (sky, ambient and fog only, so ships are not lit by them); MEDIUM adds
-## the light; HIGH more cloud detail.
+## the light; HIGH more cloud detail and NearClouds, cloud banks that pass by.
 
 ## Cloud noise layers on screen and in the radiance cubemap, by quality.
 const OCTAVES := {Quality.LOW: [3, 2], Quality.MEDIUM: [5, 3], Quality.HIGH: [6, 3]}
@@ -17,12 +17,15 @@ const OCTAVES := {Quality.LOW: [3, 2], Quality.MEDIUM: [5, 3], Quality.HIGH: [6,
 ## The flash's light; its energy at a strong flash's peak is [member light_peak].
 @export var light: NodePath = ^"FlashLight"
 @export var light_peak := 2.5
+## Cloud banks near the camera, drawn at HIGH only.
+@export var near_clouds: NodePath = ^"NearClouds"
 
 var flashes := HyperspaceFlashes.new()
 
 var _sky: ShaderMaterial
 var _env: Environment
 var _light: DirectionalLight3D
+var _near: NearClouds
 var _ambient := 1.0
 var _light_allowed := true
 var _fog_light := 1.0
@@ -38,12 +41,16 @@ func _ready() -> void:
 		_fog_light = _env.fog_light_energy
 		_sky = _env.sky.sky_material as ShaderMaterial if _env.sky else null
 	_light = get_node_or_null(light) as DirectionalLight3D
+	_near = get_node_or_null(near_clouds) as NearClouds
 	show_flash(0.0, 1.0, Vector3.UP)
 
 
 func apply_settings(quality: Quality, reduce_flashes: bool) -> void:
 	flashes.reduced = reduce_flashes
 	_light_allowed = quality != Quality.LOW
+	if _near:
+		_near.visible = quality == Quality.HIGH
+		_near.set_process(_near.visible)
 	if _sky:
 		_sky.set_shader_parameter(&"octaves", OCTAVES[quality][0])
 		_sky.set_shader_parameter(&"cubemap_octaves", OCTAVES[quality][1])
@@ -64,6 +71,9 @@ func show_flash(flash: float, dim: float, from: Vector3) -> void:
 	if _env:
 		_env.ambient_light_energy = _ambient * dim * (1.0 + flash * 2.0)
 		_env.fog_light_energy = _fog_light * dim * (1.0 + flash * 3.0)
+	if _near and _near.material():
+		_near.material().set_shader_parameter(&"flash", flash)
+		_near.material().set_shader_parameter(&"dim", dim)
 	if _light:
 		_light.light_energy = flash * light_peak
 		_light.visible = _light_allowed and flash > 0.01

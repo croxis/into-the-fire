@@ -28,7 +28,12 @@ falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "mo
   (`HyperspaceStyle.Quality`, default MEDIUM), `graphics/reduce_flashes` (shared name: other flashing effects
   should read it too). The menu calls `refresh` on the `hyperspace_visual` group, which swaps the style or calls
   its `apply_settings`. Classic: LOW 3 noise layers and no flash light (sky/ambient/fog only); MEDIUM 5 and the
-  light; HIGH 6 (and step 4's near clouds, when built).
+  light; HIGH 6 and `NearClouds`.
+- `NearClouds` (HIGH): 160 billboards in a 4 km cube that follows the camera; the shader wraps each into the
+  cube using `wrap_offset` (camera minus drift, mod the cube, worked out in doubles), so precision holds far
+  from the origin. Not fogged (fog paints them the sky's colour and hides them); they fade by distance
+  themselves, darker than the sky. `drift` is the currents hook. Headless renderers keep no MultiMesh
+  custom data, so the per-cloud data is also in `clouds` for tests.
 - Editor gotcha: saving a scene whose script the editor hasn't rescanned drops its exports (`title`); check
   the `.tscn` after saving.
 - Cloud motion is `drift_velocity * TIME + drift_offset`; `drift_offset` is the hook for currents (not built).

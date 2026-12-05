@@ -3,6 +3,13 @@
 [ext_resource type="Script" uid="uid://cfg5ex7gm6goa" path="res://systems/hyperspace/styles/classic/classic_hyperspace.gd" id="1_xa45b"]
 [ext_resource type="Shader" uid="uid://duj6t41lxct7k" path="res://systems/hyperspace/styles/classic/classic_clouds.gdshader" id="2_xpyot"]
 
+[ext_resource type="Script" uid="uid://gbyx3b1qhqkd" path="res://systems/hyperspace/near_clouds.gd" id="3_ncld"]
+[ext_resource type="Shader" uid="uid://b65dkkw6uto1k" path="res://systems/hyperspace/styles/classic/classic_near_clouds.gdshader" id="4_ncsh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_near"]
+render_priority = 0
+shader = ExtResource("4_ncsh")
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_5p0cb"]
 shader = ExtResource("2_xpyot")
 shader_parameter/dark_color = Color(0.035, 0.008, 0.004, 1)
@@ -48,3 +55,8 @@ visible = false
 light_color = Color(1, 0.62, 0.55, 1)
 light_energy = 0.0
 sky_mode = 1
+
+[node name="NearClouds" type="MultiMeshInstance3D" parent="." unique_id=1847263519]
+visible = false
+material_override = SubResource("ShaderMaterial_near")
+script = ExtResource("3_ncld")
