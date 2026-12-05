@@ -46,6 +46,8 @@ weapons: `weapons/`.
   both. No pair, or no hyperspace: arrives where it was, or is destroyed. While it collapses (closing, by its
   maker or the maker's death) every ship partway or fully in it is destroyed, also one flying in before it has
   closed, and one still riding out of a blue pair.
+- Approach cue (owner, 2026-12-05): `VortexApproach.predict` (no rendering, for NPCs too) and `ui/hud/vortex_cue.gd`:
+  safe-window ring, crossing mark, wall warning for the helm.
 - `JumpDrive` makes the jump point at its `vortex_at` marker `vortex_delay` s into opening (on the server's
   clock), closes it with itself, and with `hold_open_while_occupied` refuses to close on a ship in it.
 - The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`), fully automated and never crewed (owner), is a frozen `SpaceObject`:
