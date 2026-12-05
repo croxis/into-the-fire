@@ -35,9 +35,7 @@ func _init(ship: Ship) -> void:
 ## disconnected can still be seated here, so only connected peers are sent to.
 func send_state() -> bool:
 	var pilot := _ship.remote_pilot()
-	if pilot == null or pilot.input_channel.last_applied_tick < 0:
-		return false
-	if not pilot.multiplayer_id in _ship.multiplayer.get_peers():
+	if not can_send_to(pilot, _ship.multiplayer.get_peers()):
 		return false
 	# With how many of their inputs are queued, and the cushion: their client
 	# steers how far ahead it runs from that (time dilation, InputLead).
@@ -45,6 +43,17 @@ func send_state() -> bool:
 			_ship.global_transform, _ship.linear_velocity, _ship.angular_velocity, _ship.freeze,
 			pilot.input_channel.queued(), pilot.input_channel.cushion, _ship.encode_turret_angles())
 	return true
+
+
+## Server: whether [param pilot] (or null) gets their ship's state now:
+## connected (one of [param peers]), their inputs applied, and their client has
+## confirmed it has this ship (ShipInterest.confirmed). Unreliable, a state sent
+## earlier could overtake the spawn: after a zone move the pilot's input
+## channel carries over, already applying, onto a ship new to their client.
+func can_send_to(pilot: Character, peers: PackedInt32Array) -> bool:
+	if pilot == null or pilot.input_channel.last_applied_tick < 0:
+		return false
+	return pilot.multiplayer_id in peers and _ship.interest.confirmed.has(pilot.multiplayer_id)
 
 
 ## The pilot's client: what Ship._receive_state brought. The server had

@@ -1,9 +1,10 @@
 class_name JumpEntrance
 extends SpaceObjectComponent
-## Where a ship passing a jump point's transition goes: hyperspace. Until
-## there is a hyperspace sector to go to (zone transfer, deferred), the ship
-## leaves the system as if it jumped: the server logs it and removes the ship,
-## its crew handled as for any lost ship (owner, 2026-12-03).
+## Where a ship passing a jump point's transition goes: hyperspace, the world's
+## hyperspace zone (Zones.hyperspace), with its crew (ZoneTransfer). For now it
+## arrives where it was, in hyperspace's coordinates (owner, 2026-12-05: a
+## placeholder until stars have places there). A world without hyperspace loses
+## the ship, its crew handled as for any lost ship (owner, 2026-12-03).
 ##
 ## A flash hides it leaving (owner, 2026-12-04, as in the show): shown by every
 ## machine that draws and knows the jump point. By then VortexLook has shrunk
@@ -30,8 +31,12 @@ func enter(ship: Ship) -> void:
 	if DisplayServer.get_name() != "headless":
 		show_flash(at)  # The host's own screen.
 	entered.emit(ship)
-	# TODO: zone transfer to the hyperspace sector, once it exists.
-	ship.destroy()
+	var galaxy := Galaxy.find_for(self)
+	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
+	if hyperspace == null or hyperspace == System.find_for(self):
+		ship.destroy()  # Nowhere to go.
+		return
+	ZoneTransfer.move(ship, hyperspace, ship.global_transform, ship.linear_velocity, ship.angular_velocity)
 
 
 ## Clients: a ship left for hyperspace at [param at].

@@ -37,7 +37,7 @@ func refresh() -> void:
 	var interest := g.interest
 	var ships := {}
 	for system in g.zones.systems():
-		for ship in system.get_objects():
+		for ship in objects_in(system):
 			ships[ship] = system
 	var peers := {}
 	var pictures := {}  # One per top-level faction this refresh.
@@ -66,6 +66,17 @@ func refresh() -> void:
 				changes[peer]["hidden"].size(), " gone)"],
 				Log.MessageType.INFO)
 	g.interest_refreshed.emit()
+
+
+## The objects of [param system] that are in the world: not ones freed this
+## frame (destroyed, or moved to another zone). Those count as gone, despawned
+## at once with no ghost; listed, they were "leaving" and their watchers got a
+## lost contact for a ship that had jumped or blown up.
+static func objects_in(system: System) -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
+	out.assign(system.get_objects().filter(
+			func(o: SpaceObject) -> bool: return not o.is_queued_for_deletion()))
+	return out
 
 
 ## Server: what a client is told about [param ship] when its side loses contact

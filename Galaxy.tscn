@@ -14,7 +14,7 @@ script = ExtResource("5_ietyw")
 script = ExtResource("6_ioa4q")
 
 [node name="MultiplayerSpawnerSystems" type="MultiplayerSpawner" parent="." unique_id=2137815148]
-_spawnable_scenes = PackedStringArray("uid://sl64gsa8wdih")
+_spawnable_scenes = PackedStringArray("uid://sl64gsa8wdih", "uid://4wmmq70pdaa7")
 spawn_path = NodePath("../Zones")
 
 [node name="MultiplayerSpawnerPlayers" type="MultiplayerSpawner" parent="." unique_id=391701485]

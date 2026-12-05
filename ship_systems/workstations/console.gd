@@ -164,6 +164,17 @@ func _displaceable_by(character: Character) -> Character:
 	return null
 
 
+## Whether an RPC can reach [param character]'s player now: connected, to
+## this server (or this machine itself). A disconnected player's character
+## stays in the world (and may be moved, ZoneTransfer); an RPC to a peer that
+## isn't there is an engine error.
+func _reachable(character: Character) -> bool:
+	if not character.player_connected:
+		return false
+	var peer := character.multiplayer_id
+	return peer == multiplayer.get_unique_id() or peer in multiplayer.get_peers()
+
+
 ## Seats [param character] here (server), no checks but a free seat: scenario
 ## crew and launches use it directly; requests go through take.
 func occupy(character: Character) -> bool:
@@ -174,7 +185,7 @@ func occupy(character: Character) -> bool:
 	character.seat = character.get_path_to(self)  # Also sets current_console; replicated.
 	# Only players get a view and a HUD. NPC crew carry the server's peer id, so
 	# without this check a host-and-play server would show them on the host.
-	if character.is_player():
+	if character.is_player() and _reachable(character):
 		if camera:
 			set_camera.rpc_id(character.multiplayer_id)
 		elif ship():
@@ -225,7 +236,7 @@ func vacate(character: Character = null) -> void:
 		occupants.erase(c)
 		if not is_instance_valid(c):
 			continue
-		if c.is_player() and c.player_connected:  # A gone peer gets no RPC.
+		if c.is_player() and _reachable(c):  # A gone peer gets no RPC.
 			_hide_hud.rpc_id(c.multiplayer_id)
 			if c.current_ship and c.current_ship == ship():
 				ship().set_camera.rpc_id(c.multiplayer_id)  # Still aboard: the ship's view.

@@ -257,6 +257,16 @@ func destroy() -> void:
 	queue_free()
 
 
+## Server: takes it out of the world without destroying it (it moved to
+## another zone, ZoneTransfer): no destroyed signal, so nobody counts it lost
+## and its crew don't respawn. Clients see it despawn.
+func leave() -> void:
+	_destroyed = true  # Never destroyed after this, by damage taken this frame.
+	if faction:
+		faction.remove_ship(self)
+	queue_free()
+
+
 ## The star system this object is in, or null (not placed yet).
 func get_current_system() -> System:
 	return System.find_for(self)

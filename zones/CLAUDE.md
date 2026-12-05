@@ -23,3 +23,18 @@ player's settings (`apply`) before it runs. Startup gains about 0.8 s (one ~1 s 
 
 Draw distance: `ZoneView` draws at least `MIN_FAR` (100 km) whatever the zone camera says (ship cameras keep
 Godot's 4 km default), so the jump gate 35 km from Babylon 5 is seen (owner, 2026-12-04).
+
+## Zone transfer (hyperspace slice 1a)
+
+`ZoneTransfer.move` (`zone_transfer.gd`, server) moves a ship and its crew to another zone. A reparent isn't
+replicated, so the destination gets a new node of the same scene (same `ship_id`, faction, health, system
+points, component state, priority target) and the old one `leave()`s: freed, no `destroyed` signal, so no
+crew respawn. Crew come through the new ship's crew spawner from `serialize()`, at the same console; the
+server's `InputChannel` object goes to the new character, so the queue and cushion carry on. Order matters:
+spawn, `leave`, `fog.refresh()`, then `_enter_system` and `occupy` (their RPCs need the client to have the
+nodes). `FogOfWar.objects_in` skips objects freed this frame (despawn, no ghost), and `ShipReconciler` sends
+state only once the pilot's client confirmed the ship. Not carried yet: NPC blackboard objects, helm modes,
+targets. Hyperspace is `systems/hyperspace/` (`Zones.HYPERSPACE`, `Zones.hyperspace()`); `JumpEntrance` moves
+ships there (arriving where they were, a placeholder until star anchors). Owner's jump sequence for slices
+1b (blue exit vortex in hyperspace, scripted exit, release tick) and 1c (control lost at the yellow mouth,
+parallel path, cockpit flash): `ship_systems/jump_point/` when built.

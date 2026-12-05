@@ -6,6 +6,10 @@ extends Node
 ## MultiplayerSpawner spawns into this node); each is handed to the ZoneStepper
 ## as it enters, which lets it go again when it leaves the tree.
 
+## The content ID of the hyperspace zone (hyperspace slice 1): one shared zone
+## that jump points lead into. TODO: from the mod, not Babylon 5's ID here.
+const HYPERSPACE := &"b5:hyperspace"
+
 ## Emitted when [param system] has entered and is being stepped.
 signal zone_added(system: System)
 
@@ -59,6 +63,12 @@ func system_for_content(content_id: StringName) -> System:
 		if system.scene_file_path == path:
 			return system
 	return null
+
+
+## This world's hyperspace zone, or null when it has none (a world without it:
+## ships going into a jump point are then lost, JumpEntrance).
+func hyperspace() -> System:
+	return system_for_content(HYPERSPACE)
 
 
 ## The living character of player [param player_id] in any zone, or null.

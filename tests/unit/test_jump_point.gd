@@ -156,7 +156,25 @@ func test_at_the_transition_it_enters_hyperspace() -> void:
 	_move(ship, Vector3(0, 0, -hazard.transition_depth - 10))
 	hazard.server_tick(open_at + 2)
 	assert_signal_emitted_with_parameters(entrance, "entered", [ship])
-	assert_true(_gone(ship), "it leaves the system (until hyperspace exists)")
+	assert_true(_gone(ship), "it leaves the system (no hyperspace in this world: lost)")
+
+
+func test_with_hyperspace_in_the_world_it_moves_there() -> void:
+	var hyperspace: System = Content.instantiate(Zones.HYPERSPACE)
+	galaxy.zones.add_system(hyperspace)
+	var ship := _ship(Vector3(0, 0, 500))
+	var id := ship.ship_id
+	hazard.server_tick(open_at)
+	_move(ship, Vector3(0, 0, -hazard.transition_depth - 10))
+	var at := ship.global_position
+	hazard.server_tick(open_at + 1)
+	assert_true(_gone(ship), "it leaves this system")
+	var arrived := hyperspace.get_ships()
+	assert_eq(arrived.size(), 1, "and arrives in hyperspace")
+	if arrived.size() == 1:
+		assert_eq(arrived[0].ship_id, id, "the same ship")
+		# Placeholder until star anchors (owner, 2026-12-05): where it was.
+		assert_almost_eq(arrived[0].global_position, at, Vector3.ONE * 1e-3)
 
 
 # --- Entry and exit (owner, 2026-12-04): a yellow vortex goes into hyperspace,

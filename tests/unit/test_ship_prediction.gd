@@ -485,3 +485,20 @@ func test_thrust_is_recorded_while_frozen() -> void:
 	await Ticks.run(3)
 	assert_eq(ship.reconciler.prediction.size(), 3)
 	assert_eq(ship.global_position, Vector3.ZERO, "but it doesn't fly")
+
+
+func test_no_state_before_the_pilots_client_has_the_ship() -> void:
+	# A ship moved to another zone (ZoneTransfer) is a new node, but its pilot's
+	# input channel carries over, already applying inputs. An unreliable state
+	# sent before the client confirmed the new ship could overtake its spawn
+	# ("node not found"), as snapshots could (ShipSnapshots.recipients).
+	var ship := _starfury()
+	var pilot := _seated(ship, 99, 5)
+	pilot.input_channel.receive([InputChannel.make_record(1, Vector3.ZERO, Vector3.ZERO),
+			InputChannel.make_record(2, Vector3.ZERO, Vector3.ZERO)])
+	pilot.input_channel.next()
+	var connected := PackedInt32Array([99])
+	assert_false(ship.reconciler.can_send_to(pilot, connected), "not confirmed yet")
+	ship.interest.confirm(99)
+	assert_true(ship.reconciler.can_send_to(pilot, connected), "confirmed")
+	assert_false(ship.reconciler.can_send_to(pilot, PackedInt32Array()), "not connected")

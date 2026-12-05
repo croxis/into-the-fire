@@ -80,7 +80,9 @@ func view_system(system_name: String) -> void:
 	zone_view.view(system)
 	var w0 := get_viewport()
 	#Music Hack
-	system.get_node("AudioStreamPlayer").playing = true
+	var music := system.get_node_or_null("AudioStreamPlayer") as AudioStreamPlayer
+	if music:  # Hyperspace has none yet.
+		music.playing = true
 	# This runs on the spawning player's own machine, so look up the local peer
 	# (the sender is always the server).
 	var player: Player = $Players.find_player_by_netid(multiplayer.get_unique_id())
