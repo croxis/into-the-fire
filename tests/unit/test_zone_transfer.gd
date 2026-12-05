@@ -124,6 +124,21 @@ func test_a_remote_players_input_queue_carries_over() -> void:
 	assert_eq(pilot.input_channel.queued(), 2)
 
 
+func test_the_hosts_own_fighter_moves_without_a_passenger_camera() -> void:
+	# Playtest 2026-12-05 (--testserver): leaving the cockpit while still aboard
+	# sends the ship's passenger view, and the host's own RPC runs right here.
+	# A Starfury has no passenger camera (no camera_path), so that view must be
+	# skipped, not set on null.
+	var ship := _fighter()
+	assert_null(ship.passenger_camera, "a fighter has no passenger view")
+	var host := multiplayer.get_unique_id()
+	_pilot(ship, "Host", host, 1)
+	var moved := _move(ship)
+	assert_not_null(moved)
+	assert_eq((moved.get_crew()[0] as Character).current_console, moved.get_node("Consoles/Cockpit"),
+			"back at the controls")
+
+
 func test_moving_is_not_being_destroyed() -> void:
 	# Destroyed, the crew would respawn at the nearest carrier and the ship
 	# would count as lost.

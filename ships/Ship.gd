@@ -343,6 +343,8 @@ func get_crew() -> Array[Character]:
 @rpc("call_local")
 func set_camera():
 	Log.log(["Setting Camera"], Log.MessageType.QUESTION)
+	if passenger_camera == null:  # Fighters have none (no camera_path): keep the view as it is.
+		return
 	passenger_camera.far = 30000
 	passenger_camera.near = 0.3
 	passenger_camera.current = true
