@@ -33,6 +33,10 @@ func is_entry() -> bool:
 	return direction == Direction.ENTRY
 
 
+func is_exit() -> bool:
+	return direction == Direction.EXIT
+
+
 func get_state() -> Variant:
 	return direction
 

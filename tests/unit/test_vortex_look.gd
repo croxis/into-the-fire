@@ -84,12 +84,15 @@ func test_back_out_it_is_full_size_again() -> void:
 	assert_eq(_body_mesh(ship).transform, mesh_at)
 
 
-func test_an_exit_does_not_shrink_ships() -> void:
+func test_ships_riding_out_of_an_exit_are_small_deep_in() -> void:
+	# They grow back as they ride out of it (owner, 2026-12-05: ships animate
+	# out of the blue vortex), the same way they shrank going in.
 	vortex.direction = JumpVortex.Direction.EXIT
 	var ship := _ship(hazard.transition_depth * 0.5)
 	var mesh_at := _body_mesh(ship).transform
 	look.update_looks(open_at, null)
-	assert_eq(_body_mesh(ship).transform, mesh_at)
+	assert_almost_eq(_body_mesh(ship).transform.basis.get_scale().x,
+			mesh_at.basis.get_scale().x * look.scale_at(hazard.transition_depth * 0.5), 1e-6)
 
 
 func test_the_ship_you_are_aboard_keeps_its_size() -> void:

@@ -74,6 +74,26 @@ var comms_reply_usec := 0  # When it came.
 ## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
 ## each crew member may still target something else.
 var priority_target_id := 0
+## Riding out of a blue exit vortex (VortexRide.to_data), or empty. Spawn
+## data: the pilot's client gets it with the ship and places its own ship on
+## the ride as the server does. Cleared when the ride ends.
+var ride_data := {}:
+	set(data):
+		ride_data = data
+		if not data.is_empty():
+			ride = VortexRide.from_data(data)
+		_ride_over = data.is_empty()
+## The last ride out of an exit vortex, or null; kept after it ends: the pilot's
+## client still gets the server's states from during it (ShipReconciler).
+var ride: VortexRide
+var _ride_over := true
+var _ride_velocity := Vector3.ZERO  # Its speed on the ride, while held on it.
+
+
+## How fast it is moving: its body's velocity, or its speed along a ride out
+## of an exit vortex (held there, the body has none). Snapshots send this.
+func motion_velocity() -> Vector3:
+	return _ride_velocity if not _ride_over and ride else linear_velocity
 ## Server: launch and recovery traffic (DeckControl), made when first used.
 var deck: DeckControl:
 	get:
@@ -322,11 +342,41 @@ func _rollback_tick(dt, tick, is_fresh):
 			DockingPolicy.check_bays(self)
 	if is_station:
 		return
-	if custom_integrator and not freeze:  # Frozen: held by a launch arm.
+	_follow_ride(tick)
+	if custom_integrator and not freeze:  # Frozen: held by a launch arm, or riding.
 		_fly(dt, tick)
 	_set_emissions(emissions_for(ShipSensors.thrust_now(self)))
 	acceleraction = (linear_velocity - start_velocity) / dt
 	start_velocity = linear_velocity
+
+
+## Riding out of an exit vortex (ride), on the server and on the pilot's
+## client (others draw it from snapshots): held where the ride has it after
+## [param tick]; from its end tick the pilot has it, flying out of the mouth.
+func _follow_ride(tick: int) -> void:
+	if ride == null or _ride_over or not (not multiplayer.has_multiplayer_peer()
+			or multiplayer.is_server() or is_predicted_here()):
+		return
+	if ride.drives(tick):
+		freeze = true
+		place(ride.transform_at(tick + 1))  # Placed, not flown: frozen, the step leaves it there.
+		# Not on the body: Jolt takes a frozen body's velocity as a conveyor-belt
+		# surface for whatever touches it. Snapshots send it (motion_velocity),
+		# so others draw the ride smoothly.
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
+		_ride_velocity = ride.velocity_at(tick + 1)
+		return
+	if tick < ride.start_tick:
+		return
+	var out := ride.transform_at(ride.end_tick)
+	var velocity := ride.exit_velocity()
+	ride_data = {}
+	_ride_velocity = Vector3.ZERO
+	freeze = false
+	place(out)
+	linear_velocity = velocity
+	angular_velocity = Vector3.ZERO
 
 
 ## Mass, inertia and centre of mass come from Jolt (worked out from the

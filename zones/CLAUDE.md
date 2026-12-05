@@ -35,6 +35,5 @@ spawn, `leave`, `fog.refresh()`, then `_enter_system` and `occupy` (their RPCs n
 nodes). `FogOfWar.objects_in` skips objects freed this frame (despawn, no ghost), and `ShipReconciler` sends
 state only once the pilot's client confirmed the ship. Not carried yet: NPC blackboard objects, helm modes,
 targets. Hyperspace is `systems/hyperspace/` (`Zones.HYPERSPACE`, `Zones.hyperspace()`); `JumpEntrance` moves
-ships there (arriving where they were, a placeholder until star anchors). Owner's jump sequence for slices
-1b (blue exit vortex in hyperspace, scripted exit, release tick) and 1c (control lost at the yellow mouth,
-parallel path, cockpit flash): `ship_systems/jump_point/` when built.
+ships there, riding out of the entry's blue pair (slice 1b, `ship_systems/CLAUDE.md`). Next, slice 1c (owner):
+control lost at the yellow mouth, a path parallel to its axis, the cockpit flash hiding the switch.

@@ -61,7 +61,7 @@ func send(last_tick: int) -> void:
 	for peer in recipients(_ship.multiplayer.get_peers(), pilot.multiplayer_id if pilot else 0, knows):
 		if due_for(peer, last_tick, _interval_to(peer, galaxy)):
 			_ship._receive_snapshot.rpc_id(peer, last_tick, _ship.global_transform,
-					_ship.linear_velocity, _ship.angular_velocity, turrets)
+					_ship.motion_velocity(), _ship.angular_velocity, turrets)
 
 
 ## Server: ticks between this ship's snapshots for a ship [param distance]

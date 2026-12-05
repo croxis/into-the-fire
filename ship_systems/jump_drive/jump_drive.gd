@@ -22,6 +22,7 @@ extends TimedEffect
 @export var recharge_seconds := 120.0
 
 var _point: WeakRef  # The jump point this opening made.
+var _exit: WeakRef  # Its blue pair in hyperspace, if it is an entry.
 var _point_for := -1  # The since_tick it was made for.
 var _direction := JumpVortex.Direction.ENTRY  # This opening's: into hyperspace, or out of it.
 
@@ -47,7 +48,17 @@ func vortex_tick() -> int:
 
 ## The jump point this opening made, or null (none yet, or gone).
 func jump_point() -> SpaceObject:
-	var p: SpaceObject = _point.get_ref() if _point else null
+	return _alive(_point)
+
+
+## The blue exit in hyperspace paired with this opening's entry, or null (none,
+## or gone).
+func exit_point() -> SpaceObject:
+	return _alive(_exit)
+
+
+static func _alive(ref: WeakRef) -> SpaceObject:
+	var p: SpaceObject = ref.get_ref() if ref else null
 	return p if p and not p.is_queued_for_deletion() else null
 
 
@@ -57,7 +68,7 @@ func jump_point() -> SpaceObject:
 ## a time), or it is still recharging.
 func open(tick: int = NetworkTime.tick,
 		direction: JumpVortex.Direction = JumpVortex.Direction.ENTRY) -> bool:
-	if jump_point() or recharge_left(tick) > 0:
+	if jump_point() or exit_point() or recharge_left(tick) > 0:
 		return false
 	if not super(tick):
 		return false
@@ -83,15 +94,18 @@ func recharge_left(tick: int = NetworkTime.tick) -> int:
 func close(tick: int = NetworkTime.tick) -> bool:
 	if target == Target.CLOSED:
 		return false
-	var point := jump_point()
-	var hazard: VortexHazard = point.get_component(VortexHazard) if point else null
-	if hold_open_while_occupied and hazard and not hazard.occupants().is_empty():
-		return false
+	var points := [jump_point(), exit_point()].filter(func(p) -> bool: return p != null)
+	if hold_open_while_occupied:
+		for point: SpaceObject in points:
+			var hazard: VortexHazard = point.get_component(VortexHazard)
+			if hazard and not hazard.occupants().is_empty():
+				return false  # A ship going in, or still riding out of the pair.
 	if not super(tick):
 		return false
-	var timeline: VortexTimeline = point.get_component(VortexTimeline) if point else null
-	if timeline:
-		timeline.close(tick)
+	for point: SpaceObject in points:
+		var timeline: VortexTimeline = point.get_component(VortexTimeline)
+		if timeline:
+			timeline.close(tick)
 	return true
 
 
@@ -103,23 +117,52 @@ func server_tick(tick: int) -> void:
 	_open_vortex(vortex_tick())
 
 
+## Opens this opening's jump point at [param tick]; an entry also opens its
+## blue pair in hyperspace (owner, 2026-12-05: one per opening, where its
+## ships come out), when the world has hyperspace and this isn't it.
 func _open_vortex(tick: int) -> void:
 	var at := get_node_or_null(vortex_at) as Node3D
 	var system := System.find_for(self)
 	if at == null or system == null:
 		return
-	var point := Content.instantiate(&"b5:jump_point") as SpaceObject
+	var frame := Transform3D(at.global_basis.orthonormalized(), at.global_position)
+	var point := _make_point(system, frame, _direction, " Vortex", tick)
 	if point == null:
 		return
-	point.name = String(object.name) + " Vortex"
+	_point = weakref(point)
+	_exit = null
+	Log.log(["Jump point opened by ", object.name], Log.MessageType.INFO)
+	var galaxy := Galaxy.find_for(self)
+	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
+	if _direction != JumpVortex.Direction.ENTRY or hyperspace == null or hyperspace == system:
+		return
+	# Placeholder until stars have places in hyperspace: the same coordinates.
+	var exit := _make_point(hyperspace, frame, JumpVortex.Direction.EXIT, " Exit", tick)
+	if exit == null:
+		return
+	_exit = weakref(exit)
+	var entrance: JumpEntrance = point.get_component(JumpEntrance)
+	if entrance:
+		entrance.pair_with(exit)
+	Log.log(["Its exit opened in ", hyperspace.name], Log.MessageType.INFO)
+
+
+## A jump point going [param direction] at [param frame] in [param system],
+## opening at [param tick] and failing with this drive's object; null if it
+## can't be made.
+func _make_point(system: System, frame: Transform3D, direction: JumpVortex.Direction, suffix: String,
+		tick: int) -> SpaceObject:
+	var point := Content.instantiate(&"b5:jump_point") as SpaceObject
+	if point == null:
+		return null
+	point.name = String(object.name) + suffix
 	var vortex: JumpVortex = point.get_component(JumpVortex)
 	if vortex:
-		vortex.direction = _direction  # Before it spawns: clients get it with the point.
-	point.transform = Transform3D(at.global_basis.orthonormalized(), at.global_position)
+		vortex.direction = direction  # Before it spawns: clients get it with the point.
+	point.transform = frame
 	system.add_object(point)
 	point.faction_id = object.faction_id
 	var timeline: VortexTimeline = point.get_component(VortexTimeline)
 	timeline.open(tick)
 	timeline.bind_maker(object)
-	_point = weakref(point)
-	Log.log(["Jump point opened by ", object.name], Log.MessageType.INFO)
+	return point

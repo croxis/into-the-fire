@@ -35,6 +35,9 @@ properties/7/replication_mode = 2
 properties/8/path = NodePath(".:component_state")
 properties/8/spawn = true
 properties/8/replication_mode = 2
+properties/9/path = NodePath(".:ride_data")
+properties/9/spawn = true
+properties/9/replication_mode = 2
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_5ebqf"]
 

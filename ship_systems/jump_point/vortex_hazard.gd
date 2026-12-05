@@ -67,7 +67,7 @@ func server_tick(tick: int) -> void:
 		elif is_inside(here) and _depth(here) >= transition_depth and _is_entry():
 			var entrance: JumpEntrance = object.get_component(JumpEntrance)
 			if entrance:
-				entrance.enter(ship)
+				entrance.enter(ship, tick)
 	_last = seen
 
 

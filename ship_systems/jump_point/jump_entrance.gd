@@ -1,10 +1,13 @@
 class_name JumpEntrance
 extends SpaceObjectComponent
 ## Where a ship passing a jump point's transition goes: hyperspace, the world's
-## hyperspace zone (Zones.hyperspace), with its crew (ZoneTransfer). For now it
-## arrives where it was, in hyperspace's coordinates (owner, 2026-12-05: a
-## placeholder until stars have places there). A world without hyperspace loses
-## the ship, its crew handled as for any lost ship (owner, 2026-12-03).
+## hyperspace zone (Zones.hyperspace), with its crew (ZoneTransfer). A gate's or
+## jump drive's entry has a blue pair there (JumpDrive, owner 2026-12-05): the
+## ship comes out of it, deep in and as far off its axis as it went in, and
+## rides out of its mouth (VortexRide) at the speed it went in. Without a pair
+## (a jump point made on its own) it arrives where it was, in hyperspace's
+## coordinates. A world without hyperspace loses the ship, its crew handled as
+## for any lost ship (owner, 2026-12-03).
 ##
 ## A flash hides it leaving (owner, 2026-12-04, as in the show): shown by every
 ## machine that draws and knows the jump point. By then VortexLook has shrunk
@@ -19,10 +22,27 @@ const FLASH_MATERIAL := preload("res://ships/jump_gates/four_pylon/jump_flash.tr
 @export var flash_radius := 400.0
 ## How long the flash lasts, seconds.
 @export var flash_seconds := 0.8
+## How long a ship takes to ride out of the blue pair, seconds (owner's
+## reference clip: about 1.5 s in the tunnel after the flash).
+@export var exit_seconds := 1.5
+
+var _exit: WeakRef  # The blue pair in hyperspace, if any.
 
 
-## Server: [param ship] passed the transition (VortexHazard).
-func enter(ship: Ship) -> void:
+## Server: [param exit] (a blue exit in hyperspace) is where ships entering
+## here come out.
+func pair_with(exit: SpaceObject) -> void:
+	_exit = weakref(exit)
+
+
+## The blue exit ships entering here come out of, or null (none, or gone).
+func exit_point() -> SpaceObject:
+	var p: SpaceObject = _exit.get_ref() if _exit else null
+	return p if p and not p.is_queued_for_deletion() else null
+
+
+## Server: [param ship] passed the transition (VortexHazard) at [param tick].
+func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	Log.log(["Ship ", ship.name, " entered hyperspace through ", object.name if object else "?"],
 			Log.MessageType.INFO)
 	var at := ship.global_position
@@ -36,7 +56,23 @@ func enter(ship: Ship) -> void:
 	if hyperspace == null or hyperspace == System.find_for(self):
 		ship.destroy()  # Nowhere to go.
 		return
-	ZoneTransfer.move(ship, hyperspace, ship.global_transform, ship.linear_velocity, ship.angular_velocity)
+	var exit := exit_point()
+	if exit == null or System.find_for(exit) != hyperspace:
+		ZoneTransfer.move(ship, hyperspace, ship.global_transform, ship.linear_velocity, ship.angular_velocity)
+		return
+	var local := object.global_transform.affine_inverse() * ship.global_position
+	var exit_hazard: VortexHazard = exit.get_component(VortexHazard)
+	var depth := exit_hazard.transition_depth if exit_hazard else -local.z
+	# From the next tick: the new ship first ticks then (it joins this one's
+	# tick signal while it is being emitted).
+	var ride := VortexRide.out_of(exit.global_transform, Vector2(local.x, local.y), depth,
+			ship.linear_velocity.length(), tick + 1, roundi(exit_seconds / NetworkTime.ticktime))
+	var moved := ZoneTransfer.move(ship, hyperspace, ride.start, Vector3.ZERO, Vector3.ZERO, ride.to_data())
+	if moved and moved.galaxy:
+		# Its own sensors see the vortex around it now, not at the next scan:
+		# the pilot is shown the tunnel they are in.
+		moved.sensor_check(exit)
+		moved.galaxy.fog.refresh()
 
 
 ## Clients: a ship left for hyperspace at [param at].

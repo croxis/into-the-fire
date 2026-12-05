@@ -3,7 +3,8 @@ extends SpaceObjectComponent
 ## How ships look going into a yellow entry vortex (owner, 2026-12-04): they
 ## shrink with depth, as if the tunnel were much longer than it is (the show
 ## scaled the model down), down to almost nothing at the transition, where
-## JumpEntrance's flash hides them leaving.
+## JumpEntrance's flash hides them leaving. Coming out of a blue exit (riding
+## out from the transition, VortexRide) they grow back the same way.
 ##
 ## Only the look, on machines that draw (not a headless server): the ship's
 ## visible parts (GeometryInstance3D: meshes, thruster sprites) are scaled
@@ -49,10 +50,8 @@ func scale_at(depth: float) -> float:
 func update_looks(tick: int, own: Ship) -> void:
 	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
 	var hazard: VortexHazard = object.get_component(VortexHazard) if object else null
-	var vortex: JumpVortex = object.get_component(JumpVortex) if object else null
 	var system := System.find_for(self)
-	if timeline == null or hazard == null or system == null or not timeline.is_open(tick) \
-			or (vortex and not vortex.is_entry()):
+	if timeline == null or hazard == null or system == null or not timeline.is_open(tick):
 		_restore_all()
 		return
 	var to_point := object.global_transform.affine_inverse()

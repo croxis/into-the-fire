@@ -13,22 +13,28 @@ weapons: `weapons/`.
   (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open). Its mesh is copied from the gate's glTF.
 - Direction (owner, 2026-12-04; `JumpVortex`, in component_state): ENTRY is yellow, swirling inward
   (`jump_vortex_entry.tres`, `swirl_speed` < 0), into hyperspace; a gate opens one. EXIT is blue, where ships come
-  out; nobody enters hyperspace through it (walls still destroy). Only `jump_exit` (debug) makes one until
-  hyperspace exists.
+  out; nobody enters hyperspace through it (walls still destroy). A `JumpDrive` ENTRY opening also opens its
+  blue pair in hyperspace (owner, 2026-12-05; same coordinates until star anchors), and they close together.
 - `VortexForce` (while fully open, ships in `VortexHazard.in_reach`): an entry pulls toward the cone's point at
   `pull_acceleration` (600 m/s²); an exit pushes back 1.5x inward thrust and inward momentum per tick, so ships
   can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to
   `ShipPrediction.reconcile` as `outside_for`, every tick).
-- `VortexLook` (drawing machines only): in an entry, a ship's visible parts (GeometryInstance3D) shrink about its
+- `VortexLook` (drawing machines only): in an entry or exit, a ship's visible parts (GeometryInstance3D) shrink about its
   origin, (1 - depth / transition)^2, never its body, thrusters or shapes; not the ship the local player is aboard.
   `JumpEntrance.enter` flashes (jump_flash material, white) on the host and on `watchers()` as the ship leaves.
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.
   Touching the wall (rim, sides, back) or crossing it between ticks destroys; in only through the mouth;
-  `occupants()`. At `transition_depth` (9.5 km) `JumpEntrance.enter`: logs and destroys the ship until
-  hyperspace exists. While it collapses (closing, by its maker or the maker's death) every ship partway or fully
-  in it is destroyed, also one flying in before it has closed.
+  `occupants()`. At `transition_depth` (9.5 km) `JumpEntrance.enter` moves the ship to hyperspace
+  (`ZoneTransfer`, `zones/CLAUDE.md`) on a `VortexRide` out of the blue pair: transition depth to mouth,
+  parallel to its axis, facing out, 1.5 s, slowing to its entry speed; frozen and placed each tick
+  (`Ship._follow_ride`; its velocity only in snapshots, `motion_velocity`: a frozen body's velocity is a
+  conveyor belt in Jolt). `Ship.ride_data` is spawn data, so the pilot's client rides it too and
+  `ShipReconciler.ride_overrides` keeps the server's frozen states off it; control returns at `end_tick` on
+  both. No pair, or no hyperspace: arrives where it was, or is destroyed. While it collapses (closing, by its
+  maker or the maker's death) every ship partway or fully in it is destroyed, also one flying in before it has
+  closed, and one still riding out of a blue pair.
 - `JumpDrive` makes the jump point at its `vortex_at` marker `vortex_delay` s into opening (on the server's
   clock), closes it with itself, and with `hold_open_while_occupied` refuses to close on a ship in it.
 - The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`), fully automated and never crewed (owner), is a frozen `SpaceObject`:

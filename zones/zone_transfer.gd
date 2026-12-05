@@ -21,7 +21,10 @@ extends RefCounted
 ## Moves [param ship] and its crew to [param to], at [param at] with
 ## [param velocity] and [param spin]. Returns the ship's new node there, or
 ## null when it can't be built (the old one is then left where it was).
-static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spin: Vector3) -> Ship:
+## [param ride_data] (VortexRide.to_data) puts it on a ride out of an exit
+## vortex, sent to clients with its spawn.
+static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spin: Vector3,
+		ride_data := {}) -> Ship:
 	var moved := load(ship.scene_file_path).instantiate() as Ship if ship.scene_file_path else null
 	if moved == null:
 		Log.log(["Cannot move ", ship.name, " to ", to.name, ": no scene to build it from"],
@@ -36,6 +39,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.system_points = ship.system_points
 	moved.component_state = ship.component_state
 	moved.priority_target_id = ship.priority_target_id
+	moved.ride_data = ride_data
 	to.add_ship(moved)
 	moved.faction_id = ship.faction_id  # In the world: its faction owns the new node.
 	moved.place(at.orthonormalized())  # Position and rotation only (ships/CLAUDE.md).
