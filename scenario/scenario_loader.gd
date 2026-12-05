@@ -9,6 +9,10 @@ extends RefCounted
 ##    loading systems, so factions exist before anything joins them.
 ## 3. [method populate]: ships and crew, once the systems are in the tree.
 
+## Content kinds a scenario entry (ScenarioShip) may place: ships and stations,
+## and other objects (a jump gate, a jump point). Only ships take crew.
+const PLACEABLE_KINDS: Array[StringName] = [&"ship", &"object"]
+
 
 ## Everything wrong with [param scenario], or an empty array.
 static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStringArray:
@@ -51,11 +55,21 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	for id in scenario.systems:
 		if not content.has(id):
 			errors.append("unknown system '%s'" % id)
+		elif content.get_kind(id) != &"system":
+			errors.append("system '%s' is of kind '%s', not 'system'" % [id, content.get_kind(id)])
 
 	for ship in scenario.ships:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)
+		var kind := content.get_kind(ship.content_id)
 		if not content.has(ship.content_id):
 			errors.append("ship '%s': unknown content '%s'" % [label, ship.content_id])
+		elif kind not in PLACEABLE_KINDS:
+			errors.append("ship '%s': '%s' is of kind '%s', not 'ship' or 'object'" % [
+					label, ship.content_id, kind])
+		elif kind != &"ship" and not ship.crew.is_empty():
+			# Only ships have consoles; a gate is never crewed (owner, 2026-12-04).
+			errors.append("ship '%s': '%s' is of kind '%s' and takes no crew (only ships do)" % [
+					label, ship.content_id, kind])
 		if ship.system not in scenario.systems:
 			errors.append("ship '%s': system '%s' is not in the scenario's systems" % [label, ship.system])
 		if ship.faction and not names.has(ship.faction):

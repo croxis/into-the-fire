@@ -87,6 +87,31 @@ func test_unknown_content_ids() -> void:
 	assert_eq(ScenarioLoader.validate(s, content).size(), 2)
 
 
+func test_content_of_the_wrong_kind() -> void:
+	# Any registered ID used to pass: here a ship is listed as a system and a scenario as a ship.
+	content.register(&"t:gate", &"object", "res://ships/jump_gates/four_pylon/jump_gate.tscn")
+	content.register(&"t:scenario", &"scenario", "res://content/scenarios/playtest.tres")
+	var s := _scenario()
+	s.systems.append(SHIP)
+	s.ships.assign([_ship("Gate", "Earth Alliance", &"t:gate"), _ship("Odd", "Earth Alliance", &"t:scenario")])
+	var errors := ScenarioLoader.validate(s, content)
+	assert_eq(errors.size(), 2, "the gate (an object) is fine: %s" % [errors])
+	assert_string_contains(errors[0], "of kind 'ship', not 'system'")
+	assert_string_contains(errors[1], "of kind 'scenario'")
+
+
+func test_crew_only_on_ships() -> void:
+	# Objects like jump gates are never crewed (owner, 2026-12-04); populate ignored their crew.
+	content.register(&"t:gate", &"object", "res://ships/jump_gates/four_pylon/jump_gate.tscn")
+	var s := _scenario()
+	var gate := _ship("Gate", "Earth Alliance", &"t:gate")
+	gate.crew.assign([_crew("Keeper")])
+	s.ships.assign([gate])
+	var errors := ScenarioLoader.validate(s, content)
+	assert_eq(errors.size(), 1)
+	assert_string_contains(errors[0], "takes no crew")
+
+
 func test_ship_in_a_system_not_listed() -> void:
 	var s := _scenario()
 	var ship := _ship("Lost", "Earth Alliance")

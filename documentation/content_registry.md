@@ -45,7 +45,8 @@ test_system="uid://sl64gsa8wdih"
 
 - `[meta]` must set `namespace`. A manifest without it is refused and registers nothing.
 - Every other section is a **kind** of content (`ship`, `system`, ...). Kinds are labels for
-  listing (`registry.ids(&"ship")`); the registry doesn't enforce them yet.
+  listing (`registry.ids(&"ship")`); the registry doesn't enforce them, but scenario validation
+  does (`ScenarioLoader.validate`: systems are `system`, placed entries `ship` or `object`).
 - Each key is a name in the manifest's namespace, so `aurora_starfury` under `namespace="b5"`
   becomes `b5:aurora_starfury`.
 - Each value is the resource to load. **Use `uid://` references, not `res://` paths.** A UID stays

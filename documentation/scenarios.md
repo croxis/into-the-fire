@@ -53,7 +53,9 @@ On the server, `Galaxy.start_new_world()` hands the scenario to a `WorldBuilder`
 (`world/world_builder.gd`), the one path a world starts by (a save will feed it too):
 
 1. **Validate.** `ScenarioLoader.validate()` lists every problem: unknown or duplicate factions,
-   unknown content IDs, ships in systems the scenario doesn't load. If there are any, the game logs
+   unknown content IDs, content of the wrong kind (a system must be `system`, a ship entry `ship`
+   or `object`, such as a jump gate), crew on anything but a ship, ships in systems the scenario
+   doesn't load. If there are any, the game logs
    them and does not start. A typo gives a clear error, not half a world.
 2. **Factions.** `build_factions()` makes a new `FactionRegistry`. Parents may be listed after their
    children. Doctrines are copied, so play never changes the scenario resource.
