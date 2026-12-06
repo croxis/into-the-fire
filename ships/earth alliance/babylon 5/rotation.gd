@@ -13,6 +13,9 @@ extends MeshInstance3D
 # hull isn't carried along.
 
 @export var rpm = 0.75
+## Turn by frame time instead of server time. Only for scenery outside a game,
+## such as the title screen, where nothing is hosted and the tick never moves.
+@export var free_running := false
 var _start_angle := 0.0
 
 
@@ -28,5 +31,8 @@ static func angle_at(start: float, turns_per_minute: float, server_ticks: float,
 	return fposmod(start - turned, TAU)
 
 
-func _process(_delta):
+func _process(delta):
+	if free_running:
+		rotation.x = fposmod(rotation.x - rpm * TAU / 60.0 * delta, TAU)
+		return
 	rotation.x = angle_at(_start_angle, rpm, Galaxy.shown_tick(self), NetworkTime.ticktime)

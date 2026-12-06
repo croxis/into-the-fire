@@ -41,3 +41,14 @@ func test_the_angle_is_no_longer_synced() -> void:
 	assert_true(config.has_property(NodePath(".:rpm")), "its speed still is")
 	assert_true(config.property_get_spawn(NodePath(".:rpm")))
 	assert_eq(config.property_get_replication_mode(NodePath(".:rpm")), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+
+
+func test_on_the_title_screen_it_turns_without_a_game() -> void:
+	# No game is hosted on the title screen, so no ticks: the clock-driven
+	# angle would stand still. free_running turns it by frame time instead.
+	var section: MeshInstance3D = autofree(ROTATION.new())
+	section.free_running = true
+	add_child(section)
+	var start := section.rotation.x
+	section._process(20.0)  # A quarter turn at 0.75 rpm.
+	assert_almost_eq(absf(angle_difference(start, section.rotation.x)), PI / 2.0, 1e-6)
