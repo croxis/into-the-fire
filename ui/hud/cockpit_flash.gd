@@ -1,6 +1,6 @@
 class_name CockpitFlash
 extends ColorRect
-## The local player's white flash going into hyperspace (slice 1c, owner
+## The local player's flash going into hyperspace (white; dark with Reduce Flashes) (slice 1c, owner
 ## 2026-12-05), over the whole view: it hides the switch to the hyperspace zone.
 ## It rises over the last RISE_TICKS of their own ship's ride into an entry
 ## vortex (EntryRide) and is full white as the ship reaches the transition, on
@@ -16,6 +16,9 @@ extends ColorRect
 ## A ship gone before the flash was full (the host moves it at once; or it died
 ## in a collapse) waits up to PENDING_SECONDS: white if the player's next ship
 ## is riding out of hyperspace, nothing if it is a respawn or nothing comes.
+##
+## Reduce Flashes (FlashSettings): dark instead of white, same timing, so it
+## still hides the switch.
 
 const RISE_TICKS := 9.0  # 0.15 s.
 const FADE_SECONDS := 0.5
@@ -51,7 +54,10 @@ func _process(_delta: float) -> void:
 	var tick := NetworkTime.tick + NetworkTime.tick_factor
 	if own and not on_own_clock(own):
 		tick = Galaxy.shown_tick(own)  # A passenger: where this client draws the ship.
-	color.a = update(tick, own, Time.get_ticks_usec() / 1e6)
+	var a := update(tick, own, Time.get_ticks_usec() / 1e6)
+	if a > 0.0 and color.a <= 0.0:
+		color = FlashSettings.cockpit_color()  # Read as a flash starts, not every frame.
+	color.a = a
 
 
 ## Whether [param ship]'s ride is timed by this machine's own tick: the server

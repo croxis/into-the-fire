@@ -7,6 +7,8 @@ instance uniform float intensity = 0.0;
 /** Full strength nearer than this, gone beyond `far_distance` (metres). */
 uniform float near_distance = 12000.0;
 uniform float far_distance = 35000.0;
+/** Lower for the player's Reduce Flashes (FlashSettings). */
+uniform float flash_strength = 1.0;
 
 varying vec2 clip_pos;
 varying vec2 gate_pos;
@@ -29,5 +31,5 @@ void fragment() {
 	float haze = exp(-dot(d, d) * 3.5);
 	float power = pow(intensity, 1.5);
 	float veil = mix(haze * 0.75, mix(0.4, 1.0, haze), power * power * power);
-	ALBEDO = vec3(0.88, 0.89, 0.95) * power * veil * strength;
+	ALBEDO = vec3(0.88, 0.89, 0.95) * power * veil * strength * flash_strength;
 }

@@ -14,6 +14,7 @@
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_flash.tres" id="8_fu361"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_washout.tres" id="9_washo"]
 [ext_resource type="AudioStream" uid="uid://dflecegdfemww" path="res://sfx/jump1.wav" id="10_7exhk"]
+[ext_resource type="Script" uid="uid://s1v4lqxegqm" path="res://ui/reducible_flash_light.gd" id="rfl_1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syh0j"]
 cull_mode = 2
@@ -463,6 +464,7 @@ light_color = Color(1, 0.9411765, 0.93333334, 1)
 light_energy = 0.0
 omni_range = 20000.0
 omni_attenuation = 0.0
+script = ExtResource("rfl_1")
 
 [node name="Sound" type="AudioStreamPlayer3D" parent="." unique_id=568462526]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -123.24, 90.7, 232.04)

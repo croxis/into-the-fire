@@ -75,6 +75,8 @@ machines; nothing on the server path may depend on rendering.
 - `ui/hud/`: `HudLayer` (`Galaxy.hud`), the local player's HUD, client-side only, with `ContactBrackets`. 2D UI inside a ship is never
   drawn, so HUDs go here (passenger HUD, a console's `hud_scene`). "Console" is a spacecraft's crew
   interface; "station" means a space station.
+- Flashing effects honour the player's Reduce Flashes (`ui/flash_settings.gd` `FlashSettings`; photosensitivity):
+  a new flash reads it, and nothing may flash 3 times a second at full strength.
 - `ships/`: `SpaceObject` (base; its node components keep the rules in `space_object_component.gd`), `Ship`, `Engines`, `FlightIntegrator`, prediction (see `ships/CLAUDE.md`).
 - `ship_systems/workstations/`: `Console` plus capabilities (Helm, Weapons, Command), each with a behaviour
   tree run in the occupant's `BrainHSM`. Helm's part in prediction: `ships/CLAUDE.md`.

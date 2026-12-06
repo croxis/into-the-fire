@@ -18,6 +18,7 @@ func _ready() -> void:
 	taa = bool(PlayerConfig.get_config("graphics", "taa", 0))
 	get_window().size_changed.connect(apply)  # The render scale follows the window.
 	apply()
+	FlashSettings.apply()
 
 
 ## Puts the settings on the main window.

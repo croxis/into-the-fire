@@ -17,8 +17,8 @@ const DEFAULT_STYLE := &"b5:hyperspace_classic"
 const SETTING_SECTION := "graphics"
 const SETTING_KEY := "hyperspace_style"
 const QUALITY_KEY := "hyperspace_quality"
-## Shared by every flashing effect, not only hyperspace's.
-const REDUCE_FLASHES_KEY := "reduce_flashes"
+## Shared by every flashing effect (FlashSettings), not only hyperspace's.
+const REDUCE_FLASHES_KEY := FlashSettings.KEY
 ## Every HyperspaceVisual; the options menu refreshes them.
 const GROUP := &"hyperspace_visual"
 
@@ -58,7 +58,7 @@ static func quality_for(setting: Variant) -> HyperspaceStyle.Quality:
 
 ## Whether the player asked for reduced flashes (default off).
 static func reduce_flashes() -> bool:
-	return PlayerConfig.get_config(SETTING_SECTION, REDUCE_FLASHES_KEY, false) == true
+	return FlashSettings.reduced()
 
 
 ## The style this player chose, or DEFAULT_STYLE.

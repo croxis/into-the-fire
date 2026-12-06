@@ -25,8 +25,8 @@ falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "mo
   in a second (photosensitivity). `graphics/reduce_flashes` (owner): peaks 0.3, rising over 0.3 s, shallow
   dark spells. Each instance duplicates its Environment, since it changes it every frame.
 - Settings (options menu, open during play): `graphics/hyperspace_style`, `graphics/hyperspace_quality`
-  (`HyperspaceStyle.Quality`, default MEDIUM), `graphics/reduce_flashes` (shared name: other flashing effects
-  should read it too). The menu calls `refresh` on the `hyperspace_visual` group, which swaps the style or calls
+  (`HyperspaceStyle.Quality`, default MEDIUM), `graphics/reduce_flashes` (`FlashSettings`, shared by every
+  flashing effect: gate flares and washout dimmed, the cockpit flash dark). The menu calls `refresh` on the `hyperspace_visual` group, which swaps the style or calls
   its `apply_settings`. Classic: LOW 3 noise layers and no flash light (sky/ambient/fog only); MEDIUM 5 and the
   light; HIGH 6 and `NearClouds`.
 - `NearClouds` (HIGH): 160 billboards in a 4 km cube that follows the camera; the shader wraps each into the

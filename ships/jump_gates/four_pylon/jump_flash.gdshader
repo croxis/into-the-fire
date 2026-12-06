@@ -5,6 +5,8 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 instance uniform float intensity = 0.0;
 /** 1 for the red pylon flashes, 0 for the white central burst. */
 instance uniform float redness : hint_range(0.0, 1.0) = 1.0;
+/** Every flare at once: lower for the player's Reduce Flashes (FlashSettings). */
+uniform float flash_strength = 1.0;
 
 void vertex() {
 	float radius = length(MODEL_MATRIX[0].xyz);
@@ -52,5 +54,5 @@ void fragment() {
 	vec3 outer = mix(vec3(0.8, 0.82, 0.9), vec3(1.0, 0.16, 0.12), redness);
 	vec3 inner = mix(vec3(1.0), vec3(1.0, 0.45, 0.38), redness);
 	vec3 color = vec3(1.0, 0.94, 0.9) * core + inner * (bloom + spikes) + outer * (skirt + ring);
-	ALBEDO = color * intensity * flicker * smoothstep(1.0, 0.9, r) * 1.4;
+	ALBEDO = color * intensity * flash_strength * flicker * smoothstep(1.0, 0.9, r) * 1.4;
 }

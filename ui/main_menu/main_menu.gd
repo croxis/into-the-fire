@@ -201,8 +201,11 @@ func _on_option_button_hyperspace_quality_item_selected(index: int) -> void:
 	_set_hyperspace(HyperspaceVisual.QUALITY_KEY, index)
 
 
+## Reduce Flashes is every flashing effect's (FlashSettings), hyperspace's too.
 func _on_check_button_reduce_flashes_toggled(button_pressed: bool) -> void:
-	_set_hyperspace(HyperspaceVisual.REDUCE_FLASHES_KEY, button_pressed)
+	FlashSettings.set_reduced(button_pressed)
+	if is_inside_tree():
+		get_tree().call_group(HyperspaceVisual.GROUP, &"refresh")
 
 
 func _set_hyperspace(key: String, value: Variant) -> void:
