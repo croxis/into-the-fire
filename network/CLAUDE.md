@@ -32,6 +32,10 @@ yet: sharing pictures between sides, and the host's own player (the server has e
   also seen when it looks wider than the sensor's `visual_acuity_degrees` (default 1); its size comes from
   its own and inner physics bodies' shapes (`ShipSensors.reach`, never areas). At 1 degree a Starfury is
   seen within ~1.4 km, a Hyperion hull ~59 km, Babylon 5 ~510 km.
+- A zone's space can dull sensors: `System.sensor_medium` (`SensorMedium`, null = clear). A range factor per
+  emission channel (f works like the distance divided by f: the signal times f squared) and a hard visual limit.
+  Hyperspace (owner, 2026-12-05): emissions x0.5, nothing seen by eye past 3 km (its visual fog's distance); a
+  future tachyon channel for beacons keeps full range. Server-side, so fog of war follows; the fog is only a look.
 - Lost contacts (N5c): when a ship leaves a client's picture while still in the world, the server sends
   `Galaxy._contact_lost` (its last state); the client records it in `Galaxy.contacts` (`ContactLog`, kept
   after the ghost fades, with when it was last seen) and draws a `GhostMarker` (`contacts/`) in that system:

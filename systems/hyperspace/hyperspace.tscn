@@ -2,8 +2,17 @@
 
 [ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
 [ext_resource type="Script" uid="uid://t588aexbjopy" path="res://systems/hyperspace/hyperspace_visual.gd" id="2_1qr7b"]
+[ext_resource type="Script" uid="uid://bvx87njlsd680" path="res://ship_systems/sensors/sensor_medium.gd" id="3_medium"]
+
+[sub_resource type="Resource" id="Resource_medium"]
+script = ExtResource("3_medium")
+em_range = 0.5
+neutrino_range = 0.5
+gravimetric_range = 0.5
+visual_limit_m = 3000.0
 
 [node name="hyperspace" unique_id=357357128 instance=ExtResource("1_tmpl")]
+sensor_medium = SubResource("Resource_medium")
 
 [node name="StarField" parent="." index="4" unique_id=780805089]
 visible = false

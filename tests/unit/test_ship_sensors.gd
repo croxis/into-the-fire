@@ -281,3 +281,17 @@ func test_a_ship_senses_through_its_own_zones_medium() -> void:
 	system.sensor_medium = null
 	assert_true(a.sensor_check(b), "clear space again")
 
+
+func test_hyperspace_dulls_sensors_and_normal_space_does_not() -> void:
+	# Owner, 2026-12-05: emission ranges halved, nothing seen by eye past 3 km.
+	var hyperspace: System = Content.instantiate(Zones.HYPERSPACE)
+	autofree(hyperspace)
+	var m := hyperspace.sensor_medium
+	assert_not_null(m)
+	assert_eq(m.em_range, 0.5)
+	assert_eq(m.neutrino_range, 0.5)
+	assert_eq(m.gravimetric_range, 0.5)
+	assert_eq(m.visual_limit_m, 3000.0)
+	var normal: System = SystemScene.instantiate()
+	autofree(normal)
+	assert_null(normal.sensor_medium, "clear space")
