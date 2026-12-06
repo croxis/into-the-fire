@@ -35,6 +35,10 @@ var _large_owners: Dictionary = {}
 var _anchors: Array[String] = []
 var _fault := ""
 var _fault_code := ""
+var _fault_sub_code := ""
+## Why the last `_active()` check failed, so the fault reports what that check
+## saw instead of re-reading the clock.
+var _stop_sub_code := ""
 var _io: Callable
 
 ## Dispatch stays synchronous; the retained job owns work across frame yields.
@@ -42,7 +46,8 @@ static func start(connection: McpConnection, params: Dictionary, operation: Stri
 	var request_id := str(params.get("_request_id", ""))
 	if connection == null or request_id.is_empty():
 		return _unchanged(
-			"Filesystem mutations require a direct deferred command; call filesystem_manage outside batch_execute")
+			"Filesystem mutations require a direct deferred command; call filesystem_manage outside batch_execute",
+			Errors.MUTATION_SUB_DIRECT_CALL_REQUIRED)
 	_finish(connection, request_id, params.duplicate(true), operation)
 	return {"_deferred": true, "_deferred_timeout_ms": 30000}
 
@@ -68,7 +73,7 @@ static func _finish(connection: McpConnection, request_id: String, params: Dicti
 ## finishes or reconciles them before releasing the mutation slot.
 func run(params: Dictionary, operation: String, active: Callable = Callable()) -> Dictionary:
 	if _busy:
-		return _unchanged("Another filesystem mutation is still running")
+		return _unchanged("Another filesystem mutation is still running", Errors.MUTATION_SUB_BUSY)
 	_busy = true
 	_alive = active
 	_deadline = Time.get_ticks_msec() + DEADLINE_MSEC
@@ -81,6 +86,8 @@ func run(params: Dictionary, operation: String, active: Callable = Callable()) -
 	_anchors.clear()
 	_fault = ""
 	_fault_code = ""
+	_fault_sub_code = ""
+	_stop_sub_code = ""
 	var result := await _run(params, operation)
 	_busy = false
 	return result
@@ -88,14 +95,16 @@ func run(params: Dictionary, operation: String, active: Callable = Callable()) -
 
 func _run(params: Dictionary, operation: String) -> Dictionary:
 	var source := str(params.get("path", "")).trim_suffix("/")
-	var error = McpPathValidator.path_error(source, "path", true)
+	## Links are refused below by `_confined_without_links`, which keeps this
+	## handler's own refusal contract (`_unchanged`, `outcome: unchanged`).
+	var error = McpPathValidator.path_error(source, "path", true, false)
 	if error != null:
 		return error
 	source = source.simplify_path()
 	if source == "res:/" or source == "res://" or _reserved(source):
-		return _unchanged("Cannot mutate the project root, metadata, or loaded plugin tree")
+		return _unchanged("Cannot mutate the project root, metadata, or loaded plugin tree", Errors.MUTATION_SUB_PROTECTED_PATH)
 	if _is_sidecar(source):
-		return _unchanged("Mutate the resource, not its .uid or .import sidecar")
+		return _unchanged("Mutate the resource, not its .uid or .import sidecar", Errors.MUTATION_SUB_SIDECAR_PATH)
 	var directory := DirAccess.dir_exists_absolute(source)
 	if not directory and not FileAccess.file_exists(source):
 		return Errors.make(Errors.RESOURCE_NOT_FOUND, "File or folder not found: %s" % source)
@@ -103,37 +112,37 @@ func _run(params: Dictionary, operation: String) -> Dictionary:
 	if operation == "rename":
 		var name := str(params.get("new_name", ""))
 		if name.is_empty() or "/" in name or "\\" in name or name in [".", ".."]:
-			return _unchanged("new_name must be a nonempty bare name without path separators")
+			return _unchanged("new_name must be a nonempty bare name without path separators", Errors.MUTATION_SUB_INVALID_NEW_NAME)
 		destination = source.get_base_dir().path_join(name)
 	if operation != "remove":
-		error = McpPathValidator.path_error(destination, "new_path", true)
+		error = McpPathValidator.path_error(destination, "new_path", true, false)
 		if error != null:
 			return error
 		destination = destination.simplify_path()
 		if _reserved(destination):
-			return _unchanged("Cannot move into project metadata or the loaded plugin tree")
+			return _unchanged("Cannot move into project metadata or the loaded plugin tree", Errors.MUTATION_SUB_PROTECTED_PATH)
 		if source == destination or (directory and (destination + "/").to_lower().begins_with(source.to_lower() + "/")):
-			return _unchanged("Cannot move a path onto itself or into its own subtree")
+			return _unchanged("Cannot move a path onto itself or into its own subtree", Errors.MUTATION_SUB_SELF_OR_SUBTREE)
 		if not DirAccess.dir_exists_absolute(destination.get_base_dir()):
-			return _unchanged("Destination parent must already exist: %s" % destination.get_base_dir())
+			return _unchanged("Destination parent must already exist: %s" % destination.get_base_dir(), Errors.MUTATION_SUB_DESTINATION_PARENT_MISSING)
 	if directory and operation == "remove" and bool(params.get("permanent", false)):
-		return _unchanged("Permanent directory removal is unsupported; use the default OS trash")
+		return _unchanged("Permanent directory removal is unsupported; use the default OS trash", Errors.MUTATION_SUB_PERMANENT_DIRECTORY_UNSUPPORTED)
 	if not _confined_without_links(source) or (operation != "remove" and not _confined_without_links(destination)):
-		return _unchanged(_fault)
+		return _fault_result()
 	_anchors.assign([source] if operation == "remove" else [source, destination])
 	var files: Array[String] = []
 	if not await _collect_tree("res://", files):
 		return _fault_result()
 	if directory and not _directories.has(source):
-		return _unchanged("Source directory was excluded or has noncanonical casing; nothing changed")
+		return _unchanged("Source directory was excluded or has noncanonical casing; nothing changed", Errors.MUTATION_SUB_SOURCE_EXCLUDED)
 	var targets := {}
 	for path in files:
 		if not _is_sidecar(path) and (path == source or (directory and path.begins_with(source + "/"))):
 			targets[path] = {"uid": ResourceLoader.get_resource_uid(path)}
 	if not directory and not targets.has(source):
-		return _unchanged("Source was excluded from discovery; nothing changed")
+		return _unchanged("Source was excluded from discovery; nothing changed", Errors.MUTATION_SUB_SOURCE_EXCLUDED)
 	if targets.size() > MAX_TARGETS:
-		return _unchanged("Mutation exceeds the %d-resource limit; use smaller groups" % MAX_TARGETS)
+		return _unchanged("Mutation exceeds the %d-resource limit; use smaller groups" % MAX_TARGETS, Errors.MUTATION_SUB_TARGET_LIMIT)
 	for path in files:
 		if not _mutation_member(path, source, directory):
 			continue
@@ -157,7 +166,7 @@ func _run(params: Dictionary, operation: String) -> Dictionary:
 			# owners, but not for scripts or text resources: those can refer to a
 			# target in ordinary strings the graph does not report. Fail closed.
 			if extension not in ["res", "scn"]:
-				_set_fault("Cannot safely read owner %s (exceeds %d bytes)" % [path, MAX_FILE_BYTES], Errors.FILESYSTEM_DISCOVERY_FAILED)
+				_discovery_fault("Cannot safely read owner %s (exceeds %d bytes)" % [path, MAX_FILE_BYTES], Errors.DISCOVERY_SUB_OWNER_TOO_LARGE)
 				return _fault_result()
 			hits = await _large_owner_references(path, targets)
 		else:
@@ -184,9 +193,10 @@ func _run(params: Dictionary, operation: String) -> Dictionary:
 		for hit in owner.references:
 			if operation == "remove":
 				if not bool(params.get("force", false)):
-					return _unchanged("Resource is still referenced; repair references or use force=true for known dangling references", {"referenced_by": owners})
+					return _unchanged("Resource is still referenced; repair references or use force=true for known dangling references", Errors.MUTATION_SUB_STILL_REFERENCED, {"referenced_by": owners})
 			elif hit.kind != "uid":
-				return _unchanged("Move requires dependency path rewrites, which are unsupported; update references or use preserved uid:// references first", {"referenced_by": owners})
+				# The sub-code names the first blocking reference's kind (#1120).
+				return _unchanged("Move requires dependency path rewrites, which are unsupported; update references or use preserved uid:// references first", _path_rewrite_sub_code(str(hit.get("via", ""))), {"referenced_by": owners})
 	var group: Array[Dictionary] = [{"from": source, "to": destination}]
 	if not directory:
 		for suffix in SIDECARS:
@@ -201,7 +211,7 @@ func _run(params: Dictionary, operation: String) -> Dictionary:
 	if not await _revalidate():
 		return _fault_result()
 	if not _active():
-		_set_fault("Filesystem request expired before mutation; nothing changed", Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_expiry_fault("Filesystem request expired or was cancelled before mutation; nothing changed")
 		return _fault_result()
 	for item in group:
 		if not _confined_without_links(item.from) or (operation != "remove" and not _destination_available(item.from, item.to)):
@@ -216,13 +226,21 @@ func _run(params: Dictionary, operation: String) -> Dictionary:
 	return _move(source, destination, directory, group, targets)
 
 
+## The deadline is checked first, so a passed deadline wins over a caller that
+## also stopped waiting.
 func _active() -> bool:
-	return Time.get_ticks_msec() < _deadline and (not _alive.is_valid() or bool(_alive.call()))
+	if Time.get_ticks_msec() >= _deadline:
+		_stop_sub_code = Errors.DISCOVERY_SUB_EXPIRED
+		return false
+	if _alive.is_valid() and not bool(_alive.call()):
+		_stop_sub_code = Errors.DISCOVERY_SUB_CANCELLED
+		return false
+	return true
 
 
 func _yield_if_needed() -> bool:
 	if not _active():
-		_set_fault("Filesystem discovery expired or was cancelled; nothing changed", Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_expiry_fault("Filesystem discovery expired or was cancelled; nothing changed")
 		return false
 	var paused := Time.get_ticks_usec()
 	if paused - _yield_at >= _budget:
@@ -230,7 +248,7 @@ func _yield_if_needed() -> bool:
 		_yield_at = Time.get_ticks_usec()
 		_budget = _frame_budget(_yield_at - paused)
 	if not _active():
-		_set_fault("Filesystem discovery expired or was cancelled; nothing changed", Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_expiry_fault("Filesystem discovery expired or was cancelled; nothing changed")
 		return false
 	return true
 
@@ -249,11 +267,11 @@ func _collect_tree(root: String, files: Array[String]) -> bool:
 		var path: String = pending.pop_back()
 		var dir := DirAccess.open(path)
 		if dir == null:
-			_set_fault("Cannot inspect directory: %s" % path, Errors.FILESYSTEM_DISCOVERY_FAILED)
+			_discovery_fault("Cannot inspect directory: %s" % path, Errors.DISCOVERY_SUB_DIRECTORY_UNREADABLE)
 			return false
 		dir.include_hidden = true
 		if dir.list_dir_begin() != OK:
-			_set_fault("Cannot list directory: %s" % path, Errors.FILESYSTEM_DISCOVERY_FAILED)
+			_discovery_fault("Cannot list directory: %s" % path, Errors.DISCOVERY_SUB_DIRECTORY_UNREADABLE)
 			return false
 		var entries: Array[String] = []
 		var name := dir.get_next()
@@ -266,7 +284,7 @@ func _collect_tree(root: String, files: Array[String]) -> bool:
 				if child not in ["res://.godot", "res://.git", PLUGIN_TREE]:
 					var skipped := dir.current_is_dir() and not _scanned(child, FileAccess.get_hidden_attribute(child))
 					if not skipped and (not dir.has_method("is_link") or bool(dir.call("is_link", child))):
-						_fault = "Cannot establish ownership through a linked entry: %s" % child
+						_discovery_fault("Cannot establish ownership through a linked entry: %s" % child, Errors.DISCOVERY_SUB_LINKED_ENTRY)
 						dir.list_dir_end()
 						return false
 					if skipped:
@@ -277,7 +295,7 @@ func _collect_tree(root: String, files: Array[String]) -> bool:
 						files.append(child)
 					count += 1
 					if count > MAX_ENTRIES:
-						_set_fault("Project discovery exceeds %d entries; nothing changed. Hidden folders and folders holding a .gdignore are not scanned" % MAX_ENTRIES, Errors.FILESYSTEM_DISCOVERY_FAILED)
+						_discovery_fault("Project discovery exceeds %d entries; nothing changed. Hidden folders and folders holding a .gdignore are not scanned" % MAX_ENTRIES, Errors.DISCOVERY_SUB_ENTRY_LIMIT)
 						dir.list_dir_end()
 						return false
 			if not await _yield_if_needed():
@@ -314,22 +332,22 @@ func _scanned(directory: String, hidden: bool) -> bool:
 func _read_bounded(path: String) -> Variant:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		_set_fault("Cannot safely read owner %s (unreadable)" % path, Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault("Cannot safely read owner %s (unreadable)" % path, Errors.DISCOVERY_SUB_OWNER_UNREADABLE)
 		return null
 	if file.get_length() > MAX_FILE_BYTES:
-		_set_fault("Cannot safely read owner %s (exceeds %d bytes)" % [path, MAX_FILE_BYTES], Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault("Cannot safely read owner %s (exceeds %d bytes)" % [path, MAX_FILE_BYTES], Errors.DISCOVERY_SUB_OWNER_TOO_LARGE)
 		return null
 	var bytes := PackedByteArray()
 	var length := file.get_length()
 	while file.get_position() < length:
 		var part := file.get_buffer(mini(16384, length - file.get_position()))
 		if part.is_empty():
-			_set_fault("Short read while inspecting %s" % path, Errors.FILESYSTEM_DISCOVERY_FAILED)
+			_discovery_fault("Short read while inspecting %s" % path, Errors.DISCOVERY_SUB_OWNER_UNREADABLE)
 			return null
 		bytes.append_array(part)
 		_bytes += part.size()
 		if _bytes > MAX_TOTAL_BYTES:
-			_set_fault("Filesystem discovery exceeds its byte budget; nothing changed", Errors.FILESYSTEM_DISCOVERY_FAILED)
+			_discovery_fault("Filesystem discovery exceeds its byte budget; nothing changed", Errors.DISCOVERY_SUB_BYTE_LIMIT)
 			return null
 		if not await _yield_if_needed():
 			return null
@@ -350,7 +368,7 @@ func _mutation_member(path: String, source: String, directory: bool) -> bool:
 func _file_length(path: String) -> int:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		_set_fault("Cannot inspect owner metadata: %s" % path, Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault("Cannot inspect owner metadata: %s" % path, Errors.DISCOVERY_SUB_OWNER_UNREADABLE)
 		return -1
 	var length := file.get_length()
 	file.close()
@@ -393,7 +411,7 @@ func _large_owner_references(path: String, targets: Dictionary) -> Array[Diction
 			# A dependency path can be a UID-backed ext_resource. Without reading
 			# the oversized owner we cannot prove the file reference is safe to
 			# rewrite, so fail closed for moves; force-remove may still use it.
-			hits.append({"path": target, "kind": "path"})
+			hits.append({"path": target, "kind": "path", "via": "oversized_binary"})
 	return hits
 
 
@@ -418,10 +436,10 @@ func _binary_references(path: String, bytes: PackedByteArray, targets: Dictionar
 		)
 		var uses_uid: bool = not uid_text.is_empty() and _bytes_contains_ci(payload, uid_text.to_utf8_buffer())
 		if uses_path:
-			hits.append({"path": target, "kind": "path"})
+			hits.append({"path": target, "kind": "path", "via": "binary_resource"})
 		elif uses_uid:
 			if not ResourceUID.has_id(uid) or ResourceUID.get_id_path(uid) != target:
-				_set_fault("UID mapping is not authoritative for %s" % target)
+				_discovery_fault("UID mapping is not authoritative for %s" % target, Errors.DISCOVERY_SUB_UID_UNRESOLVED)
 				return hits
 			hits.append({"path": target, "kind": "uid"})
 	return hits
@@ -441,38 +459,38 @@ func _binary_scan_bytes(path: String, bytes: PackedByteArray) -> Variant:
 		return bytes
 	var unreadable := "Cannot inspect compressed binary owner: %s" % path
 	if bytes.size() < 16:
-		_set_fault(unreadable, Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault(unreadable, Errors.DISCOVERY_SUB_BINARY_UNREADABLE)
 		return null
 	var mode := bytes.decode_u32(4)
 	var block_size := bytes.decode_u32(8)
 	var total := bytes.decode_u32(12)
 	if mode > FileAccess.COMPRESSION_BROTLI or block_size == 0:
-		_set_fault(unreadable, Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault(unreadable, Errors.DISCOVERY_SUB_BINARY_UNREADABLE)
 		return null
 	if total > MAX_FILE_BYTES:
 		return PackedByteArray()
 	var block_count := total / block_size + 1
 	var offset := 16 + block_count * 4
 	if offset > bytes.size():
-		_set_fault(unreadable, Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault(unreadable, Errors.DISCOVERY_SUB_BINARY_UNREADABLE)
 		return null
 	var payload := PackedByteArray()
 	for index in block_count:
 		var compressed_size := bytes.decode_u32(16 + index * 4)
 		var expected := total % block_size if index == block_count - 1 else block_size
 		if offset + compressed_size > bytes.size():
-			_set_fault(unreadable, Errors.FILESYSTEM_DISCOVERY_FAILED)
+			_discovery_fault(unreadable, Errors.DISCOVERY_SUB_BINARY_UNREADABLE)
 			return null
 		if expected > 0:
 			var block := bytes.slice(offset, offset + compressed_size).decompress(expected, mode)
 			if block.size() != expected:
-				_set_fault(unreadable, Errors.FILESYSTEM_DISCOVERY_FAILED)
+				_discovery_fault(unreadable, Errors.DISCOVERY_SUB_BINARY_UNREADABLE)
 				return null
 			payload.append_array(block)
 		offset += compressed_size
 	_bytes += payload.size()
 	if _bytes > MAX_TOTAL_BYTES:
-		_set_fault("Filesystem discovery exceeds its byte budget; nothing changed", Errors.FILESYSTEM_DISCOVERY_FAILED)
+		_discovery_fault("Filesystem discovery exceeds its byte budget; nothing changed", Errors.DISCOVERY_SUB_BYTE_LIMIT)
 		return null
 	return payload
 
@@ -531,23 +549,27 @@ func _references(path: String, bytes: PackedByteArray, targets: Dictionary) -> A
 		var uid_text := ResourceUID.id_to_text(uid) if uid != ResourceUID.INVALID_ID else ""
 		var uses_uid := not uid_text.is_empty() and (("\"%s\"" % uid_text) in text or ("'%s'" % uid_text) in text)
 		if relative_paths.has(target_text):
-			hits.append({"path": target, "kind": "path"})
+			hits.append({"path": target, "kind": "path", "via": "relative_literal"})
 			continue
 		var uses_path := ("\"%s\"" % target_text) in text or ("'%s'" % target_text) in text
 		if uses_path:
 			# A stored ext_resource fallback path is safe only with this exact
 			# target's preserved UID on the same header. Other strings block.
 			var only_uid_headers := path.get_extension().to_lower() in ["tscn", "tres"] and not (("'%s'" % target_text) in text)
+			var header_without_uid := false
 			for line in text.split("\n"):
 				if ("\"%s\"" % target_text) in line:
-					only_uid_headers = only_uid_headers and line.strip_edges().begins_with("[ext_resource ") and not uid_text.is_empty() and ("uid=\"%s\"" % uid_text) in line
+					var header: bool = line.strip_edges().begins_with("[ext_resource ")
+					var uid_header: bool = header and not uid_text.is_empty() and ("uid=\"%s\"" % uid_text) in line
+					header_without_uid = header_without_uid or (header and not uid_header)
+					only_uid_headers = only_uid_headers and uid_header
 			if not only_uid_headers:
-				hits.append({"path": target, "kind": "path"})
+				hits.append({"path": target, "kind": "path", "via": _text_literal_via(path, header_without_uid)})
 				continue
 			uses_uid = true
 		if uses_uid:
 			if not ResourceUID.has_id(uid) or ResourceUID.get_id_path(uid) != target:
-				_fault = "UID mapping is not authoritative for %s" % target
+				_discovery_fault("UID mapping is not authoritative for %s" % target, Errors.DISCOVERY_SUB_UID_UNRESOLVED)
 				return hits
 			hits.append({"path": target, "kind": "uid"})
 	return hits
@@ -556,14 +578,14 @@ func _references(path: String, bytes: PackedByteArray, targets: Dictionary) -> A
 func _editor_state_guard(targets: Dictionary) -> Dictionary:
 	var settings := _settings_references(targets)
 	if not settings.is_empty():
-		return _unchanged("Project settings reference this resource; update those settings explicitly before mutating it", {"settings": settings})
+		return _unchanged("Project settings reference this resource; update those settings explicitly before mutating it", Errors.MUTATION_SUB_PROJECT_SETTING_REFERENCE, {"settings": settings})
 	for scene in EditorInterface.get_open_scenes():
 		if targets.has(scene):
-			return _unchanged("Close affected scene tabs (scene_manage(op=\"close\")) before mutating their files", {"scene": scene})
+			return _unchanged("Close affected scene tabs (scene_manage(op=\"close\")) before mutating their files", Errors.MUTATION_SUB_SCENE_OPEN, {"scene": scene})
 	for target: String in targets:
 		var uid: int = targets[target].uid
 		if uid != ResourceUID.INVALID_ID and (not ResourceUID.has_id(uid) or ResourceUID.get_id_path(uid) != target):
-			return _unchanged("UID mapping is no longer authoritative for %s; nothing changed" % target)
+			return _unchanged("UID mapping is no longer authoritative for %s; nothing changed" % target, Errors.MUTATION_SUB_UID_NOT_AUTHORITATIVE)
 	return {}
 
 
@@ -590,19 +612,26 @@ func _revalidate() -> bool:
 	if not await _collect_tree("res://", files):
 		return false
 	if _directories != original_directories:
-		_fault = "Project entries changed during discovery; retry after changes settle"
+		_discovery_fault("Project entries changed during discovery; retry after changes settle", Errors.DISCOVERY_SUB_CHANGED)
 		return false
 	var original := _fingerprints.duplicate(true)
 	for path in original:
 		if await _read_bounded(path) == null:
 			return false
 		if _fingerprints[path] != original[path]:
-			_fault = "Owner changed during discovery: %s" % path
+			_discovery_fault("Owner changed during discovery: %s" % path, Errors.DISCOVERY_SUB_CHANGED)
 			return false
+	return await _large_owners_unchanged()
+
+
+func _large_owners_unchanged() -> bool:
 	var original_large := _large_owners.duplicate(true)
 	for path in original_large:
 		if not await _large_owner_unchanged(path, original_large[path]):
-			_fault = "Owner changed during discovery: %s" % path
+			# Keep an expiry, cancellation or unreadable-owner fault the check
+			# recorded; only an observed difference is a change.
+			if _fault.is_empty():
+				_discovery_fault("Owner changed during discovery: %s" % path, Errors.DISCOVERY_SUB_CHANGED)
 			return false
 	return true
 
@@ -620,16 +649,13 @@ func _large_owner_unchanged(path: String, original: Dictionary) -> bool:
 
 
 func _confined_without_links(path: String) -> bool:
-	var dir := DirAccess.open("res://")
-	if dir == null or not dir.has_method("is_link"):
-		_fault = "Filesystem link inspection is unavailable; refusing mutation"
+	var linked := McpPathValidator.linked_segment(path)
+	if linked == "res://":
+		_refusal_fault("Filesystem link inspection is unavailable; refusing mutation", Errors.MUTATION_SUB_LINK_INSPECTION_UNAVAILABLE)
 		return false
-	var current := "res://"
-	for component in path.trim_prefix("res://").split("/"):
-		current = current.path_join(component)
-		if bool(dir.call("is_link", current)):
-			_fault = "Linked filesystem paths cannot be mutated: %s" % current
-			return false
+	if not linked.is_empty():
+		_refusal_fault("Linked filesystem paths cannot be mutated: %s" % linked, Errors.MUTATION_SUB_LINKED_PATH)
+		return false
 	return true
 
 
@@ -646,7 +672,7 @@ func _destination_available(source: String, destination: String) -> bool:
 			var entries := dir.get_files() + dir.get_directories()
 			if entries.has(source.get_file()) and not entries.has(destination.get_file()) and bool(dir.call("is_equivalent", source, destination)):
 				return true
-	_fault = "Destination already exists or case-only identity is ambiguous: %s" % destination
+	_refusal_fault("Destination already exists or case-only identity is ambiguous: %s" % destination, Errors.MUTATION_SUB_DESTINATION_EXISTS)
 	return false
 
 
@@ -751,19 +777,78 @@ static func _is_sidecar(path: String) -> bool:
 	return path.ends_with(".uid") or path.ends_with(".import")
 
 
-func _set_fault(message: String, code: String = "") -> void:
+func _set_fault(message: String, code: String = "", sub_code: String = "") -> void:
 	_fault = message
 	_fault_code = code
+	_fault_sub_code = sub_code
+
+
+## Every FILESYSTEM_DISCOVERY_FAILED refusal goes through here so it carries a
+## `data.sub_code` naming its refusal path (#1120). The sub-code is a fixed
+## vocabulary from utils/error_codes.gd; the message keeps the path detail.
+func _discovery_fault(message: String, sub_code: String) -> void:
+	_set_fault(message, Errors.FILESYSTEM_DISCOVERY_FAILED, sub_code)
+
+
+## `_active()` failed: report the reason that check saw. A cancelled job's
+## result is never delivered (`_finish` drops it), so DISCOVERY_CANCELLED stays
+## local to the job and never reaches the caller or telemetry.
+func _expiry_fault(message: String) -> void:
+	var cancelled := _stop_sub_code == Errors.DISCOVERY_SUB_CANCELLED
+	_discovery_fault(message, Errors.DISCOVERY_SUB_CANCELLED if cancelled else Errors.DISCOVERY_SUB_EXPIRED)
+
+
+## A request refusal found by a helper: `_fault_result()` returns it through
+## `_unchanged` with this MUTATION_SUB_* sub-code (#1120).
+func _refusal_fault(message: String, sub_code: String) -> void:
+	_set_fault(message, "", sub_code)
 
 
 func _fault_result() -> Dictionary:
 	if _fault_code == Errors.FILESYSTEM_DISCOVERY_FAILED:
-		return _failure(_fault, "unchanged", {}, _fault_code)
-	return _unchanged(_fault)
+		return _failure(_fault, "unchanged", {"sub_code": _fault_sub_code}, _fault_code)
+	return _unchanged(_fault, _fault_sub_code)
 
 
-static func _unchanged(message: String, details: Dictionary = {}) -> Dictionary:
-	return _failure(message, "unchanged", details, Errors.INVALID_PARAMS)
+## Every request refusal goes through here. The top-level code stays the
+## generic invalid-params code so telemetry history compares across versions;
+## `data.sub_code` names which refusal path fired (#1120), from the fixed
+## MUTATION_SUB_* vocabulary in utils/error_codes.gd. The message keeps the
+## path detail.
+static func _unchanged(message: String, sub_code: String, details: Dictionary = {}) -> Dictionary:
+	return _failure(message, "unchanged", details.merged({"sub_code": sub_code}, true), Errors.INVALID_PARAMS)
+
+
+## Which literal-path reference blocked a move, from the hit's `via`.
+static func _path_rewrite_sub_code(via: String) -> String:
+	match via:
+		"ext_resource":
+			return Errors.MUTATION_SUB_PATH_REWRITE_EXT_RESOURCE
+		"resource_string":
+			return Errors.MUTATION_SUB_PATH_REWRITE_RESOURCE_STRING
+		"script_literal":
+			return Errors.MUTATION_SUB_PATH_REWRITE_SCRIPT_LITERAL
+		"shader_literal":
+			return Errors.MUTATION_SUB_PATH_REWRITE_SHADER_LITERAL
+		"relative_literal":
+			return Errors.MUTATION_SUB_PATH_REWRITE_RELATIVE_LITERAL
+		"binary_resource":
+			return Errors.MUTATION_SUB_PATH_REWRITE_BINARY_RESOURCE
+		"oversized_binary":
+			return Errors.MUTATION_SUB_PATH_REWRITE_OVERSIZED_BINARY
+	return Errors.MUTATION_SUB_PATH_REWRITE_UNCLASSIFIED
+
+
+## The kind of a quoted `res://` target path in a text owner: an ext_resource
+## header without the target's preserved UID, another string in a text scene or
+## resource, or a literal in shader or script source.
+static func _text_literal_via(owner_path: String, header_without_uid: bool) -> String:
+	match owner_path.get_extension().to_lower():
+		"tscn", "tres":
+			return "ext_resource" if header_without_uid else "resource_string"
+		"gdshader", "gdshaderinc":
+			return "shader_literal"
+	return "script_literal"
 
 
 static func _failure(message: String, outcome: String, details: Dictionary, code: String = Errors.INTERNAL_ERROR) -> Dictionary:
