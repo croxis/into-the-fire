@@ -55,16 +55,26 @@ static func reach(ship: PhysicsBody3D) -> float:
 ## 1.0 is a signal of 1.0 at 1 km). Higher sensitivity is better: sensitivity
 ## S picks up signals down to 1/S, so 0 is blind. It is also seen when it looks
 ## bigger than the sensor's visual acuity (degrees across), whatever it emits.
-static func detects(sensor: Sensor, from: Vector3, other: SpaceObject) -> bool:
+## [param medium] is the zone's space (null: clear): a range factor f per
+## emission works like the distance divided by f, so the signal is times f
+## squared; past its visual limit nothing is seen by eye.
+static func detects(sensor: Sensor, from: Vector3, other: SpaceObject,
+		medium: SensorMedium = null) -> bool:
 	var distance_squared := from.distance_squared_to(other.global_position)
 	var km_squared := distance_squared / 1e6
-	var em_signal := other.em_output / km_squared
-	var neutrino_signal := other.neutron_output / km_squared
-	var gravimetric_signal := other.gravimetric_output / km_squared
+	var reach := Vector3.ONE
+	if medium:
+		reach = Vector3(medium.em_range, medium.neutrino_range, medium.gravimetric_range)
+	var em_signal := other.em_output * reach.x * reach.x / km_squared
+	var neutrino_signal := other.neutron_output * reach.y * reach.y / km_squared
+	var gravimetric_signal := other.gravimetric_output * reach.z * reach.z / km_squared
 	if em_signal * sensor.em_sensitive > 1.0 or neutrino_signal * sensor.neutrino_sensitive > 1.0 \
 			or gravimetric_signal * sensor.gravametric_sensitive > 1.0:
 		return true
 	if sensor.visual_acuity_degrees > 0.0:
+		if medium and medium.visual_limit_m > 0.0 \
+				and distance_squared > medium.visual_limit_m * medium.visual_limit_m:
+			return false
 		var across := rad_to_deg(2.0 * atan2(other.visual_radius(), sqrt(distance_squared)))
 		return across > sensor.visual_acuity_degrees
 	return false

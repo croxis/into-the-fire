@@ -10,6 +10,9 @@ class_name System
 ## whatever its rank or side (Console.refusal); they still never displace
 ## another player. Set on test_system only (owner, 2026-11-29).
 @export var players_use_any_console := false
+## What this zone's space does to sensors (fog of war; SensorMedium). None is
+## clear space; hyperspace dulls them.
+@export var sensor_medium: SensorMedium
 
 var ship_scan_timer := Timer.new()
 ## Server: once a second, NPC crew take the consoles aboard their ships

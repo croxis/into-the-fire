@@ -211,3 +211,73 @@ func test_system_sensor_scan_timer_runs_on_server() -> void:
 	add_child_autofree(system)
 	assert_true(system.ship_scan_timer.is_inside_tree(), "timer must be in the tree to fire")
 	assert_false(system.ship_scan_timer.is_stopped(), "timer should be running")
+
+
+## Sensor media (owner, 2026-12-05): a zone can dull sensors, channel by
+## channel. Hyperspace halves emission ranges and hides everything past 3 km
+## from the eye, as its fog does. No medium is clear space.
+
+func _medium(em := 1.0, neutrino := 1.0, gravimetric := 1.0, visual_limit := 0.0) -> SensorMedium:
+	var m := SensorMedium.new()
+	m.em_range = em
+	m.neutrino_range = neutrino
+	m.gravimetric_range = gravimetric
+	m.visual_limit_m = visual_limit
+	return m
+
+
+func test_a_range_factor_shrinks_how_far_an_emission_carries() -> void:
+	# EM 1 at sensitivity 1 carries 1 km in clear space; at range 0.5, 500 m
+	# (as if twice as far: a quarter of the signal).
+	var a := _ship(Vector3.ZERO)
+	a.sensor.visual_acuity_degrees = 0.0
+	var b := _ship(Vector3(900, 0, 0))
+	var murk := _medium(0.5)
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b), "clear space: 900 m")
+	assert_false(ShipSensors.detects(a.sensor, a.global_position, b, murk), "range 0.5: 900 m is too far")
+	b.global_position = Vector3(450, 0, 0)
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b, murk), "range 0.5: 450 m")
+
+
+func test_each_channel_has_its_own_range_factor() -> void:
+	var a := _ship(Vector3.ZERO)
+	a.sensor.visual_acuity_degrees = 0.0
+	var b := _ship(Vector3(900, 0, 0))
+	b.em_output = 0.0
+	b.neutron_output = 1.0
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b, _medium(0.5)),
+			"dull EM doesn't dull neutrinos")
+	assert_false(ShipSensors.detects(a.sensor, a.global_position, b, _medium(1.0, 0.5)))
+	b.neutron_output = 0.0
+	b.gravimetric_output = 1.0
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b, _medium(0.5, 0.5)))
+	assert_false(ShipSensors.detects(a.sensor, a.global_position, b, _medium(1.0, 1.0, 0.5)))
+
+
+func test_nothing_is_seen_by_eye_past_the_visual_limit() -> void:
+	# A 500 m ball looks about 11 degrees wide at 5 km: seen in clear space,
+	# hidden behind a 3 km limit however big it is.
+	var a := _ship(Vector3.ZERO)
+	var b := _silent_ball(Vector3(5000, 0, 0), 500.0)
+	var fog := _medium(1.0, 1.0, 1.0, 3000.0)
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b), "clear space")
+	assert_false(ShipSensors.detects(a.sensor, a.global_position, b, fog), "past the limit")
+	b.global_position = Vector3(2500, 0, 0)
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b, fog), "inside it")
+
+
+func test_a_ship_senses_through_its_own_zones_medium() -> void:
+	var system: System = SystemScene.instantiate()
+	add_child_autofree(system)
+	system.sensor_medium = _medium(0.5)
+	var a: Ship = ShipScene.instantiate()
+	a.sensor = Sensor.new()
+	a.sensor.visual_acuity_degrees = 0.0
+	var b: Ship = ShipScene.instantiate()
+	system.add_ship(a)
+	system.add_ship(b)
+	b.global_position = Vector3(900, 0, 0)
+	assert_false(a.sensor_check(b), "range 0.5 in this zone")
+	system.sensor_medium = null
+	assert_true(a.sensor_check(b), "clear space again")
+
