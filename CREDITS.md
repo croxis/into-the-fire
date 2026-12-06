@@ -18,7 +18,7 @@ Some menu code from Maaack (MIT) https://github.com/Maaack/Godot-Game-Template
 
 Some logging and netcode from Liblast (MIT) https://libla.st/
 
-Turrent Code from https://github.com/nealholt/TurretGodot
+Turret Code from https://github.com/nealholt/TurretGodot
 
 Crosshair textures by Kenney.nl CC0
 
