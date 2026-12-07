@@ -44,4 +44,14 @@ func _process(_delta: float) -> void:
 	var up := Vector3.UP if absf(along.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
 	# The capsule lies along the root's z (its mesh is turned): point that along the flight.
 	global_transform = Transform3D(Basis.looking_at(along, up).scaled(Vector3.ONE * grow),
-			shot.position_at(at))
+			_drawn_position(at))
+
+
+## Where the shot is drawn at [param at]: our own predicted shots where they
+## are; other ships' shots on a client relative to the body they move with, as
+## their shooters are drawn (Shot.drawn_position).
+func _drawn_position(at: float) -> Vector3:
+	if shot.predicted or not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		return shot.position_at(at)
+	var system := System.find_for(self)
+	return shot.drawn_position(at, Galaxy.rails_tick(self), system.ephemeris if system else null)

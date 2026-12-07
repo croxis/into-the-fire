@@ -95,6 +95,24 @@ in space as it orbits.
   2026-12-06): until then a fighter in Ran brakes to a stop in the star's frame and B5 leaves it behind at
   2.26 km/s.
 
+## Other ships, drawn relative to their body
+
+A client draws other ships from snapshots about 100 ms plus the latency in the past (`SnapshotClock`),
+but bodies on rails where it shows them now (`Galaxy.rails_tick`: its tick, or the pilot's predicted tick).
+Babylon 5 moves 37.6 m a tick, so a fighter beside it was drawn 500-700 m behind it. Each drawn ship's
+`FrameShift` (`ShipSnapshots.frame`) moves it by its reference body's motion from the snapshot moment to
+the shown one (owner 2026-12-06):
+
+- The body is `Ephemeris.reference_body_at` the ship: B5 within its 300 km frame, else the moon or planet
+  whose SOI it is in. Leaving a body outward waits until 1.1 x its reach (no flicker at the edge), and a
+  change of body blends the shift over 1 s (the two shifts differ by hundreds of metres).
+- Other ships' shots are drawn the same way, relative to the body where they were fired
+  (`Shot.drawn_position`, `Bolt`); our own predicted shots and ships are not shifted.
+- The server's favour-the-shooter rewind moves a rewound target on with its body to the present
+  (`ShotField._with_its_body`): the shooter saw it relative to the body as it is now.
+- Not shifted yet: fog-of-war ghosts, jump vortices opened by a moving gate, and other things drawn at
+  `Galaxy.shown_tick` in zone coordinates.
+
 ## Rules worth knowing
 
 - **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum
@@ -106,5 +124,9 @@ in space as it orbits.
   acceleration on its rails, so it keeps up with a moon. Keep stations outside moons' SOIs unless they are
   meant to orbit the moon.
 - **The zone's frame is the star's.** Zone coordinates are the Ephemeris's: the star at the origin.
+  Jolt's broadphase tests rays and shape casts in single precision, even in this double build: at Ran's
+  1.58e11 m (16 km between floats) a ray that isn't axis-aligned can miss a ship it passes through
+  (found 2026-12-06; shots there mostly miss). Tests of hits near moving bodies use a small system near
+  the origin (`test_rewind.gd` `_station_system`). Open: how to fix (owner).
 - **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 33,000 km round Epsilon III
   (0.421875 M⊕) does 2,257 m/s, one orbit per 25.51 h. The tests are the quickest place to try values.

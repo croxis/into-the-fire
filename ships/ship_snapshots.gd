@@ -23,6 +23,8 @@ const REPORT_TICKS := 300  # Every 5 s at 60 Hz.
 
 ## Client: this ship's snapshots, in tick order.
 var buffer := SnapshotBuffer.new(1.0 / 60.0)
+## Client: draws it relative to the body it moves with (star systems 2c).
+var frame := FrameShift.new()
 ## When snapshots arrive, so when to draw from them. Shared by every ship in
 ## the Galaxy (Ship._ready sets it); a ship on its own (tests) keeps its own.
 var clock := SnapshotClock.new()
@@ -153,7 +155,7 @@ func draw(local_now: float) -> void:
 		return
 	if clock.has_estimate():
 		var at := clock.render_tick(local_now)
-		if show(at):
+		if show(at, Galaxy.rails_tick(_ship)):
 			_note_drawn(at)
 
 
@@ -163,10 +165,20 @@ func draw(local_now: float) -> void:
 ## velocity. So on a client another ship's linear_velocity reads zero: code that
 ## needs it there (a lead indicator, a target's speed) asks velocity(). False
 ## with no snapshots of this ship yet (it stays as it spawned).
-func show(at: float) -> bool:
+##
+## In a system with bodies it is drawn relative to its body (FrameShift) as
+## that body is shown at server tick [param shown] (Galaxy.rails_tick): NAN
+## leaves it where the snapshots have it.
+func show(at: float, shown := NAN) -> bool:
 	var s := buffer.sample(at)
 	if s == null:
 		return false
+	if not is_nan(shown):
+		var system := _ship.get_current_system()
+		var ephemeris := system.ephemeris if system else null
+		if ephemeris:
+			s.transform.origin += frame.shift(ephemeris, s.transform.origin, at, shown, NetworkTime.tick)
+			s.linear_velocity += frame.velocity_shift(ephemeris, at, shown)
 	if not _drawn:
 		_drawn = true
 		_ship.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC

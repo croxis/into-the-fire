@@ -163,3 +163,45 @@ func test_a_destroyed_ship_leaves_the_history() -> void:
 	ship.free()  # Destroyed in a fight.
 	system.shots.record_history(2)
 	assert_eq(system.shots._history.size(), 0, "forgotten, without errors")
+
+
+## A small made-up system near the origin: a station orbiting a dense star 1,000 km
+## out at about 2 km/s, as B5 moves. Near the origin, since Jolt's broadphase
+## tests rays in single precision: at Ran's 1.58e11 m most rays miss.
+func _station_system() -> Ephemeris:
+	var star := CelestialBody.new()
+	star.id = &"star"
+	star.mass = 6.0e22
+	star.radius_km = 1.0
+	star.pulls_ships = false
+	var station := CelestialBody.new()
+	station.id = &"station"
+	station.parent_id = &"star"
+	station.reference_radius_km = 300.0
+	station.orbit = OrbitElements.new()
+	station.orbit.semi_major_axis = 1000.0
+	station.orbit.distance_unit = Kepler.DistanceUnit.KILOMETRES
+	var bodies := CelestialSystem.new()
+	bodies.bodies = [star, station]
+	return Ephemeris.new(bodies)
+
+
+func test_near_a_moving_body_the_rewind_moves_the_target_with_it() -> void:
+	# The shooter saw the target drawn relative to the body it moves with, as
+	# that body is now (FrameShift, star systems 2c). Rewound in place, a
+	# fighter flying with a station at 2 km/s was missed by 12 ticks of that.
+	var eph := _station_system()
+	system.ephemeris = eph
+	var at := eph.position_of(&"station", System.seconds_at(1))
+	var v := eph.velocity_of(&"station", System.seconds_at(1))
+	assert_gt(v.length() * 12 / 60.0, 200.0, "far enough to miss")
+	var target := _starfury(at + Vector3(200, 0, 0))
+	target.linear_velocity = v  # Flying with the station.
+	await Ticks.run(15, 1)
+	var health := target.health
+	var across := v.cross(Vector3.UP).normalized()
+	var shot := Shot.new(target.global_position - across * 60.0, v + across * 3000.0, 15, 20.0)
+	shot.rewind_ticks = 12
+	system.shots.add(shot)
+	await Ticks.run(3, 16)
+	assert_lt(target.health, health, "hit beside the station, where the shooter saw it")

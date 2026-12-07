@@ -45,6 +45,8 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   `ShotField.rewind_for(server tick, input tick, view_ticks)`, capped at the field's `max_rewind_ticks`
   (default 15, 250 ms; `--max-rewind=MS` via `Galaxy.max_rewind_ticks`, set on each system as it enters), kept
   for the shot's flight (`Shot.rewind_ticks`); NPCs' and the host's shots have none.
+  Near a moving body the rewound target moves on with its body, and clients draw other ships' shots relative
+  to it (`documentation/star_systems.md`, "Other ships, drawn relative to their body").
 - The server keeps each ship's transform for the cap + 2 ticks (`ShotField.record_history`, from
   `System.after_step`). A rewound shot's stretch this tick is moved with each nearby ship from then to now
   (now x then inverted) and ray-tested against that ship alone (`_rewound_hit`); the nearest hit wins.

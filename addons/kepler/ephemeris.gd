@@ -25,6 +25,12 @@ var _soi_radii: Dictionary[StringName, float] = {}
 var _time := NAN
 var _states: Dictionary[StringName, Kepler.State] = {}
 var _accelerations: Dictionary[StringName, Vector3] = {}
+# The time before, kept too: callers often alternate two times (a client
+# drawing ships relative to bodies then and now), which would recompute every
+# body each call.
+var _other_time := NAN
+var _other_states: Dictionary[StringName, Kepler.State] = {}
+var _other_accelerations: Dictionary[StringName, Vector3] = {}
 
 
 func _init(p_system: CelestialSystem) -> void:
@@ -162,8 +168,19 @@ func gravity_at(position: Vector3, t: float) -> Vector3:
 
 
 func _use_time(t: float) -> void:
-	if t != _time:
-		_time = t
+	if t == _time:
+		return
+	# Swap in the other slot: kept if it holds t, else cleared for t.
+	var kept_time := _other_time
+	var kept_states := _other_states
+	var kept_accelerations := _other_accelerations
+	_other_time = _time
+	_other_states = _states
+	_other_accelerations = _accelerations
+	_states = kept_states
+	_accelerations = kept_accelerations
+	_time = t
+	if kept_time != t:
 		_states.clear()
 		_accelerations.clear()
 

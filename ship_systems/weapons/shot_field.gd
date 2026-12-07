@@ -291,8 +291,10 @@ func _rewound_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 	for ship in _system.get_ships():
 		if ship == shot.shooter:
 			continue
-		var then_from := _transform_at(ship, tick - 1 - shot.rewind_ticks)
-		var then_to := _transform_at(ship, tick - shot.rewind_ticks)
+		var then_from := _with_its_body(_transform_at(ship, tick - 1 - shot.rewind_ticks),
+				tick - 1 - shot.rewind_ticks, tick - 1)
+		var then_to := _with_its_body(_transform_at(ship, tick - shot.rewind_ticks),
+				tick - shot.rewind_ticks, tick)
 		var radius := ship.visual_radius() + shot.radius_at(tick)  # Hull and bolt.
 		if Geometry3D.get_closest_point_to_segment(then_to.origin, from, to).distance_to(then_to.origin) \
 				> radius + from.distance_to(to):
@@ -308,6 +310,20 @@ func _rewound_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 	if best:
 		_last_hit_at = best_at
 	return best
+
+
+## A ship's [param then] transform at server tick [param then_tick] moved on
+## with the body it moves with to [param now_tick]: its shooter saw it drawn
+## relative to that body, as the body is now (FrameShift; star systems 2c). B5
+## moves 37.6 m a tick: rewound in place, a ship beside it was missed by that
+## times the rewind. Unchanged in a system without bodies.
+func _with_its_body(then: Transform3D, then_tick: int, now_tick: int) -> Transform3D:
+	var ephemeris := _system.ephemeris
+	if ephemeris == null or not ephemeris.valid or then_tick == now_tick:
+		return then
+	var body := ephemeris.reference_body_at(then.origin, System.seconds_at(then_tick))
+	then.origin += FrameShift.body_shift(ephemeris, body, then_tick, now_tick)
+	return then
 
 
 ## How far along [param a] to [param b] (0 to 1) a bolt of [param radius]

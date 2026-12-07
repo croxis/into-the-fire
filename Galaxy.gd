@@ -211,6 +211,18 @@ static func shown_tick(node: Node) -> float:
 	return NetworkTime.tick + NetworkTime.tick_factor
 
 
+## The server tick [param node]'s machine shows bodies on rails at now
+## (OrbitRails): the server's tick, or on the pilot's client its predicted one
+## (prediction_clock). Remote ships are drawn relative to their body there
+## (FrameShift). Rails move a tick at a time; the offset eases, so this can be
+## fractional.
+static func rails_tick(node: Node) -> float:
+	if not node.multiplayer.has_multiplayer_peer() or node.multiplayer.is_server():
+		return NetworkTime.tick
+	var galaxy := find_for(node)
+	return NetworkTime.tick + (galaxy.prediction_clock.offset() if galaxy else 0.0)
+
+
 ## Client: the server says this player's side lost contact with [param ship_id]
 ## (it is about to be despawned here): FogOfWar.lost.
 @rpc("authority", "call_remote", "reliable")

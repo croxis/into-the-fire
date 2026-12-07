@@ -32,6 +32,9 @@ var predicted := false
 ## shooter saw them (favour the shooter, ShotField.rewind_for); 0 for NPCs and
 ## the host.
 var rewind_ticks := 0
+## Client: the body it is drawn relative to (drawn_position), picked the first
+## time it is drawn; empty before.
+var frame_body: StringName
 ## Which gun of its ship fired it (its index under Guns): with the fire tick,
 ## how a hit event names it.
 var gun_index := 0
@@ -51,6 +54,22 @@ func _init(from: Vector3, v: Vector3, tick: int, muzzle_damage: float, fired_by:
 ## Where the shot is at [param tick] (fractional ticks between).
 func position_at(tick: float) -> Vector3:
 	return origin + velocity * (seconds_at(tick))
+
+
+## Client: where to draw it at server tick [param at], relative to the body it
+## moves with as this machine shows that body at [param shown]
+## (Galaxy.rails_tick), as its shooter is drawn (FrameShift; star systems 2c).
+## Without bodies, position_at.
+func drawn_position(at: float, shown: float, ephemeris: Ephemeris) -> Vector3:
+	var p := position_at(at)
+	if ephemeris == null or not ephemeris.valid:
+		return p
+	if frame_body == &"":  # Its shooter's, as drawn, else the body where it was fired.
+		var drawn_with: StringName = shooter.snapshots.frame.body \
+				if shooter and is_instance_valid(shooter) else &""
+		frame_body = drawn_with if drawn_with != &"" \
+				else ephemeris.reference_body_at(origin, System.seconds_at(fire_tick))
+	return p + FrameShift.body_shift(ephemeris, frame_body, at, shown)
 
 
 func seconds_at(tick: float) -> float:
