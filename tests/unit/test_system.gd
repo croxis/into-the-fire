@@ -27,9 +27,10 @@ func test_zone_parts_sit_under_the_root() -> void:
 
 
 func test_test_system_keeps_its_scenery() -> void:
-	# The playtest system adds lights, an environment and music on top of the template.
+	# The playtest system adds a sun, a backdrop (its nebula and environment)
+	# and music on top of the template.
 	var system := _system(TestSystemScene)
-	for part in ["WorldEnvironment", "DirectionalLight3D", "AudioStreamPlayer", "RTSCameras/RtsCamera"]:
+	for part in ["SpaceBackdrop", "DirectionalLight3D", "AudioStreamPlayer", "RTSCameras/RtsCamera"]:
 		assert_true(system.has_node(part), part)
 
 

@@ -1,5 +1,8 @@
 shader_type spatial;
-render_mode blend_mix,depth_draw_always,cull_back,diffuse_burley,specular_disabled,unshaded,shadows_disabled;
+// Added, not mixed: a star over a background nebula (drawn first, by the
+// sky) brightens it instead of covering it (ITF, owner 2026-12-06). On black
+// the two look the same.
+render_mode blend_add,depth_draw_always,cull_back,diffuse_burley,specular_disabled,unshaded,shadows_disabled;
 uniform vec4 albedo : source_color;
 uniform sampler2D texture_albedo : source_color;
 uniform float specular;

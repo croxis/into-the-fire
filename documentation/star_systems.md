@@ -147,12 +147,8 @@ the rails' time (`Galaxy.rails_tick`):
 - **Sun halo.** A glow round the true-size disc (0.37° from Ran), `sun_halo_degrees` in radius on screen,
   drawn with the star so bodies in front hide it; it fades to a faint corona in eclipse. Turned to the eye
   in GDScript: the material's billboard is single precision and drew it a degree off at Ran's coordinates.
-- **No ambient.** A black environment; a system with a background nebula sets `nebula_energy`, colour and
-  direction for a fill light from it (owner 2026-12-06). Ran has none.
-- **Reflection sky.** `reflection_sky` (Ran: its panorama) is what metal reflects; it isn't drawn (the star
-  field is the sky). Starfury hulls are fully metallic and stayed dark in full sun without it. Godot's
-  specular occlusion scales reflections by the ambient light, so at ambient 0 metal reflects nothing: a
-  reflection sky comes with a 3% ambient (`REFLECTION_AMBIENT`), which metal takes none of.
+- **The backdrop** (nebulae, reflections, no ambient) is `SpaceBackdrop`'s, which SystemSky extends; see
+  below.
 - **Bodies as impostors.** Each body in `body_scenes` (id -> a scene whose root is a mesh, any size) is
   drawn at its true direction, 100-200 km from the eye (`drawn_distance`: further for further bodies, by
   log of the true distance), scaled to its true angular size. Nearer than 100 km, where it is. At 500 km the
@@ -163,6 +159,31 @@ the rails' time (`Galaxy.rails_tick`):
   bodies and ships hide them, and skips the system's own star (drawn as a body).
 - Checked in a window with a throwaway scene saving screenshots; unit tests cover the maths
   (`test_system_sky.gd`).
+
+## Background nebulae and the backdrop
+
+`SpaceBackdrop` (`systems/space_backdrop.gd`) is the space behind everything, on clients: SystemSky in a
+star system, or as it is in test_system and the title screen (owner 2026-12-06).
+
+- **A nebula is a resource** (`Nebula`, `systems/nebula.gd`): a texture, the direction of its centre, roll,
+  width in degrees (its height follows the picture unless set), energy, tint, edge fade, and its fill
+  light's colour and energy. `systems/nebulae/epsilon_nebula.tres` is shared by Ran, test_system and the
+  title screen. A backdrop lists up to 4 in `nebulae`.
+- **Drawn by the sky shader** (`systems/space_sky.gdshader`): first, at infinity, from each pixel's
+  direction, so nothing follows the camera and nothing depends on world coordinates. The picture lies on
+  the sky by angle (azimuth across, elevation up), so a 360° nebula is a band all the way round; its
+  edges fade. `Nebula.uv_at` is the same maths in GDScript, for tests: keep the two alike.
+- **Stars blend with it.** `star.gdshader` adds its stars' light (it used to mix), so a star over a nebula
+  brightens it instead of covering it, whichever draws first.
+- **Turning the backdrop node turns its nebulae** and their light, to put a shared nebula in view of a
+  scene's cameras (the title screen's looks along +X). `fill_scale` brightens the fill light in one scene
+  (the title screen: 3.1, as it was).
+- **Fill light:** the brightest nebula's `light_color` at `light_energy`, shining from it. None: space is
+  realistic near black. No ambient light otherwise.
+- **Reflections.** Metal reflects the nebulae and `reflection_sky` (Ran: its panorama), which is never drawn
+  (the star field is the sky). Starfury hulls are fully metallic and stayed dark in full sun without it.
+  Godot's specular occlusion scales reflections by the ambient light, so at ambient 0 metal reflects
+  nothing: with anything to reflect comes a 3% ambient (`REFLECTION_AMBIENT`), which metal takes none of.
 
 ## Rules worth knowing
 

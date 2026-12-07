@@ -96,11 +96,10 @@ func test_epsilon_iii_is_drawn_from_babylon_5_at_its_true_size() -> void:
 	assert_eq(mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no shadow maps at planet scale")
 
 
-func test_space_is_black_without_a_nebula() -> void:
-	var e := SystemSky.space_environment()
+func test_space_is_black_without_a_nebula_or_reflections() -> void:
+	var e := SpaceBackdrop.space_environment()
 	assert_eq(e.background_color, Color.BLACK)
 	assert_eq(e.ambient_light_energy, 0.0)
-	assert_null(sky.nebula, "Ran has no nebula")
 
 
 func test_a_reflection_sky_gives_metal_something_to_reflect() -> void:
@@ -108,16 +107,16 @@ func test_a_reflection_sky_gives_metal_something_to_reflect() -> void:
 	# dark in full sun (owner 2026-12-06: faint sky reflections). The sky is
 	# reflected only; the background stays black and there is no ambient.
 	var panorama := GradientTexture2D.new()
-	var e := SystemSky.space_environment(panorama, 0.5)
+	var e := SpaceBackdrop.space_environment([], panorama, 0.5)
 	assert_eq(e.reflected_light_source, Environment.REFLECTION_SOURCE_SKY)
-	assert_eq((e.sky.sky_material as PanoramaSkyMaterial).panorama, panorama)
-	assert_eq((e.sky.sky_material as PanoramaSkyMaterial).energy_multiplier, 0.5)
-	assert_eq(e.background_mode, Environment.BG_COLOR, "the star field draws the sky")
-	assert_eq(e.background_color, Color.BLACK)
+	var sky_shader := e.sky.sky_material as ShaderMaterial
+	assert_eq(sky_shader.get_shader_parameter("reflection"), panorama)
+	assert_eq(sky_shader.get_shader_parameter("reflection_energy"), 0.5)
+	assert_eq(sky_shader.get_shader_parameter("nebula_count"), 0, "reflected, not drawn")
 	assert_almost_eq(e.ambient_light_color.srgb_to_linear().r * e.ambient_light_energy,
-			SystemSky.REFLECTION_AMBIENT, 1e-4,
+			SpaceBackdrop.REFLECTION_AMBIENT, 1e-4,
 			"a whisper: Godot scales reflections by ambient light, so 0 hid them")
-	assert_lt(SystemSky.REFLECTION_AMBIENT, 0.05, "eclipses stay near black")
+	assert_lt(SpaceBackdrop.REFLECTION_AMBIENT, 0.05, "eclipses stay near black")
 
 
 func test_ran_reflects_its_panorama() -> void:
@@ -150,14 +149,9 @@ func test_the_halo_fades_to_a_faint_corona_in_eclipse() -> void:
 	assert_between(hidden, 0.05, 0.5, "dimmed, not gone")
 
 
-func test_a_nebula_is_a_fill_light_from_its_direction() -> void:
-	var other := SystemSky.new()
-	other.nebula_energy = 0.1
-	other.nebula_direction = Vector3(1, 0, 0)
-	add_child_autofree(other)
-	other.build()
-	assert_not_null(other.nebula)
-	assert_almost_eq(-other.nebula.basis.z, Vector3(-1, 0, 0), Vector3.ONE * 1e-6, "shining from +x")
+func test_ran_has_the_epsilon_nebula_and_its_light() -> void:
+	assert_eq(sky.nebulae, [load("res://systems/nebulae/epsilon_nebula.tres")])
+	assert_not_null(sky.fill, "its fill light")
 
 
 func test_bodies_are_drawn_inside_the_far_plane() -> void:

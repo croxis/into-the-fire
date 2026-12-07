@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Nebula" format=3]
+
+[ext_resource type="Script" path="res://systems/nebula.gd" id="1_neb"]
+[ext_resource type="Texture2D" uid="uid://b8mr0hea1ghdh" path="res://systems/ran/epsilon_nebulae_texture_by_amras_arfeiniel.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_neb")
+texture = ExtResource("2_tex")
+direction = Vector3(0.48, -0.63, -0.62)
+width_deg = 160.0

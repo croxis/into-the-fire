@@ -1,7 +1,8 @@
 class_name SystemSky
-extends Node3D
+extends SpaceBackdrop
 ## Client: a star system's light and bodies, from its Ephemeris (star systems
-## step 5; owner 2026-12-06). Nothing on headless machines.
+## step 5; owner 2026-12-06), in front of its SpaceBackdrop (nebulae, what
+## metal reflects). Nothing on headless machines.
 ##
 ## - The sun: a DirectionalLight3D shining from the system's star at the eye,
 ##   dimmed by how much of the star's disc a body covers from there (eclipse):
@@ -10,12 +11,6 @@ extends Node3D
 ## - The sun's halo: a glow round its true-size disc (0.37 degrees from
 ##   Ran: a few pixels), a fixed size on screen, drawn with the star so bodies
 ##   in front hide it. It fades in eclipse to a faint corona.
-## - A background nebula, where a system has one: a fill light in its colour
-##   from its direction (as test_system's). None: space stays near black.
-## - A reflection sky: a dim panorama that metal reflects (Starfury hulls are
-##   fully metallic, and stayed dark in full sun with nothing to reflect). Not
-##   drawn: the star field draws the sky. No ambient light from it either, so
-##   eclipses stay dark (owner 2026-12-06).
 ## - Bodies (the star, planets, moons) are drawn as impostors: at their true
 ##   direction from the eye, between IMPOSTOR_NEAR and IMPOSTOR_FAR (further
 ##   for further bodies, so a moon in front of its planet stays in front),
@@ -42,12 +37,6 @@ const IMPOSTOR_SPAN := 1e7
 ## darkens only what is near it, which shadow maps draw; an eclipse here dims
 ## the whole zone's light.
 const MIN_ECLIPSE_RADIUS_KM := 100.0
-## Ambient light (linear) kept with a reflection sky. Godot's specular
-## occlusion scales reflections by the ambient light's brightness
-## (scene_forward_clustered.glsl): at 0 metal reflects nothing at all. For
-## Starfury metal (roughness 0.55) 0.028 lets them through whole; fully
-## metallic hulls take no diffuse ambient, and the rest gets 3%.
-const REFLECTION_AMBIENT := 0.03
 
 ## The look of each body, by its id in the system's CelestialSystem: a scene
 ## whose root is a mesh (any size: scaled to the body's radius_km). A body
@@ -57,17 +46,8 @@ const REFLECTION_AMBIENT := 0.03
 @export var sun_energy := 1.0
 ## The sun's halo: its radius on screen (degrees), whatever the distance.
 @export var sun_halo_degrees := 4.0
-## What metal reflects (an equirectangular panorama), or none.
-@export var reflection_sky: Texture2D
-@export var reflection_energy := 1.0
-## The background nebula's fill light; energy 0: none (realistic near black).
-@export var nebula_color := Color(0.36, 0.22, 1.0)
-@export var nebula_energy := 0.0
-## Where the nebula is, seen from the system (any length).
-@export var nebula_direction := Vector3(0, 0, -1)
 
 var sun: DirectionalLight3D
-var nebula: DirectionalLight3D
 var halo: MeshInstance3D
 var _star: StringName
 ## Body id -> [holder Node3D, the scene's own radius in its units].
@@ -75,17 +55,11 @@ var _visuals := {}
 var _bodies_made := false
 
 
-func _ready() -> void:
-	if DisplayServer.get_name() == "headless":
-		set_process(false)
-		return
-	build()
-
-
-## Makes the lights and environment (_ready, on drawing machines). Bodies
-## come with the first update: Godot readies a node's children before it, so
-## the system has no Ephemeris yet here.
+## Makes the backdrop, the sun and its halo (_ready, on drawing machines).
+## Bodies come with the first update: Godot readies a node's children before
+## it, so the system has no Ephemeris yet here.
 func build() -> void:
+	super.build()
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.light_color = sun_color
@@ -93,17 +67,6 @@ func build() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 2000.0
 	add_child(sun)
-	if nebula_energy > 0.0:
-		nebula = DirectionalLight3D.new()
-		nebula.name = "Nebula"
-		nebula.light_color = nebula_color
-		nebula.light_energy = nebula_energy
-		nebula.basis = _facing(-nebula_direction)  # Shines from the nebula.
-		add_child(nebula)
-	var environment := WorldEnvironment.new()
-	environment.name = "WorldEnvironment"
-	environment.environment = space_environment(reflection_sky, reflection_energy)
-	add_child(environment)
 	halo = MeshInstance3D.new()
 	halo.name = "SunHalo"
 	halo.mesh = QuadMesh.new()  # 1 x 1: scaled each update.
@@ -127,30 +90,6 @@ func _make_bodies(ephemeris: Ephemeris) -> void:
 			if g is GeometryInstance3D:
 				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visuals[id] = [holder, scene_radius(visual)]
-
-
-## Space without a sky: black, no ambient light (the star field draws the
-## stars; a nebula, if any, is its fill light). [param reflections], if
-## given, is reflected by metal at [param energy], and nothing else (with a
-## whisper of ambient light: REFLECTION_AMBIENT).
-static func space_environment(reflections: Texture2D = null, energy := 1.0) -> Environment:
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color.BLACK
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color.BLACK
-	e.ambient_light_energy = 0.0
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	if reflections:
-		var panorama := PanoramaSkyMaterial.new()
-		panorama.panorama = reflections
-		panorama.energy_multiplier = energy
-		e.sky = Sky.new()
-		e.sky.sky_material = panorama
-		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		e.ambient_light_color = Color(REFLECTION_AMBIENT, REFLECTION_AMBIENT, REFLECTION_AMBIENT).linear_to_srgb()
-		e.ambient_light_energy = 1.0
-	return e
 
 
 ## A soft round glow added over what is behind it. _place_halo turns it to
@@ -295,13 +234,6 @@ static func scene_radius(visual: Node3D) -> float:
 		return 1.0
 	var r := g.get_aabb().size.x * 0.5 * visual.scale.x
 	return r if r > 0.0 else 1.0
-
-
-## A basis whose -Z (where a light shines) points along [param direction].
-static func _facing(direction: Vector3) -> Basis:
-	var d := direction.normalized()
-	var up := Vector3.UP if absf(d.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
-	return Basis.looking_at(d, up)
 
 
 func _ephemeris() -> Ephemeris:
