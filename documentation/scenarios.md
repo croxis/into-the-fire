@@ -3,6 +3,8 @@
 A scenario is the starting state of a world: its factions, the star systems to load, and the ships
 and crew in them. A new game starts from one. Galaxy uses `scenario_id` (default `b5:playtest`).
 
+Making the star systems themselves: `documentation/star_systems.md`.
+
 Scenarios are data, not code. A different start (a Minbari campaign, a small test world, a mod's
 setting) is a new scenario file, with no change to Galaxy.
 

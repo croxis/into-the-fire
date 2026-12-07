@@ -1,0 +1,82 @@
+# Star systems
+
+A star system is one zone at true scale (1 unit = 1 m). Its star, planets, moons, stations and jump
+gates are bodies on Keplerian rails: their positions are worked out from the netfox tick on every
+machine, so nothing about them is synced. Design and decisions: the design doc, "Star systems and
+celestial bodies". The maths: `addons/kepler/README.md`.
+
+Planets are fixed for now (`time_scale` 0). Moons, stations and gates orbit their parents.
+
+## The pieces
+
+| Piece | Where | What it is |
+| --- | --- | --- |
+| `CelestialSystem` | `addons/kepler/celestial_system.gd` | A system's bodies, as a resource; `validate()` lists problems. |
+| `CelestialBody` | `addons/kepler/celestial_body.gd` | One body: id, parent, mass, radius, orbit, flags. |
+| `OrbitElements` | `addons/kepler/orbit_elements.gd` | Its orbit round the parent: six elements. |
+| `Ephemeris` | `addons/kepler/ephemeris.gd` | Where the bodies are at a time; SOI, gravity, "stopped". |
+| `System` | `systems/system_template.gd` | The zone. `celestial_system_id` names its bodies; it builds `ephemeris`. |
+
+Ran is the example: bodies `systems/ran/epsilon_eridani.tres` (`b5:epsilon_eridani`), zone
+`systems/ran/ran.tscn` (`b5:ran`), checked by `tests/unit/test_ran_system.gd`.
+
+## Making a new system
+
+1. **The bodies.** In the FileSystem dock, New Resource → `CelestialSystem`; save it next to the
+   system's other files (`systems/<name>/<star>.tres`). In the Inspector add one `CelestialBody` per body
+   to `bodies` (the order doesn't matter).
+2. **The zone.** New Inherited Scene from `systems/system_template.tscn`, saved as
+   `systems/<name>/<name>.tscn`. Set `celestial_system_id` on its root to the bodies' content ID.
+3. **Register both** in the mod's manifest (`content/babylon5.cfg` for Babylon 5). Content IDs share
+   one namespace across kinds, so the zone and its bodies need different names; Ran uses the zone's name
+   for the zone and the star's for the bodies:
+   ```ini
+   [system]
+   ran="uid://..."
+
+   [celestial_system]
+   epsilon_eridani="uid://..."
+   ```
+   Use the `uid://` from the first line of each file. Changing a manifest changes the content
+   signature: clients with an older copy are refused at join.
+4. **Load it** from a scenario's `systems` list (`documentation/scenarios.md`).
+5. **Test it**: a test like `test_ran_system.gd` that loads the bodies by content ID, checks
+   `validate()` is empty, and checks the numbers that matter (distances, periods, which SOI a station is
+   in). A file made outside the editor needs `$GODOT --headless --path . --import` once before tests can
+   find its `uid://`.
+
+## Writing a body
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Unique within the system (`epsilon_iii`). Rails and game code refer to bodies by it. |
+| `parent_id` | The body it orbits. Empty for the root, the star, which sits at the zone's origin. Exactly one root. |
+| `mass`, `mass_unit` | Stars in solar masses, planets in Earth or Jupiter masses, moons in kg. Stations and gates 0: no SOI, nothing can orbit them. |
+| `radius_km` | Its size. |
+| `orbit` | An `OrbitElements`; null only for the root. |
+| `time_scale` | 1 is real time; 0 holds it where its elements put it at the epoch (planets, for now). |
+| `pulls_ships` | Whether ships in its SOI feel its gravity. Off for the star while planets are fixed, or ships would fall sunward. |
+| `reference_radius_km` | A station's own frame: within it, "stopped" means moving with the station. 0 for none. B5 has 300. |
+
+Orbit elements, astronomers' convention (ecliptic, Z up; the game turns them into Godot's Y up):
+
+| Field | Meaning |
+| --- | --- |
+| `semi_major_axis`, `distance_unit` | AU round a star, km round a planet. |
+| `eccentricity` | 0 is a circle; below 1 (no escape orbits on rails). |
+| `inclination_deg`, `ascending_node_deg`, `argument_of_periapsis_deg` | The orbit's tilt and turn, in degrees. 0 for a flat orbit. |
+| `mean_anomaly_deg` | Where on the orbit the body is at the epoch (tick 0). |
+
+## Rules worth knowing
+
+- **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum
+  frame times. Until saves exist, orbits restart when the server restarts.
+- **A body's orbit uses only its parent's mass.** Bodies on the same orbit share its period, so a
+  Lagrange point or a convoy is the same elements with another `mean_anomaly_deg`: B5 is at the moon's L5
+  (60° behind), and the gate trails B5 by 35 km (an angle of 2·asin(35 / (2 · 33,000)) = 0.060768°).
+- **Gravity is patched conics.** A ship feels only the body whose SOI it is in, plus that body's own
+  acceleration on its rails, so it keeps up with a moon. Keep stations outside moons' SOIs unless they are
+  meant to orbit the moon.
+- **The zone's frame is the star's.** Zone coordinates are the Ephemeris's: the star at the origin.
+- **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 33,000 km round Epsilon III
+  (0.421875 M⊕) does 2,257 m/s, one orbit per 25.51 h. The tests are the quickest place to try values.
