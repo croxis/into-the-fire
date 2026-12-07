@@ -1,0 +1,194 @@
+class_name Ephemeris
+extends RefCounted
+## Answers where a [CelestialSystem]'s bodies are at a given time, in the
+## system's frame: origin at the root (its star), Godot axes (Y up), metres.
+##
+## Pass time as seconds since the system's epoch, worked out from a tick
+## (tick / ticks per second), never summed from frame times, so every peer gets
+## the same answer. Bodies are computed only when asked, and kept until the
+## time changes: a moon nobody asks about costs nothing.
+##
+## Ships use patched-conic gravity: they feel only the body whose sphere of
+## influence (SOI) they are in, plus that body's own acceleration on its rails,
+## so they move with it. "Stopped" means moving with that body, or with a
+## station when inside the station's reference frame.
+
+var system: CelestialSystem
+## False when the system failed [method CelestialSystem.validate]: every query
+## then answers as if the system were empty (zero vectors, no SOI body).
+var valid := false
+
+var _by_id: Dictionary[StringName, CelestialBody] = {}
+var _children: Dictionary[StringName, Array] = {}
+var _root: CelestialBody
+var _soi_radii: Dictionary[StringName, float] = {}
+var _time := NAN
+var _states: Dictionary[StringName, Kepler.State] = {}
+var _accelerations: Dictionary[StringName, Vector3] = {}
+
+
+func _init(p_system: CelestialSystem) -> void:
+	system = p_system
+	var problems := system.validate()
+	for problem in problems:
+		push_error("CelestialSystem: " + problem)
+	valid = problems.is_empty()
+	if not valid:
+		return
+	for body in system.bodies:
+		_by_id[body.id] = body
+		if body.parent_id == &"":
+			_root = body
+		else:
+			if not _children.has(body.parent_id):
+				_children[body.parent_id] = []
+			_children[body.parent_id].append(body)
+	for body in system.bodies:
+		_soi_radii[body.id] = _compute_soi_radius(body)
+
+
+func position_of(id: StringName, t: float) -> Vector3:
+	return _state(id, t).position
+
+
+func velocity_of(id: StringName, t: float) -> Vector3:
+	return _state(id, t).velocity
+
+
+## The body's acceleration along its rails (its parent's pull, plus the
+## parent's own acceleration), in m/s².
+func acceleration_of(id: StringName, t: float) -> Vector3:
+	if not valid:
+		return Vector3.ZERO
+	_use_time(t)
+	if _accelerations.has(id):
+		return _accelerations[id]
+	var body := _by_id[id]
+	var result := Vector3.ZERO
+	if body.parent_id != &"" and body.time_scale != 0.0:
+		var parent := _by_id[body.parent_id]
+		var offset := position_of(id, t) - position_of(body.parent_id, t)
+		var r := offset.length()
+		# Rails running s times faster accelerate s² times harder.
+		result = -offset / (r * r * r) * parent.gm() * body.time_scale * body.time_scale
+		result += acceleration_of(body.parent_id, t)
+	elif body.parent_id != &"":
+		result = acceleration_of(body.parent_id, t)
+	_accelerations[id] = result
+	return result
+
+
+## One orbit of the body round its parent, in seconds of game time; INF for
+## the root or a held body.
+func period_of(id: StringName) -> float:
+	if not valid:
+		return INF
+	var body := _by_id[id]
+	if body.parent_id == &"" or body.time_scale == 0.0:
+		return INF
+	var a := body.orbit.semi_major_axis_m()
+	return Kepler.period(_by_id[body.parent_id].gm(), a) / absf(body.time_scale)
+
+
+## Radius of the body's sphere of influence in metres: INF for the root, 0 for
+## a massless body.
+func soi_radius_of(id: StringName) -> float:
+	return _soi_radii.get(id, 0.0)
+
+
+## The innermost body whose sphere of influence holds [param position]: the
+## root when no other does.
+func soi_body_at(position: Vector3, t: float) -> StringName:
+	if not valid:
+		return &""
+	var current := _root
+	while true:
+		var inside: CelestialBody = null
+		var nearest := INF
+		for child: CelestialBody in _children.get(current.id, []):
+			var distance := position.distance_to(position_of(child.id, t))
+			if distance < soi_radius_of(child.id) and distance < nearest:
+				inside = child
+				nearest = distance
+		if inside == null:
+			break
+		current = inside
+	return current.id
+
+
+## The body whose velocity "stopped" means at [param position]: a body
+## orbiting the SOI body (a station, say) whose reference frame holds the
+## point, nearest first, else the SOI body itself.
+func reference_body_at(position: Vector3, t: float) -> StringName:
+	var soi := soi_body_at(position, t)
+	if soi == &"":
+		return soi
+	var found := soi
+	var nearest := INF
+	for child: CelestialBody in _children.get(soi, []):
+		if child.reference_radius_km <= 0.0:
+			continue
+		var distance := position.distance_to(position_of(child.id, t))
+		if distance < child.reference_radius_km * 1000.0 and distance < nearest:
+			found = child.id
+			nearest = distance
+	return found
+
+
+## The velocity "stopped" means at [param position]: see [method reference_body_at].
+func reference_velocity_at(position: Vector3, t: float) -> Vector3:
+	if not valid:
+		return Vector3.ZERO
+	return velocity_of(reference_body_at(position, t), t)
+
+
+## Gravity on a ship at [param position], in m/s²: its SOI body's pull plus
+## that body's acceleration on its rails, so a ship at rest beside the body
+## keeps up with it. Inside a body that doesn't pull ships, only the
+## rails acceleration (zero for a fixed star).
+func gravity_at(position: Vector3, t: float) -> Vector3:
+	if not valid:
+		return Vector3.ZERO
+	var id := soi_body_at(position, t)
+	var body := _by_id[id]
+	if not body.pulls_ships:
+		return acceleration_of(id, t)
+	var offset := position - position_of(id, t)
+	var r := offset.length()
+	var pull := Vector3.ZERO
+	if r > 0.0:
+		pull = -offset / (r * r * r) * body.gm()
+	return pull + acceleration_of(id, t)
+
+
+func _use_time(t: float) -> void:
+	if t != _time:
+		_time = t
+		_states.clear()
+		_accelerations.clear()
+
+
+func _compute_soi_radius(body: CelestialBody) -> float:
+	if body.parent_id == &"":
+		return INF
+	if body.gm() <= 0.0:
+		return 0.0
+	return Kepler.soi_radius(body.orbit.semi_major_axis_m(), body.gm(), _by_id[body.parent_id].gm())
+
+
+func _state(id: StringName, t: float) -> Kepler.State:
+	if not valid:
+		return Kepler.State.new()
+	_use_time(t)
+	if _states.has(id):
+		return _states[id]
+	var body := _by_id[id]
+	var s := Kepler.State.new()
+	if body.parent_id != &"":
+		var parent := _by_id[body.parent_id]
+		var local := Kepler.state_at(body.orbit, parent.gm(), t * body.time_scale)
+		var base := _state(body.parent_id, t)
+		s.position = base.position + local.position
+		s.velocity = base.velocity + local.velocity * body.time_scale
+	_states[id] = s
+	return s
