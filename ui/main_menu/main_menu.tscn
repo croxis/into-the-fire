@@ -70,10 +70,10 @@ text = "Exit to Desktop"
 alignment = 0
 
 [node name="VBoxContainerOption" type="VBoxContainer" parent="HBoxContainer" unique_id=1820252960]
-visible = false
 layout_mode = 2
 
 [node name="VBoxContainerNew" type="VBoxContainer" parent="HBoxContainer/VBoxContainerOption" unique_id=406637895]
+visible = false
 layout_mode = 2
 
 [node name="GridContainer" type="GridContainer" parent="HBoxContainer/VBoxContainerOption/VBoxContainerNew" unique_id=1350721931]
