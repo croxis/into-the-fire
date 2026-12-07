@@ -11,7 +11,8 @@ extends RefCounted
 ## - the world-space inertia turns with the ship;
 ## - rotation is about the centre of mass;
 ## - speed and spin are clamped to Jolt's limits (project settings);
-## - no gyroscopic term, no damping, no gravity (this project has neither).
+## - no gyroscopic term, no damping; gravity comes in with the force
+##   (Ship.outside_force), as Jolt's own gravity is off.
 ## Collisions are not modelled; Jolt handles them and the next tick starts from
 ## whatever velocity they left.
 

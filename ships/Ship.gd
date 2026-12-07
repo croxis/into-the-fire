@@ -558,10 +558,37 @@ func _fly(dt: float, tick := 0) -> void:
 	now.transform = global_transform
 	now.linear_velocity = linear_velocity
 	now.angular_velocity = angular_velocity
-	var force := push[0] + vortex_force(now, push[0], tick)
+	var force := push[0] + outside_force(now, push[0], tick)
 	var next := flight.step_velocity(now, force, push[1], dt)
 	linear_velocity = next.linear_velocity
 	angular_velocity = next.angular_velocity
+
+
+## Every force on this ship in state [param s] at [param tick] besides its own
+## [param thrust_force]: open jump vortices and its system's gravity. The
+## server's flight and the pilot's prediction replays
+## (ShipPrediction.reconcile) both add it.
+func outside_force(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick: int) -> Vector3:
+	return vortex_force(s, thrust_force, tick) + gravity_force(s, tick)
+
+
+## Its system's gravity on this ship in state [param s] at [param tick], world
+## space (star systems step 3): Ephemeris.gravity_at, the pull of the body
+## whose SOI it is in plus that body's own acceleration on its rails, so a ship
+## beside Babylon 5 falls round Epsilon III with it. On the pilot's client the
+## tick is moved to the server tick its prediction runs at (PredictionClock),
+## where the server worked it out. None in a system without bodies.
+func gravity_force(s: FlightIntegrator.FlightState, tick: int) -> Vector3:
+	if flight == null or flight.inverse_mass <= 0.0:
+		return Vector3.ZERO
+	var system := get_current_system()
+	var ephemeris := system.ephemeris if system else null
+	if ephemeris == null or not ephemeris.valid:
+		return Vector3.ZERO
+	var at := float(tick)
+	if is_predicted_here() and multiplayer.has_multiplayer_peer() and not multiplayer.is_server() and galaxy:
+		at += galaxy.prediction_clock.offset()
+	return ephemeris.gravity_at(s.transform.origin, System.seconds_at(at)) / flight.inverse_mass
 
 
 ## The force, world space, that open jump vortices put on this ship in state

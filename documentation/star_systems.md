@@ -123,6 +123,10 @@ the shown one (owner 2026-12-06):
 - **Gravity is patched conics.** A ship feels only the body whose SOI it is in, plus that body's own
   acceleration on its rails, so it keeps up with a moon. Keep stations outside moons' SOIs unless they are
   meant to orbit the moon.
+  Ships fly with it (step 3): `Ship.outside_force` adds mass x `Ephemeris.gravity_at` to their thrust each
+  tick, on the server and in the pilot's replays (at the predicted tick there, `PredictionClock`), so a
+  fighter coasting beside Babylon 5 falls round Epsilon III with it (0.154 m/s² there). Stations on rails
+  don't fly; a system without bodies has no gravity. Jolt's own gravity stays off.
 - **The zone's frame is the star's.** Zone coordinates are the Ephemeris's: the star at the origin.
   Jolt's broadphase tests rays and shape casts in single precision, even in this double build: at Ran's
   1.58e11 m (16 km between floats) a ray that isn't axis-aligned can miss a ship it passes through
