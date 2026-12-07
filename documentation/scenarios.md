@@ -38,9 +38,10 @@ The Sandbox is `content/scenarios/sandbox.tres`, registered as `b5:sandbox` in
 `content/babylon5.cfg` under `[scenario]`. It is set in Ran (`b5:ran`, owner 2026-12-06): Babylon 5 and its
 jump gate on rails, the EASS Hyperion (Earth Alliance, whose wings players join) 5.8 km from B5 and a Narn
 cruiser (a Hyperion hull standing in, faction Narn Regime, closed to players) 80 km out, both `near_body`
-B5 so they coast along with it. Ran is an arena with any-console play-testing here (`arena_systems`,
-`any_console_systems`: the server sets them on its systems, and the world snapshot carries them to
-clients, whose HUD colours read `System.arena`); Ran itself stays plain. The Narn cruiser is beyond every Earth Alliance sensor at the start (a Hyperion-sized hull is seen at 1 degree from about
+B5 so they coast along with it. The wings are allies here (owner, 2026-12-07; PvP is the arena). Ran
+allows any-console play-testing here (`any_console_systems`; with `arena_systems` too, the server sets them on
+its systems, and the world snapshot carries them to clients, whose HUD colours read `System.arena`); Ran
+itself stays plain. The Narn cruiser is beyond every Earth Alliance sensor at the start (a Hyperion-sized hull is seen at 1 degree from about
 59 km), so fog of war has something to hide.
 `test_playtest_has_an_enemy_its_players_cannot_see_at_first` checks that. It is an enemy by relations: the
 Narn Regime's standing toward the Earth Alliance is -10 (`ScenarioFaction.relations`, by faction name;

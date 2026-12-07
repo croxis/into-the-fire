@@ -80,18 +80,27 @@ func test_without_respawn_rules_a_scenario_gets_the_default() -> void:
 	assert_eq(galaxy.spawns.rules.mode, RespawnRules.Mode.NEAREST_CARRIER)
 
 
-func test_the_playtest_is_in_ran_with_the_test_systems_rules() -> void:
-	# Owner, 2026-12-06: the playtest moved to Ran; the arena and any-console
-	# rules came with it from the scenario, not from Ran's scene.
+func test_the_sandbox_is_in_ran_with_its_wings_as_allies() -> void:
+	# Owner, 2026-12-07: in the Sandbox the wings are allies (PvP is the arena).
 	galaxy.start_new_world()
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
 	assert_not_null(ran)
 	if ran == null:
 		return
-	assert_true(ran.arena, "its wings fight each other")
+	assert_false(ran.arena, "its wings don't fight each other")
 	assert_true(ran.players_use_any_console)
+
+
+func test_a_scenarios_rules_come_from_it_not_from_the_system() -> void:
+	# Owner, 2026-12-06: arena and any-console are the scenario's, so Ran
+	# itself stays plain in other scenarios.
+	var scenario := load(Content.path_of(Galaxy.DEFAULT_SCENARIO)).duplicate() as Scenario
+	scenario.arena_systems.assign([&"b5:ran"])
+	assert_true(WorldBuilder.new(galaxy).start_scenario(scenario, WorldBuilder.load_now))
+	assert_true(galaxy.zones.system_for_content(&"b5:ran").arena, "its wings fight each other")
 	var plain: System = (Content.instantiate(&"b5:ran") as System)
 	assert_false(plain.arena, "Ran itself stays plain")
+	assert_false(plain.players_use_any_console)
 	plain.free()
 
 
