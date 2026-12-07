@@ -8,8 +8,6 @@ extends RefCounted
 ## render).
 
 const BoltScene := preload("res://ship_systems/weapons/effects/bolt/Bolt.tscn")
-## Retries past the shooter's own hull (the muzzle can sit inside it).
-const MAX_RAY_RETRIES := 4
 ## The furthest back a shot is checked by default (250 ms): favouring the
 ## shooter past this would let a target be hit long after it reached cover on
 ## its own screen. A server sets its own (--max-rewind, max_rewind_ticks).
@@ -23,6 +21,7 @@ var max_rewind_ticks := DEFAULT_REWIND_TICKS
 signal hit(shot: Shot, target: Ship, at: Vector3)
 
 var _shots: Array[Shot] = []
+var _probe: HullProbe  # Server: tests hulls in their own frames (made when first needed).
 var _bolts: Dictionary[Shot, Node3D] = {}
 ## Server: ship's instance id -> {tick: global transform}, the last
 ## _history_ticks() ticks. Keyed by id: a ship destroyed in a fight is freed,
@@ -149,22 +148,7 @@ func _hit(shot: Shot, tick: int) -> Ship:
 	var to := shot.position_at(tick)
 	if from == to:
 		return null
-	if shot.rewind_ticks > 0:
-		return _rewound_hit(shot, tick, from, to)
-	var space := _system.find_world_3d().direct_space_state
-	var exclude: Array[RID] = []
-	if shot.shooter and is_instance_valid(shot.shooter):
-		exclude.append(shot.shooter.get_rid())  # A bolt starts inside its own ship's reach.
-	for i in MAX_RAY_RETRIES:
-		var result := _sweep(space, from, to, shot.radius_at(tick), exclude)
-		if result.is_empty():
-			return null
-		var ship := _ship_of(result.collider)
-		if ship and ship != shot.shooter:
-			_last_hit_at = result.position
-			return ship
-		exclude.append(result.rid)  # The shooter's own hull, or something not a ship.
-	return null
+	return _hull_hit(shot, tick, from, to)
 
 
 ## Client: drops [param shooter]'s shot from gun [param gun] fired at
@@ -278,35 +262,40 @@ static func decode_fire(bytes: Variant) -> Variant:
 	return {"gun": b[0], "tick": b.decode_s32(1), "origin": origin, "velocity": velocity}
 
 
-## [param shot]'s hit from [param from] to [param to] (this tick's stretch)
-## against each ship where it was [member Shot.rewind_ticks] back. Physics only
-## knows hulls where they are now, so the stretch is moved with each ship from
-## then to now (its transform now x its transform then, inverted) and tested
-## against that ship alone. The nearest hit along the stretch wins.
-func _rewound_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
-	var space := _system.find_world_3d().direct_space_state
+## [param shot]'s hit from [param from] to [param to] (this tick's stretch):
+## each ship near it (not its shooter) is tested alone, in its own frame
+## (HullProbe: Jolt's single-precision broadphase missed hulls far from the
+## origin), and the nearest hit along the stretch wins. A rewound shot meets
+## each ship where it was [member Shot.rewind_ticks] back: the stretch is moved
+## with the ship from then to now (then inverted, per end).
+func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
+	if _probe == null:
+		_probe = HullProbe.new()
+	var back := shot.rewind_ticks
+	var bolt := shot.radius_at(tick)
 	var best: Ship = null
 	var best_fraction := INF
 	var best_at := Vector3.ZERO
 	for ship in _system.get_ships():
 		if ship == shot.shooter:
-			continue
-		var then_from := _with_its_body(_transform_at(ship, tick - 1 - shot.rewind_ticks),
-				tick - 1 - shot.rewind_ticks, tick - 1)
-		var then_to := _with_its_body(_transform_at(ship, tick - shot.rewind_ticks),
-				tick - shot.rewind_ticks, tick)
-		var radius := ship.visual_radius() + shot.radius_at(tick)  # Hull and bolt.
-		if Geometry3D.get_closest_point_to_segment(then_to.origin, from, to).distance_to(then_to.origin) \
-				> radius + from.distance_to(to):
-			continue
+			continue  # A bolt starts inside its own ship's reach.
 		var now := ship.global_transform
-		var a := now * (then_from.affine_inverse() * from)
-		var b := now * (then_to.affine_inverse() * to)
-		var fraction := _ray_fraction(space, a, b, ship, shot.radius_at(tick))
+		var then_from := now
+		var then_to := now
+		if back > 0:
+			then_from = _with_its_body(_transform_at(ship, tick - 1 - back), tick - 1 - back, tick - 1)
+			then_to = _with_its_body(_transform_at(ship, tick - back), tick - back, tick)
+		var reach := ship.visual_radius() + bolt  # Hull and bolt.
+		if Geometry3D.get_closest_point_to_segment(then_to.origin, from, to).distance_to(then_to.origin) \
+				> reach + from.distance_to(to):
+			continue
+		var a := then_from.affine_inverse() * from  # In the ship's own frame.
+		var b := then_to.affine_inverse() * to
+		var fraction := _probe.fraction(ship, a, b, bolt, tick)
 		if fraction < best_fraction:
 			best_fraction = fraction
 			best = ship
-			best_at = a.lerp(b, fraction)
+			best_at = now * a.lerp(b, fraction)
 	if best:
 		_last_hit_at = best_at
 	return best
@@ -324,22 +313,6 @@ func _with_its_body(then: Transform3D, then_tick: int, now_tick: int) -> Transfo
 	var body := ephemeris.reference_body_at(then.origin, System.seconds_at(then_tick))
 	then.origin += FrameShift.body_shift(ephemeris, body, then_tick, now_tick)
 	return then
-
-
-## How far along [param a] to [param b] (0 to 1) a bolt of [param radius]
-## first touches [param ship]'s own hull, or INF; other bodies in the way are
-## passed through.
-static func _ray_fraction(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, ship: Ship,
-		radius := 0.0) -> float:
-	var exclude: Array[RID] = []
-	for i in MAX_RAY_RETRIES:
-		var result := _sweep(space, a, b, radius, exclude)
-		if result.is_empty():
-			return INF
-		if _ship_of(result.collider) == ship:
-			return result.fraction
-		exclude.append(result.rid)
-	return INF
 
 
 ## The first body a bolt of [param radius] touches going from [param a] to

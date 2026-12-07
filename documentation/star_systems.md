@@ -126,7 +126,8 @@ the shown one (owner 2026-12-06):
 - **The zone's frame is the star's.** Zone coordinates are the Ephemeris's: the star at the origin.
   Jolt's broadphase tests rays and shape casts in single precision, even in this double build: at Ran's
   1.58e11 m (16 km between floats) a ray that isn't axis-aligned can miss a ship it passes through
-  (found 2026-12-06; shots there mostly miss). Tests of hits near moving bodies use a small system near
-  the origin (`test_rewind.gd` `_station_system`). Open: how to fix (owner).
+  (found 2026-12-06). Shot hits avoid it (owner's choice): each ship is tested alone in its own frame in
+  a small space at the origin (`HullProbe`, `ShotField._hull_hit`). Other world-space queries still have
+  it: an NPC's line of fire (`AiPilot.line_clear`).
 - **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 33,000 km round Epsilon III
   (0.421875 M⊕) does 2,257 m/s, one orbit per 25.51 h. The tests are the quickest place to try values.

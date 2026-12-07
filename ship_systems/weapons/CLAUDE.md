@@ -19,7 +19,9 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   turned half a turn, so +z is the ship's forward) at the gun's speed plus the ship's velocity.
 - Each system's `ShotField` (`System.shots`) is stepped after that system's physics step (`ZoneStepper` calls
   `System.after_step`), so hulls are where this tick put them. On the server each shot's stretch of path this
-  tick is ray-tested (`_hit`, skipping the shooter's own hull) and a hit calls `Ship.take_shot`. Clients never
+  tick is tested against each nearby ship but its shooter, alone and in that ship's own frame (`_hull_hit`,
+  `HullProbe`: a private physics space at the origin holding the ship's body and the bodies under it; Jolt's
+  single-precision broadphase missed hulls 1.58e11 m out), and a hit calls `Ship.take_shot`. Clients never
   decide hits. Shots last 600 ticks.
 - Bolts dissipate: a gun's `bolt_radius` and `growth` go on each shot (`Gun.shot_from`, also used for fire
   events, which carry only the path). Size is 1 + growth x seconds in flight; the radius grows with it and
@@ -49,7 +51,7 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   to it (`documentation/star_systems.md`, "Other ships, drawn relative to their body").
 - The server keeps each ship's transform for the cap + 2 ticks (`ShotField.record_history`, from
   `System.after_step`). A rewound shot's stretch this tick is moved with each nearby ship from then to now
-  (now x then inverted) and ray-tested against that ship alone (`_rewound_hit`); the nearest hit wins.
+  (then inverted, per end) and tested against that ship alone (`_hull_hit`); the nearest hit wins.
 - Tests: place ships with `Ship.place`, not `global_position` (physics only learns a set position next frame).
 
 ## Hits (W5)

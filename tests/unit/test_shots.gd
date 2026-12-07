@@ -138,3 +138,63 @@ func test_a_grown_bolt_hits_what_a_thin_one_would_pass() -> void:
 	await Ticks.run(8, 2)
 	assert_lt(target.health, health, "the wide one hit")
 	assert_eq(system.shots.all(), [thin], "the thin one flew past")
+
+
+## Beside Babylon 5 in Ran (star systems step 1: the zone's origin is the
+## star), where Jolt's float rounding made rays miss.
+const FAR := Vector3(158307547400.6, 0, -600)
+
+
+func test_far_from_the_origin_a_slanting_shot_still_hits() -> void:
+	# Jolt's broadphase tests rays in single precision (16 km between floats out
+	# here): a ray 1 mm off axis-aligned missed the hull it passed through.
+	var target := _starfury(FAR)
+	await Ticks.run(1)
+	var health := target.health
+	system.shots.add(Shot.new(FAR + Vector3(-0.1, -300, 0), Vector3(1, 3000, 0), 1, 20.0))
+	await Ticks.run(10, 2)
+	assert_lt(target.health, health, "hit")
+
+
+func test_far_from_the_origin_a_rewound_slanting_shot_still_hits() -> void:
+	var target := _starfury(FAR)
+	await Ticks.run(10, 1)
+	Ticks.excuse_jolt_job_pool(get_errors())  # Known; zones/CLAUDE.md.
+	var health := target.health
+	var shot := Shot.new(FAR + Vector3(-0.1, -300, 0), Vector3(1, 3000, 0), 10, 20.0)
+	shot.rewind_ticks = 5
+	system.shots.add(shot)
+	await Ticks.run(10, 11)
+	Ticks.excuse_jolt_job_pool(get_errors())
+	assert_lt(target.health, health, "hit")
+
+
+func test_a_hull_is_its_body_and_the_bodies_under_it_but_not_its_crew() -> void:
+	# The Hyperion's turret bases are static bodies of their own: a shot at one
+	# hits the ship (HullProbe tests a ship alone, in its own frame).
+	var hyperion: Ship = Content.instantiate(&"b5:hyperion")
+	system.add_ship(hyperion)
+	var bodies := HullProbe.hull_bodies(hyperion)
+	assert_eq(bodies[0], hyperion)
+	assert_gt(bodies.size(), 1, "its turret bases")
+	for body in bodies:
+		assert_false(body is CharacterBody3D, "no crew")
+	var base := bodies[1]
+	var probe := HullProbe.new()
+	var centre := hyperion.global_transform.affine_inverse() * base.global_position
+	assert_lt(probe.fraction(hyperion, centre + Vector3(0, 200, 0), centre - Vector3(0, 200, 0), 0.0, 1), INF,
+			"a line down through a turret base hits")
+
+
+func test_of_two_ships_in_its_path_the_nearer_is_hit() -> void:
+	# Each ship is tested alone, in its own frame (HullProbe); the fractions
+	# along the same stretch decide which was first.
+	var near := _starfury(Vector3(0, 0, -100))
+	var far := _starfury(Vector3(0, 0, -130))
+	await Ticks.run(1)
+	var near_health := near.health
+	var far_health := far.health
+	system.shots.add(Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -6000), 1, 20.0))  # 100 m a tick: both in one.
+	await Ticks.run(3, 2)
+	assert_lt(near.health, near_health, "the nearer one")
+	assert_eq(far.health, far_health, "not the one behind it")
