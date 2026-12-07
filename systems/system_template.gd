@@ -13,6 +13,14 @@ class_name System
 ## What this zone's space does to sensors (fog of war; SensorMedium). None is
 ## clear space; hyperspace dulls them.
 @export var sensor_medium: SensorMedium
+## Content ID of this system's bodies on Kepler rails (a CelestialSystem, e.g.
+## b5:epsilon_eridani); empty for none (hyperspace, the test arena).
+@export var celestial_system_id: StringName
+
+## Where this system's bodies are, by time (addons/kepler), in this zone's
+## frame: the star at the origin, 1 unit = 1 m. Built on every peer from the
+## content, nothing synced. Null without [member celestial_system_id].
+var ephemeris: Ephemeris
 
 var ship_scan_timer := Timer.new()
 ## Server: once a second, NPC crew take the consoles aboard their ships
@@ -22,6 +30,12 @@ var crew_timer := Timer.new()
 var shots := ShotField.new(self)
 
 func _ready():
+	if celestial_system_id != &"":
+		var bodies := load(Content.path_of(celestial_system_id)) as CelestialSystem
+		if bodies:
+			ephemeris = Ephemeris.new(bodies)
+		else:
+			push_error("System %s: %s is not a CelestialSystem" % [name, celestial_system_id])
 	# The sky is placed by $StarField itself (anchor_star "Ran", 1.058 AU out:
 	# Epsilon 3's distance from Ran) once the star catalogue has loaded.
 	if multiplayer.is_server():
@@ -33,6 +47,15 @@ func _ready():
 		crew_timer.timeout.connect(fill_consoles)
 		add_child(crew_timer)
 		add_child(ship_scan_timer)  # A Timer only runs inside the scene tree.
+
+
+## The [member ephemeris] clock at server tick [param tick] (fractional, such as
+## Galaxy.shown_tick): seconds since the system's epoch, tick 0. Worked out from
+## the tick, never summed from frame times, so every peer puts the bodies in the
+## same place. TODO: a world clock offset once saves exist; until then orbits
+## restart with the server.
+static func seconds_at(tick: float) -> float:
+	return tick * NetworkTime.ticktime
 
 
 ## After this system's physics step for [param tick] (ZoneStepper): shots

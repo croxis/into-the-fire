@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="CelestialSystem" format=3 uid="uid://c4faacsqb7g3k"]
+
+[ext_resource type="Script" path="res://addons/kepler/celestial_body.gd" id="1_d6140"]
+[ext_resource type="Script" path="res://addons/kepler/orbit_elements.gd" id="2_rd8yr"]
+[ext_resource type="Script" path="res://addons/kepler/celestial_system.gd" id="3_pylcb"]
+
+[sub_resource type="Resource" id="Resource_yming"]
+script = ExtResource("1_d6140")
+id = &"epsilon_eridani"
+mass = 0.82
+mass_unit = 1
+radius_km = 514818.0
+pulls_ships = false
+
+[sub_resource type="Resource" id="Resource_yfh7v"]
+script = ExtResource("2_rd8yr")
+semi_major_axis = 1.058
+
+[sub_resource type="Resource" id="Resource_goqy6"]
+script = ExtResource("1_d6140")
+id = &"epsilon_iii"
+parent_id = &"epsilon_eridani"
+mass = 0.421875
+mass_unit = 2
+radius_km = 4778.0
+orbit = SubResource("Resource_yfh7v")
+time_scale = 0.0
+
+[sub_resource type="Resource" id="Resource_2pty8"]
+script = ExtResource("2_rd8yr")
+semi_major_axis = 33000.0
+distance_unit = 1
+mean_anomaly_deg = 60.0
+
+[sub_resource type="Resource" id="Resource_uaqpl"]
+script = ExtResource("1_d6140")
+id = &"epsilon_iii_moon"
+parent_id = &"epsilon_iii"
+mass = 3.138e+22
+radius_km = 1308.0
+orbit = SubResource("Resource_2pty8")
+
+[sub_resource type="Resource" id="Resource_tih1s"]
+script = ExtResource("2_rd8yr")
+semi_major_axis = 33000.0
+distance_unit = 1
+
+[sub_resource type="Resource" id="Resource_hxyom"]
+script = ExtResource("1_d6140")
+id = &"babylon_5"
+parent_id = &"epsilon_iii"
+radius_km = 4.0
+orbit = SubResource("Resource_tih1s")
+reference_radius_km = 300.0
+
+[sub_resource type="Resource" id="Resource_0k0p4"]
+script = ExtResource("2_rd8yr")
+semi_major_axis = 33000.0
+distance_unit = 1
+mean_anomaly_deg = -0.060767999999999996
+
+[sub_resource type="Resource" id="Resource_6mjx1"]
+script = ExtResource("1_d6140")
+id = &"jump_gate"
+parent_id = &"epsilon_iii"
+radius_km = 0.5
+orbit = SubResource("Resource_0k0p4")
+
+[resource]
+script = ExtResource("3_pylcb")
+bodies = Array[ExtResource("1_d6140")]([SubResource("Resource_yming"), SubResource("Resource_goqy6"), SubResource("Resource_uaqpl"), SubResource("Resource_hxyom"), SubResource("Resource_6mjx1")])

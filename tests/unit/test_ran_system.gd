@@ -1,0 +1,86 @@
+extends GutTest
+## Ran (Epsilon Eridani) as content: its bodies on Kepler rails (b5:epsilon_eridani,
+## a CelestialSystem) and its zone (b5:ran), whose Ephemeris places them by the
+## netfox tick. Values: design doc "Star systems and celestial bodies"
+## (owner 2026-12-06): Epsilon III fixed at 1.058 AU, its Luna-ratio moon at
+## 33,000 km, Babylon 5 at the moon's L5 with a 300 km frame, and the jump gate
+## on B5's orbit 35 km behind it.
+
+const HOUR := 3600.0
+
+var bodies: CelestialSystem
+var ephemeris: Ephemeris
+
+
+func before_each() -> void:
+	bodies = load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem
+	ephemeris = Ephemeris.new(bodies)
+
+
+func test_epsilon_eridani_is_a_valid_celestial_system() -> void:
+	assert_not_null(bodies)
+	assert_eq(bodies.validate(), PackedStringArray())
+	for id in [&"epsilon_eridani", &"epsilon_iii", &"epsilon_iii_moon", &"babylon_5", &"jump_gate"]:
+		assert_not_null(bodies.find(id), id)
+
+
+func test_epsilon_iii_is_fixed_1_058_au_from_its_star() -> void:
+	var start := ephemeris.position_of(&"epsilon_iii", 0.0)
+	assert_almost_eq(start.length(), 1.058 * Kepler.AU, 1.0)
+	assert_eq(ephemeris.position_of(&"epsilon_iii", 1.0e7), start)
+	assert_almost_eq(ephemeris.gravity_at(start + Vector3(0, 4778.0e3, 0), 0.0).length(), 0.75 * 9.80665, 0.02,
+			"0.75 g at its surface")
+
+
+func test_the_star_does_not_pull_ships() -> void:
+	assert_false(bodies.find(&"epsilon_eridani").pulls_ships)
+
+
+func test_babylon_5_trails_the_moon_by_60_degrees_at_2257_metres_a_second() -> void:
+	assert_almost_eq(ephemeris.velocity_of(&"babylon_5", 0.0).length(), 2257.3, 0.5)
+	assert_almost_eq(ephemeris.period_of(&"babylon_5") / HOUR, 25.51, 0.01)
+	for t in [0.0, 7 * HOUR, 3.0e7]:
+		var planet := ephemeris.position_of(&"epsilon_iii", t)
+		var moon := ephemeris.position_of(&"epsilon_iii_moon", t) - planet
+		var station := ephemeris.position_of(&"babylon_5", t) - planet
+		assert_almost_eq(rad_to_deg(station.angle_to(moon)), 60.0, 1e-6, "t=%s" % t)
+		assert_gt(station.cross(moon).y, 0.0, "the moon leads (t=%s)" % t)
+
+
+func test_babylon_5_has_a_300_km_frame_outside_the_moons_soi() -> void:
+	assert_eq(bodies.find(&"babylon_5").reference_radius_km, 300.0)
+	var station := ephemeris.position_of(&"babylon_5", 0.0)
+	assert_eq(ephemeris.soi_body_at(station, 0.0), &"epsilon_iii")
+	assert_eq(ephemeris.reference_body_at(station + Vector3(0, 200.0e3, 0), 0.0), &"babylon_5")
+	assert_almost_eq(ephemeris.soi_radius_of(&"epsilon_iii_moon") / 1000.0, 5710.0, 10.0)
+
+
+func test_the_jump_gate_rides_babylon_5s_orbit_35_km_behind() -> void:
+	for t in [0.0, 5 * HOUR, 3.0e7]:
+		var station := ephemeris.position_of(&"babylon_5", t)
+		var gate := ephemeris.position_of(&"jump_gate", t)
+		assert_almost_eq(station.distance_to(gate), 35000.0, 5.0, "t=%s" % t)
+		var ahead := ephemeris.velocity_of(&"babylon_5", t)
+		assert_lt((gate - station).dot(ahead), 0.0, "behind it (t=%s)" % t)
+
+
+func test_the_ran_zone_owns_an_ephemeris_of_its_bodies() -> void:
+	var system := Content.instantiate(&"b5:ran") as System
+	add_child_autofree(system)
+	assert_eq(system.celestial_system_id, &"b5:epsilon_eridani")
+	assert_not_null(system.ephemeris)
+	assert_true(system.ephemeris.valid)
+	assert_almost_eq(system.ephemeris.position_of(&"babylon_5", 0.0),
+			ephemeris.position_of(&"babylon_5", 0.0), Vector3.ONE * 1e-3)
+
+
+func test_a_zone_without_bodies_has_no_ephemeris() -> void:
+	var system := Content.instantiate(&"b5:hyperspace") as System
+	add_child_autofree(system)
+	assert_null(system.ephemeris)
+
+
+func test_ephemeris_time_comes_from_the_tick() -> void:
+	assert_eq(System.seconds_at(0.0), 0.0)
+	assert_almost_eq(System.seconds_at(60.0 * 3600.0), 3600.0, 1e-9, "60 ticks a second")
+	assert_almost_eq(System.seconds_at(90.5), 90.5 / 60.0, 1e-12, "fractional (shown_tick)")

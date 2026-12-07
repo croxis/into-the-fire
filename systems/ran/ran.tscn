@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ce4hxy2ur3i5f"]
+
+[ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
+
+[node name="ran" unique_id=1904771652 instance=ExtResource("1_tmpl")]
+celestial_system_id = &"b5:epsilon_eridani"
