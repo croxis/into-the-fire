@@ -27,9 +27,11 @@ var ship: Ship
 var deploy_start_tick := -1
 ## Client: the launching ship's name (it may not have spawned here yet).
 var _ship_name := ""
-## Client: where our own still-frozen ship sat relative to the station when
-## this arm's swing ended, or null; held there until the server releases it.
-var _held_from_station: Variant = null
+## Client: where this arm last put our own still-frozen ship, relative to the
+## station, or null. Each tick carries it along with the station (_on_tick).
+var _own_from_station: Variant = null
+## Client: the swing is over and our still-frozen ship is held where it ended.
+var _holding := false
 
 
 func _enter_tree() -> void:
@@ -47,12 +49,18 @@ func _process(_delta: float) -> void:
 		update_to(Galaxy.shown_tick(self))
 
 
-## Server, each tick: the held ship moves with the station. Babylon 5 on rails
-## moves 37.6 m a tick, and a frame can run several ticks: placed only each
-## frame, the ship fell behind its arm in between.
+## Each tick the held ship moves with the station: the server's, and on the
+## pilot's client their own still-frozen one. Babylon 5 on rails moves 37.6 m a
+## tick, and a frame can run several ticks: placed only each frame, the ship
+## fell behind its arm in between (by 75 m at the pilot's release, which
+## reconciles after a frame's ticks, before _process).
 func _on_tick(_dt: float, tick: int) -> void:
 	if ship:
 		ship.place(_held_transform_after(tick))
+		return
+	var own := _own_ship_here() if _own_from_station != null else null
+	if own and own.freeze and own.held_by_local_arm:
+		own.place(_station_after(tick) * (_own_from_station as Transform3D))
 
 
 ## Server: [param _newship] launches from this arm.
@@ -79,6 +87,8 @@ func spawn_ship(_newship: Ship):
 func _deploy(start_tick: int, ship_name: String) -> void:
 	deploy_start_tick = start_tick
 	_ship_name = ship_name
+	_own_from_station = null
+	_holding = false
 	is_ready = false
 
 
@@ -99,7 +109,7 @@ func update_to(server_ticks: float) -> void:
 		# arm (drawn in the past) ends the swing: from then on prediction flies it.
 		if own and own.freeze:
 			own.held_by_local_arm = true
-			own.place(_spawn_transform())
+			_place_own(own, _spawn_transform())
 		elif own:
 			own.held_by_local_arm = false
 		return
@@ -108,16 +118,18 @@ func update_to(server_ticks: float) -> void:
 		# release arrived: hold the ship where the swing left it, moving with
 		# the station. At the server's frozen states, latency old, it would fall
 		# behind a station on rails by its speed times the latency (~400 m).
+		if not _holding:  # Where the swing ends, wherever the last frame drew it.
+			_pose("deploy", deploy_ticks() * tick_seconds)
+			_place_own(own, _spawn_transform())
+			_holding = true
+		own.held_by_local_arm = true
 		var station := _station()
 		if station:
-			var frame := station.global_transform.orthonormalized()
-			if _held_from_station == null:
-				_held_from_station = frame.affine_inverse() * own.global_transform
-			own.held_by_local_arm = true
-			own.place(frame * (_held_from_station as Transform3D))
+			own.place(station.global_transform.orthonormalized() * (_own_from_station as Transform3D))
 	elif own:
 		own.held_by_local_arm = false  # The server's release takes over (prediction).
-		_held_from_station = null
+		_own_from_station = null
+		_holding = false
 	if ship:  # Server: the deploy is over.
 		_place_ship()
 		ship.freeze = false
@@ -134,7 +146,8 @@ func update_to(server_ticks: float) -> void:
 	_pose("return", return_ticks() * tick_seconds)
 	if own:
 		own.held_by_local_arm = false  # Back home without a release: the server's states take over.
-	_held_from_station = null
+	_own_from_station = null
+	_holding = false
 	deploy_start_tick = -1
 	_ship_name = ""
 	is_ready = true
@@ -171,11 +184,32 @@ func _place_ship() -> void:
 func _held_transform_after(tick: int) -> Transform3D:
 	var spawn := _spawn_transform()
 	var station := _station()
-	var rails := station.get_component(OrbitRails) as OrbitRails if station else null
-	if rails == null or not rails.is_active():
+	if station == null or not station.on_rails():
 		return spawn
 	var from_station := station.global_transform.orthonormalized().affine_inverse() * spawn
-	return rails.transform_after(tick) * from_station
+	return _station_after(tick) * from_station
+
+
+## Where the station is after this machine's [param tick]: on rails, from the
+## clock (on the pilot's client at its predicted tick, OrbitRails.tick_here),
+## whether or not the rails have moved it yet this tick; else where it is.
+func _station_after(tick: int) -> Transform3D:
+	var station := _station()
+	if station == null:
+		return Transform3D.IDENTITY
+	var rails := station.get_component(OrbitRails) as OrbitRails
+	if rails == null or not rails.is_active():
+		return station.global_transform.orthonormalized()
+	return rails.transform_after(rails.tick_here(tick))
+
+
+## Client: puts our own frozen ship at [param at] and notes where that is on
+## the station, for the ticks to carry it along.
+func _place_own(own: Ship, at: Transform3D) -> void:
+	own.place(at)
+	var station := _station()
+	if station:
+		_own_from_station = station.global_transform.orthonormalized().affine_inverse() * at
 
 
 func _spawn_transform() -> Transform3D:

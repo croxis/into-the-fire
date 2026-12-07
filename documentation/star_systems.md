@@ -84,7 +84,12 @@ in space as it orbits.
   settles toward 0 as the input lead adapts). The server sends the tick each acked input was applied at
   with the pilot's state, and `PredictionClock` (`Galaxy.prediction_clock`) eases the client's rails to
   tick + k. Placed at its plain tick, B5 was k x 37.6 m from the pilot's ship (a ~409 m correction at
-  launch in a 50 ms lag run; one 71 m correction with the clock, about 1.9 ticks of B5 motion, cause not yet found).
+  launch in a 50 ms lag run).
+- Anything a railed station carries moves with it each tick, not each frame: a frame can run several ticks,
+  37.6 m each at B5. A cobra bay arm holds its ship per tick on the server and, on the pilot's client, its
+  own still-frozen ship (`cobra_bay_arm.gd` `_on_tick`, `_station_after`). Held per frame there, the ship
+  was a frame's ticks behind B5 when the release arrived: 71-145 m corrections; now about 6 m, as off a
+  still Babylon 5.
 - `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`. The
   playtest stays in `b5:test_system` until ship gravity and flight relative to B5 exist (owner,
   2026-12-06): until then a fighter in Ran brakes to a stop in the star's frame and B5 leaves it behind at

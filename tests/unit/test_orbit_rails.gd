@@ -197,3 +197,39 @@ func test_on_the_pilots_client_rails_run_at_the_predicted_tick() -> void:
 	assert_almost_eq(gate.global_position, _body_at(&"jump_gate", 41 + 7), Vector3.ONE * 1e-3)
 	assert_almost_eq(rails.velocity(), system.ephemeris.velocity_of(&"jump_gate",
 			System.seconds_at(NetworkTime.tick + 7)), Vector3.ONE * 1e-6)
+
+
+func test_the_pilots_client_holds_its_ship_with_babylon_5_tick_by_tick() -> void:
+	# The pilot's client holds its own frozen ship on its arm until the server's
+	# release. Placed only once a frame, it fell behind B5 by the ticks that
+	# frame ran (37.6 m each): its hold was captured that far behind, and a
+	# release arriving after a frame's ticks found it there: a 145 m correction
+	# at every launch in a lag run.
+	var clock := PredictionClock.new()  # Our ship runs 7 ticks ahead here.
+	clock.tick_for(0)
+	clock.observe(7)
+	for t in range(1, 101):
+		clock.tick_for(t)
+	var station := Content.instantiate(&"b5:babylon_5") as Ship
+	var rails := station.get_component(OrbitRails) as OrbitRails
+	rails.body_id = &"babylon_5"
+	rails.prediction_clock_override = clock
+	system.add_station(station)
+	var arm = station.find_free_spawner()[0]
+	var fighter := Content.instantiate(&"b5:aurora_starfury") as Ship
+	system.add_ship(fighter)
+	fighter.prediction_forced = true  # The pilot's own client.
+	fighter.freeze = true  # As the server's first frozen state left it.
+	arm.set_process(false)  # This test runs its frames' update_to itself.
+	arm._deploy(1000, String(fighter.name))
+	var end: float = 1000.0 + arm.deploy_ticks()
+	arm.update_to(end - 0.01)  # The swing's last frame puts it on the arm.
+	var on_arm := station.global_transform.affine_inverse() * fighter.global_position
+	await Ticks.run(2, NetworkTime.tick, 2)  # A frame's ticks: B5 moves 75 m.
+	assert_almost_eq(station.global_transform.affine_inverse() * fighter.global_position, on_arm,
+			Vector3.ONE * 0.5, "moved with B5 in its ticks")
+	arm.update_to(end + 1.0)  # That frame's _process, after its swing.
+	await Ticks.run(2, NetworkTime.tick + 2, 2)
+	assert_almost_eq(station.global_transform.affine_inverse() * fighter.global_position, on_arm,
+			Vector3.ONE * 0.5, "and while held after its swing")
+	assert_true(fighter.held_by_local_arm)
