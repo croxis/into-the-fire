@@ -4,11 +4,13 @@ class_name System
 ## physics space, audio); ships, bolts and spawners sit directly under it. It is
 ## never shown itself: ZoneView draws the viewed zone in the main window.
 
-## An arena: its wings fight each other (Hostility). Set on test_system only.
+## An arena: its wings fight each other (Hostility). Set on test_system, or by
+## a scenario (Scenario.arena_systems: the playtest's Ran).
 @export var arena := false
 ## Play-testing: players may take any console aboard the ship they're on,
 ## whatever its rank or side (Console.refusal); they still never displace
-## another player. Set on test_system only (owner, 2026-11-29).
+## another player. Set on test_system (owner, 2026-11-29), or by a scenario
+## (Scenario.any_console_systems: the playtest's Ran).
 @export var players_use_any_console := false
 ## What this zone's space does to sensors (fog of war; SensorMedium). None is
 ## clear space; hyperspace dulls them.

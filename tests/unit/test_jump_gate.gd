@@ -211,8 +211,11 @@ func test_the_playtest_has_a_gate_by_babylon_5() -> void:
 		return
 	var g: ScenarioShip = gates[0]
 	assert_eq(g.faction, "Babylon 5")
-	var mouth := Transform3D(Basis.from_euler(g.rotation_degrees * PI / 180.0), g.position) * Vector3(5453.7, 90.7, 163.9)
-	assert_almost_eq(mouth.length(), 30000.0, 1000.0, "about 30 km from the station")
+	# In Ran it rides its own rails, trailing B5 by 35 km (documentation/star_systems.md).
+	assert_eq(g.rails_body, &"jump_gate")
+	var e := Ephemeris.new(load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem)
+	assert_almost_eq(e.position_of(&"jump_gate", 0.0).distance_to(e.position_of(&"babylon_5", 0.0)),
+			35000.0, 100.0, "35 km from the station")
 
 
 func test_no_reopening_while_its_vortex_still_closes() -> void:

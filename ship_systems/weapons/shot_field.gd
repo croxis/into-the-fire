@@ -22,6 +22,10 @@ signal hit(shot: Shot, target: Ship, at: Vector3)
 
 var _shots: Array[Shot] = []
 var _probe: HullProbe  # Server: tests hulls in their own frames (made when first needed).
+## Server: each ship's rewound poses this tick, [then_from, then_to], by
+## "ship id:rewind ticks" (_rewound_pair); cleared when the tick changes.
+var _rewound := {}
+var _rewound_tick := -1
 var _bolts: Dictionary[Shot, Node3D] = {}
 ## Server: ship's instance id -> {tick: global transform}, the last
 ## _history_ticks() ticks. Keyed by id: a ship destroyed in a fight is freed,
@@ -283,8 +287,9 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 		var then_from := now
 		var then_to := now
 		if back > 0:
-			then_from = _with_its_body(_transform_at(ship, tick - 1 - back), tick - 1 - back, tick - 1)
-			then_to = _with_its_body(_transform_at(ship, tick - back), tick - back, tick)
+			var pair := _rewound_pair(ship, tick, back)
+			then_from = pair[0]
+			then_to = pair[1]
 		var reach := ship.visual_radius() + bolt  # Hull and bolt.
 		if Geometry3D.get_closest_point_to_segment(then_to.origin, from, to).distance_to(then_to.origin) \
 				> reach + from.distance_to(to):
@@ -299,6 +304,23 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 	if best:
 		_last_hit_at = best_at
 	return best
+
+
+## [param ship] [param back] ticks ago, at the start and end of this tick's
+## stretch, moved on with its body (_with_its_body): worked out once a tick
+## for every shot with that rewind. Four Ephemeris times each, per shot and
+## ship, held a server firing in Ran at 1 frame a second (2026-12-06).
+func _rewound_pair(ship: Ship, tick: int, back: int) -> Array[Transform3D]:
+	if tick != _rewound_tick:
+		_rewound.clear()
+		_rewound_tick = tick
+	var key := "%d:%d" % [ship.get_instance_id(), back]
+	if not _rewound.has(key):
+		var pair: Array[Transform3D] = [
+			_with_its_body(_transform_at(ship, tick - 1 - back), tick - 1 - back, tick - 1),
+			_with_its_body(_transform_at(ship, tick - back), tick - back, tick)]
+		_rewound[key] = pair
+	return _rewound[key]
 
 
 ## A ship's [param then] transform at server tick [param then_tick] moved on

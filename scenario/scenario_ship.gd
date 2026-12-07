@@ -8,7 +8,8 @@ extends Resource
 @export var ship_name := ""
 ## Content ID of the system it starts in. Must be listed in Scenario.systems.
 @export var system: StringName
-## Where it starts. Ignored for one on rails (rails_body).
+## Where it starts. Ignored for one on rails (rails_body). With near_body,
+## its offset from that body.
 @export var position := Vector3.ZERO
 ## Its turn, in degrees (Euler, as Node3D.rotation_degrees).
 @export var rotation_degrees := Vector3.ZERO
@@ -21,3 +22,8 @@ extends Resource
 ## e.g. babylon_5), for a station or gate with an OrbitRails; empty for free.
 ## Its rotation_degrees still applies: it keeps that turn as it orbits.
 @export var rails_body: StringName
+## A body of its system (e.g. babylon_5) it starts beside, free, not on
+## rails: placed at position from where the body is as the world is built,
+## moving with the body's velocity, so it coasts along with it (gravity keeps
+## it there; star systems step 3). Empty: position is in the zone's frame.
+@export var near_body: StringName

@@ -59,3 +59,28 @@ func test_a_world_still_builds_when_its_scenes_arrive_later() -> void:
 	await wait_process_frames(2)
 	later[0].call()
 	assert_signal_emitted(galaxy, "world_built")
+
+
+func test_the_playtest_is_in_ran_with_the_test_systems_rules() -> void:
+	# Owner, 2026-12-06: the playtest moved to Ran; the arena and any-console
+	# rules came with it from the scenario, not from Ran's scene.
+	galaxy.start_new_world()
+	var ran := galaxy.zones.system_for_content(&"b5:ran")
+	assert_not_null(ran)
+	if ran == null:
+		return
+	assert_true(ran.arena, "its wings fight each other")
+	assert_true(ran.players_use_any_console)
+	var plain: System = (Content.instantiate(&"b5:ran") as System)
+	assert_false(plain.arena, "Ran itself stays plain")
+	plain.free()
+
+
+func test_free_ships_start_beside_babylon_5_moving_with_it() -> void:
+	galaxy.start_new_world()
+	var ran := galaxy.zones.system_for_content(&"b5:ran")
+	var hyperion: Ship = ran.get_ships().filter(func(s: Ship) -> bool: return s.name == "EASS Hyperion")[0]
+	var t := System.seconds_at(NetworkTime.tick)
+	var b5 := ran.ephemeris.position_of(&"babylon_5", t)
+	assert_almost_eq(hyperion.position - b5, Vector3(5800, 0, 0), Vector3.ONE * 1e-3)
+	assert_almost_eq(hyperion.linear_velocity, ran.ephemeris.velocity_of(&"babylon_5", t), Vector3.ONE * 1e-6)

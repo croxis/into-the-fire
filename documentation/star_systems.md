@@ -90,10 +90,10 @@ in space as it orbits.
   own still-frozen ship (`cobra_bay_arm.gd` `_on_tick`, `_station_after`). Held per frame there, the ship
   was a frame's ticks behind B5 when the release arrived: 71-145 m corrections; now about 6 m, as off a
   still Babylon 5.
-- `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`. The
-  playtest stays in `b5:test_system` until ship gravity and flight relative to B5 exist (owner,
-  2026-12-06): until then a fighter in Ran brakes to a stop in the star's frame and B5 leaves it behind at
-  2.26 km/s.
+- `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`, nothing
+  else. The playtest (`b5:playtest`) moved to Ran too once steps 3 and 4 were in (owner, 2026-12-06):
+  free ships start beside B5 with `ScenarioShip.near_body` (`documentation/scenarios.md`), and its arena
+  rules come from the scenario. `b5:test_system` stays for tests and as the arena without bodies.
 
 ## Other ships, drawn relative to their body
 
@@ -152,5 +152,9 @@ doesn't suddenly brake against a new body (owner 2026-12-06: hysteresis plus eas
   (found 2026-12-06). Shot hits avoid it (owner's choice): each ship is tested alone in its own frame in
   a small space at the origin (`HullProbe`, `ShotField._hull_hit`). Other world-space queries still have
   it: an NPC's line of fire (`AiPilot.line_clear`).
+- **Ephemeris times cost.** A time not in its two-slot cache solves every body (about 8 µs in Ran). Per tick
+  is fine; per shot and ship is not: the server's rewind moved each ship with its body for every shot and
+  held the server at 1 frame a second under a player's fire, until each ship's rewound pose was kept for
+  the tick (`ShotField._rewound_pair`).
 - **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 33,000 km round Epsilon III
   (0.421875 M⊕) does 2,257 m/s, one orbit per 25.51 h. The tests are the quickest place to try values.

@@ -15,7 +15,7 @@ extends Node
 ## HUD reads; players accept and drop through RPCs checked here.
 
 ## Bumped whenever the snapshot's layout changes: a client refuses another one.
-const SNAPSHOT_VERSION := 1
+const SNAPSHOT_VERSION := 2
 
 ## Client: a snapshot arrived and replaced the local world copy.
 signal snapshot_received()
@@ -29,6 +29,7 @@ var _galaxy: Galaxy
 var _synced := false  # Client: a snapshot has arrived.
 var _sent := {}  # Server: peer -> {objective id: hash of what was sent}.
 var _since_objectives := 0.0
+var _system_rules := {}  # Client: system name -> its rules (rules_of), from the snapshot.
 
 
 func _init(galaxy: Galaxy) -> void:
@@ -37,9 +38,21 @@ func _init(galaxy: Galaxy) -> void:
 
 
 ## The snapshot a joining client gets: plain dictionaries, not objects (those
-## can't be sent). [param factions]: the server's registry.
-static func snapshot_of(factions: FactionRegistry) -> Dictionary:
-	return {"version": SNAPSHOT_VERSION, "factions": factions.to_data()}
+## can't be sent). [param factions]: the server's registry; [param zones] its
+## systems, whose play-testing rules (a scenario's arena_systems,
+## any_console_systems) clients need too: HUD colours read System.arena, and
+## a client's systems come from the spawner as plain scenes.
+static func snapshot_of(factions: FactionRegistry, zones: Zones = null) -> Dictionary:
+	var rules := {}
+	for system in zones.systems() if zones else []:
+		if system.arena or system.players_use_any_console:
+			rules[String(system.name)] = rules_of(system)
+	return {"version": SNAPSHOT_VERSION, "factions": factions.to_data(), "system_rules": rules}
+
+
+## A system's play-testing rules, as the snapshot carries them.
+static func rules_of(system: System) -> Dictionary:
+	return {"arena": system.arena, "any_console": system.players_use_any_console}
 
 
 ## True once this machine has the world to show: the server's own, or on a
@@ -51,7 +64,7 @@ func world_ready() -> bool:
 ## Server: sends [param peer] the world as it is now. Before anything that
 ## spawns ships there: a ship finds its faction in this copy.
 func send_snapshot(peer: int) -> void:
-	_receive_snapshot.rpc_id(peer, snapshot_of(_galaxy.factions))
+	_receive_snapshot.rpc_id(peer, snapshot_of(_galaxy.factions, _galaxy.zones))
 
 
 ## "authority": only the server may send it, so a client can't push a world
@@ -69,14 +82,29 @@ func apply_snapshot(data: Dictionary) -> void:
 				Log.MessageType.ERROR)
 		return
 	_galaxy.factions = FactionRegistry.from_data(data.get("factions", {}))
+	_system_rules = data.get("system_rules", {})
+	if _galaxy.zones:
+		for system in _galaxy.zones.systems():
+			_apply_rules(system)  # Systems that arrive later: _ready.
 	_synced = true
 	Log.log(["Received ", _galaxy.factions.size(), " factions from server"], Log.MessageType.INFO)
 	snapshot_received.emit()
 
 
+## Client: gives [param system] the rules the snapshot holds for it.
+func _apply_rules(system: System) -> void:
+	if multiplayer.is_server() or not _system_rules.has(String(system.name)):
+		return
+	var rules: Dictionary = _system_rules[String(system.name)]
+	system.arena = rules.get("arena", false)
+	system.players_use_any_console = rules.get("any_console", false)
+
+
 # Objectives ------------------------------------------------------------------
 
 func _ready() -> void:
+	if _galaxy.zones:
+		_galaxy.zones.zone_added.connect(_apply_rules)
 	multiplayer.peer_disconnected.connect(func(peer: int) -> void: _sent.erase(peer))
 
 

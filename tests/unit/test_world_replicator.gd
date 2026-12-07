@@ -62,3 +62,22 @@ func test_a_snapshot_from_another_version_is_refused() -> void:
 	galaxy.replicator.apply_snapshot(snapshot)
 	assert_false(galaxy.replicator.world_ready())
 	assert_not_null(galaxy.factions.find_by_name("Mine"), "left as it was")
+
+
+func test_a_systems_play_testing_rules_reach_clients() -> void:
+	# HUD colours read System.arena, but a client's systems are plain scenes
+	# from the spawner: the scenario's rules come in the snapshot.
+	var server_system: System = Content.instantiate(&"b5:ran")
+	server_system.name = "ran"
+	server_system.arena = true
+	galaxy.zones.add_system(server_system)
+	var snapshot := WorldReplicator.snapshot_of(FactionRegistry.new(), galaxy.zones)
+	server_system.arena = false  # As a client's spawned copy is.
+	_make_client()
+	galaxy.replicator.apply_snapshot(snapshot)
+	assert_true(server_system.arena, "a system already there")
+	assert_false(server_system.players_use_any_console)
+	var later: System = autofree(Content.instantiate(&"b5:ran"))
+	later.name = "ran"
+	galaxy.zones.zone_added.emit(later)  # As the spawner's arrives (Zones._on_child_entered).
+	assert_true(later.arena, "and one that arrives after")

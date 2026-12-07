@@ -12,17 +12,20 @@ setting) is a new scenario file, with no change to Galaxy.
 
 | Piece | Where | What it is |
 | --- | --- | --- |
-| `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`. |
+| `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`, and play-testing rules by system (`arena_systems`, `any_console_systems`). |
 | `ScenarioFaction` | `scenario/scenario_faction.gd` | Name, parent name, wing and player flags, optional `FactionDoctrine`. |
-| `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`), faction name, crew. |
+| `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`; with `near_body`, an offset from that body, starting with its velocity), faction name, crew. |
 | `ScenarioCrew` | `scenario/scenario_crew.gd` | Name, faction name (empty: the ship's), console to sit at. |
 | `ScenarioLoader` | `scenario/scenario_loader.gd` | Checks a scenario and builds the world from it. |
 | `WorldIds` | `world_ids.gd` | Ship and pilot IDs for one world (`Galaxy.ids`). |
 
 The Babylon 5 playtest is `content/scenarios/playtest.tres`, registered as `b5:playtest` in
-`content/babylon5.cfg` under `[scenario]`. It holds Babylon 5 and the EASS Hyperion (Earth Alliance, whose wings
-players join) and a Narn cruiser (a Hyperion hull standing in, faction Narn Regime, closed to players) 80 km
-out, beyond every Earth Alliance sensor at the start (a Hyperion-sized hull is seen at 1 degree from about
+`content/babylon5.cfg` under `[scenario]`. It is set in Ran (`b5:ran`, owner 2026-12-06): Babylon 5 and its
+jump gate on rails, the EASS Hyperion (Earth Alliance, whose wings players join) 5.8 km from B5 and a Narn
+cruiser (a Hyperion hull standing in, faction Narn Regime, closed to players) 80 km out, both `near_body`
+B5 so they coast along with it. Ran is an arena with any-console play-testing here (`arena_systems`,
+`any_console_systems`: the server sets them on its systems, and the world snapshot carries them to
+clients, whose HUD colours read `System.arena`); Ran itself stays plain. The Narn cruiser is beyond every Earth Alliance sensor at the start (a Hyperion-sized hull is seen at 1 degree from about
 59 km), so fog of war has something to hide.
 `test_playtest_has_an_enemy_its_players_cannot_see_at_first` checks that. It is an enemy by relations: the
 Narn Regime's standing toward the Earth Alliance is -10 (`ScenarioFaction.relations`, by faction name;

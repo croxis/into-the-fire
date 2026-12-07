@@ -107,39 +107,44 @@ rank = "Petty Officer"
 [sub_resource type="Resource" id="Resource_4jxjt"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:babylon_5"
-system = &"b5:test_system"
+system = &"b5:ran"
 faction = "Babylon 5"
+rails_body = &"babylon_5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5")])
 
 [sub_resource type="Resource" id="Resource_7f4by"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:hyperion"
 ship_name = "EASS Hyperion"
-system = &"b5:test_system"
+system = &"b5:ran"
 position = Vector3(5800, 0, 0)
 faction = "Earth Alliance"
+near_body = &"babylon_5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_deckhy"), SubResource("Resource_crewhy")])
 
 [sub_resource type="Resource" id="Resource_narn2"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:hyperion"
 ship_name = "Narn Cruiser (stand-in)"
-system = &"b5:test_system"
+system = &"b5:ran"
 position = Vector3(-80000, 0, 0)
 faction = "Narn Regime"
+near_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:jump_gate"
 ship_name = "Babylon 5 Jump Gate"
-system = &"b5:test_system"
-position = Vector3(0, 0, 35000)
+system = &"b5:ran"
 rotation_degrees = Vector3(0, 90, 0)
 faction = "Babylon 5"
+rails_body = &"jump_gate"
 
 [resource]
 script = ExtResource("3_sol30")
 title = "Babylon 5 playtest"
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_oaji0"), SubResource("Resource_dfhoc"), SubResource("Resource_63tai"), SubResource("Resource_5o215"), SubResource("Resource_narn1")])
-systems = Array[StringName]([&"b5:test_system", &"b5:hyperspace"])
+systems = Array[StringName]([&"b5:ran", &"b5:hyperspace"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_narn2"), SubResource("Resource_gate1")])
+arena_systems = Array[StringName]([&"b5:ran"])
+any_console_systems = Array[StringName]([&"b5:ran"])

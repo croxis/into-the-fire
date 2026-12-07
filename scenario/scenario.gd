@@ -17,3 +17,9 @@ extends Resource
 ## Content IDs of the systems to load, e.g. b5:test_system.
 @export var systems: Array[StringName] = []
 @export var ships: Array[ScenarioShip] = []
+## Play-testing rules, by system content ID (they must be in systems), so a
+## real system such as Ran stays plain in other scenarios (owner, 2026-12-06):
+## systems whose wings fight each other (System.arena), and those where
+## players may take any console aboard (System.players_use_any_console).
+@export var arena_systems: Array[StringName] = []
+@export var any_console_systems: Array[StringName] = []

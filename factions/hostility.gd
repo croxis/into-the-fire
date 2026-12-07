@@ -10,7 +10,7 @@ extends RefCounted
 ##   Across the two, any negative wins: a friendly standing can't cancel the
 ##   other side's hostility. Scenarios can't set relations along one line of
 ##   the tree (ScenarioLoader.validate): a parent and its wings never fight.
-## - Arena (System.arena, test_system): the wings under one parent are hostile
+## - Arena (System.arena: test_system, the playtest's Ran): the wings under one parent are hostile
 ##   to each other, while the parent is neutral to its wings and they to it.
 
 

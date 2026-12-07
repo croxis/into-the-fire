@@ -120,6 +120,24 @@ func test_ship_in_a_system_not_listed() -> void:
 	assert_eq(ScenarioLoader.validate(s, content).size(), 1)
 
 
+func test_rules_only_for_the_scenarios_systems() -> void:
+	var s := _scenario()
+	s.arena_systems.assign([&"t:elsewhere"])
+	s.any_console_systems.assign([SYSTEM])
+	var errors := ScenarioLoader.validate(s, content)
+	assert_eq(errors.size(), 1)
+	assert_string_contains(errors[0] if errors else "", "t:elsewhere")
+
+
+func test_a_ship_is_on_rails_or_near_a_body_not_both() -> void:
+	var s := _scenario()
+	var ship := _ship("Both", "Earth Alliance")
+	ship.rails_body = &"babylon_5"
+	ship.near_body = &"babylon_5"
+	s.ships.assign([ship])
+	assert_eq(ScenarioLoader.validate(s, content).size(), 1)
+
+
 func test_unknown_factions_on_ships_and_crew() -> void:
 	var s := _scenario()
 	var ship := _ship("Narn cruiser", "Narn Regime")

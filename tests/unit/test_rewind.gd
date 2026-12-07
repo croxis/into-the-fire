@@ -205,3 +205,23 @@ func test_near_a_moving_body_the_rewind_moves_the_target_with_it() -> void:
 	system.shots.add(shot)
 	await Ticks.run(3, 16)
 	assert_lt(target.health, health, "hit beside the station, where the shooter saw it")
+
+
+func test_each_ship_is_rewound_once_a_tick_for_all_shots() -> void:
+	# Rewound per shot and ship, moving each with its body took four Ephemeris
+	# times each: in Ran, a player's fire held the server at 1 frame a second
+	# (2026-12-06). Shots with the same rewind share one rewound pose a ship.
+	var eph := _station_system()
+	system.ephemeris = eph
+	var at := eph.position_of(&"station", System.seconds_at(1))
+	for i in 3:
+		_starfury(at + Vector3(200 + 100 * i, 0, 0))
+	await Ticks.run(15, 1)
+	for i in 40:
+		var shot := Shot.new(at + Vector3(0, 5000 + i, 0), Vector3(0, 1000, 0), 15, 20.0)
+		shot.rewind_ticks = 12
+		system.shots.add(shot)
+	system.shots.step(16)
+	Ticks.excuse_jolt_job_pool(get_errors())
+	assert_eq(system.shots._rewound.size(), 3, "one rewound pose a ship, not one a shot")
+

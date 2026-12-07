@@ -14,7 +14,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `min_rank`. Ranks: `Faction.ranks` ladders (lowest first, wings inherit), `Character.rank` an index into
   its faction's; `min_rank` is on the ship faction's ladder, and a wing with its own ladder is measured by
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
-  Play-testing: in a system with `players_use_any_console` (test_system only) players may take any
+  Play-testing: in a system with `players_use_any_console` (test_system, or a scenario's `any_console_systems`) players may take any
   console aboard, rank and side aside.
 - **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated
   NPC; players never displace players, NPCs never displace anyone. It leaves its old console first.

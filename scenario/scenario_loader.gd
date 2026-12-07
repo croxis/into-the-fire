@@ -57,6 +57,9 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("unknown system '%s'" % id)
 		elif content.get_kind(id) != &"system":
 			errors.append("system '%s' is of kind '%s', not 'system'" % [id, content.get_kind(id)])
+	for id in scenario.arena_systems + scenario.any_console_systems:
+		if id not in scenario.systems:
+			errors.append("rules for system '%s', which is not in the scenario's systems" % id)
 
 	for ship in scenario.ships:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)
@@ -72,6 +75,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 					label, ship.content_id, kind])
 		if ship.system not in scenario.systems:
 			errors.append("ship '%s': system '%s' is not in the scenario's systems" % [label, ship.system])
+		if ship.near_body != &"" and ship.rails_body != &"":
+			errors.append("ship '%s': on rails and near a body at once" % label)
 		if ship.faction and not names.has(ship.faction):
 			errors.append("ship '%s': unknown faction '%s'" % [label, ship.faction])
 		for crew in ship.crew:
@@ -176,6 +181,9 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 				rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
 			else:
 				push_error("Scenario: %s has no OrbitRails to ride %s" % [entry.content_id, entry.rails_body])
+		var near := _near_body(entry, system)
+		if not near.is_empty():
+			object.position = near.position + entry.position
 		var ship := object as Ship
 		if ship == null:  # An object that isn't a ship: a jump gate.
 			system.add_object(object)
@@ -186,6 +194,8 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 			system.add_station(ship)
 		else:
 			system.add_ship(ship)
+		if not near.is_empty():
+			ship.linear_velocity = near.velocity
 		# Set after adding to the system: ships find the registry through Galaxy.
 		var ship_faction := registry.find_by_name(entry.faction)
 		ship.faction_id = ship_faction.faction_id if ship_faction else FactionRegistry.NO_FACTION
@@ -193,6 +203,21 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 			_spawn_crew(ship, crew, ship_faction, registry, ids, peer_id)
 		placed.append(ship)
 	return placed
+
+
+## Where [param entry]'s near_body is in [param system] as the world is built
+## (this machine's tick: rails run on it too), and its velocity: {position,
+## velocity}, or empty when it has none (or the system has no such body).
+static func _near_body(entry: ScenarioShip, system: Node) -> Dictionary:
+	if entry.near_body == &"":
+		return {}
+	var ephemeris: Ephemeris = (system as System).ephemeris if system is System else null
+	if ephemeris == null or not ephemeris.valid or ephemeris.system.find(entry.near_body) == null:
+		push_error("Scenario: %s's system has no body %s to start near" % [entry.content_id, entry.near_body])
+		return {}
+	var t := System.seconds_at(NetworkTime.tick)
+	return {"position": ephemeris.position_of(entry.near_body, t),
+			"velocity": ephemeris.velocity_of(entry.near_body, t)}
 
 
 static func _spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
