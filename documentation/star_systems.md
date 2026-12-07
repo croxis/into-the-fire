@@ -144,8 +144,15 @@ the rails' time (`Galaxy.rails_tick`):
   what is near them, which shadow maps draw. Epsilon III sits at mean anomaly -150° round its star so a
   new world opens with B5 in sunlight, seeing the planet's day side; B5 passes through Epsilon III's
   shadow about 15 h in and the moon's about 19 h in.
+- **Sun halo.** A glow round the true-size disc (0.37° from Ran), `sun_halo_degrees` in radius on screen,
+  drawn with the star so bodies in front hide it; it fades to a faint corona in eclipse. Turned to the eye
+  in GDScript: the material's billboard is single precision and drew it a degree off at Ran's coordinates.
 - **No ambient.** A black environment; a system with a background nebula sets `nebula_energy`, colour and
   direction for a fill light from it (owner 2026-12-06). Ran has none.
+- **Reflection sky.** `reflection_sky` (Ran: its panorama) is what metal reflects; it isn't drawn (the star
+  field is the sky). Starfury hulls are fully metallic and stayed dark in full sun without it. Godot's
+  specular occlusion scales reflections by the ambient light, so at ambient 0 metal reflects nothing: a
+  reflection sky comes with a 3% ambient (`REFLECTION_AMBIENT`), which metal takes none of.
 - **Bodies as impostors.** Each body in `body_scenes` (id -> a scene whose root is a mesh, any size) is
   drawn at its true direction, 100-200 km from the eye (`drawn_distance`: further for further bodies, by
   log of the true distance), scaled to its true angular size. Nearer than 100 km, where it is. At 500 km the
@@ -155,7 +162,7 @@ the rails' time (`Galaxy.rails_tick`):
 - The star field (`addons/star_field/star.gdshader`) draws stars at the far end of the depth buffer, so
   bodies and ships hide them, and skips the system's own star (drawn as a body).
 - Checked in a window with a throwaway scene saving screenshots; unit tests cover the maths
-  (`test_system_sky.gd`). Metallic hulls look dark in sunlight with nothing to reflect: open question.
+  (`test_system_sky.gd`).
 
 ## Rules worth knowing
 

@@ -103,6 +103,53 @@ func test_space_is_black_without_a_nebula() -> void:
 	assert_null(sky.nebula, "Ran has no nebula")
 
 
+func test_a_reflection_sky_gives_metal_something_to_reflect() -> void:
+	# Starfury hulls are fully metallic: with nothing to reflect they stayed
+	# dark in full sun (owner 2026-12-06: faint sky reflections). The sky is
+	# reflected only; the background stays black and there is no ambient.
+	var panorama := GradientTexture2D.new()
+	var e := SystemSky.space_environment(panorama, 0.5)
+	assert_eq(e.reflected_light_source, Environment.REFLECTION_SOURCE_SKY)
+	assert_eq((e.sky.sky_material as PanoramaSkyMaterial).panorama, panorama)
+	assert_eq((e.sky.sky_material as PanoramaSkyMaterial).energy_multiplier, 0.5)
+	assert_eq(e.background_mode, Environment.BG_COLOR, "the star field draws the sky")
+	assert_eq(e.background_color, Color.BLACK)
+	assert_almost_eq(e.ambient_light_color.srgb_to_linear().r * e.ambient_light_energy,
+			SystemSky.REFLECTION_AMBIENT, 1e-4,
+			"a whisper: Godot scales reflections by ambient light, so 0 hid them")
+	assert_lt(SystemSky.REFLECTION_AMBIENT, 0.05, "eclipses stay near black")
+
+
+func test_ran_reflects_its_panorama() -> void:
+	assert_not_null(sky.reflection_sky)
+	var e := (sky.get_node("WorldEnvironment") as WorldEnvironment).environment
+	assert_eq(e.reflected_light_source, Environment.REFLECTION_SOURCE_SKY)
+
+
+func test_the_sun_has_a_halo_round_its_true_disc() -> void:
+	var eye := _at(&"babylon_5")
+	sky.update(system.ephemeris, eye, 0.0)
+	var to_star := _at(&"epsilon_eridani") - eye
+	var at := sky.halo.global_position - eye
+	assert_almost_eq(at.normalized(), to_star.normalized(), Vector3.ONE * 1e-9, "on the star")
+	assert_almost_eq(at.length(), SystemSky.drawn_distance(to_star.length()), 1e-3, "drawn with the star")
+	var across := (sky.halo.mesh as QuadMesh).size.x * sky.halo.global_basis.get_scale().x
+	assert_almost_eq(across / at.length(), 2.0 * tan(deg_to_rad(sky.sun_halo_degrees)), 1e-6,
+			"the same size on screen from anywhere")
+	assert_eq(sky.halo.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_almost_eq(sky.halo.global_basis.z.normalized(), -to_star.normalized(), Vector3.ONE * 1e-9,
+			"faces the eye (turned here: the material's billboard drifted a degree at Ran's coordinates)")
+
+
+func test_the_halo_fades_to_a_faint_corona_in_eclipse() -> void:
+	sky.update(system.ephemeris, _by_epsilon_iii(20e6, true), 0.0)
+	var lit := (sky.halo.material_override as StandardMaterial3D).albedo_color.a
+	sky.update(system.ephemeris, _by_epsilon_iii(20e6, false), 0.0)
+	var hidden := (sky.halo.material_override as StandardMaterial3D).albedo_color.a
+	assert_eq(lit, 1.0)
+	assert_between(hidden, 0.05, 0.5, "dimmed, not gone")
+
+
 func test_a_nebula_is_a_fill_light_from_its_direction() -> void:
 	var other := SystemSky.new()
 	other.nebula_energy = 0.1

@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://systems/ran/bodies/epsilon_eridani_star.tscn" id="3_8u8qh"]
 [ext_resource type="PackedScene" uid="uid://smyq0lsgeetn" path="res://systems/ran/epsilon 3/epsilon3.tscn" id="4_pu5wg"]
 [ext_resource type="PackedScene" path="res://systems/ran/bodies/epsilon_iii_moon.tscn" id="5_cj88j"]
+[ext_resource type="Texture2D" uid="uid://roinmacqp2u" path="res://systems/ran/panorama_image.png" id="6_pano"]
 
 [node name="ran" unique_id=1904771652 instance=ExtResource("1_tmpl")]
 celestial_system_id = &"b5:epsilon_eridani"
@@ -16,3 +17,4 @@ body_scenes = Dictionary[StringName, PackedScene]({
 &"epsilon_iii": ExtResource("4_pu5wg"),
 &"epsilon_iii_moon": ExtResource("5_cj88j")
 })
+reflection_sky = ExtResource("6_pano")
