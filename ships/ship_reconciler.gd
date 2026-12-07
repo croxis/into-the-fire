@@ -22,6 +22,8 @@ var prediction := ShipPrediction.new()
 var smoother := CorrectionSmoother.new()
 ## The client's lead controller, instead of Galaxy.input_lead (unit tests).
 var input_lead_override: InputLead
+## Tests: the clock to tell how far ahead our ship runs, instead of Galaxy's.
+var prediction_clock_override: PredictionClock
 ## Corrections since the last prediction report.
 var corrections := 0
 
@@ -43,10 +45,12 @@ func send_state() -> bool:
 	if not can_send_to(pilot, _ship.multiplayer.get_peers()):
 		return false
 	# With how many of their inputs are queued, and the cushion: their client
-	# steers how far ahead it runs from that (time dilation, InputLead).
+	# steers how far ahead it runs from that (time dilation, InputLead). And the
+	# server tick the acked input was applied at (PredictionClock).
 	_ship._receive_state.rpc_id(pilot.multiplayer_id, pilot.input_channel.last_applied_tick,
 			_ship.global_transform, _ship.linear_velocity, _ship.angular_velocity, _ship.freeze,
-			pilot.input_channel.queued(), pilot.input_channel.cushion, _ship.encode_turret_angles())
+			pilot.input_channel.queued(), pilot.input_channel.cushion, _ship.encode_turret_angles(),
+			pilot.input_channel.last_applied_at)
 	return true
 
 
@@ -63,11 +67,18 @@ func can_send_to(pilot: Character, peers: PackedInt32Array) -> bool:
 
 ## The pilot's client: what Ship._receive_state brought. The server had
 ## [param queued] of our inputs waiting (-1: not sent), with a cushion of
-## [param cushion].
+## [param cushion], and applied input [param ack] at its tick
+## [param applied_at] (-1: not sent).
 func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queued: int,
-		cushion: int) -> void:
+		cushion: int, applied_at := -1) -> void:
 	if queued >= 0:
 		_steer_lead(queued, cushion)
+	if applied_at >= 0 and ack >= 0:
+		var clock := prediction_clock_override
+		if clock == null and _ship.galaxy:
+			clock = _ship.galaxy.prediction_clock
+		if clock:
+			clock.observe(applied_at - ack)
 	reconcile(server, ack, NetworkTime.tick - 1, frozen)
 
 

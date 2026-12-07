@@ -177,3 +177,23 @@ func test_a_fighter_leaves_the_arm_with_babylon_5s_velocity() -> void:
 	var relative := fighter.linear_velocity - station.motion_velocity()
 	assert_almost_eq(relative.length(), 30.0, 1e-3, "30 m/s off the arm, relative to B5")
 	assert_almost_eq(fighter.linear_velocity.length(), 2257.3, 31.0, "moving with B5")
+
+
+func test_on_the_pilots_client_rails_run_at_the_predicted_tick() -> void:
+	# Its ship is predicted 7 ticks ahead of its own tick (PredictionClock), so
+	# B5 goes there too: at its own tick it was 7 x 37.6 m away from the ship.
+	var clock := PredictionClock.new()
+	clock.tick_for(0)
+	clock.observe(7)
+	for t in range(1, 101):
+		clock.tick_for(t)  # Eased in: 7 ticks ahead now.
+	var gate := Content.instantiate(&"b5:jump_gate") as SpaceObject
+	var rails := gate.get_component(OrbitRails) as OrbitRails
+	rails.body_id = &"jump_gate"
+	rails.prediction_clock_override = clock
+	system.add_object(gate)
+	assert_almost_eq(gate.global_position, _body_at(&"jump_gate", NetworkTime.tick + 7), Vector3.ONE * 1e-3)
+	rails._on_tick(Ticks.DT, 40)
+	assert_almost_eq(gate.global_position, _body_at(&"jump_gate", 41 + 7), Vector3.ONE * 1e-3)
+	assert_almost_eq(rails.velocity(), system.ephemeris.velocity_of(&"jump_gate",
+			System.seconds_at(NetworkTime.tick + 7)), Vector3.ONE * 1e-6)

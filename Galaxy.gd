@@ -50,6 +50,9 @@ var snapshot_clock := SnapshotClock.new()
 ## Client: how far ahead of server time the pilot's inputs are sent (time
 ## dilation; steered from the server's reports, see InputLead).
 var input_lead := InputLead.new(1.0 / 60.0)
+## The pilot's client: how far ahead of its tick its predicted ship runs; things
+## on rails are placed there (OrbitRails).
+var prediction_clock := PredictionClock.new()
 ## Client: ships this player's side lost contact with, and their ghosts (N5c).
 var contacts := ContactLog.new(1.0 / 60.0)
 ## Server: which ships each client is told about (netcode N5). Kept up to date

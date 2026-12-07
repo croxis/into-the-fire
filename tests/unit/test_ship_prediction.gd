@@ -476,6 +476,17 @@ func test_the_pilots_client_steers_its_lead_from_the_servers_queue() -> void:
 	NetworkTime.lead_seconds = 0.0
 
 
+func test_each_state_says_how_far_ahead_our_predicted_ship_runs() -> void:
+	# The server applied our input 2 at its tick 9: the ship we predict at our
+	# tick T is the server's at T + 7, so things on rails are placed there too.
+	var ship := _predicted_starfury_in_a_zone()
+	var clock := PredictionClock.new()
+	ship.reconciler.prediction_clock_override = clock
+	await Ticks.run(3)
+	ship._receive_state(2, Transform3D(), Vector3.ZERO, Vector3.ZERO, false, 0, 4, PackedByteArray(), 9)
+	assert_eq(clock.target, 7.0, "eased toward (PredictionClock)")
+
+
 func test_thrust_is_recorded_while_frozen() -> void:
 	# So the replay after release includes what the pilot did as the arm let
 	# go, which the server applied as soon as its ship was free.

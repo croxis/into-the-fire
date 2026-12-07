@@ -349,3 +349,17 @@ func test_a_nan_on_the_wire_is_refused() -> void:
 	var bytes := InputChannel.encode([InputChannel.make_record(3, Vector3.ZERO, Vector3.ZERO)])
 	bytes.encode_float(4, NAN)
 	assert_ne(server.receive(InputChannel.decode(bytes)), "")
+
+
+func test_the_server_notes_the_tick_it_applied_each_input_at() -> void:
+	# The pilot's client learns how far ahead its predicted ship runs from it
+	# (PredictionClock).
+	server.receive(client.record(_rec(10)))
+	server.receive(client.record(_rec(11)))
+	server.next(500)
+	assert_eq(server.last_applied_at, 500)
+	server.next(501)
+	assert_eq(server.last_applied_tick, 11)
+	assert_eq(server.last_applied_at, 501)
+	server.next(502)  # Dry: the last input holds.
+	assert_eq(server.last_applied_at, 501, "still the tick input 11 was applied at")

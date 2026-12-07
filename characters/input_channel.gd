@@ -46,6 +46,10 @@ const _TOGGLE_FIELDS: Array[String] = ["autospin_toggle", "autobreak_toggle"]
 
 ## Server: the client tick of the last input handed out by next(), -1 before any.
 var last_applied_tick := -1
+## Server: the server tick that input was applied at (next's server_tick), -1
+## before any. The pilot's client learns from the difference how far ahead its
+## predicted ship runs (PredictionClock).
+var last_applied_at := -1
 
 var _recent: Array[Dictionary] = []  # Client: the latest records, oldest first.
 var _queue: Dictionary[int, Dictionary] = {}  # Server: tick -> record.
@@ -170,10 +174,10 @@ func receive(packet: Variant) -> String:
 	return ""
 
 
-## Server: the input for this tick. With nothing new queued (or the cushion
-## still filling), the last input holds (minus one-shot toggles) and
-## last_applied_tick stays put.
-func next() -> Dictionary:
+## Server: the input for this tick, server tick [param server_tick]. With
+## nothing new queued (or the cushion still filling), the last input holds
+## (minus one-shot toggles) and last_applied_tick stays put.
+func next(server_tick := -1) -> Dictionary:
 	_ticks_since_shrink += 1
 	if _queue.is_empty():
 		if not _buffering:  # Ran dry: too small for this link.
@@ -204,6 +208,7 @@ func next() -> Dictionary:
 	_last = _with_carried(_queue[tick])
 	_queue.erase(tick)
 	last_applied_tick = tick
+	last_applied_at = server_tick
 	return _last
 
 

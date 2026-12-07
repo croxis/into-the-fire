@@ -435,7 +435,7 @@ func _receive_snapshot(tick: int, server_transform: Transform3D, server_velocity
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Vector3,
 		server_spin: Vector3, frozen := false, queued := -1, cushion := 0,
-		turrets := PackedByteArray()) -> void:
+		turrets := PackedByteArray(), applied_at := -1) -> void:
 	# The pilot gets no snapshots of their own ship, so its turrets come here.
 	if not turrets.is_empty():
 		show_turret_angles(decode_turret_angles(turrets))
@@ -445,7 +445,7 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 	server.transform = server_transform
 	server.linear_velocity = server_velocity
 	server.angular_velocity = server_spin
-	reconciler.receive(ack, server, frozen, queued, cushion)
+	reconciler.receive(ack, server, frozen, queued, cushion, applied_at)
 
 
 ## One netfox tick (netcode slice N2), in on_tick: characters have already

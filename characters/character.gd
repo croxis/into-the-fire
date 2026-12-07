@@ -268,7 +268,7 @@ func _apply_input(_dt: float, tick: int) -> void:
 		r = InputChannel.make_record(tick, throttles[0], throttles[1], false, false, false,
 				ai_pilot.wants_fire())
 	elif source == InputSource.CHANNEL:
-		r = input_channel.next()
+		r = input_channel.next(tick)
 		if not _first_remote_input_logged and input_channel.last_applied_tick >= 0:
 			_first_remote_input_logged = true
 			Log.log(["First input from ", name, " applied (client tick ",

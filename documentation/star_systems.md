@@ -79,7 +79,12 @@ in space as it orbits.
   component's state.
 - It is kinematic: Jolt moves it to each tick's place over the step, so ships hit a moving body.
   `Ship.motion_velocity` gives its body's velocity.
-- Clients place it at their own present tick, where they fly their own ship.
+- Clients place it where they fly their own ship: the pilot's client predicts its ship k ticks ahead of its
+  own tick (the server applies input N at its tick N + k; k is several ticks right after a launch and
+  settles toward 0 as the input lead adapts). The server sends the tick each acked input was applied at
+  with the pilot's state, and `PredictionClock` (`Galaxy.prediction_clock`) eases the client's rails to
+  tick + k. Placed at its plain tick, B5 was k x 37.6 m from the pilot's ship (a ~409 m correction at
+  launch in a 50 ms lag run; one 71 m correction with the clock, about 1.9 ticks of B5 motion, cause not yet found).
 - `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`. The
   playtest stays in `b5:test_system` until ship gravity and flight relative to B5 exist (owner,
   2026-12-06): until then a fighter in Ran brakes to a stop in the star's frame and B5 leaves it behind at

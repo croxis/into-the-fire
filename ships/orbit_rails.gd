@@ -21,6 +21,8 @@ extends SpaceObjectComponent
 var _active := false
 var _basis := Basis.IDENTITY
 var _ephemeris_cache: Ephemeris  # Its system's, found once when it starts.
+## Tests: the client clock to place it by, instead of its Galaxy's.
+var prediction_clock_override: PredictionClock
 
 
 func _enter_tree() -> void:
@@ -77,14 +79,33 @@ func velocity_at(tick: float) -> Vector3:
 	return ephemeris.velocity_of(body_id, System.seconds_at(tick)) if ephemeris else Vector3.ZERO
 
 
-## Its velocity now (this machine's tick).
+## Its velocity now (this machine's tick, ahead as our own ship is on a client).
 func velocity() -> Vector3:
-	return velocity_at(NetworkTime.tick) if _active else Vector3.ZERO
+	if not _active:
+		return Vector3.ZERO
+	var clock := _clock()
+	return velocity_at(NetworkTime.tick + (clock.offset() if clock else 0.0))
 
 
 func _on_tick(_dt: float, tick: int) -> void:
 	if _active:
-		object.place(transform_after(tick))
+		object.place(transform_after(_tick_here(tick)))
+
+
+## The server tick to place it at when this machine runs [param tick]: the same
+## on the server; on a client, where its own predicted ship is (PredictionClock),
+## so the two agree (about 7 ticks ahead after a launch, 37.6 m a tick at B5).
+func _tick_here(tick: int) -> float:
+	var clock := _clock()
+	return clock.tick_for(tick) if clock else float(tick)
+
+
+func _clock() -> PredictionClock:
+	if prediction_clock_override:
+		return prediction_clock_override
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		return null
+	return object.galaxy.prediction_clock if object and object.galaxy else null
 
 
 ## Moves it onto its body at once (a teleport, before it turns kinematic: moved
@@ -99,7 +120,7 @@ func _start() -> void:
 		return
 	_ephemeris_cache = ephemeris
 	_basis = object.global_basis.orthonormalized()
-	object.place(transform_after(NetworkTime.tick - 1))
+	object.place(transform_after(_tick_here(NetworkTime.tick) - 1))
 	object.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	object.freeze = true
 	object.linear_velocity = Vector3.ZERO
