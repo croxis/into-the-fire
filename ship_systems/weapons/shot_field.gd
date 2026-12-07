@@ -22,6 +22,10 @@ signal hit(shot: Shot, target: Ship, at: Vector3)
 
 var _shots: Array[Shot] = []
 var _probe: HullProbe  # Server: tests hulls in their own frames (made when first needed).
+## Server: HullProbe for sight lines (first_hull_along), apart from _probe so a
+## pilot's check between steps never leaves the shots' probe a stale hull.
+var _sight_probe: HullProbe
+var _steps := 0  # Physics steps seen (record_history): when hulls may have moved.
 ## Server: each ship's rewound poses this tick, [then_from, then_to], by
 ## "ship id:rewind ticks" (_rewound_pair); cleared when the tick changes.
 var _rewound := {}
@@ -60,6 +64,7 @@ func _history_ticks() -> int:
 ## Server, after each physics step: where every ship in the system is at
 ## [param tick], for rewound checks.
 func record_history(tick: int) -> void:
+	_steps += 1
 	if _system.multiplayer.has_multiplayer_peer() and not _system.multiplayer.is_server():
 		return
 	for ship in _system.get_ships():
@@ -303,6 +308,48 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 			best_at = now * a.lerp(b, fraction)
 	if best:
 		_last_hit_at = best_at
+	return best
+
+
+## Server: the ships but [param skip] whose bounding spheres (visual_radius)
+## the line from [param from] to [param to] passes through, nearest first by
+## where it could first meet each: [ship, fraction (0 to 1)] pairs.
+func ships_near_line(from: Vector3, to: Vector3, skip: Ship) -> Array:
+	var length := maxf(from.distance_to(to), 1e-9)
+	var out := []
+	for ship in _system.get_ships():
+		if ship == skip:
+			continue
+		var at := ship.global_position
+		var radius := ship.visual_radius()
+		if Geometry3D.get_closest_point_to_segment(at, from, to).distance_to(at) > radius:
+			continue
+		out.append([ship, maxf((at - from).dot(to - from) / length - radius, 0.0) / length])
+	out.sort_custom(func(x: Array, y: Array) -> bool: return x[1] < y[1])
+	return out
+
+
+## Server: the ship whose hull the line from [param from] to [param to] meets
+## first, of [param near] (ships_near_line); null when it meets none. Each is
+## tested alone in its own frame (HullProbe), as shots are: a ray in the
+## system's space, slanted, missed hulls far from the origin (Jolt's broadphase
+## is single precision; at Babylon 5 in Ran floats are 16 km apart). Only hulls:
+## no other physics body stops it. Nearest first, so it stops once a hit is
+## nearer than the next ship's sphere.
+func first_hull_along(from: Vector3, to: Vector3, near: Array) -> Ship:
+	if _sight_probe == null:
+		_sight_probe = HullProbe.new()
+	var best: Ship = null
+	var best_fraction := INF
+	for pair in near:
+		if pair[1] > best_fraction:
+			break
+		var ship: Ship = pair[0]
+		var to_ship := ship.global_transform.affine_inverse()
+		var fraction := _sight_probe.fraction(ship, to_ship * from, to_ship * to, 0.0, _steps)
+		if fraction < best_fraction:
+			best_fraction = fraction
+			best = ship
 	return best
 
 

@@ -57,8 +57,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   not sensors, decides there. Orders wait while it fights. Its trigger rides in its input record
   (`Character._apply_input`), so NPC shots are the players' fire events and the server decides hits. It
   Players see the same rule: `ContactBrackets` draws hostile ships red. It turns its guns (not nose) on the lead point and holds fire unless the first hull along them is the
-  target's (`AiPilot.line_clear`: one physics ray, past its own bodies; a bounding-sphere check per ship
-  per tick was too coarse near Babylon 5 and slowed the server to a third of real time).
+  target's (`AiPilot.line_clear`: each hull near the line tested in its own frame,
+  `ShotField.first_hull_along`, since world rays missed hulls in Ran; a bounding-sphere check alone was too
+  coarse near Babylon 5 and slowed the server to a third of real time).
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.

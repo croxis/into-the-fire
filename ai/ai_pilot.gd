@@ -345,29 +345,24 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 
 ## Whether the first hull along [param axis] from [param ship], out to
 ## [param distance], is [param enemy]'s or none: bolts hit anything, friend or
-## not, so it holds fire rather than shoot through one. One ray in the system's
-## physics space, as ShotField's own hit tests (a bounding sphere was too coarse:
+## not, so it holds fire rather than shoot through one. Tested as shots are,
+## each hull near the line in its own frame (ShotField.first_hull_along): a ray
+## in the system's space missed hulls far from the origin, so NPCs fired
+## through friends beside Babylon 5 in Ran (a bounding sphere was too coarse:
 ## Babylon 5's covers kilometres round a fighter just launched from it).
 static func line_clear(ship: Ship, enemy: Ship, axis: Vector3, distance: float,
 		from := Vector3.INF) -> bool:
 	var system := System.find_for(ship)
 	if system == null:
 		return true
-	var space := system.find_world_3d().direct_space_state
 	# From [param from] when given (a turret's guns), else the ship's centre.
 	var start := from if from.is_finite() else ship.global_position
-	var ray := PhysicsRayQueryParameters3D.create(start, start + axis * distance)
-	var skip: Array[RID] = [ship.get_rid()]
-	for _i in 8:  # Past its own inner bodies (cockpit, bays), as many as it has.
-		ray.exclude = skip
-		var hit := space.intersect_ray(ray)
-		if hit.is_empty():
-			return true
-		var struck := ShotField._ship_of(hit.collider)
-		if struck != ship:
-			return struck == null or struck == enemy
-		skip.append(hit.rid)
-	return true
+	var end := start + axis * distance
+	var near := system.shots.ships_near_line(start, end, ship)
+	if near.all(func(pair: Array) -> bool: return pair[0] == enemy):
+		return true  # Only the enemy near the line: hit or not, nothing else is.
+	var struck := system.shots.first_hull_along(start, end, near)
+	return struck == null or struck == enemy
 
 
 ## Where to aim from [param from] (moving at [param from_velocity]) to hit a

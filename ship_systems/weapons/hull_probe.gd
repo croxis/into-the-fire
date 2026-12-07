@@ -22,6 +22,10 @@ var _body: RID
 var _state: PhysicsDirectSpaceState3D
 var _loaded_id := 0
 var _loaded_tick := -1
+## Ship instance id -> its hull_bodies, found once: walking Babylon 5's 541
+## nodes took 66 us of a 74 us load (2026-12-07). A body added under a ship
+## later isn't seen; one freed makes its ship's list be found again.
+var _bodies: Dictionary[int, Array] = {}
 
 
 func _init() -> void:
@@ -41,10 +45,11 @@ func _notification(what: int) -> void:
 
 ## How far along [param a] to [param b] (0 to 1), points in [param ship]'s own
 ## frame (its body's transform, inverted, times the world point), a bolt of
-## [param radius] first touches its hull at server tick [param tick]; INF when
-## it doesn't. The hull is reloaded when the ship asked about or the tick
-## changes: shots near two ships at once reload it each time (fine for a few;
-## a probe body per ship would need a space each, should fights get big).
+## [param radius] first touches its hull now; INF when it doesn't. The hull is
+## reloaded when the ship asked about or [param tick] changes (a server tick,
+## or any count that changes when hulls may have moved): shots near two ships
+## at once reload it each time (fine for a few; a probe body per ship would
+## need a space each, should fights get big).
 func fraction(ship: Ship, a: Vector3, b: Vector3, radius: float, tick: int) -> float:
 	if a == b:
 		return INF
@@ -59,7 +64,7 @@ func fraction(ship: Ship, a: Vector3, b: Vector3, radius: float, tick: int) -> f
 func _load(ship: Ship) -> void:
 	PhysicsServer3D.body_clear_shapes(_body)
 	var to_ship := ship.global_transform.affine_inverse()
-	for body in hull_bodies(ship):
+	for body: PhysicsBody3D in _hull_bodies_of(ship):
 		var on_ship := Transform3D.IDENTITY if body == ship else to_ship * body.global_transform
 		for owner in body.get_shape_owners():
 			if body.is_shape_owner_disabled(owner):
@@ -67,6 +72,17 @@ func _load(ship: Ship) -> void:
 			var at := on_ship * body.shape_owner_get_transform(owner)
 			for i in body.shape_owner_get_shape_count(owner):
 				PhysicsServer3D.body_add_shape(_body, body.shape_owner_get_shape(owner, i).get_rid(), at)
+
+
+func _hull_bodies_of(ship: Ship) -> Array:
+	var id := ship.get_instance_id()
+	var bodies: Array = _bodies.get(id, [])
+	if bodies.is_empty() or not bodies.all(func(b: Object) -> bool: return is_instance_valid(b)):
+		if _bodies.size() > 512:  # Forget ships long gone.
+			_bodies.clear()
+		bodies = hull_bodies(ship)
+		_bodies[id] = bodies
+	return bodies
 
 
 ## The physics bodies a shot can hit on [param ship]: its own and those under

@@ -203,8 +203,9 @@ star system, or as it is in test_system and the title screen (owner 2026-12-06).
   Jolt's broadphase tests rays and shape casts in single precision, even in this double build: at Ran's
   1.58e11 m (16 km between floats) a ray that isn't axis-aligned can miss a ship it passes through
   (found 2026-12-06). Shot hits avoid it (owner's choice): each ship is tested alone in its own frame in
-  a small space at the origin (`HullProbe`, `ShotField._hull_hit`). Other world-space queries still have
-  it: an NPC's line of fire (`AiPilot.line_clear`).
+  a small space at the origin (`HullProbe`, `ShotField._hull_hit`), and so is an NPC's line of fire
+  (`AiPilot.line_clear` -> `ShotField.first_hull_along`, 2026-12-07). Area overlaps (docking bays, deck
+  control, spawn clearance, escort) still use the zone's space, untested this far out.
 - **Ephemeris times cost.** A time not in its two-slot cache solves every body (about 8 µs in Ran). Per tick
   is fine; per shot and ship is not: the server's rewind moved each ship with its body for every shot and
   held the server at 1 frame a second under a player's fire, until each ship's rewound pose was kept for
