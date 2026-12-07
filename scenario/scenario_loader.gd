@@ -154,6 +154,18 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 	return registry
 
 
+## The scenarios a host may start a game from: [id, title] for each content
+## ID of kind "scenario" in [param content], in the registry's order (the
+## main menu's Game Type; title empty: its ID).
+static func choices(content: ContentRegistry) -> Array:
+	var out := []
+	for id in content.ids(&"scenario"):
+		var scenario := load(content.path_of(id)) as Scenario
+		if scenario:
+			out.append([id, scenario.title if not scenario.title.is_empty() else str(id)])
+	return out
+
+
 ## Places the scenario's ships and crew, and its other objects (a jump gate).
 ## Returns the ships, in scenario order.
 ## [param systems] maps a system content ID to its node in the tree (a System,

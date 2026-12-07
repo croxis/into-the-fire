@@ -1,7 +1,12 @@
 extends Control
 
 signal join_game(ip, port: int, player_name: String, server_password: String, player_password: String)
-signal new_game(game_name: String, player_name: String, port: int, server_password: String, player_password: String)
+signal new_game(game_name: String, player_name: String, port: int, server_password: String, player_password: String, scenario_id: StringName)
+
+## The Game Type remembered between games (PlayerConfig).
+const SCENARIO_SECTION := "player"
+const SCENARIO_KEY := "scenario"
+const GAME_TYPE := "HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditGameType"
 signal set_resolution(resolution: Vector2i)
 signal set_taa(status: bool)
 signal set_msaa(status: int)
@@ -47,6 +52,7 @@ func _ready():
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonVR.set_pressed_no_signal(_xr_running())
 	_fill_vortex_styles()
 	_fill_hyperspace_options()
+	_fill_game_types()
 
 
 func close_all() -> void:
@@ -91,7 +97,9 @@ func _on_button_new_server_pressed():
 	var player_pass = $HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditPlayerPass.text
 	PlayerConfig.set_config("player", "name", new_player_name)
 	PlayerConfig.set_config("player", "port", port)
-	new_game.emit(game_name, new_player_name, port, server_pass, player_pass)
+	var scenario_id := chosen_scenario()
+	PlayerConfig.set_config(SCENARIO_SECTION, SCENARIO_KEY, str(scenario_id))
+	new_game.emit(game_name, new_player_name, port, server_pass, player_pass, scenario_id)
 
 
 func _on_button_join_server_pressed():
@@ -229,3 +237,25 @@ func _on_check_button_vr_toggled(button_pressed: bool) -> void:
 static func _xr_running() -> bool:
 	var xr := XRServer.find_interface("OpenXR")
 	return xr != null and xr.is_initialized()
+
+
+## Game Type (owner, 2026-12-06): which scenario a host starts from, one entry
+## per scenario in the content (ScenarioLoader.choices), its ID kept as the
+## item's metadata. Shows the last one hosted, else Galaxy's default.
+func _fill_game_types() -> void:
+	var button: OptionButton = get_node(GAME_TYPE)
+	button.clear()
+	var last := StringName(str(PlayerConfig.get_config(SCENARIO_SECTION, SCENARIO_KEY, "")))
+	for choice in ScenarioLoader.choices(Content.registry):
+		button.add_item(choice[1])
+		button.set_item_metadata(button.item_count - 1, choice[0])
+		if choice[0] == last or (button.selected == -1 and choice[0] == Galaxy.DEFAULT_SCENARIO):
+			button.select(button.item_count - 1)
+
+
+## The scenario chosen under Game Type, or Galaxy's default when none is.
+func chosen_scenario() -> StringName:
+	var button: OptionButton = get_node(GAME_TYPE)
+	if button.selected == -1:
+		return Galaxy.DEFAULT_SCENARIO
+	return StringName(str(button.get_item_metadata(button.selected)))

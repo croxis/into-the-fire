@@ -348,3 +348,27 @@ func test_playtest_has_an_enemy_its_players_cannot_see_at_first() -> void:
 			add_child_autofree(watcher)
 			watcher.global_position = own.position
 			assert_false(watcher.sensor_check(target), "%s can't see %s" % [own.content_id, enemy.ship_name])
+
+
+func test_the_hosts_game_types_are_the_contents_scenarios() -> void:
+	var registry := ContentRegistry.new()
+	registry.load_manifest("res://content/babylon5.cfg")
+	var choices := ScenarioLoader.choices(registry)
+	var ids := choices.map(func(c: Array) -> StringName: return c[0])
+	assert_has(ids, &"b5:playtest")
+	assert_has(ids, &"b5:ran_test")
+	assert_has(choices, [&"b5:playtest", "Babylon 5 playtest"], "named by its title")
+
+
+func test_the_main_menu_offers_them_and_hosts_the_choice() -> void:
+	# Not added to the tree: its _ready applies window settings.
+	var menu: Control = load("res://ui/main_menu/main_menu.tscn").instantiate()
+	menu._fill_game_types()
+	var button: OptionButton = menu.get_node(menu.GAME_TYPE)
+	assert_eq(button.item_count, ScenarioLoader.choices(Content.registry).size())
+	assert_ne(button.selected, -1, "one is chosen")
+	for i in button.item_count:
+		if button.get_item_metadata(i) == &"b5:ran_test":
+			button.select(i)
+	assert_eq(menu.chosen_scenario(), &"b5:ran_test")
+	menu.free()

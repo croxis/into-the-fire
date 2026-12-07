@@ -282,7 +282,9 @@ func _on_network_connection_succeeded():
 	end_title_sequence()
 
 
-func _on_main_menu_new_game(game_name, player_name, port, server_password, player_password):
+func _on_main_menu_new_game(game_name, player_name, port, server_password, player_password,
+		scenario_id := Galaxy.DEFAULT_SCENARIO):
+	$Galaxy.scenario_id = scenario_id  # The host's Game Type.
 	$Galaxy.max_rewind_ticks = ShotField.ticks_for_ms(options.max_rewind_ms)
 	if not $network.host_server(game_name, player_name, port, server_password, player_password):
 		return

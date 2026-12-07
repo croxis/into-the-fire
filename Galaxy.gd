@@ -25,8 +25,11 @@ var scene_loader: Callable = WorldBuilder.load_now
 ## Held while a world is being built: scene loads call back into it later.
 var _builder: WorldBuilder
 
-## The scenario a new game starts from (content ID, kind "scenario").
-@export var scenario_id: StringName = &"b5:playtest"
+## The scenario a new world starts from when none is chosen.
+const DEFAULT_SCENARIO := &"b5:playtest"
+## The scenario a new game starts from (content ID, kind "scenario"): the
+## host's Game Type in the main menu, or --scenario.
+@export var scenario_id: StringName = DEFAULT_SCENARIO
 
 
 ## Draws the zone the local player is in. Unused on a dedicated server.

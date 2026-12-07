@@ -1,7 +1,9 @@
 # Scenarios
 
 A scenario is the starting state of a world: its factions, the star systems to load, and the ships
-and crew in them. A new game starts from one. Galaxy uses `scenario_id` (default `b5:playtest`).
+and crew in them. A new game starts from one. Galaxy uses `scenario_id` (default `b5:playtest`): a host
+picks it under Game Type in the main menu (every scenario in the content, by title, `ScenarioLoader.choices`;
+the last one hosted is remembered), a dedicated server with `--scenario`.
 
 Making the star systems themselves: `documentation/star_systems.md`.
 
