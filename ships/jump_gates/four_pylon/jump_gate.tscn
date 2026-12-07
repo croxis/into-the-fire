@@ -1,9 +1,5 @@
 [gd_scene format=3 uid="uid://b7au7mgro1f5g"]
 
-[ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="so_script"]
-[ext_resource type="Script" uid="uid://404kwc3qe8la" path="res://ship_systems/jump_drive/jump_drive.gd" id="jd_script"]
-[ext_resource type="Script" uid="uid://coa2f21nfc5pp" path="res://ship_systems/jump_drive/vortex_forming.gd" id="vf_script"]
-[ext_resource type="Script" uid="uid://p7h5u4627j0s" path="res://ship_systems/jump_drive/jump_gate_control.gd" id="gc_script"]
 [ext_resource type="PackedScene" uid="uid://d0ktafc687puh" path="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf" id="1_dr4yx"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="2_5f5s0"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_blue_metal.tres" id="2_bqsr2"]
@@ -14,7 +10,12 @@
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_flash.tres" id="8_fu361"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_washout.tres" id="9_washo"]
 [ext_resource type="AudioStream" uid="uid://dflecegdfemww" path="res://sfx/jump1.wav" id="10_7exhk"]
+[ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="16_36fpj"]
+[ext_resource type="Script" uid="uid://p7h5u4627j0s" path="res://ship_systems/jump_drive/jump_gate_control.gd" id="gc_script"]
+[ext_resource type="Script" uid="uid://404kwc3qe8la" path="res://ship_systems/jump_drive/jump_drive.gd" id="jd_script"]
 [ext_resource type="Script" uid="uid://s1v4lqxegqm" path="res://ui/reducible_flash_light.gd" id="rfl_1"]
+[ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="so_script"]
+[ext_resource type="Script" uid="uid://coa2f21nfc5pp" path="res://ship_systems/jump_drive/vortex_forming.gd" id="vf_script"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syh0j"]
 cull_mode = 2
@@ -401,13 +402,13 @@ visible = false
 visible = false
 
 [node name="VortexOut" parent="1" index="6" unique_id=1685170414]
-visible = false
 transform = Transform3D(0.0013383256, 0, 0, 0, 1.0530117292095568e-19, -0.001277516, 0, 0.0017196987, 7.822529486671813e-20, -7873.041, 90.70440673828124, 161.4334)
+visible = false
 surface_material_override/0 = ExtResource("2_5f5s0")
 surface_material_override/1 = SubResource("StandardMaterial3D_syh0j")
 
 [node name="VortexOutMatRotObj" parent="1" index="7" unique_id=531218654]
-transform = Transform3D(763.67566, 0, 0, 0, 33.3112986263961, -762.948737848901, 0, 762.948737848901, 33.3112986263961, -23.174995, 0, 0)
+transform = Transform3D(763.67566, 0, 0, 0, 33.3112986263961, -762.9487378489011, 0, 762.9487378489011, 33.3112986263961, -23.174995, 0, 0)
 
 [node name="JumpPointAnimation" type="AnimationPlayer" parent="." unique_id=956561124]
 libraries/ = SubResource("AnimationLibrary_0q8hg")
@@ -481,16 +482,19 @@ transform = Transform3D(0, 0, 1, 1, 0, 0, 0, 1, 0, 5454.160336863955, 90.7044067
 
 [node name="JumpDrive" type="Node3D" parent="." unique_id=1960482175]
 script = ExtResource("jd_script")
+vortex_at = NodePath("../VortexMouth")
+vortex_delay = 2.7
 effect = NodePath("../JumpPointAnimation")
 open_seconds = 4.38
 close_seconds = 0.88
-vortex_at = NodePath("../VortexMouth")
-vortex_delay = 2.7
 
 [node name="VortexForming" type="Node3D" parent="." unique_id=1288451933]
 script = ExtResource("vf_script")
 
 [node name="JumpGateControl" type="Node3D" parent="." unique_id=388207461]
 script = ExtResource("gc_script")
+
+[node name="OrbitRails" type="Node3D" parent="." unique_id=948847263]
+script = ExtResource("16_36fpj")
 
 [editable path="1"]

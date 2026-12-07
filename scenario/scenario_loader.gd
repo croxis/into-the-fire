@@ -170,6 +170,12 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 		object.position = entry.position
 		object.rotation_degrees = entry.rotation_degrees
 		object.excluded_from_picture = entry.excluded_from_picture
+		if entry.rails_body != &"":
+			var rails := object.get_component(OrbitRails) as OrbitRails
+			if rails:
+				rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
+			else:
+				push_error("Scenario: %s has no OrbitRails to ride %s" % [entry.content_id, entry.rails_body])
 		var ship := object as Ship
 		if ship == null:  # An object that isn't a ship: a jump gate.
 			system.add_object(object)

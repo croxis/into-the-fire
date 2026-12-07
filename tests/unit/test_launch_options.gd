@@ -188,3 +188,10 @@ func test_test_players_can_have_their_own_names() -> void:
 	assert_eq(options.player_name, "Test Player 2")
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--testplayer"])).player_name, "Test Player")
 	assert_false("--name=Test Player 2" in options.unknown)
+
+
+func test_a_host_can_pick_a_scenario() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--testserver", "--scenario=b5:ran_test"]))
+	assert_eq(o.scenario, &"b5:ran_test")
+	assert_eq(o.unknown, PackedStringArray())
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--server"])).scenario, &"", "empty: Galaxy's default")

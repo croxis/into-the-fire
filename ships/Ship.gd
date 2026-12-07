@@ -112,6 +112,9 @@ var _entry_held := false  # Whether this machine has held the ship on its entry 
 func motion_velocity() -> Vector3:
 	if entry_ride or (not _ride_over and ride):
 		return _ride_velocity
+	var rails := get_component(OrbitRails) as OrbitRails
+	if rails and rails.is_active():
+		return rails.velocity()  # Kinematic: Jolt's own velocity lags a step.
 	return linear_velocity
 
 
@@ -397,7 +400,8 @@ func _exit_tree() -> void:
 func _after_tick_loop() -> void:
 	if multiplayer.is_server():
 		reconciler.send_state()
-		snapshots.send(NetworkTime.tick - 1)  # The last tick just run.
+		if not on_rails():  # Every machine places it from the tick (OrbitRails).
+			snapshots.send(NetworkTime.tick - 1)  # The last tick just run.
 		# Each remote player gunning a turret: its angles, for their prediction.
 		for console in $Consoles.get_children():
 			var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
@@ -615,7 +619,7 @@ func thrust(center_of_mass: Vector3, basis: Basis) -> Array[Vector3]:
 
 
 func _process(_delta: float) -> void:
-	if multiplayer.has_multiplayer_peer():
+	if multiplayer.has_multiplayer_peer() and not on_rails():
 		snapshots.draw(SnapshotClock.local_now())
 	#DebugDraw3D.draw_arrow_ray(global_position, target_rot, 32.0, Color.LAVENDER, 0.5)
 	#DebugDraw3D.draw_arrow(global_position, global_position+Vector3(0,0,-2050), Color.MAGENTA, 32, false)

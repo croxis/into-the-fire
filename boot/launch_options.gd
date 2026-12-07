@@ -27,6 +27,9 @@ var max_rewind_ms := 250
 ## Steam Deck joining a --testserver on the dev machine.
 var host := DEFAULT_HOST
 var xr := false
+## --scenario=ID: the scenario a hosted world starts from (content ID, e.g.
+## b5:ran_test); empty for Galaxy's default (b5:playtest).
+var scenario: StringName = &""
 ## --faction=NAME: a test player (or the test server's host) spawns in this faction as soon as it joins,
 ## instead of waiting in the join menu (for automated two-process tests).
 var faction := ""
@@ -106,6 +109,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 		options.host = flags["host"]
 	options.xr = flags.has("xr_mode")
 	options.faction = flags.get("faction", "")
+	options.scenario = StringName(flags.get("scenario", ""))
 	options.spawn_at = flags.get("spawn-at", "")
 	if flags.get("name", "") != "":
 		options.player_name = flags["name"]
@@ -116,7 +120,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.dock = flags.has("dock")
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "spawn-at", "launch", "fire", "fly", "gun", "dock", "max-rewind", "name"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "max-rewind", "name"]:
 			options.unknown.append("--" + key)
 	return options
 

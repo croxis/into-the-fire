@@ -8,6 +8,7 @@ extends Resource
 @export var ship_name := ""
 ## Content ID of the system it starts in. Must be listed in Scenario.systems.
 @export var system: StringName
+## Where it starts. Ignored for one on rails (rails_body).
 @export var position := Vector3.ZERO
 ## Its turn, in degrees (Euler, as Node3D.rotation_degrees).
 @export var rotation_degrees := Vector3.ZERO
@@ -16,3 +17,7 @@ extends Resource
 @export var crew: Array[ScenarioCrew] = []
 ## Kept out of its side's shared picture (see Ship).
 @export var excluded_from_picture := false
+## The body whose Kepler rails it rides (an id in its system's CelestialSystem,
+## e.g. babylon_5), for a station or gate with an OrbitRails; empty for free.
+## Its rotation_degrees still applies: it keeps that turn as it orbits.
+@export var rails_body: StringName

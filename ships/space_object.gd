@@ -204,6 +204,13 @@ func get_component(type: Script) -> SpaceObjectComponent:
 	return null
 
 
+## Whether it rides a body's Kepler rails (OrbitRails): every machine then
+## places it from the tick, and it needs no snapshots.
+func on_rails() -> bool:
+	var rails := get_component(OrbitRails) as OrbitRails
+	return rails != null and rails.is_active()
+
+
 ## The nearest SpaceObject above [param node], or null.
 static func owning(node: Node) -> SpaceObject:
 	var n := node.get_parent()

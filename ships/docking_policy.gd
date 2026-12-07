@@ -33,7 +33,8 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 			return "%s is no bay for small craft" % bay.name
 		if cleared != bay:
 			return "cleared for %s, not %s" % [cleared.name, bay.name] if cleared else "no clearance"
-	var speed := (ship.linear_velocity - carrier.linear_velocity).length()
+	# motion_velocity: a carrier on rails is kinematic, its linear_velocity zero (OrbitRails).
+	var speed := (ship.linear_velocity - carrier.motion_velocity()).length()
 	if speed > carrier.max_docking_speed:
 		return "too fast (%d m/s, at most %d)" % [roundi(speed), roundi(carrier.max_docking_speed)]
 	var crew := ship.get_crew().size()

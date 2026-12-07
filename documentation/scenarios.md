@@ -14,7 +14,7 @@ setting) is a new scenario file, with no change to Galaxy.
 | --- | --- | --- |
 | `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`. |
 | `ScenarioFaction` | `scenario/scenario_faction.gd` | Name, parent name, wing and player flags, optional `FactionDoctrine`. |
-| `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position, faction name, crew. |
+| `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`), faction name, crew. |
 | `ScenarioCrew` | `scenario/scenario_crew.gd` | Name, faction name (empty: the ship's), console to sit at. |
 | `ScenarioLoader` | `scenario/scenario_loader.gd` | Checks a scenario and builds the world from it. |
 | `WorldIds` | `world_ids.gd` | Ship and pilot IDs for one world (`Galaxy.ids`). |

@@ -102,6 +102,8 @@ func _start_dedicated() -> void:
 		get_tree().quit(1)
 		return
 	$Galaxy.game_name = options.game_name
+	if options.scenario:
+		$Galaxy.scenario_id = options.scenario
 	if not $Galaxy.start_new_world():
 		print("No world to serve: the scenario is missing or invalid (see the log).")
 		get_tree().quit(1)
@@ -120,6 +122,8 @@ func _start_test_server() -> void:
 				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at),
 				CONNECT_ONE_SHOT)
 	$Galaxy.game_name = "Test Server"
+	if options.scenario:
+		$Galaxy.scenario_id = options.scenario
 	$Galaxy.start_new_world(true)
 
 

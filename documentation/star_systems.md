@@ -67,6 +67,24 @@ Orbit elements, astronomers' convention (ecliptic, Z up; the game turns them int
 | `inclination_deg`, `ascending_node_deg`, `argument_of_periapsis_deg` | The orbit's tilt and turn, in degrees. 0 for a flat orbit. |
 | `mean_anomaly_deg` | Where on the orbit the body is at the epoch (tick 0). |
 
+## Stations and gates on rails
+
+A station or gate rides a body with an `OrbitRails` component (`ships/orbit_rails.gd`; Babylon 5 and the
+jump gate have one, free by default). A scenario entry names the body in `rails_body`
+(`ScenarioShip`); its `position` is then ignored and its `rotation_degrees` kept: it stays turned that way
+in space as it orbits.
+
+- Every machine places it each tick from `System.ephemeris` (no snapshots: `SpaceObject.on_rails`), as
+  Babylon 5's rotation already runs on the clock. The server sends only the body's id, once, in the
+  component's state.
+- It is kinematic: Jolt moves it to each tick's place over the step, so ships hit a moving body.
+  `Ship.motion_velocity` gives its body's velocity.
+- Clients place it at their own present tick, where they fly their own ship.
+- `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`. The
+  playtest stays in `b5:test_system` until ship gravity and flight relative to B5 exist (owner,
+  2026-12-06): until then a fighter in Ran brakes to a stop in the star's frame and B5 leaves it behind at
+  2.26 km/s.
+
 ## Rules worth knowing
 
 - **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum

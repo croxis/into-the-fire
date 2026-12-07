@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="CelestialSystem" format=3 uid="uid://c4faacsqb7g3k"]
 
-[ext_resource type="Script" path="res://addons/kepler/celestial_body.gd" id="1_d6140"]
-[ext_resource type="Script" path="res://addons/kepler/orbit_elements.gd" id="2_rd8yr"]
-[ext_resource type="Script" path="res://addons/kepler/celestial_system.gd" id="3_pylcb"]
+[ext_resource type="Script" uid="uid://psh704va0rga" path="res://addons/kepler/celestial_body.gd" id="1_d6140"]
+[ext_resource type="Script" uid="uid://bjt04i04g0xte" path="res://addons/kepler/orbit_elements.gd" id="2_rd8yr"]
+[ext_resource type="Script" uid="uid://cb53li22qtsvc" path="res://addons/kepler/celestial_system.gd" id="3_pylcb"]
 
 [sub_resource type="Resource" id="Resource_yming"]
 script = ExtResource("1_d6140")
@@ -57,7 +57,7 @@ reference_radius_km = 300.0
 script = ExtResource("2_rd8yr")
 semi_major_axis = 33000.0
 distance_unit = 1
-mean_anomaly_deg = -0.060767999999999996
+mean_anomaly_deg = -0.06076799999999999
 
 [sub_resource type="Resource" id="Resource_6mjx1"]
 script = ExtResource("1_d6140")

@@ -1,0 +1,147 @@
+extends GutTest
+## OrbitRails: a station or gate rides its body's Kepler rails in its system's
+## Ephemeris, set from the tick on the server and on every client alike, so it
+## needs no snapshots (star systems step 2). Uses Ran (b5:ran): B5 and the gate
+## at about 1.58e11 m from the star, moving 2,257 m/s.
+
+const Ticks := preload("res://tests/unit/ticks.gd")
+
+var stepper: ZoneStepper
+var system: System
+
+
+func before_each() -> void:
+	stepper = ZoneStepper.new()
+	add_child_autofree(stepper)
+	system = Content.instantiate(&"b5:ran") as System
+	add_child_autofree(system)
+	stepper.add_zone(system)
+
+
+## [param content_id] put on the rails of [param body], as ScenarioLoader does.
+func _on_rails(content_id: StringName, body: StringName) -> SpaceObject:
+	var object := Content.instantiate(content_id) as SpaceObject
+	(object.get_component(OrbitRails) as OrbitRails).body_id = body
+	if object is Ship:
+		system.add_station(object)
+	else:
+		system.add_object(object)
+	return object
+
+
+func _body_at(body: StringName, tick: float) -> Vector3:
+	return system.ephemeris.position_of(body, System.seconds_at(tick))
+
+
+func test_babylon_5_and_the_gate_have_rails_that_start_free() -> void:
+	for id in [&"b5:babylon_5", &"b5:jump_gate"]:
+		var object := Content.instantiate(id) as SpaceObject
+		var rails := object.get_component(OrbitRails) as OrbitRails
+		assert_not_null(rails, id)
+		if rails:
+			assert_eq(rails.body_id, &"", id)
+		assert_false(object.on_rails(), id)
+		object.free()
+
+
+func test_it_starts_on_its_body_at_once() -> void:
+	var gate := _on_rails(&"b5:jump_gate", &"jump_gate")
+	assert_true(gate.on_rails())
+	assert_almost_eq(gate.global_position, _body_at(&"jump_gate", NetworkTime.tick), Vector3.ONE * 1e-3)
+	assert_gt(gate.global_position.length(), 1.0 * Kepler.AU, "out at Epsilon III, not at the origin")
+
+
+func test_it_follows_its_body_tick_by_tick() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5")
+	var start := station.global_position
+	await Ticks.run(3, 0)
+	# The state after tick 2 is the body at the start of tick 3.
+	assert_almost_eq(station.global_position, _body_at(&"babylon_5", 3), Vector3.ONE * 0.01)
+	assert_almost_eq(station.global_position.distance_to(start), 3 * 2257.3 / 60.0, 0.1, "about 37.6 m a tick")
+
+
+func test_it_keeps_the_turn_it_was_placed_with() -> void:
+	var gate := Content.instantiate(&"b5:jump_gate") as SpaceObject
+	gate.rotation_degrees = Vector3(0, 90, 0)
+	(gate.get_component(OrbitRails) as OrbitRails).body_id = &"jump_gate"
+	system.add_object(gate)
+	var turned := gate.global_basis
+	await Ticks.run(3, 0)
+	assert_almost_eq(gate.global_basis.x, turned.x, Vector3.ONE * 1e-6)
+	assert_almost_eq(gate.global_basis.z, turned.z, Vector3.ONE * 1e-6)
+
+
+func test_a_station_on_rails_is_kinematic_and_moves_at_its_bodys_velocity() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	assert_true(station.freeze)
+	assert_eq(station.freeze_mode, RigidBody3D.FREEZE_MODE_KINEMATIC)
+	var expected := system.ephemeris.velocity_of(&"babylon_5", System.seconds_at(NetworkTime.tick))
+	assert_almost_eq(station.motion_velocity(), expected, Vector3.ONE * 1e-6)
+	assert_almost_eq(station.motion_velocity().length(), 2257.3, 0.5)
+
+
+func test_an_object_off_rails_is_left_alone() -> void:
+	var gate := Content.instantiate(&"b5:jump_gate") as SpaceObject
+	gate.position = Vector3(0, 0, 35000)
+	system.add_object(gate)
+	await Ticks.run(2, 0)
+	assert_false(gate.on_rails())
+	assert_almost_eq(gate.global_position, Vector3(0, 0, 35000), Vector3.ONE * 1e-6)
+
+
+func test_clients_learn_the_body_from_its_state() -> void:
+	var server_gate := _on_rails(&"b5:jump_gate", &"jump_gate")
+	var state: Variant = (server_gate.get_component(OrbitRails) as OrbitRails).get_state()
+	assert_eq(state, &"jump_gate")
+	var client_gate := Content.instantiate(&"b5:jump_gate") as SpaceObject
+	system.add_object(client_gate)
+	(client_gate.get_component(OrbitRails) as OrbitRails).apply_state(state)
+	assert_true(client_gate.on_rails())
+	assert_almost_eq(client_gate.global_position, server_gate.global_position, Vector3.ONE * 1e-3)
+
+
+func test_an_unknown_body_is_an_error_and_leaves_it_off_rails() -> void:
+	var gate := _on_rails(&"b5:jump_gate", &"no_such_body")
+	assert_push_error("no_such_body")
+	assert_false(gate.on_rails())
+
+
+func test_a_system_without_bodies_leaves_it_off_rails() -> void:
+	var plain: System = load("res://systems/system_template.tscn").instantiate()
+	add_child_autofree(plain)
+	var gate := Content.instantiate(&"b5:jump_gate") as SpaceObject
+	(gate.get_component(OrbitRails) as OrbitRails).body_id = &"jump_gate"
+	plain.add_object(gate)
+	assert_push_error("no bodies")
+	assert_false(gate.on_rails())
+
+
+func test_the_ran_test_scenario_puts_babylon_5_and_the_gate_on_rails() -> void:
+	var scenario := load(Content.path_of(&"b5:ran_test")) as Scenario
+	assert_eq(ScenarioLoader.validate(scenario, Content.registry), PackedStringArray())
+	var registry := ScenarioLoader.build_factions(scenario)
+	var ids := WorldIds.new()
+	ScenarioLoader.populate(scenario, Content.registry, registry, {&"b5:ran": system}, ids, 1)
+	var station := system.get_node_or_null("ships/Babylon 5") as SpaceObject
+	var gate := system.get_node_or_null("ships/Babylon 5 Jump Gate") as SpaceObject
+	assert_not_null(station)
+	assert_not_null(gate)
+	if station == null or gate == null:
+		return
+	assert_true(station.on_rails())
+	assert_true(gate.on_rails())
+	assert_almost_eq(station.global_position.distance_to(gate.global_position), 35000.0, 5.0)
+	var mouth := gate.global_transform * Vector3(5453.7, 90.7, 163.9)
+	assert_almost_eq(mouth.distance_to(station.global_position), 30000.0, 1000.0, "its mouth faces B5")
+
+
+func test_docking_speed_is_relative_to_a_station_on_rails() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	var fighter := Content.instantiate(&"b5:aurora_starfury") as Ship
+	system.add_ship(fighter)
+	fighter.place(Transform3D(Basis.IDENTITY, station.global_position + Vector3(0, 0, 500)))
+	fighter.linear_velocity = station.motion_velocity() + Vector3(0, 0, 5)
+	assert_false(DockingPolicy.refusal(station, fighter).begins_with("too fast"),
+			"moving with B5: %s" % DockingPolicy.refusal(station, fighter))
+	fighter.linear_velocity = Vector3.ZERO  # Stopped in the star's frame: B5 passes at 2.26 km/s.
+	assert_string_starts_with(DockingPolicy.refusal(station, fighter), "too fast")

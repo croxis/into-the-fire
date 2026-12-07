@@ -10,11 +10,12 @@
 [ext_resource type="PackedScene" uid="uid://plbif2bjdaj1" path="res://ships/earth alliance/babylon 5/cobra_bays.tscn" id="10_6fysb"]
 [ext_resource type="PackedScene" uid="uid://4xphnpmnqtfs" path="res://ships/earth alliance/babylon 5/neck_section.scn" id="10_7kgi2"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="12_7kgi2"]
-[ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
-[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="13_e8huj"]
+[ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="16_dkpoy"]
 [ext_resource type="Script" uid="uid://bmf6p1656luf0" path="res://ships/earth alliance/babylon 5/rotation.gd" id="18_kr61b"]
 [ext_resource type="Script" uid="uid://dwdl2krk70wrg" path="res://ships/earth alliance/babylon 5/spawner.gd" id="24_empfd"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 
 [sub_resource type="Resource" id="Resource_y8ph0"]
 script = ExtResource("2_p4y7d")
@@ -69,11 +70,11 @@ height = 20000.0
 
 [node name="Babylon 5" unique_id=1278673232 groups=["station"] instance=ExtResource("1_47i3c")]
 camera_path = NodePath("rotation/CnC/Camera3D")
-max_health = 20000
 is_station = true
 has_spawn_points = true
 sensor = SubResource("Resource_y8ph0")
 small_craft_bays = Array[NodePath]([NodePath("rotation/Area3DDockRotate")])
+max_health = 20000
 
 [node name="Crew" parent="." index="3" unique_id=1064126352]
 max_crew = 250000
@@ -136,9 +137,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3529.62, 0, 0)
 script = ExtResource("24_empfd")
 
 [node name="StationCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1280124941 instance=ExtResource("12_7kgi2")]
-camera_path = NodePath("../../rotation/CnC/Camera3D")
 min_rank = 5
 priority = 10
+camera_path = NodePath("../../rotation/CnC/Camera3D")
 
 [node name="CapabilityCommand" parent="Consoles/StationCommand" index="0" unique_id=1583432735 node_paths=PackedStringArray("ship")]
 ship = NodePath("../../..")
@@ -171,6 +172,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10000, -1500, -7000)
 
 [node name="Waypoint5" type="Marker3D" parent="PatrolRoutes/Inner" index="4" unique_id=2100853669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3000, 0, -10000)
+
+[node name="OrbitRails" type="Node3D" parent="." index="16" unique_id=791049460]
+script = ExtResource("16_dkpoy")
 
 [connection signal="body_entered" from="rotation/Area3DDockRotate" to="." method="_on_area_3d_dock_body_entered"]
 
