@@ -58,6 +58,19 @@ void vertex() {
 		base_point_size = log2(intensity)/log(6.0) * base_point_size;
 	}
 	POINT_SIZE = base_point_size;
+
+	// Stars sit at the far end of the depth buffer, behind everything in the
+	// world: they are drawn a parsec per metre from the camera, so without this
+	// anything past a few metres (a planet impostor, a distant ship) was drawn
+	// behind them. Reversed depth: 0 is the far plane, which clears to 0, so
+	// just in front of it (ITF, star systems step 5).
+	POSITION = PROJECTION_MATRIX * vec4(view_vertex, 1.0);
+	POSITION.z = POSITION.w * 1e-12;
+	// The system's own star (the anchor star, micro-parsecs away) is drawn as a
+	// body by the system, where the Ephemeris has it.
+	if (distance_parsecs < 0.01) {
+		POSITION = vec4(2.0, 2.0, 2.0, 1.0);  // Outside the view: dropped.
+	}
 }
 
 

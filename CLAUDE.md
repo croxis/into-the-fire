@@ -67,7 +67,7 @@ machines; nothing on the server path may depend on rendering.
 - `spawning/`: `SpawnService` (`Galaxy.spawns`): first spawn, rejoin, respawn by `RespawnRules`.
 - `scenario/`: `Scenario` resources and `ScenarioLoader`; scenarios are content (`content/scenarios/`).
 - `systems/`: each star system is a zone: a `SubViewport` with its own `World3D`, holding `ships`, `bolts`
-  and their spawners. `System.find_for(node)` finds a node's system. Hyperspace's look: its `CLAUDE.md`.
+  and their spawners. `System.find_for(node)` finds a node's system; `SystemSky` its sun and bodies. Hyperspace's look: its `CLAUDE.md`.
 - `addons/kepler/` (ours): bodies on Keplerian rails, `Ephemeris` (positions by time, SOI, ship gravity);
   its `README.md`. Star systems design: the design doc.
 - `zones/`: `Zones` (`Galaxy.zones`) knows a world's zones and who is in each; look systems up there, never by

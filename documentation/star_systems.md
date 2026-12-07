@@ -132,6 +132,31 @@ doesn't suddenly brake against a new body (owner 2026-12-06: hysteresis plus eas
 - Hyperion launches give fighters the carrier's `motion_velocity`; fog contacts carry it too.
 - The reference is chosen on live ticks only; a replay uses the body chosen now, with its ease by tick.
 
+## Light and bodies on screen (step 5)
+
+Clients only; headless machines build none of it. `SystemSky` (`systems/system_sky.gd`, a node in
+`systems/ran/ran.tscn`) does three things each frame, from the zone camera's eye (`ZoneView.eye_of`) at
+the rails' time (`Galaxy.rails_tick`):
+
+- **Sun light.** A DirectionalLight3D shining from the root body (the star) at the eye. Its energy drops by
+  how much of the star's disc a body covers from the eye (`SystemSky.eclipse`, `covered`: overlap of the
+  two apparent discs). Bodies under 100 km radius (stations) don't eclipse: their shadow darkens only
+  what is near them, which shadow maps draw. Epsilon III sits at mean anomaly -150° round its star so a
+  new world opens with B5 in sunlight, seeing the planet's day side; B5 passes through Epsilon III's
+  shadow about 15 h in and the moon's about 19 h in.
+- **No ambient.** A black environment; a system with a background nebula sets `nebula_energy`, colour and
+  direction for a fill light from it (owner 2026-12-06). Ran has none.
+- **Bodies as impostors.** Each body in `body_scenes` (id -> a scene whose root is a mesh, any size) is
+  drawn at its true direction, 100-200 km from the eye (`drawn_distance`: further for further bodies, by
+  log of the true distance), scaled to its true angular size. Nearer than 100 km, where it is. At 500 km the
+  depth buffer no longer kept the planet in front of the star or the star field, in a window; 200 km
+  did. Ships further than a body's drawn distance, in front of it, are hidden by it. `ZoneView.MIN_FAR` is
+  300 km.
+- The star field (`addons/star_field/star.gdshader`) draws stars at the far end of the depth buffer, so
+  bodies and ships hide them, and skips the system's own star (drawn as a body).
+- Checked in a window with a throwaway scene saving screenshots; unit tests cover the maths
+  (`test_system_sky.gd`). Metallic hulls look dark in sunlight with nothing to reflect: open question.
+
 ## Rules worth knowing
 
 - **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum

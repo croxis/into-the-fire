@@ -64,6 +64,18 @@ func test_the_jump_gate_rides_babylon_5s_orbit_35_km_behind() -> void:
 		assert_lt((gate - station).dot(ahead), 0.0, "behind it (t=%s)" % t)
 
 
+func test_a_new_world_opens_with_babylon_5_in_sunlight() -> void:
+	# Epsilon III at mean anomaly 0 put B5 straight behind it at tick 0: a
+	# fresh playtest opened in total eclipse for about an hour (2026-12-06).
+	for t in [0.0, HOUR, 4 * HOUR]:
+		var station := ephemeris.position_of(&"babylon_5", t)
+		assert_eq(SystemSky.eclipse(ephemeris, &"epsilon_eridani", station, t), 0.0, "t=%s" % t)
+	var planet := ephemeris.position_of(&"epsilon_iii", 0.0)
+	var sunward := ephemeris.position_of(&"epsilon_eridani", 0.0) - planet
+	var station := ephemeris.position_of(&"babylon_5", 0.0) - planet
+	assert_lt(rad_to_deg(station.angle_to(sunward)), 90.0, "B5 sees Epsilon III's day side")
+
+
 func test_the_ran_zone_owns_an_ephemeris_of_its_bodies() -> void:
 	var system := Content.instantiate(&"b5:ran") as System
 	add_child_autofree(system)

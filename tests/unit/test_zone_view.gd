@@ -130,9 +130,9 @@ func test_far_enough_to_see_the_jump_gate_from_babylon_5() -> void:
 	ZoneView._copy_camera(source, rig)
 	assert_gte(rig.far, ZoneView.MIN_FAR)
 	assert_gte(ZoneView.MIN_FAR, 50000.0)
-	source.far = 200000.0
+	source.far = ZoneView.MIN_FAR * 2.0
 	ZoneView._copy_camera(source, rig)
-	assert_eq(rig.far, 200000.0, "a camera that sees further keeps its own")
+	assert_eq(rig.far, ZoneView.MIN_FAR * 2.0, "a camera that sees further keeps its own")
 
 
 func test_inside_a_vortex_the_view_shrinks_with_the_ship() -> void:

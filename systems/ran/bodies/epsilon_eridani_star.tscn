@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_star"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.66, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_star"]
+material = SubResource("StandardMaterial3D_star")
+radial_segments = 32
+rings = 16
+
+[node name="epsilon eridani" type="MeshInstance3D"]
+mesh = SubResource("SphereMesh_star")

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_moon"]
+albedo_color = Color(0.55, 0.53, 0.5, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_moon"]
+material = SubResource("StandardMaterial3D_moon")
+radial_segments = 48
+rings = 24
+
+[node name="epsilon iii moon" type="MeshInstance3D"]
+mesh = SubResource("SphereMesh_moon")

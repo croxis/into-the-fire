@@ -17,9 +17,10 @@ extends Node
 
 ## The least far the zone is drawn to, metres, whatever the source camera says
 ## (ship cameras keep Godot's 4 km default): the jump gate is 35 km from
-## Babylon 5 and must be seen from it (owner, 2026-12-04). Godot's reversed
-## depth buffer keeps this precise.
-const MIN_FAR := 100000.0
+## Babylon 5 and must be seen from it (owner, 2026-12-04), and planets and
+## moons are drawn as impostors up to 200 km out (SystemSky.IMPOSTOR_FAR).
+## Godot's reversed depth buffer keeps this precise.
+const MIN_FAR := 300000.0
 
 ## The zone being viewed, or null.
 var zone: SubViewport

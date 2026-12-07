@@ -1,6 +1,18 @@
 [gd_scene format=3 uid="uid://ce4hxy2ur3i5f"]
 
 [ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
+[ext_resource type="Script" uid="uid://po22jo1evwsh" path="res://systems/system_sky.gd" id="2_34c5g"]
+[ext_resource type="PackedScene" path="res://systems/ran/bodies/epsilon_eridani_star.tscn" id="3_8u8qh"]
+[ext_resource type="PackedScene" uid="uid://smyq0lsgeetn" path="res://systems/ran/epsilon 3/epsilon3.tscn" id="4_pu5wg"]
+[ext_resource type="PackedScene" path="res://systems/ran/bodies/epsilon_iii_moon.tscn" id="5_cj88j"]
 
 [node name="ran" unique_id=1904771652 instance=ExtResource("1_tmpl")]
 celestial_system_id = &"b5:epsilon_eridani"
+
+[node name="SystemSky" type="Node3D" parent="." index="5" unique_id=651107385]
+script = ExtResource("2_34c5g")
+body_scenes = Dictionary[StringName, PackedScene]({
+&"epsilon_eridani": ExtResource("3_8u8qh"),
+&"epsilon_iii": ExtResource("4_pu5wg"),
+&"epsilon_iii_moon": ExtResource("5_cj88j")
+})
