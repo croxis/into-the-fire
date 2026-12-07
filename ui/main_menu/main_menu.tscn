@@ -70,10 +70,10 @@ text = "Exit to Desktop"
 alignment = 0
 
 [node name="VBoxContainerOption" type="VBoxContainer" parent="HBoxContainer" unique_id=1820252960]
+visible = false
 layout_mode = 2
 
 [node name="VBoxContainerNew" type="VBoxContainer" parent="HBoxContainer/VBoxContainerOption" unique_id=406637895]
-visible = false
 layout_mode = 2
 
 [node name="GridContainer" type="GridContainer" parent="HBoxContainer/VBoxContainerOption/VBoxContainerNew" unique_id=1350721931]
@@ -93,6 +93,17 @@ theme_override_font_sizes/font_size = 48
 text = "default"
 placeholder_text = "default"
 expand_to_text_length = true
+
+[node name="Label7" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer" unique_id=1365778494]
+layout_mode = 2
+theme = ExtResource("1_dnqi6")
+theme_override_font_sizes/font_size = 48
+text = "Game Type"
+
+[node name="LineEditGameType" type="OptionButton" parent="HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer" unique_id=421397716]
+layout_mode = 2
+theme = ExtResource("1_dnqi6")
+theme_override_font_sizes/font_size = 48
 
 [node name="Label2" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer" unique_id=1954718862]
 layout_mode = 2
