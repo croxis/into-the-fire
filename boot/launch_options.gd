@@ -28,7 +28,7 @@ var max_rewind_ms := 250
 var host := DEFAULT_HOST
 var xr := false
 ## --scenario=ID: the scenario a hosted world starts from (content ID, e.g.
-## b5:ran_test); empty for Galaxy's default (b5:playtest).
+## b5:ran_test); empty for Galaxy's default (b5:sandbox).
 var scenario: StringName = &""
 ## --faction=NAME: a test player (or the test server's host) spawns in this faction as soon as it joins,
 ## instead of waiting in the join menu (for automated two-process tests).

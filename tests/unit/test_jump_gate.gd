@@ -15,6 +15,7 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	system = load("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
+	galaxy.zones.add_system(Content.instantiate(Zones.HYPERSPACE))  # Where the gate leads.
 	gate = Content.instantiate(&"b5:jump_gate")
 	system.add_object(gate)
 	drive = gate.get_component(JumpDrive)
@@ -204,7 +205,7 @@ func test_a_scenario_places_it_turned() -> void:
 
 
 func test_the_playtest_has_a_gate_by_babylon_5() -> void:
-	var scenario: Scenario = load("res://content/scenarios/playtest.tres")
+	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
 	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool: return e.content_id == &"b5:jump_gate")
 	assert_eq(gates.size(), 1)
 	if gates.is_empty():
@@ -223,7 +224,8 @@ func test_no_reopening_while_its_vortex_still_closes() -> void:
 	var at := drive.vortex_tick() + 600
 	drive.close(at)
 	assert_false(drive.open(at + 1), "the old vortex is still collapsing")
-	point.free()  # Gone: the server frees it once closed.
+	drive.exit_point().free()  # Its blue pair in hyperspace closes with it.
+	point.free()  # Gone: the server frees them once closed.
 	assert_true(drive.open(at + drive.recharge_ticks()), "gone and recharged")
 
 
@@ -311,6 +313,16 @@ func test_only_connected_players_hear_and_only_refusals() -> void:
 	pilot.player_connected = false
 	fighter.tell_players(&"_receive_comms_reply", "x")
 	assert_eq(fighter.comms_reply, "", "a disconnected player isn't told")
+
+
+func test_with_no_hyperspace_it_refuses() -> void:
+	# A world without hyperspace (PvP, owner 2026-12-06): a ship going in would
+	# be lost (JumpEntrance), so the gate stays shut and says why.
+	galaxy.zones.hyperspace().free()
+	var fighter := _fighter(Vector3(0, 0, 20000))
+	assert_string_contains(_control().refusal_for(fighter), "hyperspace")
+	_control().request_from(fighter, 5)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
 
 func test_it_refuses_its_owners_enemies() -> void:

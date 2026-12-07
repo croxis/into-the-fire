@@ -90,7 +90,7 @@ func test_unknown_content_ids() -> void:
 func test_content_of_the_wrong_kind() -> void:
 	# Any registered ID used to pass: here a ship is listed as a system and a scenario as a ship.
 	content.register(&"t:gate", &"object", "res://ships/jump_gates/four_pylon/jump_gate.tscn")
-	content.register(&"t:scenario", &"scenario", "res://content/scenarios/playtest.tres")
+	content.register(&"t:scenario", &"scenario", "res://content/scenarios/sandbox.tres")
 	var s := _scenario()
 	s.systems.append(SHIP)
 	s.ships.assign([_ship("Gate", "Earth Alliance", &"t:gate"), _ship("Odd", "Earth Alliance", &"t:scenario")])
@@ -246,6 +246,18 @@ func test_populate_places_ships_with_ids_and_factions() -> void:
 	assert_eq([ships[0].ship_id, ships[1].ship_id], [1, 2], "IDs come from the world")
 
 
+func test_populate_makes_a_ship_invulnerable() -> void:
+	# Owner, 2026-12-06: Babylon 5 can't be destroyed in PvP.
+	var s := _scenario()
+	var b5 := _ship("Babylon 5", "Babylon 5")
+	b5.invulnerable = true
+	s.ships.assign([b5, _ship("Picket", "Zeta Wing")])
+	var ships := ScenarioLoader.populate(s, content, ScenarioLoader.build_factions(s),
+			{SYSTEM: _fake_system()}, WorldIds.new(), 1)
+	assert_true(ships[0].invulnerable)
+	assert_false(ships[1].invulnerable, "only the ones marked")
+
+
 func test_populate_spawns_crew_in_their_factions() -> void:
 	var s := _scenario()
 	var ship := _ship("Picket", "Zeta Wing")
@@ -302,7 +314,7 @@ func test_scene_paths_skip_unknown_content() -> void:
 func test_playtest_scenario_is_valid() -> void:
 	var registry := ContentRegistry.new()
 	registry.load_manifest("res://content/babylon5.cfg")
-	var playtest := load(registry.path_of(&"b5:playtest")) as Scenario
+	var playtest := load(registry.path_of(&"b5:sandbox")) as Scenario
 	assert_not_null(playtest)
 	assert_eq(ScenarioLoader.validate(playtest, registry), PackedStringArray())
 	# Its enemy is one: the Narn are hostile to the Earth Alliance and all below it.
@@ -320,7 +332,7 @@ func test_playtest_has_an_enemy_its_players_cannot_see_at_first() -> void:
 	# top-level faction, out of every Earth Alliance sensor's range at the start.
 	var registry := ContentRegistry.new()
 	registry.load_manifest("res://content/babylon5.cfg")
-	var playtest := load(registry.path_of(&"b5:playtest")) as Scenario
+	var playtest := load(registry.path_of(&"b5:sandbox")) as Scenario
 	var tops := {}  # Faction name -> its top-level faction's name.
 	for f in playtest.factions:
 		tops[f.name] = f.parent
@@ -355,9 +367,9 @@ func test_the_hosts_game_types_are_the_contents_scenarios() -> void:
 	registry.load_manifest("res://content/babylon5.cfg")
 	var choices := ScenarioLoader.choices(registry)
 	var ids := choices.map(func(c: Array) -> StringName: return c[0])
-	assert_has(ids, &"b5:playtest")
+	assert_has(ids, &"b5:sandbox")
 	assert_has(ids, &"b5:ran_test")
-	assert_has(choices, [&"b5:playtest", "Babylon 5 playtest"], "named by its title")
+	assert_has(choices, [&"b5:sandbox", "Sandbox"], "named by its title")
 
 
 func test_the_main_menu_offers_them_and_hosts_the_choice() -> void:

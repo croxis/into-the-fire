@@ -36,6 +36,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.name = ship.name
 	moved.ship_id = ship.ship_id
 	moved.health = ship.health
+	moved.invulnerable = ship.invulnerable
 	moved.system_points = ship.system_points
 	moved.component_state = ship.component_state
 	moved.priority_target_id = ship.priority_target_id

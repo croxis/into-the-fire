@@ -1,7 +1,7 @@
 # Scenarios
 
 A scenario is the starting state of a world: its factions, the star systems to load, and the ships
-and crew in them. A new game starts from one. Galaxy uses `scenario_id` (default `b5:playtest`): a host
+and crew in them. A new game starts from one. Galaxy uses `scenario_id` (default `b5:sandbox`): a host
 picks it under Game Type in the main menu (every scenario in the content, by title, `ScenarioLoader.choices`;
 the last one hosted is remembered), a dedicated server with `--scenario`.
 
@@ -14,14 +14,27 @@ setting) is a new scenario file, with no change to Galaxy.
 
 | Piece | Where | What it is |
 | --- | --- | --- |
-| `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`, and play-testing rules by system (`arena_systems`, `any_console_systems`). |
+| `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`, play-testing rules by system (`arena_systems`, `any_console_systems`), and `respawn` (a `RespawnRules`, copied to `SpawnService.rules`; empty for the default). |
 | `ScenarioFaction` | `scenario/scenario_faction.gd` | Name, parent name, wing and player flags, optional `FactionDoctrine`. |
-| `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`; with `near_body`, an offset from that body, starting with its velocity), faction name, crew. |
+| `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`; with `near_body`, an offset from that body, starting with its velocity), faction name, crew, `invulnerable` (shots do no damage, server side: `SpaceObject.invulnerable`). |
 | `ScenarioCrew` | `scenario/scenario_crew.gd` | Name, faction name (empty: the ship's), console to sit at. |
 | `ScenarioLoader` | `scenario/scenario_loader.gd` | Checks a scenario and builds the world from it. |
 | `WorldIds` | `world_ids.gd` | Ship and pilot IDs for one world (`Galaxy.ids`). |
 
-The Babylon 5 playtest is `content/scenarios/playtest.tres`, registered as `b5:playtest` in
+## The scenarios (owner, 2026-12-06)
+
+| Scenario | ID | What it is |
+| --- | --- | --- |
+| Sandbox | `b5:sandbox` | The full game: every feature as it lands. Was the playtest. |
+| PvP | planned | Ran only: Babylon 5 (invulnerable) by Epsilon III, the four wings hostile to each other, no hyperspace. |
+| PvE | planned | Ran only: the wings defend Babylon 5 against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). |
+| Testbox | planned | Ran, hyperspace and Sol (the Sun, Jupiter, Io; Sol's gate orbits Io), for testing gameplay. |
+| Ran on rails (test) | `b5:ran_test` | Babylon 5 and its gate only, for star-systems work. |
+
+A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to
+jump to", `JumpGateControl.refusal_for`): a ship going in would be lost.
+
+The Sandbox is `content/scenarios/sandbox.tres`, registered as `b5:sandbox` in
 `content/babylon5.cfg` under `[scenario]`. It is set in Ran (`b5:ran`, owner 2026-12-06): Babylon 5 and its
 jump gate on rails, the EASS Hyperion (Earth Alliance, whose wings players join) 5.8 km from B5 and a Narn
 cruiser (a Hyperion hull standing in, faction Narn Regime, closed to players) 80 km out, both `near_body`
@@ -96,7 +109,7 @@ reviewed, merged and shipped by mods.
 ## Current limitations
 
 - Players spawn aboard any ship of their side with launch bays (`SpawnService.spawn_points`); a scenario
-  can't choose spawn points or death rules (`RespawnRules`) yet.
+  can't choose spawn points yet.
 - Scenarios hold no player spawn rules, economy or orders yet.
 - Ship and pilot IDs restart at 1 each new game, and player IDs each server run: nothing saves
   `WorldState` yet.

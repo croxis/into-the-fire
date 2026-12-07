@@ -48,3 +48,15 @@ func test_a_client_never_destroys_a_ship() -> void:
 	peer.close()
 	assert_false(ship.is_queued_for_deletion(), "left for the server's despawn")
 	assert_signal_not_emitted(ship, "destroyed")
+
+
+func test_an_invulnerable_object_takes_no_damage() -> void:
+	# Owner, 2026-12-06: Babylon 5 can't be destroyed in PvP (ScenarioShip.invulnerable).
+	var b5: Ship = Content.instantiate(&"b5:babylon_5")
+	add_child_autofree(b5)
+	b5.invulnerable = true
+	var systems_before := b5.system_points.duplicate()
+	b5.take_shot(b5.max_health * 2.0, null, b5.global_position)
+	assert_eq(float(b5.health), float(b5.max_health), "its hull")
+	assert_eq(b5.system_points, systems_before, "and its systems")
+	assert_false(b5.is_queued_for_deletion())

@@ -26,7 +26,7 @@ var scene_loader: Callable = WorldBuilder.load_now
 var _builder: WorldBuilder
 
 ## The scenario a new world starts from when none is chosen.
-const DEFAULT_SCENARIO := &"b5:playtest"
+const DEFAULT_SCENARIO := &"b5:sandbox"
 ## The scenario a new game starts from (content ID, kind "scenario"): the
 ## host's Game Type in the main menu, or --scenario.
 @export var scenario_id: StringName = DEFAULT_SCENARIO

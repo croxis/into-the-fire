@@ -18,6 +18,8 @@ extends Resource
 @export var crew: Array[ScenarioCrew] = []
 ## Kept out of its side's shared picture (see Ship).
 @export var excluded_from_picture := false
+## Shots do it no damage (SpaceObject.invulnerable): Babylon 5 in PvP.
+@export var invulnerable := false
 ## The body whose Kepler rails it rides (an id in its system's CelestialSystem,
 ## e.g. babylon_5), for a station or gate with an OrbitRails; empty for free.
 ## Its rotation_degrees still applies: it keeps that turn as it orbits.

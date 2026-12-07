@@ -55,6 +55,9 @@ func refusal_for(ship: Ship, tick: int = NetworkTime.tick) -> String:
 		return "no jump drive"
 	if ship == null or System.find_for(ship) != System.find_for(object):
 		return "not in its system"
+	var galaxy := Galaxy.find_for(object)
+	if galaxy and galaxy.zones.hyperspace() == null:
+		return "no hyperspace to jump to"  # The ship would be lost (JumpEntrance).
 	if ship.global_position.distance_to(object.global_position) > request_range:
 		return "too far away (ask within %d km)" % roundi(request_range / 1000.0)
 	var system := System.find_for(object)

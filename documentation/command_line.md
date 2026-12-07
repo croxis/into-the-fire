@@ -39,7 +39,7 @@ A process also runs as a dedicated server, with no mode flag, when:
 | `--game=NAME` | `--server` | `default` | Name of the hosted game. |
 | `--password=PW` | `--server` | (empty) | Password clients must give to join. |
 | `--host=ADDR` | `--testplayer` | `127.0.0.1` | Server to join, as an IP or hostname. Set this when the test player runs on another device. |
-| `--scenario=ID` | `--server`, `--testserver` | `b5:playtest` | The scenario a new world starts from, by content ID (`documentation/scenarios.md`), e.g. `--scenario=b5:ran_test` for Babylon 5 and its gate on rails in Ran. |
+| `--scenario=ID` | `--server`, `--testserver` | `b5:sandbox` | The scenario a new world starts from, by content ID (`documentation/scenarios.md`), e.g. `--scenario=b5:ran_test` for Babylon 5 and its gate on rails in Ran. |
 | `--faction=NAME` | `--testplayer`, `--testserver` | (empty) | Spawn in this faction (its `name` in the scenario, e.g. `--faction="Zeta Wing"`) as soon as the server's factions arrive (the test server: once its world is built), instead of waiting in the join menu. Used by automated two-process tests. |
 | `--name=NAME` | `--testplayer` | `Test Player` | The name to log in as. Two test players at once need two names: the server refuses a second login by one name. |
 | `--spawn-at=NAME` | `--testplayer` or `--testserver` with `--faction` | (empty) | Spawn aboard this spawn point (a ship with launch bays, e.g. `--spawn-at="EASS Hyperion"`) instead of the first one offered. |

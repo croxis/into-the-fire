@@ -23,3 +23,6 @@ extends Resource
 ## players may take any console aboard (System.players_use_any_console).
 @export var arena_systems: Array[StringName] = []
 @export var any_console_systems: Array[StringName] = []
+## What happens to a destroyed ship's crew (SpawnService.rules); empty for
+## the default, respawning aboard the nearest own-side carrier.
+@export var respawn: RespawnRules

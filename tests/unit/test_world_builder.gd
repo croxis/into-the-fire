@@ -61,6 +61,25 @@ func test_a_world_still_builds_when_its_scenes_arrive_later() -> void:
 	assert_signal_emitted(galaxy, "world_built")
 
 
+func test_the_scenario_sets_the_respawn_rules() -> void:
+	var scenario := load(Content.path_of(Galaxy.DEFAULT_SCENARIO)).duplicate() as Scenario
+	scenario.respawn = RespawnRules.new()
+	scenario.respawn.mode = RespawnRules.Mode.NONE
+	galaxy.spawns.rules.mode = RespawnRules.Mode.NEAREST_CARRIER
+	var builder := WorldBuilder.new(galaxy)
+	assert_true(builder.start_scenario(scenario, WorldBuilder.load_now))
+	assert_eq(galaxy.spawns.rules.mode, RespawnRules.Mode.NONE)
+	assert_ne(galaxy.spawns.rules, scenario.respawn, "a copy: play never changes the scenario")
+
+
+func test_without_respawn_rules_a_scenario_gets_the_default() -> void:
+	var scenario := load(Content.path_of(Galaxy.DEFAULT_SCENARIO)).duplicate() as Scenario
+	scenario.respawn = null
+	galaxy.spawns.rules.mode = RespawnRules.Mode.NONE  # Left by an earlier world.
+	assert_true(WorldBuilder.new(galaxy).start_scenario(scenario, WorldBuilder.load_now))
+	assert_eq(galaxy.spawns.rules.mode, RespawnRules.Mode.NEAREST_CARRIER)
+
+
 func test_the_playtest_is_in_ran_with_the_test_systems_rules() -> void:
 	# Owner, 2026-12-06: the playtest moved to Ran; the arena and any-console
 	# rules came with it from the scenario, not from Ran's scene.

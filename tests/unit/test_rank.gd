@@ -100,7 +100,7 @@ func test_scenarios_load_ladders_and_name_crew_ranks() -> void:
 func test_the_playtest_crew_have_ranks() -> void:
 	var content := ContentRegistry.new()
 	content.load_manifest("res://content/babylon5.cfg")
-	var playtest := load(content.path_of(&"b5:playtest")) as Scenario
+	var playtest := load(content.path_of(&"b5:sandbox")) as Scenario
 	assert_eq(ScenarioLoader.validate(playtest, content), PackedStringArray())
 	var registry := ScenarioLoader.build_factions(playtest)
 	assert_eq(registry.find_by_name("Zeta Wing").rank_name(0), "Crewman", "players start here")

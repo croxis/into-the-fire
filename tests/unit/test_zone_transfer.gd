@@ -68,6 +68,7 @@ func test_it_keeps_its_identity_and_damage() -> void:
 	points[0] = 1.5
 	ship.system_points = points
 	ship.priority_target_id = 42
+	ship.invulnerable = true
 	var id := ship.ship_id
 	var moved := _move(ship)
 	assert_eq(moved.ship_id, id, "the same ship to the world (objectives and orders use the ID)")
@@ -77,6 +78,7 @@ func test_it_keeps_its_identity_and_damage() -> void:
 	assert_eq(moved.health, 37.0)
 	assert_eq(moved.system_points[0], 1.5, "its damaged systems stay damaged")
 	assert_eq(moved.priority_target_id, 42)
+	assert_true(moved.invulnerable, "a scenario's invulnerable ship stays so")
 
 
 func test_it_keeps_its_place_and_motion() -> void:

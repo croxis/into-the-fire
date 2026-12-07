@@ -58,6 +58,10 @@ var factions: FactionRegistry:
 ## False for what weapon fire passes through (a jump vortex, owner 2026-12-03):
 ## guns show no lead pip on it.
 @export var takes_fire := true
+## Server: shots do it no damage, to hull or systems (a scenario's
+## ScenarioShip.invulnerable: Babylon 5 in PvP, owner 2026-12-06). Not synced:
+## only the server applies damage.
+var invulnerable := false
 
 ## What this object gives off to others' sensors (fog of war), signal 1.0 at
 ## 1 km. The base EM stands for its subsystems' power use (no power system
@@ -243,6 +247,8 @@ func visual_radius() -> float:
 ## [param at] (world space). The hull takes it, and so does the system nearest
 ## the hit, if one is that close (SystemHealth.hit_by; owner, 2026-11-29).
 func take_shot(damage: float, _shot: Shot, at := Vector3.INF) -> void:
+	if invulnerable:
+		return
 	health -= damage
 	if at.is_finite():
 		var system := SystemHealth.hit_by(self, at)

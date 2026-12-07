@@ -91,7 +91,7 @@ in space as it orbits.
   was a frame's ticks behind B5 when the release arrived: 71-145 m corrections; now about 6 m, as off a
   still Babylon 5.
 - `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`, nothing
-  else. The playtest (`b5:playtest`) moved to Ran too once steps 3 and 4 were in (owner, 2026-12-06):
+  else. The playtest (`b5:sandbox`) moved to Ran too once steps 3 and 4 were in (owner, 2026-12-06):
   free ships start beside B5 with `ScenarioShip.near_body` (`documentation/scenarios.md`), and its arena
   rules come from the scenario. `b5:test_system` stays for tests and as the arena without bodies.
 

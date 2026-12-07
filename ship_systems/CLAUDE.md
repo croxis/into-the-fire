@@ -53,7 +53,7 @@ weapons: `weapons/`.
   clock), closes it with itself, and with `hold_open_while_occupied` refuses to close on a ship in it.
 - The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`), fully automated and never crewed (owner), is a frozen `SpaceObject`:
   its `JumpDrive` plays the flashes and sound (`JumpPointAnimation`) and opens the vortex at `VortexMouth` 2.7 s
-  in. Scenarios place it like a ship (`ScenarioShip.rotation_degrees`); playtest has one 35 km from B5.
+  in. Scenarios place it like a ship (`ScenarioShip.rotation_degrees`); the Sandbox has one 35 km from B5.
 - Late arrivals: `TimedEffect` joins the open animation's sounds where they'd be by now, loop included.
   Animate a sound's `playing` with discrete keys: a continuous track sets it each frame, restarting it.
 - Players ask by comms (target the gate, C, Request jump: `JumpGateControl.request_jump`, sender-checked: the
