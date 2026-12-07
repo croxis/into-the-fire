@@ -41,6 +41,7 @@ func spawn_ship(ship: Ship) -> void:
 	var facing := carrier.global_basis if carrier else global_basis
 	ship.global_transform = Transform3D(facing.orthonormalized(), at)
 	if carrier:
-		ship.linear_velocity = carrier.linear_velocity
+		# Its motion: on rails a kinematic carrier's own velocity reads zero.
+		ship.linear_velocity = (carrier as Ship).motion_velocity() if carrier is Ship else carrier.linear_velocity
 	if carrier is Ship and _launch_bay:
 		(carrier as Ship).deck.mark_used(_launch_bay)  # Busy now; it rests once the ship is clear.

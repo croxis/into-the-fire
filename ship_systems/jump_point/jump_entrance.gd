@@ -64,7 +64,8 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	var exit := exit_point()
 	if exit == null or System.find_for(exit) != hyperspace:
 		# Riding in, its nose is along the axis: on that way at its mouth speed.
-		var velocity := -ship.global_basis.z * exit_speed(ship) if ship.entry_ride else ship.linear_velocity
+		var velocity := -ship.global_basis.z * exit_speed(ship) if ship.entry_ride \
+				else ship.linear_velocity - ship.reference_velocity()
 		ZoneTransfer.move(ship, hyperspace, ship.global_transform, velocity, ship.angular_velocity)
 		return
 	var local := object.global_transform.affine_inverse() * ship.global_position
@@ -85,9 +86,12 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 
 ## How fast [param ship] leaves the blue exit: the speed it crossed the yellow
 ## mouth at (owner, 2026-12-05), or, not riding in, its speed now; at most
-## Jolt's speed limit.
+## Jolt's speed limit. Relative to what "stopped" meant where it entered
+## (Ship.reference_velocity: beside Babylon 5, B5's 2.26 km/s orbit isn't
+## carried into hyperspace; owner, 2026-12-06).
 static func exit_speed(ship: Ship) -> float:
-	var speed := ship.entry_ride.entry_speed() if ship.entry_ride else ship.motion_velocity().length()
+	var velocity := ship.entry_ride.start_velocity if ship.entry_ride else ship.motion_velocity()
+	var speed := (velocity - ship.reference_velocity()).length()
 	return minf(speed, ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 10000.0))
 
 

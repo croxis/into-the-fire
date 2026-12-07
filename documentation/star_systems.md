@@ -110,8 +110,27 @@ the shown one (owner 2026-12-06):
   (`Shot.drawn_position`, `Bolt`); our own predicted shots and ships are not shifted.
 - The server's favour-the-shooter rewind moves a rewound target on with its body to the present
   (`ShotField._with_its_body`): the shooter saw it relative to the body as it is now.
-- Not shifted yet: fog-of-war ghosts, jump vortices opened by a moving gate, and other things drawn at
+- Not shifted yet: fog-of-war ghosts (their velocity is now the ship's real motion), jump vortices opened by a moving gate, and other things drawn at
   `Galaxy.shown_tick` in zone coordinates.
+
+## What "stopped" means (step 4)
+
+Beside Babylon 5 a ship at rest in the zone's frame is doing 2.26 km/s past it. So each ship has a
+reference body (`ShipReference`, `Ship.reference`), chosen each tick the way drawing chooses one
+(`FrameShift.choose_body`: B5 within its 300 km frame, else the moon or planet whose SOI it is in, and
+leaving outward waits until 1.1x that reach). `Ship.reference_velocity(tick)` is that body's velocity;
+when the body changes it eases from the old one over `ShipReference.EASE_TICKS` (3 s), so flight assist
+doesn't suddenly brake against a new body (owner 2026-12-06: hysteresis plus easing).
+
+- **Flight assist** (`HelmCapability._rollback_tick`, and replays through `Ship.replay_thrust` with the
+  tick) brakes the velocity relative to it: autobreak beside B5 stops the fighter beside B5.
+- **HUD speed** is relative and names the body: "SPEED: 12.0 m/s REL BABYLON 5" (`Ship.relative_velocity`,
+  `Ship.reference_name`; the Starfury's centre UI and targeting HUD).
+- **NPCs** hold still against their anchor's motion (`motion_velocity`: a body on rails is kinematic, so its
+  `linear_velocity` reads zero), else against their own reference (`AiPilot._anchor_velocity`).
+- **Jumps** carry the speed relative to the gate's body (`JumpEntrance.exit_speed`), not B5's orbit.
+- Hyperion launches give fighters the carrier's `motion_velocity`; fog contacts carry it too.
+- The reference is chosen on live ticks only; a replay uses the body chosen now, with its ease by tick.
 
 ## Rules worth knowing
 

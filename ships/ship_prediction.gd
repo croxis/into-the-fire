@@ -59,7 +59,10 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 	for tick in range(ack + 1, last_tick + 1):
 		var push: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 		if _history.has(tick):
-			push = thrust_for.call(_history[tick], s)
+			# With the tick when it takes one (Ship.replay_thrust: what "stopped"
+			# meant then, ShipReference).
+			push = thrust_for.call(_history[tick], s, tick) if thrust_for.get_argument_count() >= 3 \
+					else thrust_for.call(_history[tick], s)
 		var force := push[0]
 		if outside_for.is_valid():
 			force += outside_for.call(s, push[0], tick)

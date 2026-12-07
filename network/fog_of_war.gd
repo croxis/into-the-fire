@@ -87,7 +87,8 @@ static func contact_data(ship: SpaceObject, tick: int) -> Dictionary:
 	return {
 		"name": String(ship.name), "faction_id": ship.faction_id,
 		"system": String(system.name) if system else "",
-		"transform": ship.global_transform, "velocity": ship.linear_velocity,
+		"transform": ship.global_transform,
+		"velocity": (ship as Ship).motion_velocity() if ship is Ship else ship.linear_velocity,
 		"immobile": not ship is Ship or (ship as Ship).is_station, "tick": tick,
 	}
 

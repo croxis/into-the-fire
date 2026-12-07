@@ -244,6 +244,8 @@ var snapshots := ShipSnapshots.new(self)
 ## Own-ship prediction: the server's states to the pilot, the pilot's client
 ## replaying its input from them (N3b/N3c).
 var reconciler := ShipReconciler.new(self)
+## What "stopped" means for this ship: its reference body (star systems step 4).
+var reference := ShipReference.new()
 
 
 ## True on the pilot's own client: a client, not the server, where the player
@@ -458,6 +460,8 @@ func _on_tick(dt: float, tick: int) -> void:
 ## The ship's whole tick, in a fixed order: helms set thruster power, then the
 ## ship flies with it. Prediction (N3) will replay ticks through here.
 func _rollback_tick(dt, tick, is_fresh):
+	if not is_station:
+		_update_reference(tick)
 	var helms := _helms()
 	if is_predicted_here() and not is_station:
 		# Recorded before the helms run (they write assisted throttle back), and
@@ -581,14 +585,55 @@ func outside_force(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick:
 func gravity_force(s: FlightIntegrator.FlightState, tick: int) -> Vector3:
 	if flight == null or flight.inverse_mass <= 0.0:
 		return Vector3.ZERO
-	var system := get_current_system()
-	var ephemeris := system.ephemeris if system else null
-	if ephemeris == null or not ephemeris.valid:
+	var ephemeris := _ephemeris()
+	if ephemeris == null:
 		return Vector3.ZERO
+	return ephemeris.gravity_at(s.transform.origin, seconds_for(tick)) / flight.inverse_mass
+
+
+## Ephemeris seconds for this machine's [param tick]: on the pilot's client
+## its predicted ship runs ahead of its tick (PredictionClock), so the tick is
+## moved to the server tick it stands for, where the server works things out.
+func seconds_for(tick: int) -> float:
 	var at := float(tick)
 	if is_predicted_here() and multiplayer.has_multiplayer_peer() and not multiplayer.is_server() and galaxy:
 		at += galaxy.prediction_clock.offset()
-	return ephemeris.gravity_at(s.transform.origin, System.seconds_at(at)) / flight.inverse_mass
+	return System.seconds_at(at)
+
+
+## What "stopped" means for this ship at this machine's [param tick] (its
+## reference body's velocity, ShipReference; star systems step 4). Zero in a
+## system without bodies. -1: the present tick.
+func reference_velocity(tick := -1) -> Vector3:
+	var ephemeris := _ephemeris()
+	if ephemeris == null:
+		return Vector3.ZERO
+	var at := NetworkTime.tick if tick < 0 else tick
+	return reference.velocity_at(ephemeris, at, seconds_for(at))
+
+
+## Its velocity relative to what "stopped" means for it (reference_velocity):
+## what its pilot sees as its speed.
+func relative_velocity() -> Vector3:
+	return snapshots.velocity() - reference_velocity()
+
+
+## Its reference body for the HUD ("BABYLON 5", "EPSILON III"), or "" in a
+## system without bodies.
+func reference_name() -> String:
+	return String(reference.body).replace("_", " ").to_upper()
+
+
+func _update_reference(tick: int) -> void:
+	var ephemeris := _ephemeris()
+	reference.update(ephemeris, global_position, seconds_for(tick) if ephemeris else 0.0, tick)
+
+
+## Its system's bodies, or null in a system without (or out of a system).
+func _ephemeris() -> Ephemeris:
+	var system := get_current_system()
+	var ephemeris := system.ephemeris if system else null
+	return ephemeris if ephemeris and ephemeris.valid else null
 
 
 ## The force, world space, that open jump vortices put on this ship in state
@@ -615,10 +660,10 @@ func _helms() -> Array[HelmCapability]:
 ## Replays (ShipPrediction): [force, torque] for the helms' recorded
 ## [param inputs] with the ship in [param s], worked out as a live tick does:
 ## flight assist from the replayed spin and speed, then the thrusters.
-func replay_thrust(inputs: Variant, s: FlightIntegrator.FlightState) -> Array[Vector3]:
+func replay_thrust(inputs: Variant, s: FlightIntegrator.FlightState, tick := -1) -> Array[Vector3]:
 	var helms := _helms()
 	var to_ship := s.transform.basis.transposed()
-	var local_velocity := to_ship * s.linear_velocity
+	var local_velocity := to_ship * (s.linear_velocity - reference_velocity(tick))
 	var local_spin := to_ship * s.angular_velocity
 	for i in mini(helms.size(), (inputs as Array).size()):
 		var throttles := helms[i].assist(inputs[i], local_velocity, local_spin, NetworkTime.ticktime)

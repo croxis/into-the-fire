@@ -184,11 +184,16 @@ func is_done() -> bool:
 var _arrived_at_last := false
 
 
-## The anchor's own velocity (zero without one, or for one that isn't a body).
-func _anchor_velocity() -> Vector3:
+## What it holds still against, flying [param ship]: its anchor's velocity
+## (a carrier under way, or Babylon 5 on rails: motion_velocity, since a
+## kinematic body's own reads zero), else what "stopped" means where the ship
+## is (Ship.reference_velocity; star systems step 4).
+func _anchor_velocity(ship: Ship) -> Vector3:
 	var anchor: Object = _anchor.get_ref() if _anchor else null
 	var body := anchor as RigidBody3D
-	return body.linear_velocity if body and body.is_inside_tree() else Vector3.ZERO
+	if body and body.is_inside_tree():
+		return (body as Ship).motion_velocity() if body is Ship else body.linear_velocity
+	return ship.reference_velocity() if ship else Vector3.ZERO
 
 
 ## Where it is flying to now, in system space.
@@ -251,7 +256,7 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var distance := to_target.length()
 	# Next waypoint once this one is passed; a docking approach point only once
 	# slow there, ready for the way in.
-	var relative_speed := (ship.linear_velocity - _anchor_velocity()).length()
+	var relative_speed := (ship.linear_velocity - _anchor_velocity(ship)).length()
 	var lined_up := _final_speed <= 0.0 or waypoint_index != _route.size() - 2 \
 			or relative_speed <= _final_speed * 2.0
 	if not holding and distance < PASS_RADIUS and lined_up:
@@ -284,7 +289,7 @@ func steer(ship: Ship) -> Array[Vector3]:
 		speed = minf(speed, _final_speed)  # The way in (from the approach point), slowly.
 	var wanted := to_target.normalized() * speed if distance > 0.01 else Vector3.ZERO
 	# Relative to a moving anchor (a carrier under way): it keeps up with it.
-	wanted += _anchor_velocity()
+	wanted += _anchor_velocity(ship)
 	var change := wanted - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	var settling := holding and distance < SETTLE_DISTANCE

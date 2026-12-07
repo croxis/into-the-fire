@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://6mi00vhufyfx"]
 
-[ext_resource type="Script" path="res://ships/earth alliance/aurora_starfury/starfury_targeting_hud.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bdpbubirg7efn" path="res://ships/earth alliance/aurora_starfury/starfury_targeting_hud.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://b7targethud01" path="res://ui/hud/targeting_hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" uid="uid://bhmsxfhfk4tpu" path="res://ui/velocity.tscn" id="3_vertical"]
 [ext_resource type="PackedScene" uid="uid://k1lqwbon6uiq" path="res://ui/x_axis_bar.tscn" id="4_horizontal"]
 
-[node name="StarfuryTargetingHud" type="Control"]
+[node name="StarfuryTargetingHud" type="Control" unique_id=736655240]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -15,10 +15,10 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="OnScreen" parent="." instance=ExtResource("2_hud")]
+[node name="OnScreen" parent="." unique_id=550576244 instance=ExtResource("2_hud")]
 layout_mode = 1
 
-[node name="OnScreenFlight" type="Control" parent="."]
+[node name="OnScreenFlight" type="Control" parent="." unique_id=2008398654]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -27,7 +27,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Forward" parent="OnScreenFlight" instance=ExtResource("3_vertical")]
+[node name="Forward" parent="OnScreenFlight" unique_id=973662860 instance=ExtResource("3_vertical")]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
@@ -38,11 +38,13 @@ offset_left = -560.0
 offset_top = -187.0
 offset_right = -466.0
 offset_bottom = 62.0
+grow_horizontal = 2
+grow_vertical = 2
 scale = Vector2(1.5, 1.5)
 mouse_filter = 2
 draw_outline = false
 
-[node name="Vertical" parent="OnScreenFlight" instance=ExtResource("3_vertical")]
+[node name="Vertical" parent="OnScreenFlight" unique_id=301309192 instance=ExtResource("3_vertical")]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
@@ -53,18 +55,19 @@ offset_left = 419.0
 offset_top = -187.0
 offset_right = 513.0
 offset_bottom = 62.0
+grow_horizontal = 2
+grow_vertical = 2
 scale = Vector2(1.5, 1.5)
 mouse_filter = 2
-draw_outline = false
 right_justify = true
+draw_outline = false
 
-[node name="Sideways" parent="OnScreenFlight" instance=ExtResource("4_horizontal")]
+[node name="Sideways" parent="OnScreenFlight" unique_id=2121254007 instance=ExtResource("4_horizontal")]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
-anchor_bottom = 1.0
 offset_left = -180.0
 offset_top = -110.0
 offset_right = 60.0
@@ -72,3 +75,15 @@ offset_bottom = -40.0
 scale = Vector2(1.5, 1.5)
 mouse_filter = 2
 draw_outline = false
+
+[node name="Reference" type="Label" parent="OnScreenFlight" unique_id=1691517193]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -610.0
+offset_top = -222.0
+offset_right = -416.0
+offset_bottom = -192.0
+horizontal_alignment = 1

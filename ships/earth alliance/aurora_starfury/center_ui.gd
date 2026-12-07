@@ -23,12 +23,15 @@ func set_health(new_health: int):
 	$VBoxContainer/Health.text = "HEALTH: " + str(new_health)
 
 
-func set_speed(speed):
-	$VBoxContainer/Speed.text = "SPEED: %.1f m/s" % speed
+## [param speed] relative to [param reference] (a body's name: what
+## "stopped" means there, Ship.reference_velocity), or to nothing named.
+func set_speed(speed, reference := ""):
+	$VBoxContainer/Speed.text = "SPEED: %.1f m/s" % speed + (" REL " + reference if reference else "")
 
 
 func _process(_delta: float) -> void:
-	set_speed($"../..".linear_velocity.length())
+	var ship: Ship = $"../.."
+	set_speed(ship.relative_velocity().length(), ship.reference_name())
 	set_autospin($"../../Consoles/Cockpit/Helm".autospin)
 	set_autobreak($"../../Consoles/Cockpit/Helm".autobreak)
 	set_acceleration($"../..".acceleraction.length())

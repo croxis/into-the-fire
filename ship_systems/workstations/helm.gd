@@ -26,11 +26,14 @@ const FLIP_RESPONSE := 0.5
 
 ## Called by the ship each tick, before it flies (Ship._rollback_tick), so the
 ## thruster power set here moves the ship on the same tick.
-func _rollback_tick(dt, _tick, _is_fresh):
+func _rollback_tick(dt, tick, _is_fresh):
 	var local_velocity := Vector3.ZERO
 	var local_spin := Vector3.ZERO
 	if ship:
-		local_velocity = ship.global_transform.basis.transposed() * ship.linear_velocity
+		# Relative to what "stopped" means here (Ship.reference_velocity: beside
+		# Babylon 5, its velocity), as replays (Ship.replay_thrust) work it out.
+		local_velocity = ship.global_transform.basis.transposed() \
+				* (ship.linear_velocity - ship.reference_velocity(tick))
 		local_spin = ship.local_angular_velocity
 	var throttles := assist(input_record(), local_velocity, local_spin, dt)
 	throttle = throttles[0]

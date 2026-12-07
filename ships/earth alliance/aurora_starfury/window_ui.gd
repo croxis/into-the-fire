@@ -8,4 +8,4 @@ var velocity: Vector3:
 
 
 func _process(_delta: float) -> void:
-	velocity = $"../..".linear_velocity
+	velocity = ($"../.." as Ship).relative_velocity()

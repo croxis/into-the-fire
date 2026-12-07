@@ -61,16 +61,29 @@ static func body_shift(ephemeris: Ephemeris, id: StringName, from: float, to: fl
 
 
 func _choose(ephemeris: Ephemeris, position: Vector3, t: float, now: int) -> void:
-	var found := ephemeris.reference_body_at(position, t)
+	var found := choose_body(ephemeris, body, position, t)
 	if found == body:
 		return
-	if body != &"" and _is_ancestor(ephemeris, found, body) \
-			and position.distance_to(ephemeris.position_of(body, t)) < _reach(ephemeris, body) * LEAVE_FACTOR:
-		return  # Leaving outward, but only just: stay with it a little longer.
 	_from_shift = _last_shift
 	# Its first body is taken whole: nothing to blend from.
 	_changed_at = now if body != &"" else now - BLEND_TICKS
 	body = found
+
+
+## The body a ship at [param position] (time [param t], seconds) goes with,
+## having gone with [param current] (empty: none yet): the one "stopped" means
+## there (Ephemeris.reference_body_at), except that leaving [param current]
+## outward waits until LEAVE_FACTOR x its reach, so a ship on the edge doesn't
+## flicker between two. Drawing (FrameShift) and flight assist (ShipReference)
+## both choose so.
+static func choose_body(ephemeris: Ephemeris, current: StringName, position: Vector3, t: float) -> StringName:
+	var found := ephemeris.reference_body_at(position, t)
+	if found == current or current == &"":
+		return found
+	if _is_ancestor(ephemeris, found, current) \
+			and position.distance_to(ephemeris.position_of(current, t)) < _reach(ephemeris, current) * LEAVE_FACTOR:
+		return current  # Leaving outward, but only just: stay with it a little longer.
+	return found
 
 
 ## A body's reach for a ship: its reference frame where it has one, else its SOI.
