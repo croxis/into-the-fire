@@ -113,8 +113,26 @@ func _ready():
 	add_child(spawns)
 	add_child(replicator)
 	zones.stepper = zone_stepper
+	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
 			system.shots.max_rewind_ticks = max_rewind_ticks)
+
+
+## Lets the systems spawner send clients any system in the content (kind
+## "system"), not only the ones its scene lists: a client joining a zone it
+## can't spawn has nowhere to enter. Content IDs are sorted and the content must
+## match at login, so the list (spawns name a scene by its place) is the same
+## on every machine.
+func _list_system_scenes() -> void:
+	var spawner := $MultiplayerSpawnerSystems as MultiplayerSpawner
+	var listed := {}
+	for i in spawner.get_spawnable_scene_count():
+		listed[ResourceUID.ensure_path(spawner.get_spawnable_scene(i))] = true
+	for id in Content.registry.ids(&"system"):
+		var path := ResourceUID.ensure_path(Content.path_of(id))
+		if not listed.has(path):
+			spawner.add_spawnable_scene(path)
+			listed[path] = true
 
 
 ## Server: tell a client that just connected about the world, then put it back

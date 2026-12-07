@@ -145,3 +145,35 @@ func test_docking_speed_is_relative_to_a_station_on_rails() -> void:
 			"moving with B5: %s" % DockingPolicy.refusal(station, fighter))
 	fighter.linear_velocity = Vector3.ZERO  # Stopped in the star's frame: B5 passes at 2.26 km/s.
 	assert_string_starts_with(DockingPolicy.refusal(station, fighter), "too fast")
+
+
+## Babylon 5 on rails launching a fighter from a cobra bay arm (step 2b).
+func _launch_from_b5() -> Array:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	var spawn := station.find_free_spawner()
+	var fighter := Content.instantiate(&"b5:aurora_starfury") as Ship
+	system.add_ship(fighter)
+	spawn[0].spawn_ship(fighter)
+	return [station, spawn[0], fighter]
+
+
+func test_the_arm_holds_its_fighter_as_babylon_5_moves_tick_by_tick() -> void:
+	var parts := _launch_from_b5()
+	var arm: Node = parts[1]
+	var fighter: Ship = parts[2]
+	await Ticks.run(3, 0, 3)  # Three ticks in one frame, as a busy server runs them.
+	assert_true(fighter.freeze, "still held")
+	assert_almost_eq(fighter.global_position, arm._spawn_transform().origin, Vector3.ONE * 0.01,
+			"on the arm, not left where B5 was (it moves 37.6 m a tick)")
+
+
+func test_a_fighter_leaves_the_arm_with_babylon_5s_velocity() -> void:
+	var parts := _launch_from_b5()
+	var station: Ship = parts[0]
+	var arm: Node = parts[1]
+	var fighter: Ship = parts[2]
+	arm.update_to(float(arm.deploy_start_tick + arm.deploy_ticks() + 1))
+	assert_false(fighter.freeze, "let go")
+	var relative := fighter.linear_velocity - station.motion_velocity()
+	assert_almost_eq(relative.length(), 30.0, 1e-3, "30 m/s off the arm, relative to B5")
+	assert_almost_eq(fighter.linear_velocity.length(), 2257.3, 31.0, "moving with B5")

@@ -160,12 +160,33 @@ func test_server_states_dont_pull_it_off_the_arm() -> void:
 	assert_true(fighter.freeze)
 
 
-func test_after_the_deploy_the_arm_lets_go_of_it() -> void:
+func test_after_its_swing_it_holds_a_still_frozen_ship_with_the_station() -> void:
+	# This arm is drawn about 100 ms in the past, so its swing can end before
+	# the server's release arrives. Until then the ship stays where the arm left
+	# it, moving with the station: placed at the server's latency-old frozen
+	# state, it fell about 400 m behind a Babylon 5 on rails (2,257 m/s).
 	var parts := _client_arm_with_own_ship()
 	var arm = parts[0]
 	var fighter: Ship = parts[1]
-	arm.update_to(1000.0 + arm.deploy_ticks() + 1.0)
-	assert_false(fighter.held_by_local_arm, "the server's release state takes over")
+	var station: Ship = arm._station()
+	var end: float = 1000.0 + arm.deploy_ticks()
+	arm.update_to(end - 0.5)
+	var on_arm := fighter.global_position
+	arm.update_to(end + 1.0)
+	assert_true(fighter.held_by_local_arm, "still frozen: held until the release")
+	assert_almost_eq(fighter.global_position, on_arm, Vector3.ONE * 0.5, "where the swing left it")
+	station.place(Transform3D(station.global_basis, station.global_position + Vector3(0, 0, -37.6)))
+	arm.update_to(end + 2.0)
+	assert_almost_eq(fighter.global_position - on_arm, Vector3(0, 0, -37.6), Vector3.ONE * 0.5,
+			"moving with the station")
+
+
+func test_an_arm_back_home_lets_go_even_without_a_release() -> void:
+	var parts := _client_arm_with_own_ship()
+	var arm = parts[0]
+	var fighter: Ship = parts[1]
+	arm.update_to(1000.0 + arm.deploy_ticks() + arm.return_ticks() + 1.0)
+	assert_false(fighter.held_by_local_arm, "the server's states take over")
 
 
 func test_once_released_by_the_server_the_arm_stops_holding_it() -> void:

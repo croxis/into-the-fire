@@ -27,11 +27,32 @@ var ship: Ship
 var deploy_start_tick := -1
 ## Client: the launching ship's name (it may not have spawned here yet).
 var _ship_name := ""
+## Client: where our own still-frozen ship sat relative to the station when
+## this arm's swing ended, or null; held there until the server releases it.
+var _held_from_station: Variant = null
+
+
+func _enter_tree() -> void:
+	if not NetworkTime.on_tick.is_connected(_on_tick):
+		NetworkTime.on_tick.connect(_on_tick)
+
+
+func _exit_tree() -> void:
+	if NetworkTime.on_tick.is_connected(_on_tick):
+		NetworkTime.on_tick.disconnect(_on_tick)
 
 
 func _process(_delta: float) -> void:
 	if deploy_start_tick >= 0:
 		update_to(Galaxy.shown_tick(self))
+
+
+## Server, each tick: the held ship moves with the station. Babylon 5 on rails
+## moves 37.6 m a tick, and a frame can run several ticks: placed only each
+## frame, the ship fell behind its arm in between.
+func _on_tick(_dt: float, tick: int) -> void:
+	if ship:
+		ship.place(_held_transform_after(tick))
 
 
 ## Server: [param _newship] launches from this arm.
@@ -82,18 +103,38 @@ func update_to(server_ticks: float) -> void:
 		elif own:
 			own.held_by_local_arm = false
 		return
-	if own:
+	if own and own.freeze:
+		# Our swing (drawn about 100 ms in the past) ended before the server's
+		# release arrived: hold the ship where the swing left it, moving with
+		# the station. At the server's frozen states, latency old, it would fall
+		# behind a station on rails by its speed times the latency (~400 m).
+		var station := _station()
+		if station:
+			var frame := station.global_transform.orthonormalized()
+			if _held_from_station == null:
+				_held_from_station = frame.affine_inverse() * own.global_transform
+			own.held_by_local_arm = true
+			own.place(frame * (_held_from_station as Transform3D))
+	elif own:
 		own.held_by_local_arm = false  # The server's release takes over (prediction).
+		_held_from_station = null
 	if ship:  # Server: the deploy is over.
 		_place_ship()
 		ship.freeze = false
-		ship.linear_velocity = -ship.global_transform.basis.z.normalized() * LAUNCH_SPEED
+		# Off the arm at LAUNCH_SPEED relative to the station, which may be
+		# moving (on rails, 2,257 m/s): from rest the ship was left behind.
+		var station := _station()
+		var station_velocity := station.motion_velocity() if station else Vector3.ZERO
+		ship.linear_velocity = station_velocity - ship.global_transform.basis.z.normalized() * LAUNCH_SPEED
 		ship = null
 		Log.log(["Finish deploy animation"], Log.MessageType.INFO)
 	if ticks < deploy_ticks() + return_ticks():
 		_pose("return", (ticks - deploy_ticks()) * tick_seconds)
 		return
 	_pose("return", return_ticks() * tick_seconds)
+	if own:
+		own.held_by_local_arm = false  # Back home without a release: the server's states take over.
+	_held_from_station = null
 	deploy_start_tick = -1
 	_ship_name = ""
 	is_ready = true
@@ -121,7 +162,20 @@ func _pose(animation: StringName, seconds: float) -> void:
 ## would shrink the ship and its thrust.
 func _place_ship() -> void:
 	if ship:
-		ship.global_transform = _spawn_transform()
+		ship.place(_spawn_transform())  # In Jolt too, not at the next physics frame.
+
+
+## Server: where the held ship is after [param tick]: at its spawn point, on a
+## station on rails where the station is after that tick (OrbitRails), whether or
+## not the rails have moved the station yet this tick.
+func _held_transform_after(tick: int) -> Transform3D:
+	var spawn := _spawn_transform()
+	var station := _station()
+	var rails := station.get_component(OrbitRails) as OrbitRails if station else null
+	if rails == null or not rails.is_active():
+		return spawn
+	var from_station := station.global_transform.orthonormalized().affine_inverse() * spawn
+	return rails.transform_after(tick) * from_station
 
 
 func _spawn_transform() -> Transform3D:
