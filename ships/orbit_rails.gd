@@ -12,6 +12,14 @@ extends SpaceObjectComponent
 ## and other bodies hit it as a moving body. It keeps the turn it was placed
 ## with (owner, 2026-12-06: fixed in space).
 ##
+## So is its hull: the bodies below it that hold its collision shapes (Babylon 5's
+## are StaticBody3Ds in its sections, none on its own body). A static body has no
+## velocity in Jolt and Godot sends a child's new place only at the next physics
+## frame, after our step: B5's hull jumped 37.6 m a tick, a touching ship ended
+## up deep inside it and was pushed out at hundreds of m/s, 1.35 km/s once
+## (bug 2026-12-07). Made kinematic and placed with it each tick, Jolt moves them
+## over the step (MoveKinematic), at the rails velocity.
+##
 ## Free (no body) by default: a scenario names the body (ScenarioShip.rails_body).
 
 ## The body it rides, an id in its system's CelestialSystem; empty for free.
@@ -25,6 +33,7 @@ extends SpaceObjectComponent
 var _active := false
 var _basis := Basis.IDENTITY
 var _ephemeris_cache: Ephemeris  # Its system's, found once when it starts.
+var _hull: Array[PhysicsBody3D] = []  # Its hull bodies, kinematic while it rides.
 ## Tests: the client clock to place it by, instead of its Galaxy's.
 var prediction_clock_override: PredictionClock
 
@@ -107,7 +116,30 @@ static func velocity_of(target: SpaceObject, tick: int) -> Vector3:
 
 func _on_tick(_dt: float, tick: int) -> void:
 	if _active:
-		object.place(transform_after(tick_here(tick)))
+		_place(transform_after(tick_here(tick)))
+
+
+## Places it and its hull at [param to] in Jolt now. Each hull body keeps its
+## place on the object as its node has it (B5's turning section turns there).
+func _place(to: Transform3D) -> void:
+	var from_object := object.global_transform.affine_inverse()
+	for body in _hull:
+		var on_object := from_object * body.global_transform
+		PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, to * on_object)
+	object.place(to)
+
+
+## The bodies below [param of] that are part of it: not other space objects or
+## anything they hold (a ship in a bay), nor Area3Ds.
+static func hull_of(of: SpaceObject) -> Array[PhysicsBody3D]:
+	var hull: Array[PhysicsBody3D] = []
+	for node in of.find_children("*", "PhysicsBody3D", true, false):
+		var owner_object := node.get_parent()
+		while owner_object and not owner_object is SpaceObject:
+			owner_object = owner_object.get_parent()
+		if owner_object == of and not node is SpaceObject:
+			hull.append(node)
+	return hull
 
 
 ## The server tick to place it at when this machine runs [param tick]: the same
@@ -139,9 +171,12 @@ func _start() -> void:
 		return
 	_ephemeris_cache = ephemeris
 	_basis = object.global_basis.orthonormalized()
-	object.place(transform_after(tick_here(NetworkTime.tick) - 1))
+	_hull = hull_of(object)
+	_place(transform_after(tick_here(NetworkTime.tick) - 1))
 	object.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	object.freeze = true
+	for body in _hull:  # Static or not, Godot never sets a body's mode again.
+		PhysicsServer3D.body_set_mode(body.get_rid(), PhysicsServer3D.BODY_MODE_KINEMATIC)
 	object.linear_velocity = Vector3.ZERO
 	object.angular_velocity = Vector3.ZERO
 	_active = true

@@ -253,3 +253,32 @@ func test_it_can_ride_a_fixed_offset_from_its_body() -> void:
 	assert_eq(copy.body_id, &"jump_gate")
 	assert_eq(copy.offset, Vector3(0, 0, -400))
 	copy.free()
+
+
+
+# Bumping a station on rails (bug 2026-12-07: flung off at 1.35 km/s) ---------
+
+func test_its_hull_bodies_are_kinematic_too() -> void:
+	var b5 := _on_rails(&"b5:babylon_5", &"babylon_5")
+	var hull := OrbitRails.hull_of(b5)
+	assert_gt(hull.size(), 0, "B5's sections hold its collision")
+	for body in hull:
+		assert_eq(PhysicsServer3D.body_get_mode(body.get_rid()), PhysicsServer3D.BODY_MODE_KINEMATIC, str(body.get_path()))
+
+
+func test_a_fighter_bumping_b5_on_rails_leaves_at_about_its_own_speed() -> void:
+	var b5 := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	await Ticks.run(1, 0)
+	var up := b5.global_basis.y
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	system.add_ship(fighter)
+	# The main cylinder's hull is about 600 m out: it touches at about tick 60.
+	fighter.place(Transform3D(Basis(), b5.global_position + up * 700))
+	fighter.linear_velocity = b5.motion_velocity() - up * 100  # 100 m/s at it.
+	var fastest := 0.0
+	for tick in range(1, 121):
+		await Ticks.run(1, tick)
+		fastest = maxf(fastest, (fighter.linear_velocity - b5.motion_velocity()).length())
+	Ticks.excuse_jolt_job_pool(get_errors())
+	assert_lt(fighter.global_position.distance_to(b5.global_position), 650.0, "it reached the hull")
+	assert_lt(fastest, 110.0, "no faster than its own 100 m/s relative to B5 (was 232; 1,353 seen)")

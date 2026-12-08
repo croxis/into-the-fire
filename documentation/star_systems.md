@@ -78,7 +78,9 @@ in space as it orbits.
   Babylon 5's rotation already runs on the clock. The server sends only the body's id, once, in the
   component's state.
 - It is kinematic: Jolt moves it to each tick's place over the step, so ships hit a moving body.
-  `Ship.motion_velocity` gives its body's velocity.
+  `Ship.motion_velocity` gives its body's velocity. So is its hull (`OrbitRails.hull_of`: B5's collision is
+  StaticBody3Ds in its sections), placed with it each tick; left static, it jumped 37.6 m a tick and flung
+  touching ships off at up to 1.35 km/s.
 - Clients place it where they fly their own ship: the pilot's client predicts its ship k ticks ahead of its
   own tick (the server applies input N at its tick N + k; k is several ticks right after a launch and
   settles toward 0 as the input lead adapts). The server sends the tick each acked input was applied at
