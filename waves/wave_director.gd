@@ -11,7 +11,7 @@ extends Node
 ## slice).
 
 ## Room left between an arrival's hull and the vortex wall, in metres.
-const CLEARANCE := 50.0
+const CLEARANCE := 100.0
 ## Room between arrivals on their ring, in metres.
 const SPACING := 80.0
 ## How often it counts the enemies left, in ticks (half a second).
@@ -179,8 +179,9 @@ func _make_ship(content_id: StringName, ship_name: String, faction_name: String,
 	# still goes with its spawn.
 	var depth := clear_depth(hazard, offset, ship.visual_radius())
 	# From the next tick, as JumpEntrance.enter: a ship made now first ticks then.
-	var ride := VortexRide.out_of(point.global_transform, offset, depth, rules.exit_speed, tick + 1,
-			ride_ticks, hazard.length if hazard else 0.0)
+	var frame := hazard.frame_at(tick + 1) if hazard else point.global_transform
+	var ride := VortexRide.out_of(frame, offset, depth, rules.exit_speed, tick + 1,
+			ride_ticks, hazard.length if hazard else 0.0, OrbitRails.velocity_of(point, tick + 1))
 	ship.ride_data = ride.to_data()
 	ship.place(ride.start.orthonormalized())
 	return ship

@@ -48,15 +48,21 @@ var start := Transform3D()
 var start_velocity := Vector3.ZERO
 ## Its lane: the point on the mouth's plane it heads in line with, once smooth.
 var lane := Vector2.ZERO
+## The vortex's own velocity (a gate's on rails beside Babylon 5, owner
+## 2026-12-07): the path is worked out in the vortex's frame, from the ship's
+## velocity relative to it, and carried along at it.
+var drift := Vector3.ZERO
 
 
 ## The ride into [param hazard]'s vortex for a ship of [param radius] at
 ## [param ship] moving at [param velocity] (world space) at [param from_tick]:
 ## [param ticks] long, its sideways drift gone after [param smooth].
+## [param vortex_velocity]: the vortex's own (OrbitRails.velocity_of).
 static func into(hazard: VortexHazard, ship: Transform3D, velocity: Vector3, radius: float,
-		from_tick: int, ticks: int, smooth: int) -> EntryRide:
+		from_tick: int, ticks: int, smooth: int, vortex_velocity := Vector3.ZERO) -> EntryRide:
 	var ride := EntryRide.new()
-	ride.frame = hazard.object.global_transform.orthonormalized()
+	ride.drift = vortex_velocity
+	ride.frame = hazard.frame_at(from_tick).orthonormalized()
 	ride.length = hazard.length
 	ride.end_depth = hazard.transition_depth + PAST_TRANSITION
 	ride.start = ship
@@ -82,10 +88,10 @@ func drives(tick: int) -> bool:
 	return tick >= start_tick
 
 
-## The speed it crossed the mouth at, metres per second: its speed out of the
-## blue exit (JumpEntrance).
+## The speed it crossed the mouth at, relative to the vortex, metres per
+## second: its speed out of the blue exit (JumpEntrance).
 func entry_speed() -> float:
-	return start_velocity.length()
+	return _relative_velocity().length()
 
 
 ## Where the ship is at the start of [param tick] (held at the end after it).
@@ -94,28 +100,29 @@ func transform_at(tick: int) -> Transform3D:
 	var d := _depth_at(t)
 	var u := _lane_at(t)
 	var across := u * (1.0 - d / length)
-	return Transform3D(_basis_at(t), frame * Vector3(across.x, across.y, -d))
+	return Transform3D(_basis_at(t), frame * Vector3(across.x, across.y, -d)
+			+ drift * (tick - start_tick) * NetworkTime.ticktime)
 
 
 ## Its velocity at the start of [param tick], along its path (for snapshots);
 ## none once held at its end.
 func velocity_at(tick: int) -> Vector3:
 	if tick > end_tick or tick < start_tick:
-		return Vector3.ZERO
+		return drift  # Held, moving with the vortex.
 	var t := (tick - start_tick) * NetworkTime.ticktime
 	var d := _depth_at(t)
 	var rate := _depth_rate_at(t)
 	var u := _lane_at(t)
 	# across = u (1 - d / L): across' = u' (1 - d / L) - u d' / L.
 	var across := _lane_rate_at(t) * (1.0 - d / length) - u * rate / length
-	return frame.basis * Vector3(across.x, across.y, -rate)
+	return frame.basis * Vector3(across.x, across.y, -rate) + drift
 
 
 ## For the network: plain values.
 func to_data() -> Dictionary:
 	return {"start_tick": start_tick, "end_tick": end_tick, "smooth_ticks": smooth_ticks, "frame": frame,
 		"length": length, "end_depth": end_depth, "start": start, "start_velocity": start_velocity,
-		"lane": lane}
+		"lane": lane, "drift": drift}
 
 
 ## From to_data(), or null for an empty dictionary (no ride).
@@ -132,7 +139,13 @@ static func from_data(data: Dictionary) -> EntryRide:
 	ride.start = data.get("start", Transform3D())
 	ride.start_velocity = data.get("start_velocity", Vector3.ZERO)
 	ride.lane = data.get("lane", Vector2.ZERO)
+	ride.drift = data.get("drift", Vector3.ZERO)
 	return ride
+
+
+## Its velocity at the mouth relative to the vortex.
+func _relative_velocity() -> Vector3:
+	return start_velocity - drift
 
 
 func _duration() -> float:
@@ -150,7 +163,7 @@ func _start_depth() -> float:
 ## Its inward speed at the start: never outward, and no faster than would
 ## take it to the end at an even speed (or it would have to slow down).
 func _start_rate() -> float:
-	var inward := -(frame.basis.inverse() * start_velocity).z
+	var inward := -(frame.basis.inverse() * _relative_velocity()).z
 	return clampf(inward, 0.0, maxf(0.0, end_depth - _start_depth()) / _duration())
 
 
@@ -176,7 +189,7 @@ func _lane_start() -> Vector2:
 
 ## How fast that point moves at the start, from its sideways velocity.
 func _lane_rate() -> Vector2:
-	var v := frame.basis.inverse() * start_velocity
+	var v := frame.basis.inverse() * _relative_velocity()
 	# across = u (1 - d / L): across' = u' (1 - d / L) - u d' / L.
 	return (Vector2(v.x, v.y) + _lane_start() * _start_rate() / length) / (1.0 - _start_depth() / length)
 

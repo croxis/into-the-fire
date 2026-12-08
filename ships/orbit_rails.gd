@@ -17,6 +17,10 @@ extends SpaceObjectComponent
 ## The body it rides, an id in its system's CelestialSystem; empty for free.
 ## Set before it enters a system (ScenarioLoader); clients get it in its state.
 @export var body_id: StringName
+## Where it rides from its body, in metres (world axes): a gate's vortex rides
+## its gate's body this far off, at the gate's mouth (owner, 2026-12-07).
+## Set with body_id; clients get it in its state.
+@export var offset := Vector3.ZERO
 
 var _active := false
 var _basis := Basis.IDENTITY
@@ -53,10 +57,15 @@ func is_active() -> bool:
 
 
 func get_state() -> Variant:
-	return body_id if body_id != &"" else null
+	if body_id == &"":
+		return null
+	return body_id if offset == Vector3.ZERO else [body_id, offset]
 
 
 func apply_state(state: Variant) -> void:
+	if state is Array and state.size() == 2:
+		offset = state[1]
+		state = state[0]
 	if not state is StringName and not state is String:
 		return
 	body_id = StringName(state)
@@ -70,7 +79,7 @@ func transform_after(tick: float) -> Transform3D:
 	var ephemeris := _ephemeris()
 	if ephemeris == null:
 		return object.global_transform
-	return Transform3D(_basis, ephemeris.position_of(body_id, System.seconds_at(tick + 1)))
+	return Transform3D(_basis, ephemeris.position_of(body_id, System.seconds_at(tick + 1)) + offset)
 
 
 ## Its body's velocity at the start of server tick [param tick], in m/s.
@@ -85,6 +94,15 @@ func velocity() -> Vector3:
 		return Vector3.ZERO
 	var clock := _clock()
 	return velocity_at(NetworkTime.tick + (clock.offset() if clock else 0.0))
+
+
+## The velocity [param target] moves at on its rails at this machine's
+## [param tick] (as it is placed there), or zero when it rides none.
+static func velocity_of(target: SpaceObject, tick: int) -> Vector3:
+	var rails := target.get_component(OrbitRails) as OrbitRails if target else null
+	if rails == null or not rails.is_active():
+		return Vector3.ZERO
+	return rails.velocity_at(rails.tick_here(tick))
 
 
 func _on_tick(_dt: float, tick: int) -> void:

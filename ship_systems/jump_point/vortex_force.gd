@@ -45,7 +45,8 @@ func force_on(position: Vector3, velocity: Vector3, thrust: Vector3, mass: float
 	var vortex: JumpVortex = object.get_component(JumpVortex) if object else null
 	if timeline == null or hazard == null or not timeline.is_open(tick):
 		return Vector3.ZERO
-	var frame := object.global_transform
+	# Where the vortex is as the ship is at position (it moves on a gate's rails).
+	var frame := hazard.frame_at(tick)
 	var local := frame.affine_inverse() * position
 	if not hazard.in_reach(local, radius):
 		return Vector3.ZERO
@@ -55,8 +56,9 @@ func force_on(position: Vector3, velocity: Vector3, thrust: Vector3, mass: float
 		var toward := apex - position
 		return toward.normalized() * pull_acceleration * mass if toward.length_squared() > 1.0 \
 				else inward * pull_acceleration * mass
-	# Exit: what it goes in with, pushed back push_factor times.
-	var going_in := maxf(0.0, velocity.dot(inward)) * mass / dt + maxf(0.0, thrust.dot(inward))
+	# Exit: what it goes in with (relative to the vortex), pushed back push_factor times.
+	var relative := velocity - OrbitRails.velocity_of(object, tick)
+	var going_in := maxf(0.0, relative.dot(inward)) * mass / dt + maxf(0.0, thrust.dot(inward))
 	return -inward * push_factor * going_in
 
 

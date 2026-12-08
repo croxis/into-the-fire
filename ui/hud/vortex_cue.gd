@@ -118,8 +118,11 @@ static func cues_for(own: Ship, tick: float) -> Array[Dictionary]:
 			continue
 		var to_point := frame.affine_inverse()
 		var radius := own.visual_radius()
+		# Relative to the vortex: on a gate's rails it moves 2.26 km/s beside B5.
+		var rails := point.get_component(OrbitRails) as OrbitRails
+		var relative := own.linear_velocity - (rails.velocity() if rails else Vector3.ZERO)
 		var prediction := VortexApproach.predict(hazard, to_point * own.global_position,
-				to_point.basis * own.linear_velocity, radius, HORIZON)
+				to_point.basis * relative, radius, HORIZON)
 		if prediction.inside:
 			continue
 		var vortex: JumpVortex = point.get_component(JumpVortex)

@@ -200,7 +200,8 @@ func begin_entry_ride(hazard: VortexHazard, at: Transform3D, velocity: Vector3, 
 	var entrance: JumpEntrance = hazard.object.get_component(JumpEntrance)
 	var data := EntryRide.into(hazard, at, velocity, visual_radius(), tick,
 			roundi(entrance.entry_seconds / NetworkTime.ticktime),
-			roundi(entrance.smooth_seconds / NetworkTime.ticktime)).to_data()
+			roundi(entrance.smooth_seconds / NetworkTime.ticktime),
+			OrbitRails.velocity_of(hazard.object, tick)).to_data()
 	start_entry_ride(data)
 	return data
 

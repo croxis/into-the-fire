@@ -174,3 +174,28 @@ func test_a_gate_and_wave_ships_are_checked() -> void:
 	var errors := ScenarioLoader.validate(pve, registry)
 	assert_has(errors, "waves: unknown faction 'Pirates'")
 	assert_has(errors, "waves: 'b5:ran' is not a ship")
+
+func test_the_gates_vortex_moves_with_the_gate() -> void:
+	var director := _build()
+	if director == null:
+		return
+	var tick := await _run_until_wave(director, 1, 0)
+	var gate := director.gate().object
+	var point := director.gate().jump_point()
+	var apart := point.global_position - gate.global_position
+	await Ticks.run(60, tick, 10)
+	Ticks.excuse_jolt_job_pool(get_errors())
+	assert_almost_eq(point.global_position - gate.global_position, apart, Vector3.ONE * 1.0,
+			"a second on, still at the gate's mouth (they move 2.26 km/s)")
+
+
+func test_arrivals_keep_with_babylon_5() -> void:
+	var director := _build()
+	if director == null:
+		return
+	var tick := await _run_until_wave(director, 1, 0)
+	await Ticks.run(150, tick, 10)
+	Ticks.excuse_jolt_job_pool(get_errors())
+	for ship in director.enemies():
+		assert_lt(ship.relative_velocity().length(), director.rules.exit_speed + 50.0,
+				ship.name + ": out at its exit speed relative to B5, not 2.26 km/s off it")

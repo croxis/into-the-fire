@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://darqi02a0uup7" path="res://ship_systems/jump_point/vortex_force.gd" id="9_xl8qr"]
 [ext_resource type="Script" uid="uid://c2apw1uut5msb" path="res://ship_systems/jump_point/vortex_look.gd" id="10_0km7p"]
 [ext_resource type="Script" uid="uid://dxe7gmncrbucg" path="res://ship_systems/jump_point/vortex_visual.gd" id="11_visual"]
+[ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="12_rails"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_3q8os"]
 properties/0/path = NodePath(".:transform")
@@ -57,3 +58,6 @@ script = ExtResource("10_0km7p")
 
 [node name="Visual" type="Node3D" parent="." unique_id=1743090581]
 script = ExtResource("11_visual")
+
+[node name="OrbitRails" type="Node3D" parent="." unique_id=1759931970]
+script = ExtResource("12_rails")

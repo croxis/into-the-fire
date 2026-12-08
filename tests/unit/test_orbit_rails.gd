@@ -233,3 +233,23 @@ func test_the_pilots_client_holds_its_ship_with_babylon_5_tick_by_tick() -> void
 	assert_almost_eq(station.global_transform.affine_inverse() * fighter.global_position, on_arm,
 			Vector3.ONE * 0.5, "and while held after its swing")
 	assert_true(fighter.held_by_local_arm)
+
+## A gate's vortex rides its gate's body a fixed offset away (owner,
+## 2026-12-07): the offset reaches clients in its state.
+func test_it_can_ride_a_fixed_offset_from_its_body() -> void:
+	var point := Content.instantiate(&"b5:jump_point") as SpaceObject
+	var rails := point.get_component(OrbitRails) as OrbitRails
+	assert_not_null(rails, "a jump point can ride rails")
+	if rails == null:
+		point.free()
+		return
+	rails.body_id = &"jump_gate"
+	rails.offset = Vector3(0, 0, -400)
+	system.add_object(point)
+	await Ticks.run(3, 0)
+	assert_almost_eq(point.global_position, _body_at(&"jump_gate", 3) + Vector3(0, 0, -400), Vector3.ONE * 0.01)
+	var copy := OrbitRails.new()
+	copy.apply_state(rails.get_state())
+	assert_eq(copy.body_id, &"jump_gate")
+	assert_eq(copy.offset, Vector3(0, 0, -400))
+	copy.free()

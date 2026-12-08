@@ -53,11 +53,12 @@ func server_tick(tick: int) -> void:
 		_last.clear()
 		return
 	var seen := {}
+	var to_point := frame_at(tick).affine_inverse()
 	for ship in system.get_ships():
 		if ship.is_queued_for_deletion():
 			continue
 		var id := ship.get_instance_id()
-		var here := _local(ship)
+		var here := to_point * ship.global_position
 		var before: Variant = _last.get(id)
 		seen[id] = here
 		if wall_distance(here) < ship.visual_radius():
@@ -86,7 +87,7 @@ func occupants() -> Array[Ship]:
 	if system == null:
 		return out
 	for ship in system.get_ships():
-		if not ship.is_queued_for_deletion() and in_reach(_local(ship), ship.visual_radius()):
+		if not ship.is_queued_for_deletion() and in_reach(local_of(ship), ship.visual_radius()):
 			out.append(ship)
 	return out
 
@@ -135,10 +136,21 @@ func crossed_mouth(from: Vector3, to: Vector3, tick: int) -> bool:
 	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
 	if timeline == null or not timeline.is_open(tick) or not _is_entry():
 		return false
-	var to_point := object.global_transform.affine_inverse()
-	var a := to_point * from
-	var b := to_point * to
+	# Each where the vortex was then: on rails it moves 37.6 m a tick beside B5.
+	var a := frame_at(tick - 1).affine_inverse() * from
+	var b := frame_at(tick).affine_inverse() * to
 	return is_inside(b) and through_mouth(a, b)
+
+
+## Where the vortex is at the start of this machine's [param tick], when ships
+## are where the last step left them. On rails (a gate's, owner 2026-12-07)
+## that is its body's place then; it may already be placed for the tick's end
+## (OrbitRails runs in on_tick too), one tick's drift on. Otherwise where it is.
+func frame_at(tick: int) -> Transform3D:
+	var rails := object.get_component(OrbitRails) as OrbitRails if object else null
+	if rails and rails.is_active():
+		return rails.transform_after(rails.tick_here(tick) - 1)
+	return object.global_transform if object else Transform3D()
 
 
 ## The mouth's radius in the direction of [param local] from the axis (an
@@ -165,8 +177,9 @@ func _depth(local: Vector3) -> float:
 	return -local.z
 
 
-func _local(ship: Ship) -> Vector3:
-	return object.global_transform.affine_inverse() * ship.global_position
+## Where [param ship] is in the vortex's frame now (frame_at this tick).
+func local_of(ship: Ship) -> Vector3:
+	return frame_at(NetworkTime.tick).affine_inverse() * ship.global_position
 
 
 func _destroy(ship: Ship, why: String) -> void:

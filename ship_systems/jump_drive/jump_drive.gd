@@ -180,6 +180,14 @@ func _make_point(system: System, frame: Transform3D, direction: JumpVortex.Direc
 	if vortex:
 		vortex.direction = direction  # Before it spawns: clients get it with the point.
 	point.transform = frame
+	# A gate on rails (beside Babylon 5) carries its vortex along, at its mouth
+	# (owner, 2026-12-07): the point rides the gate's body as far off as the
+	# mouth is from the gate. Not into another system (hyperspace's pair).
+	var maker_rails := object.get_component(OrbitRails) as OrbitRails
+	var rails := point.get_component(OrbitRails) as OrbitRails
+	if rails and maker_rails and maker_rails.is_active() and System.find_for(object) == system:
+		rails.body_id = maker_rails.body_id
+		rails.offset = maker_rails.offset + frame.origin - object.global_position
 	system.add_object(point)
 	point.faction_id = object.faction_id
 	var timeline: VortexTimeline = point.get_component(VortexTimeline)

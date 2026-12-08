@@ -11,8 +11,9 @@ weapons: `weapons/`.
   vortex style can't change when ships may jump (owner, 2026-12-05). `JumpDrive` (`jump_drive/`, a gate's or
   capital's own look and sound) and `VortexTimeline` extend it.
 - The vortex is its own object: `jump_point/jump_point.tscn` (`b5:jump_point`, in the system spawner's list), a
-  `SpaceObject` that stays where it opened, `takes_fire` false. Origin = mouth centre; the cone runs along -Z
+  `SpaceObject` that stays where it opened (or rides its gate's rails), `takes_fire` false. Origin = mouth centre; the cone runs along -Z
   (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open).
+- On rails, `VortexLook` (shrinking ships in a vortex): `jump_point/CLAUDE.md`.
 - Vortex styles (owner, 2026-12-05): each client's look (`graphics/vortex_style`, a `vortex_style` content ID,
   options menu), a `VortexStyle` scene in `jump_point/styles/` made by `VortexVisual` on drawing machines only.
   Cosmetic only: timing, forces, hazard, shrink and flash are shared. Its optional `ring` (`VortexRing`) shows
@@ -25,10 +26,6 @@ weapons: `weapons/`.
   `pull_acceleration` (600 m/s²); an exit pushes back 1.5x inward thrust and inward momentum per tick, so ships
   can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to
   `ShipPrediction.reconcile` as `outside_for`, every tick).
-- `VortexLook` (drawing machines only): in an entry or exit, a ship's visible parts (GeometryInstance3D) shrink about its
-  origin, (1 - depth / transition)^2, never its body, thrusters or shapes. The local player's own ship
-  shrinks 1 - depth / length and their eye with it (`Ship.view_scale`, `ZoneView.eye_of`): inside, a tunnel.
-  `JumpEntrance.enter` flashes (jump_flash material, white) on the host and on `watchers()` as the ship leaves.
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.

@@ -22,8 +22,11 @@ var end_tick := 0
 var start := Transform3D()
 ## Where it is at end_tick: the mouth, same basis.
 var end := Transform3D()
-## Its speed out of the mouth, metres per second.
+## Its speed out of the mouth, metres per second, relative to the vortex.
 var exit_speed := 0.0
+## The vortex's own velocity (a gate's on rails beside Babylon 5, owner
+## 2026-12-07; zero in hyperspace): the path is carried along at it.
+var drift := Vector3.ZERO
 
 
 ## The ride out of an exit vortex with frame [param frame] (mouth centre, its
@@ -31,9 +34,12 @@ var exit_speed := 0.0
 ## for a ship [param offset] off the axis (in the frame's X and Y),
 ## [param depth] metres in, leaving at [param speed] after [param ticks] ticks
 ## from [param from_tick]. A length of 0 (or no deeper than depth): parallel.
+## [param drift]: the vortex's velocity (OrbitRails.velocity_of), at which the
+## whole path moves; [param frame] is where the vortex is at from_tick.
 static func out_of(frame: Transform3D, offset: Vector2, depth: float, speed: float,
-		from_tick: int, ticks: int, length := 0.0) -> VortexRide:
+		from_tick: int, ticks: int, length := 0.0, drift := Vector3.ZERO) -> VortexRide:
 	var ride := VortexRide.new()
+	ride.drift = drift
 	var f := frame.orthonormalized()
 	# A ship's nose is its -Z: turned half round from the frame, it faces out (+Z).
 	var facing := Basis(-f.basis.x, f.basis.y, -f.basis.z)
@@ -66,11 +72,11 @@ func transform_at(tick: int) -> Transform3D:
 	var span := float(end_tick - start_tick)
 	var s := clampf((tick - start_tick) / span, 0.0, 1.0)
 	var delta := end.origin - start.origin
-	var out := exit_velocity() * span * NetworkTime.ticktime  # The end tangent, over the whole ride.
+	var out := _exit_relative() * span * NetworkTime.ticktime  # The end tangent, over the whole ride.
 	# p(s) = start + a s + b s^2 with p(1) = end and p'(1) = out.
 	var b := out - delta
 	var a := delta * 2.0 - out
-	return Transform3D(start.basis, start.origin + a * s + b * s * s)
+	return Transform3D(start.basis, start.origin + a * s + b * s * s + _carried(tick))
 
 
 ## Its velocity at the start of [param tick] (exit_velocity from the end on).
@@ -78,20 +84,30 @@ func velocity_at(tick: int) -> Vector3:
 	var span := float(end_tick - start_tick)
 	var s := clampf((tick - start_tick) / span, 0.0, 1.0)
 	var delta := end.origin - start.origin
-	var out := exit_velocity() * span * NetworkTime.ticktime
-	return ((delta * 2.0 - out) + (out - delta) * 2.0 * s) / (span * NetworkTime.ticktime)
+	var out := _exit_relative() * span * NetworkTime.ticktime
+	return ((delta * 2.0 - out) + (out - delta) * 2.0 * s) / (span * NetworkTime.ticktime) + drift
 
 
-## Its velocity out of the mouth, along its lane.
+## Its velocity out of the mouth, along its lane, carried with the vortex.
 func exit_velocity() -> Vector3:
+	return _exit_relative() + drift
+
+
+## Its velocity out of the mouth relative to the vortex.
+func _exit_relative() -> Vector3:
 	var lane := end.origin - start.origin
 	return (lane.normalized() if lane.length_squared() > 0.0 else -end.basis.z) * exit_speed
+
+
+## How far the vortex has carried the path by [param tick].
+func _carried(tick: int) -> Vector3:
+	return drift * (tick - start_tick) * NetworkTime.ticktime
 
 
 ## For the network: plain values.
 func to_data() -> Dictionary:
 	return {"start_tick": start_tick, "end_tick": end_tick, "start": start, "end": end,
-		"exit_speed": exit_speed}
+		"exit_speed": exit_speed, "drift": drift}
 
 
 ## From to_data(), or null for an empty dictionary (no ride).
@@ -104,4 +120,5 @@ static func from_data(data: Dictionary) -> VortexRide:
 	ride.start = data.get("start", Transform3D())
 	ride.end = data.get("end", Transform3D())
 	ride.exit_speed = data.get("exit_speed", 0.0)
+	ride.drift = data.get("drift", Vector3.ZERO)
 	return ride

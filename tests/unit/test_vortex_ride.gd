@@ -149,3 +149,20 @@ func test_the_pilots_client_keeps_its_ride_against_older_server_states() -> void
 		assert_almost_eq(start.transform.origin, ride.transform_at(130).origin, Vector3.ONE * 1e-6)
 		assert_eq(start.linear_velocity, ride.exit_velocity())
 		assert_eq(replaced[1], 129, "as if the server had acked the last riding tick")
+
+## A vortex on rails (a gate's beside Babylon 5, owner 2026-12-07) moves at its
+## body's speed: a ride out of it is the same path carried along with it.
+func test_a_ride_out_of_a_moving_vortex_moves_with_it() -> void:
+	var drift := Vector3(0, 0, -2257.0)
+	var still := _ride()
+	var moving := VortexRide.out_of(frame, Vector2(150, -80), 9500.0, 300.0, 1000, 90, LENGTH, drift)
+	for tick in [1000, 1045, 1090]:
+		var carried: Vector3 = drift * (tick - 1000) * DT
+		assert_almost_eq(moving.transform_at(tick).origin, still.transform_at(tick).origin + carried,
+				Vector3.ONE * 1e-6, "tick %d" % tick)
+		assert_almost_eq(moving.velocity_at(tick), still.velocity_at(tick) + drift, Vector3.ONE * 1e-6)
+	assert_almost_eq(moving.exit_velocity(), still.exit_velocity() + drift, Vector3.ONE * 1e-6,
+			"it leaves at its exit speed relative to the vortex")
+	var copy := VortexRide.from_data(moving.to_data())
+	assert_almost_eq(copy.transform_at(1045).origin, moving.transform_at(1045).origin, Vector3.ONE * 1e-6,
+			"the drift reaches clients")

@@ -420,3 +420,26 @@ func test_a_ship_crossing_by_itself_is_on_its_ride_at_once() -> void:
 	assert_not_null(ride)
 	if ride:
 		assert_almost_eq(ship.global_position, ride.transform_at(open_at + 3).origin, Vector3.ONE * 1e-6)
+
+## A vortex on rails moves (a gate's beside Babylon 5, owner 2026-12-07): the
+## ride in is the same path in its moving frame, from the ship's speed
+## relative to it, and that relative speed is its entry speed.
+func test_a_ride_into_a_moving_vortex_moves_with_it() -> void:
+	var drift := Vector3(0, 0, -2257.0)
+	var frame := point.global_transform
+	var at := Vector3(20, -10, -1)
+	var velocity := Vector3(5, 0, -200)
+	var start := Transform3D(frame.basis, frame * at)
+	var still := EntryRide.into(hazard, start, frame.basis * velocity, 10.0, 1000, TICKS, SMOOTH)
+	var moving := EntryRide.into(hazard, start, frame.basis * velocity + drift, 10.0, 1000, TICKS, SMOOTH,
+			drift)
+	for tick in [1000, 1015, 1060, 1120, 1130]:
+		var carried: Vector3 = drift * (tick - 1000) * DT
+		assert_almost_eq(moving.transform_at(tick).origin, still.transform_at(tick).origin + carried,
+				Vector3.ONE * 1e-6, "tick %d" % tick)
+		if tick <= 1120:
+			assert_almost_eq(moving.velocity_at(tick), still.velocity_at(tick) + drift, Vector3.ONE * 1e-6)
+	assert_almost_eq(moving.velocity_at(1130), drift, Vector3.ONE * 1e-6, "held at its end, moving with it")
+	assert_almost_eq(moving.entry_speed(), still.entry_speed(), 1e-6, "its speed relative to the vortex")
+	var copy := EntryRide.from_data(moving.to_data())
+	assert_almost_eq(copy.transform_at(1060).origin, moving.transform_at(1060).origin, Vector3.ONE * 1e-6)

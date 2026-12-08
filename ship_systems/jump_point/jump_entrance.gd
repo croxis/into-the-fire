@@ -68,14 +68,17 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 				else ship.linear_velocity - ship.reference_velocity()
 		ZoneTransfer.move(ship, hyperspace, ship.global_transform, velocity, ship.angular_velocity)
 		return
-	var local := object.global_transform.affine_inverse() * ship.global_position
+	var hazard: VortexHazard = object.get_component(VortexHazard)
+	# Where it crossed in the vortex's frame then (it moves on a gate's rails).
+	var frame := hazard.frame_at(tick) if hazard else object.global_transform
+	var local := frame.affine_inverse() * ship.global_position
 	var exit_hazard: VortexHazard = exit.get_component(VortexHazard)
 	var depth := exit_hazard.transition_depth if exit_hazard else -local.z
 	# From the next tick: the new ship first ticks then (it joins this one's
 	# tick signal while it is being emitted).
 	var ride := VortexRide.out_of(exit.global_transform, Vector2(local.x, local.y), depth,
 			exit_speed(ship), tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
-			exit_hazard.length if exit_hazard else 0.0)
+			exit_hazard.length if exit_hazard else 0.0, OrbitRails.velocity_of(exit, tick + 1))
 	var moved := ZoneTransfer.move(ship, hyperspace, ride.start, Vector3.ZERO, Vector3.ZERO, ride.to_data())
 	if moved and moved.galaxy:
 		# Its own sensors see the vortex around it now, not at the next scan:
@@ -90,6 +93,11 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 ## (Ship.reference_velocity: beside Babylon 5, B5's 2.26 km/s orbit isn't
 ## carried into hyperspace; owner, 2026-12-06).
 static func exit_speed(ship: Ship) -> float:
+	# Riding into a vortex that moves (a gate's on rails, owner 2026-12-07):
+	# its speed relative to the vortex as it crossed the mouth.
+	if ship.entry_ride and ship.entry_ride.drift != Vector3.ZERO:
+		return minf(ship.entry_ride.entry_speed(),
+				ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 10000.0))
 	var velocity := ship.entry_ride.start_velocity if ship.entry_ride else ship.motion_velocity()
 	var speed := (velocity - ship.reference_velocity()).length()
 	return minf(speed, ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 10000.0))
