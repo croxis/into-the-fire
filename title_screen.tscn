@@ -220,6 +220,7 @@ _data = {
 script = ExtResource("1_v3ado")
 
 [node name="babylon_5_scale" parent="." unique_id=776631146 instance=ExtResource("2_a5wwe")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 is_station = false
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=798369475]

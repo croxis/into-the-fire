@@ -110,5 +110,5 @@ func test_free_ships_start_beside_babylon_5_moving_with_it() -> void:
 	var hyperion: Ship = ran.get_ships().filter(func(s: Ship) -> bool: return s.name == "EASS Hyperion")[0]
 	var t := System.seconds_at(NetworkTime.tick)
 	var b5 := ran.ephemeris.position_of(&"babylon_5", t)
-	assert_almost_eq(hyperion.position - b5, Vector3(5800, 0, 0), Vector3.ONE * 1e-3)
+	assert_almost_eq(hyperion.position - b5, Vector3(0, 0, -5800), Vector3.ONE * 1e-3, "off the bays, ahead on -Z")
 	assert_almost_eq(hyperion.linear_velocity, ran.ephemeris.velocity_of(&"babylon_5", t), Vector3.ONE * 1e-6)

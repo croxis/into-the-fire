@@ -79,6 +79,8 @@ machines; nothing on the server path may depend on rendering.
   interface; "station" means a space station.
 - Flashing effects honour the player's Reduce Flashes (`ui/flash_settings.gd` `FlashSettings`; photosensitivity):
   a new flash reads it, and nothing may flash 3 times a second at full strength.
+- Orientation: every ship and station has its nose on -Z, top +Y (Godot's `Vector3.FORWARD`; forward is
+  `-basis.z`). Turn a model that faces elsewhere in its scene, never in code; `test_ship_orientation.gd`.
 - `ships/`: `SpaceObject` (base; its node components keep the rules in `space_object_component.gd`), `Ship`, `Engines`, `FlightIntegrator`, prediction (see `ships/CLAUDE.md`).
 - `ship_systems/workstations/`: `Console` plus capabilities (Helm, Weapons, Command), each with a behaviour
   tree run in the occupant's `BrainHSM`. Helm's part in prediction: `ships/CLAUDE.md`.

@@ -80,23 +80,23 @@ max_health = 20000
 max_crew = 250000
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3DDock" parent_id_path=PackedInt32Array(1243728702) index="0" unique_id=998985838]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4017.94, 339.964, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 339.964, -4017.94)
 shape = SubResource("BoxShape3D_v4i4k")
 
 [node name="Approach" type="Marker3D" parent="Area3DDock" parent_id_path=PackedInt32Array(1243728702) index="1" unique_id=705177066]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4617.94, 339.964, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 339.964, -4617.94)
 
 [node name="Reactor_Section" parent="." index="6" unique_id=1233224168 instance=ExtResource("3_y8ph0")]
-transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, -2870.98, 0.0349213, -0.00405432)
+transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00405432, 0.0349213, 2870.98)
 
 [node name="Base_Assembly" parent="." index="7" unique_id=286118374 instance=ExtResource("4_axirj")]
-transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, -2047.51, 0.0349213, -0.00405432)
+transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00405432, 0.0349213, 2047.51)
 
 [node name="Solar_Panel_Array" parent="." index="8" unique_id=760328937 instance=ExtResource("5_0rulg")]
-transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, -2870.98, 0.0349213, -0.00405432)
+transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00405432, 0.0349213, 2870.98)
 
 [node name="Upper_Frame" parent="." index="9" unique_id=1373699393 instance=ExtResource("6_0rulg")]
-transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, 3326.22, 422.226, -0.00323224)
+transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00323224, 422.226, -3326.22)
 
 [node name="rotation" type="MeshInstance3D" parent="." index="10" unique_id=172590022]
 transform = Transform3D(1, 0, 0, 0, 0.999998, 0, 0, 0, 0.999998, 0, 0, 0)
@@ -105,23 +105,24 @@ skeleton = NodePath("")
 script = ExtResource("18_kr61b")
 
 [node name="Main_Cylinder" parent="rotation" index="0" unique_id=1298707876 instance=ExtResource("9_vqaen")]
-transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, 1185.27, 0.0349295, 0.0495383)
+transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, 0.0495383, 0.0349295, -1185.27)
 
 [node name="Neck_Section" parent="rotation" index="1" unique_id=796459047 instance=ExtResource("10_7kgi2")]
-transform = Transform3D(233.275, 0, 0, 0, 233.275, 0, 0, 0, 233.275, 3206.65, -0.0296975, 0.0227595)
+transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, 0.0227595, -0.0296975, -3206.65)
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="rotation" index="2" unique_id=2138162428]
 replication_interval = 1.0
 replication_config = SubResource("SceneReplicationConfig_rbc1i")
 
 [node name="CnC" type="Node3D" parent="rotation" index="3" unique_id=1999903140]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3916.83, -35.6664, -35.5712)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -35.5712, -35.6664, -3916.83)
 
 [node name="Camera3D" type="Camera3D" parent="rotation/CnC" index="0" unique_id=868744533]
 transform = Transform3D(0, 0, -1, -0.707107, 0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 0)
 current = true
 
 [node name="Area3DDockRotate" type="Area3D" parent="rotation" index="4" unique_id=28789335]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="rotation/Area3DDockRotate" index="0" unique_id=2099955525]
 transform = Transform3D(1, 0, 0, 0, 0.707108, -0.707108, 0, 0.707108, 0.707108, 3910.17, 0.699404, -0.363874)
@@ -131,7 +132,7 @@ shape = SubResource("BoxShape3D_v4i4k")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4510.17, 0.699404, -0.363874)
 
 [node name="Cobra_Bays" parent="rotation" index="5" unique_id=628257355 instance=ExtResource("10_6fysb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3529.62, 0, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -3529.62)
 
 [node name="Spawner" parent="." index="11" unique_id=316759190]
 script = ExtResource("24_empfd")
@@ -149,11 +150,12 @@ ship = NodePath("../../..")
 [node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=703418529 instance=ExtResource("41_deck")]
 
 [node name="CollisionShape3D" parent="EscortRange" parent_id_path=PackedInt32Array(2057081485) index="0" unique_id=277168668]
-transform = Transform3D(6.123233995736766e-17, 1, 0, -1, 6.123233995736766e-17, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)
 shape = SubResource("CapsuleShape3D_ah7gn")
 debug_fill = true
 
 [node name="PatrolRoutes" type="Node3D" parent="." index="15" unique_id=257501215]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
 [node name="Inner" type="Node3D" parent="PatrolRoutes" index="0" unique_id=1772536688]
 script = ExtResource("13_e8huj")

@@ -117,7 +117,7 @@ script = ExtResource("4_jdg3x")
 content_id = &"b5:hyperion"
 ship_name = "EASS Hyperion"
 system = &"b5:ran"
-position = Vector3(5800, 0, 0)
+position = Vector3(0, 0, -5800)
 faction = "Earth Alliance"
 near_body = &"babylon_5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_deckhy"), SubResource("Resource_crewhy")])
@@ -127,7 +127,7 @@ script = ExtResource("4_jdg3x")
 content_id = &"b5:hyperion"
 ship_name = "Narn Cruiser (stand-in)"
 system = &"b5:ran"
-position = Vector3(-80000, 0, 0)
+position = Vector3(0, 0, 80000)
 faction = "Narn Regime"
 near_body = &"babylon_5"
 

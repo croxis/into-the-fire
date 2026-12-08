@@ -49,6 +49,6 @@ func test_on_the_title_screen_it_turns_without_a_game() -> void:
 	var section: MeshInstance3D = autofree(ROTATION.new())
 	section.free_running = true
 	add_child(section)
-	var start := section.rotation.x
+	var start := section.rotation.z
 	section._process(20.0)  # A quarter turn at 0.75 rpm.
-	assert_almost_eq(absf(angle_difference(start, section.rotation.x)), PI / 2.0, 1e-6)
+	assert_almost_eq(absf(angle_difference(start, section.rotation.z)), PI / 2.0, 1e-6)
