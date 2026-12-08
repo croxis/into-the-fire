@@ -18,6 +18,18 @@ func test_the_warmup_gives_the_window_back() -> void:
 	assert_eq(warmup.get_child_count(), 0, "the copy of the system, the camera and the cover are gone")
 
 
+func test_the_warmup_draws_in_ran() -> void:
+	# The system players see: its sun's shadows and its sky need pipelines of
+	# their own (test_system, which it used, is retired).
+	var warmup := RenderWarmup.new()
+	add_child_autofree(warmup)
+	await wait_until(func() -> bool: return warmup._zone != null, 30.0)
+	assert_not_null(warmup._zone)
+	if warmup._zone:
+		assert_eq(warmup._zone.scene_file_path, ResourceUID.ensure_path(Content.path_of(&"b5:ran")))
+	await wait_for_signal(warmup.finished, 5.0)
+
+
 func test_graphics_settings_apply_from_the_start() -> void:
 	# Not only when a client joins: the warm-up must build pipelines for the
 	# settings the game draws with (MSAA changes them all), and hosts never join.

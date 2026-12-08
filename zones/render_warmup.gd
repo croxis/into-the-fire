@@ -48,7 +48,7 @@ func _begin() -> void:
 	var window := get_viewport()
 	_cover = _make_cover()
 	add_child(_cover)
-	_zone = Content.instantiate(&"b5:test_system") as SubViewport
+	_zone = Content.instantiate(&"b5:ran") as SubViewport  # Its sun and sky, as players see them.
 	_zone.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_zone.audio_listener_enable_3d = false
 	add_child(_zone)

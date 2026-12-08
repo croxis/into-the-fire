@@ -4,7 +4,6 @@ extends GutTest
 
 const ShipScene := preload("res://ships/Ship.tscn")
 const SystemScene := preload("res://systems/system_template.tscn")
-const TestSystemScene := preload("res://systems/test_system/test_system.tscn")
 
 
 func _system(scene: PackedScene = SystemScene) -> System:
@@ -23,14 +22,6 @@ func test_system_is_a_zone_with_its_own_world() -> void:
 func test_zone_parts_sit_under_the_root() -> void:
 	var system := _system()
 	for part in ["ships", "bolts", "ShipSpawner", "StarField", "RTSCameras"]:
-		assert_true(system.has_node(part), part)
-
-
-func test_test_system_keeps_its_scenery() -> void:
-	# The playtest system adds a sun, a backdrop (its nebula and environment)
-	# and music on top of the template.
-	var system := _system(TestSystemScene)
-	for part in ["SpaceBackdrop", "DirectionalLight3D", "AudioStreamPlayer", "RTSCameras/RtsCamera"]:
 		assert_true(system.has_node(part), part)
 
 

@@ -10,7 +10,7 @@ var content: ContentRegistry
 
 func before_each() -> void:
 	content = ContentRegistry.new()
-	content.register(SYSTEM, &"system", "res://systems/test_system/test_system.tscn")
+	content.register(SYSTEM, &"system", "res://systems/system_template.tscn")
 	content.register(SHIP, &"ship", "res://ships/Ship.tscn")
 	content.register(&"b5:babylon_5", &"ship", "res://ships/earth alliance/babylon 5/babylon_5.tscn")
 
@@ -297,7 +297,7 @@ func test_scene_paths_are_systems_then_each_ship_once() -> void:
 	s.ships.assign([_ship("A", "Babylon 5"), _ship("Station", "Babylon 5", &"b5:babylon_5"),
 			_ship("B", "Babylon 5")])
 	assert_eq(ScenarioLoader.scene_paths(s, content), PackedStringArray([
-			"res://systems/test_system/test_system.tscn",
+			"res://systems/system_template.tscn",
 			"res://ships/Ship.tscn",
 			"res://ships/earth alliance/babylon 5/babylon_5.tscn"]))
 
@@ -306,7 +306,7 @@ func test_scene_paths_skip_unknown_content() -> void:
 	var s := _scenario()
 	s.ships.assign([_ship("A", "Babylon 5", &"t:nothing")])
 	assert_eq(ScenarioLoader.scene_paths(s, content),
-			PackedStringArray(["res://systems/test_system/test_system.tscn"]))
+			PackedStringArray(["res://systems/system_template.tscn"]))
 
 
 ## The shipped playtest scenario

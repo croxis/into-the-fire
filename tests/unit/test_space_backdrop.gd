@@ -149,10 +149,10 @@ func test_stars_add_their_light_over_the_nebula() -> void:
 	assert_false(code.contains("blend_mix"))
 
 
-func test_ran_and_test_system_share_the_epsilon_nebula() -> void:
+func test_ran_shows_the_epsilon_nebula() -> void:
 	var nebula := load("res://systems/nebulae/epsilon_nebula.tres") as Nebula
 	assert_not_null(nebula)
-	for id in [&"b5:ran", &"b5:test_system"]:
+	for id in [&"b5:ran"]:
 		var system := Content.instantiate(id) as System
 		add_child_autofree(system)
 		var found := system.find_children("*", "SpaceBackdrop", true, false)

@@ -1,5 +1,5 @@
 extends GutTest
-## Arena hostility (test_system): the wings under one parent fight each other,
+## Arena hostility (a System.arena zone, as Ran in PvP): the wings under one parent fight each other,
 ## the parent is neutral to them. The threat to a ship is what its side saw
 ## hostile lately, fading over ThreatAssessment.MEMORY_SECONDS.
 

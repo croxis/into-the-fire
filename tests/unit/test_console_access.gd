@@ -75,14 +75,8 @@ func test_in_a_play_test_system_players_may_use_any_console() -> void:
 	var me := _player("Ann", CREWMAN)
 	assert_eq(command.refusal(me), "needs rank Commander", "not in an ordinary system")
 	(System.find_for(ship) as System).players_use_any_console = true
-	assert_eq(command.take(me), "", "test_system: a crewman takes the commander's console")
+	assert_eq(command.take(me), "", "any-console: a crewman takes the commander's console")
 	assert_eq(command.refusal(_npc("Gunner", CREWMAN)), "needs rank Commander", "NPCs still need the rank")
-
-
-func test_the_test_system_lets_players_use_any_console() -> void:
-	var test_system: System = Content.instantiate(&"b5:test_system")
-	autofree(test_system)
-	assert_true(test_system.players_use_any_console)
 
 
 func test_the_commander_may_man_a_turret() -> void:

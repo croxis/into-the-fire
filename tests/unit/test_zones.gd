@@ -37,9 +37,9 @@ func test_systems_are_found_by_name_and_only_among_the_zones() -> void:
 
 
 func test_a_system_is_found_by_its_content_id() -> void:
-	var system := Content.instantiate(&"b5:test_system") as System
+	var system := Content.instantiate(&"b5:ran") as System
 	galaxy.zones.add_system(system)
-	assert_eq(galaxy.zones.system_for_content(&"b5:test_system"), system)
+	assert_eq(galaxy.zones.system_for_content(&"b5:ran"), system)
 
 
 func test_a_players_character_is_found_in_any_zone() -> void:

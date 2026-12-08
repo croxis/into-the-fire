@@ -114,12 +114,6 @@ func test_in_an_arena_the_other_wings_are_hostile() -> void:
 			"on a client's copy too")
 
 
-func test_the_test_system_is_an_arena() -> void:
-	var system: System = Content.instantiate(&"b5:test_system")
-	autofree(system)
-	assert_true(system.arena, "where the wings fight each other")
-
-
 func test_every_other_ship_in_the_zone_is_a_contact() -> void:
 	var w := _world()
 	var mine := _ship(w, w.zeta)

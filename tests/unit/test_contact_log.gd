@@ -13,7 +13,7 @@ func before_each() -> void:
 
 func _lost(ship_id: int, at: Vector3, velocity := Vector3.ZERO, tick := 600, immobile := false) -> void:
 	contacts.lost(ship_id, {
-		"name": "Narn Cruiser", "faction_id": 7, "system": "test_system",
+		"name": "Narn Cruiser", "faction_id": 7, "system": "ran",
 		"transform": Transform3D(Basis(), at), "velocity": velocity,
 		"immobile": immobile, "tick": tick,
 	})

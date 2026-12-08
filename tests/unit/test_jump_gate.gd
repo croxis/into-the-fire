@@ -185,17 +185,17 @@ func test_the_debug_command_opens_and_closes_it() -> void:
 func test_a_scenario_places_it_turned() -> void:
 	var b5 := galaxy.factions.create("Babylon 5")
 	var scenario := Scenario.new()
-	scenario.systems = [&"b5:test_system"] as Array[StringName]
+	scenario.systems = [&"b5:ran"] as Array[StringName]
 	var entry := ScenarioShip.new()
 	entry.content_id = &"b5:jump_gate"
 	entry.ship_name = "Gate"
-	entry.system = &"b5:test_system"
+	entry.system = &"b5:ran"
 	entry.position = Vector3(0, 0, 35000)
 	entry.rotation_degrees = Vector3(0, 90, 0)
 	entry.faction = "Babylon 5"
 	scenario.ships = [entry] as Array[ScenarioShip]
 	var placed := ScenarioLoader.populate(scenario, Content.registry, galaxy.factions,
-			{&"b5:test_system": system}, galaxy.ids, 1)
+			{&"b5:ran": system}, galaxy.ids, 1)
 	assert_eq(placed.size(), 0, "only ships are returned")
 	var placed_gate := system.get_node("ships/Gate") as SpaceObject
 	assert_not_null(placed_gate)

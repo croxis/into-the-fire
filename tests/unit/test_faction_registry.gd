@@ -138,24 +138,24 @@ func test_ship_joins_owned_ships_of_its_faction() -> void:
 func _systems() -> Node:
 	var systems: Node = add_child_autofree(Node.new())
 	var system := Node.new()
-	system.name = "test_system"
+	system.name = "ran"
 	systems.add_child(system)
 	return systems
 
 
 func test_spawn_request_accepted() -> void:
 	var t := _playtest_tree()
-	assert_eq(SpawnService.check_spawn_request(registry, _systems(), t.zeta.faction_id, "test_system"), "")
+	assert_eq(SpawnService.check_spawn_request(registry, _systems(), t.zeta.faction_id, "ran"), "")
 
 
 func test_spawn_request_unknown_faction_refused() -> void:
 	_playtest_tree()
-	assert_ne(SpawnService.check_spawn_request(registry, _systems(), 42, "test_system"), "")
+	assert_ne(SpawnService.check_spawn_request(registry, _systems(), 42, "ran"), "")
 
 
 func test_spawn_request_closed_faction_refused() -> void:
 	var t := _playtest_tree()
-	assert_ne(SpawnService.check_spawn_request(registry, _systems(), t.b5.faction_id, "test_system"), "",
+	assert_ne(SpawnService.check_spawn_request(registry, _systems(), t.b5.faction_id, "ran"), "",
 			"Babylon 5 itself doesn't accept players, only its wings")
 
 
@@ -168,7 +168,7 @@ func test_spawn_request_unknown_system_refused() -> void:
 
 
 ## SpawnService.check_spawn_point: the server checks the spawn point a client picks
-## against those it offered (System.spawn_points_for, in test_system.gd).
+## against those it offered (System.spawn_points_for, in system_template.gd).
 
 func test_a_spawn_point_must_be_one_offered() -> void:
 	var points := {"epsilon": ["Babylon 5"], "sol": ["Hyperion"]}
