@@ -24,6 +24,12 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   and passengers. `enemies()`: every ship under `rules.faction`, launched fighters included,
   counted every `COUNT_EVERY` ticks. Fighters ride out on a ring round the axis, `SPACING` apart and clear of
   any carrier. It clears `Galaxy.waves` when it leaves the tree (a restart makes a new one).
-- Not yet: Raiders attacking Babylon 5 on their own (sub-slice c), wave state for HUDs and the end screen
-  (sub-slice d).
-- Tests: `tests/unit/test_wave_director.gd`.
+- Attack (sub-slice c, owner 2026-12-06): every `COUNT_EVERY` ticks `order_attack` assigns each enemy wing
+  pilot (fighters' and carriers' passengers, who then launch) an INTERCEPT on `rules.target_name` (Babylon 5),
+  outright so it is followed from the gate 35 km out (beyond the doctrine's `intercept_range`), re-aimed when
+  the target moves `FOLLOW_DISTANCE`; dead pilots' orders are cancelled. Within the Raiders' `intercept_range`
+  (20 km) `Engagement` takes over: the nearest hostile, defenders or B5. `AiPilot.reach_of`: a fighter keeps
+  STANDOFF from a station's or capital's hull (its `visual_radius`), not its middle, and fires within
+  FIRE_RANGE of it. Simulated: wave 1 reaches B5 in about 100 s and takes ~70 hull a second off its 20000.
+- Not yet: wave state for HUDs and the end screen (sub-slice d).
+- Tests: `tests/unit/test_wave_director.gd`, `test_raider_attack.gd`.

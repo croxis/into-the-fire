@@ -31,6 +31,8 @@ extends Resource
 @export var exit_speed := 200.0
 ## The jump gate they come through (its ship_name), or empty for the first gate.
 @export var gate_name := ""
+## The ship they are sent to attack (its ship_name in the scenario).
+@export var target_name := "Babylon 5"
 
 
 ## Fighters arriving in wave [param wave] (from 1).

@@ -34,7 +34,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   from the ship's engines (rated thruster forces don't add up: many are angled); a Starfury: 37.5 m/s²
   forward, 14.2 reverse, 4.2 sideways. `engage(ship)`: holds `STANDOFF` (800 m) matching the target's
   velocity, nose on `lead_point` (bolts carry the shooter's velocity), `wants_fire` within `FIRE_RANGE`
-  (2 km) when a bolt would pass within 15 m (placeholders; tuning is the owner's). Spin is damped toward
+  (2 km) when a bolt would pass within 15 m (placeholders; tuning is the owner's); both from a station's or capital's hull (`reach_of`). Spin is damped toward
   the line of sight's own turn (`_turn`'s `aim_spin`): damped to zero, it trailed a crossing target by
   2.5 degrees and never fired. An integral of the aim error (`AIM_INTEGRAL_GAIN`, capped) cancels a
   steady push (side thrusters turn a Starfury slightly: its engines sit 1.3 m aft). Near an anchor it adds the anchor's velocity (keeps station

@@ -16,6 +16,9 @@ const CLEARANCE := 100.0
 const SPACING := 80.0
 ## How often it counts the enemies left, in ticks (half a second).
 const COUNT_EVERY := 30
+## How far the target moves before its pilots' orders are re-aimed, metres
+## (as CommanderIntercept follows a contact).
+const FOLLOW_DISTANCE := 250.0
 ## How long after opening the gate it waits for the vortex before trying again.
 const ARRIVAL_TIMEOUT_SECONDS := 30.0
 
@@ -32,6 +35,8 @@ var wave_tick := -1
 ## The gate is opening for wave + 1.
 var _arriving := false
 var _opened_tick := 0
+## Attack orders given, by pilot ID -> objective ID.
+var _orders := {}
 var _galaxy: Galaxy
 ## Its ships' scenes, kept loaded so a wave's arrival doesn't read files.
 var _scenes: Array[PackedScene] = []
@@ -68,6 +73,8 @@ func _after_tick(_dt: float, tick: int) -> void:
 func server_tick(tick: int) -> void:
 	if _galaxy == null or rules == null:
 		return
+	if wave > 0 and tick % COUNT_EVERY == 0:
+		order_attack()  # The last wave's pilots, also while the next arrives.
 	if _arriving:
 		_arrive_if_open(tick)
 		return
@@ -97,6 +104,50 @@ func enemies() -> Array[Ship]:
 			if not ship.is_queued_for_deletion() and ship.faction and ship.faction.top_faction == side:
 				out.append(ship)
 	return out
+
+
+## Server: sends every enemy pilot (a wing pilot aboard an enemy ship, its
+## carriers' passengers among them, who then launch) to attack the target:
+## an INTERCEPT assigned outright, so it is followed from the gate 35 km out,
+## beyond the doctrine's intercept_range (CrewOrders.can_do); near it they
+## fight whatever hostile is nearest (Engagement), defenders or the target.
+## Re-aimed as the target moves; orders of pilots no longer in the world are
+## cancelled.
+func order_attack() -> void:
+	var target := attack_target()
+	var board := _galaxy.state.objectives
+	var seen := {}
+	for ship in enemies():
+		for pilot: Character in ship.get_crew():
+			if pilot.faction == null or not pilot.faction.is_wing:
+				continue
+			seen[pilot.pilot_id] = true
+			if target == null:
+				continue
+			var order := board.get_objective(_orders.get(pilot.pilot_id, -1))
+			if order == null or order.is_closed():
+				order = board.assign(Objective.Type.INTERCEPT, 0, pilot.pilot_id, pilot.faction_id, {
+						"position": target.global_position,
+						"contact_ship_id": target.ship_id,
+						"anchor_ship_id": target.ship_id,
+						"system": String(System.find_for(target).name),
+					}, "Attack " + String(target.name))
+				_orders[pilot.pilot_id] = order.id
+			elif (order.params["position"] as Vector3).distance_to(target.global_position) > FOLLOW_DISTANCE:
+				board.set_params(order.id, {"position": target.global_position})
+	for pilot_id in _orders.keys():
+		if not seen.has(pilot_id):
+			board.cancel(_orders[pilot_id])
+			_orders.erase(pilot_id)
+
+
+## The ship waves attack (rules.target_name), or null.
+func attack_target() -> Ship:
+	for system in _galaxy.zones.systems():
+		for o in system.get_objects():
+			if String(o.name) == rules.target_name and o is Ship and not o.is_queued_for_deletion():
+				return o as Ship
+	return null
 
 
 ## The drive of the gate waves come through, or null (logged): a jump gate

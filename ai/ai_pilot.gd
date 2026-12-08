@@ -304,7 +304,8 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	var a := accelerations(ship)
 	var to_enemy := enemy.global_position - ship.global_position
 	var distance := to_enemy.length()
-	var gap := distance - STANDOFF
+	var reach := reach_of(enemy)
+	var gap := distance - STANDOFF - reach
 	var closing := clampf(gap * CLOSING_RATE, -CRUISE_SPEED, CRUISE_SPEED)
 	# No faster in than it can still brake from to the target's speed by STANDOFF.
 	if gap > 0.0:
@@ -336,11 +337,19 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) / 60.0).clamp(
 			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX)
 	rotation = (rotation + _aim_integral * AIM_INTEGRAL_GAIN).clamp(-Vector3.ONE, Vector3.ONE)
-	if guns.speed > 0.0 and distance <= FIRE_RANGE and lead.length() > 0.01:
+	if guns.speed > 0.0 and distance <= FIRE_RANGE + reach and lead.length() > 0.01:
 		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
 		_fire = guns.axis.dot(lead) > 0.0 and miss <= FIRE_MISS \
 				and line_clear(ship, enemy, guns.axis, distance)
 	return [_throttle(to_local * change, a, RESPONSE), rotation]
+
+
+## How far [param enemy]'s hull reaches from its origin, for standing off and
+## firing: a station's or capital's (Babylon 5 is kilometres long; PvE Raiders
+## attack it, owner 2026-12-07), so a fighter keeps STANDOFF from its hull, not
+## its middle; 0 for small craft, whose standoff is from their origin.
+static func reach_of(enemy: Ship) -> float:
+	return enemy.visual_radius() if enemy.is_station or enemy.is_capital else 0.0
 
 
 ## Whether the first hull along [param axis] from [param ship], out to
