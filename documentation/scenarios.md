@@ -27,7 +27,7 @@ setting) is a new scenario file, with no change to Galaxy.
 | --- | --- | --- |
 | Sandbox | `b5:sandbox` | The full game: every feature as it lands. Was the playtest. |
 | PvP | `b5:pvp` | Ran only: Babylon 5 (invulnerable; a commander and deck control, so fighters launch) by Epsilon III, the four wings hostile to each other (Ran is an arena), no hyperspace, so the gate refuses to open. `content/scenarios/pvp.tres`, tests in `tests/unit/test_pvp_scenario.gd`. |
-| PvE | planned | Ran only: the wings defend Babylon 5 against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). |
+| PvE | `b5:pve` | Ran only: the four wings (allies; Ran is not an arena, two NPC pilots each aboard B5) defend Babylon 5 (can be hurt) against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). Raiders: hostile to the Earth Alliance by relations (-10), closed to players, flying stand-in hulls `b5:raider_fighter` and `b5:raider_carrier` (a Starfury and a Hyperion tinted by `HullTint`, `ships/raiders/`). `content/scenarios/pve.tres`, tests in `tests/unit/test_pve_scenario.gd`. Waves and the end screen: being built. |
 | Testbox | planned | Ran, hyperspace and Sol (the Sun, Jupiter, Io; Sol's gate orbits Io), for testing gameplay. |
 | Ran on rails (test) | `b5:ran_test` | Babylon 5 and its gate only, for star-systems work. |
 

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://dkr5fenpemmq8"]
+
+[ext_resource type="PackedScene" uid="uid://dmpj0ge68t2li" path="res://ships/earth alliance/hyperion/hyperion.tscn" id="1_hyp"]
+[ext_resource type="Script" uid="uid://bqo07oonyrtxw" path="res://ships/hull_tint.gd" id="2_tint"]
+
+[node name="RaiderCarrier" instance=ExtResource("1_hyp")]
+launch_ship_id = &"b5:raider_fighter"
+
+[node name="HullTint" type="Node" parent="."]
+script = ExtResource("2_tint")
+targets = Array[NodePath]([NodePath("Hyperion"), NodePath("Guns")])

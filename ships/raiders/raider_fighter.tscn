@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://oko0wv7ec7v6"]
+
+[ext_resource type="PackedScene" uid="uid://cdmfpwxkn7p4l" path="res://ships/earth alliance/aurora_starfury/auora_starfury.scn" id="1_fury"]
+[ext_resource type="Script" uid="uid://bqo07oonyrtxw" path="res://ships/hull_tint.gd" id="2_tint"]
+
+[node name="RaiderFighter" instance=ExtResource("1_fury")]
+
+[node name="HullTint" type="Node" parent="."]
+script = ExtResource("2_tint")
+targets = Array[NodePath]([NodePath("Starfury_Main_Body"), NodePath("Starfury_Engines"), NodePath("Grappler")])
