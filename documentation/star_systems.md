@@ -204,8 +204,15 @@ star system, or as it is in test_system and the title screen (owner 2026-12-06).
   1.58e11 m (16 km between floats) a ray that isn't axis-aligned can miss a ship it passes through
   (found 2026-12-06). Shot hits avoid it (owner's choice): each ship is tested alone in its own frame in
   a small space at the origin (`HullProbe`, `ShotField._hull_hit`), and so is an NPC's line of fire
-  (`AiPilot.line_clear` -> `ShotField.first_hull_along`, 2026-12-07). Area overlaps (docking bays, deck
-  control, spawn clearance, escort) still use the zone's space, untested this far out.
+  (`AiPilot.line_clear` -> `ShotField.first_hull_along`, 2026-12-07). Area overlaps stay in the zone's
+  space and hold there (2026-12-07, `test_far_areas.gd`): Jolt's broadphase only pairs bounds, and
+  `AABox` rounds double bounds outward, so out here it pairs too much, never too little; as far as the
+  tests show, the overlap test that follows is exact. Covered at B5's distance: docking, deck control's
+  `_occupied` and the Hyperion's launch-bay check; a fighter in one Hyperion bay is not seen by its
+  neighbours 30 m away; a fighter 60 m off B5's 2.8 m bay is not inside it; and a fighter docks with
+  B5 while both move at 2.26 km/s on its rails. The escort sphere (`CommandCapability`) is not used
+  yet; test it there when it is. A slanted ray or shape cast is what misses: keep those off the zone's
+  space.
 - **Ephemeris times cost.** A time not in its two-slot cache solves every body (about 8 µs in Ran). Per tick
   is fine; per shot and ship is not: the server's rewind moved each ship with its body for every shot and
   held the server at 1 frame a second under a player's fire, until each ship's rewound pose was kept for
