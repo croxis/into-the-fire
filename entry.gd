@@ -150,9 +150,12 @@ func _launch_when_aboard() -> void:
 	while _launch_hud(hud) == null:
 		await get_tree().create_timer(0.5).timeout
 	await get_tree().create_timer(1.0).timeout
+	# The carrier it launches from, for --dock: the ship it is aboard now.
+	var me: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+	var carrier: Ship = me.current_ship if me else null
 	Log.log(["Test player launching"], Log.MessageType.INFO)
 	_launch_hud(hud).request_launch.emit()
-	await _after_launch()
+	await _after_launch(carrier)
 
 
 ## --gun: once aboard, ask for the first turret console, as a player would from
@@ -188,7 +191,7 @@ static func _launch_hud(hud: HudLayer) -> Control:
 	return null
 
 
-func _after_launch() -> void:
+func _after_launch(carrier: Ship) -> void:
 	if options.fire or options.fly:
 		await get_tree().create_timer(3.0).timeout  # Clear of the arm.
 	if options.fire:
@@ -197,22 +200,14 @@ func _after_launch() -> void:
 	if options.fly:
 		_fly_pattern()
 	if options.dock:
-		_dock_request()
+		_dock_request(carrier)
 
 
-## --dock: asks the carrier it launched from to dock, as the comms menu would,
-## and logs each status the server sends.
-func _dock_request() -> void:
+## --dock: asks [param carrier], the ship it launched from, to dock, as the
+## comms menu would, and logs each status the server sends.
+func _dock_request(carrier: Ship) -> void:
 	await get_tree().create_timer(5.0).timeout  # In the fighter by then.
 	var me: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
-	var carrier: Ship = null
-	if me and me.current_ship:
-		var near := INF
-		for s in System.find_for(me.current_ship).get_ships():
-			if s != me.current_ship and CommsMenu.is_carrier_for(s, me.current_ship) \
-					and s.global_position.distance_to(me.current_ship.global_position) < near:
-				carrier = s
-				near = s.global_position.distance_to(me.current_ship.global_position)
 	if carrier == null or not is_instance_valid(carrier):
 		Log.log(["Test player: no carrier to dock with"], Log.MessageType.WARNING)
 		return
