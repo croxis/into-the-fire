@@ -24,6 +24,10 @@ var active_galaxy := false
 var scene_loader: Callable = WorldBuilder.load_now
 ## Held while a world is being built: scene loads call back into it later.
 var _builder: WorldBuilder
+## Server: end_world is taking the world down.
+var _ending := false
+## Frames between a world's objects leaving and its systems going (end_world).
+const END_WORLD_FRAMES := 3
 
 ## The scenario a new world starts from when none is chosen.
 const DEFAULT_SCENARIO := &"b5:sandbox"
@@ -71,12 +75,20 @@ var waves: WaveDirector
 
 ## Tells joining clients about the world (factions); they wait for it.
 var replicator := WorldReplicator.new(self)
+## How the game is going, on every machine: waves, game over (PvE).
+var status := WorldStatus.new(self)
+## Server: this machine's own player plays here too (a listen host), so it,
+## not a timer, decides when a lost game restarts (start_new_world).
+var listen_host := false
 
 ## This machine's player has entered the world (joined, or hosts it) and may
 ## pick where to spawn, once replicator.world_ready(). The join UI (JoinFlow) listens.
 signal ready_to_spawn()
 ## Server: start_new_world has built the world.
 signal world_built()
+## A listen host chose Menu on the end screen: leave this game for the main
+## menu (entry handles it).
+signal leave_requested()
 
 
 ## Client: shows [param system_name], the system this machine's player is now
@@ -121,6 +133,7 @@ func _ready():
 	add_child(zone_stepper)
 	add_child(spawns)
 	add_child(replicator)
+	add_child(status)
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -150,6 +163,7 @@ func _list_system_scenes() -> void:
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
 		replicator.send_snapshot(peer_id)  # First: its ships find their factions in it.
+		status.send_to(peer_id)
 		var player: Player = $Players.find_player_by_netid(peer_id)
 		var character := zones.player_character(player.player_id) if player else null
 		if character:
@@ -185,6 +199,7 @@ func start_new_world(host_plays := false) -> bool:
 		Log.log(["Scenario ", scenario_id, " not found"], Log.MessageType.ERROR)
 		return false
 	Log.log(["Building the world from ", scenario_id], Log.MessageType.QUESTION)
+	listen_host = host_plays
 	_builder = WorldBuilder.new(self)
 	_builder.built.connect(func() -> void:
 			_builder = null
@@ -197,6 +212,99 @@ func start_new_world(host_plays := false) -> bool:
 		return false
 	active_galaxy = true
 	return true
+
+
+## Server: ends this world and builds its scenario again, for every player
+## still connected (a lost PvE game: WorldStatus; owner 2026-12-07). Player
+## logins, Player nodes and the game name are kept, so players keep their IDs;
+## each is sent the new world and picks a spawn again (_world_restarted).
+## Returns false when there is nothing to restart (a client, or a world still
+## being built).
+func restart_world() -> bool:
+	if not multiplayer.is_server() or _builder or _ending:
+		return false
+	# Checked before anything is taken down: a world that can't be built again
+	# is better kept (logged) than lost with nothing in its place.
+	var scenario := load(Content.path_of(scenario_id)) as Scenario
+	var errors := ScenarioLoader.validate(scenario, Content.registry) if scenario else PackedStringArray(["missing"])
+	if not errors.is_empty():
+		Log.log(["Can't restart ", scenario_id, ": ", "; ".join(errors)], Log.MessageType.ERROR)
+		return false
+	Log.log(["Restarting ", scenario_id], Log.MessageType.INFO)
+	_rebuild(multiplayer.get_peers())
+	return true
+
+
+## Server: restart_world's work, over a few frames (end_world).
+## [param peers]: the clients in the old world, told when the new one is built;
+## a player joining meanwhile comes in the usual way.
+func _rebuild(peers: PackedInt32Array) -> void:
+	await end_world()
+	world_built.connect(_send_new_world.bind(peers), CONNECT_ONE_SHOT)
+	start_new_world(listen_host)  # Validated by restart_world.
+
+
+## Server: takes this world down: its waves, its ships and objects, then its
+## systems, and what was kept about it. Per-connection state stays: player
+## logins and Player nodes, the game name. Clients are told by restart_world.
+## A coroutine (await it): the objects leave first, as one that jumps out of a
+## zone does (each one's own despawn reaches the clients that know it), and
+## the systems a few frames later. Freed together, each client was sent
+## despawns for objects it never had or had already lost with their system
+## (an engine error each; network/CLAUDE.md, Quitting).
+func end_world() -> void:
+	_ending = true
+	if waves:
+		var director := waves
+		remove_child(director)  # Its _exit_tree clears waves.
+		director.queue_free()
+	for system in zones.systems():
+		for object in system.get_objects():
+			object.leave()  # No destroyed signal: nobody respawns.
+	for i in END_WORLD_FRAMES:
+		await get_tree().process_frame
+	# A new Interest: the old one holds the ships that went.
+	interest = Interest.new()
+	for system in zones.systems():
+		zones.remove_child(system)  # Now, so the new world's systems get their names.
+		system.queue_free()
+	_pilots.clear()
+	replicator.forget_world()
+	state.objectives = ObjectiveBoard.new(state.ids)
+	active_galaxy = false
+	_ending = false
+	_forget_world_here()
+	status.reset()
+
+
+## Server: the new world is built; the clients that were in the old one
+## ([param peers], still connected) are told to start again in it.
+func _send_new_world(peers: PackedInt32Array) -> void:
+	var connected := multiplayer.get_peers()
+	for peer in peers:
+		if peer not in connected:
+			continue
+		replicator.send_snapshot(peer)
+		status.send_to(peer)
+		_world_restarted.rpc_id(peer)
+	fog.refresh()
+
+
+## Client: the server built a new world (restart_world). What this machine
+## showed of the old one goes; its player picks a spawn again, as after joining.
+@rpc("authority", "call_remote", "reliable")
+func _world_restarted() -> void:
+	_forget_world_here()
+	ready_to_spawn.emit()
+
+
+## What this machine shows of a world: the zone on screen, lost contacts'
+## ghosts, the objectives mirror.
+func _forget_world_here() -> void:
+	zone_view.clear()
+	contacts = ContactLog.new(1.0 / 60.0)
+	if not multiplayer.is_server():
+		state.objectives = ObjectiveBoard.new(state.ids)
 
 
 func _process(delta: float) -> void:

@@ -31,5 +31,15 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   (20 km) `Engagement` takes over: the nearest hostile, defenders or B5. `AiPilot.reach_of`: a fighter keeps
   STANDOFF from a station's or capital's hull (its `visual_radius`), not its middle, and fires within
   FIRE_RANGE of it. Simulated: wave 1 reaches B5 in about 100 s and takes ~70 hull a second off its 20000.
-- Not yet: wave state for HUDs and the end screen (sub-slice d).
+- Game over (sub-slice d, owner 2026-12-07): `WorldStatus` (`Galaxy.status`, `world/world_status.gd`) on
+  every machine. Each tick the director publishes `wave`/`next_wave_tick` to it (an RPC only on change), for
+  the HUD's `WaveCountdownLabel`; it sends nothing once `status.over`. A scenario ship with `loses_game`
+  (Babylon 5 in PvE) has `SpaceObject.survives_zero_hull`: at hull 0 it is kept at 0 and emits `hull_lost`,
+  which calls `status.object_lost` -> `lose` -> `EndScreen` everywhere ("Babylon 5 lost", "Wave N reached").
+  A dedicated server restarts `WorldStatus.RESTART_SECONDS` (30) later; a listen host gets Restart and Menu.
+  `Galaxy.restart_world`: validates the scenario, then `end_world` (objects `leave()` first, systems
+  `END_WORLD_FRAMES` later: freed together, clients logged a despawn error per node), keeps logins and
+  Player nodes, rebuilds, and sends the old world's clients a snapshot and `_world_restarted` (their spawn
+  picker shows again). Menu restarts the process at the title screen (`LaunchOptions.menu_args`): there is
+  no in-run way back to the menu yet. Tests: `tests/unit/test_game_over.gd`.
 - Tests: `tests/unit/test_wave_director.gd`, `test_raider_attack.gd`.

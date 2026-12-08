@@ -35,6 +35,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 			Log.MessageType.QUESTION)
 	moved.name = ship.name
 	moved.ship_id = ship.ship_id
+	moved.survives_zero_hull = ship.survives_zero_hull  # Before its health: kept at 0.
 	moved.health = ship.health
 	moved.invulnerable = ship.invulnerable
 	moved.system_points = ship.system_points

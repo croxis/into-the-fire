@@ -20,6 +20,9 @@ extends Resource
 @export var excluded_from_picture := false
 ## Shots do it no damage (SpaceObject.invulnerable): Babylon 5 in PvP.
 @export var invulnerable := false
+## Its hull reaching 0 loses the game, and it is kept, not destroyed
+## (SpaceObject.survives_zero_hull, WorldStatus.lose): Babylon 5 in PvE.
+@export var loses_game := false
 ## The body whose Kepler rails it rides (an id in its system's CelestialSystem,
 ## e.g. babylon_5), for a station or gate with an OrbitRails; empty for free.
 ## Its rotation_degrees still applies: it keeps that turn as it orbits.

@@ -146,3 +146,21 @@ func test_inside_a_vortex_the_view_shrinks_with_the_ship() -> void:
 	assert_eq(seen.basis, eye.basis, "looking the same way")
 	assert_almost_eq(seen.origin, Vector3(10, 0.5, -0.25), Vector3.ONE * 1e-9)
 	assert_eq(ZoneView.tunnel_view(eye, pivot, 1.0), eye, "outside a vortex, as it is")
+
+
+func test_a_zone_taken_down_is_no_longer_shown() -> void:
+	# A world restart (Galaxy.end_world) frees the viewed zone under the view.
+	var own_world := World3D.new()  # The game window has one.
+	window.world_3d = own_world
+	view.view(zone)
+	remove_child(zone)
+	zone.free()
+	view.follow()
+	assert_null(view.zone)
+	assert_eq(window.world_3d, own_world, "the window's own world back")
+
+
+func test_viewing_the_same_zone_again_is_fine() -> void:
+	view.view(zone)
+	view.view(zone)  # A respawn in the same system: no second connection (an error).
+	assert_eq(view.zone, zone)

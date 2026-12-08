@@ -42,7 +42,11 @@ func view(new_zone: SubViewport) -> void:
 	if not _saved_world:
 		_window_world = window.world_3d
 		_saved_world = true
+	_forget_zone()
 	zone = new_zone
+	# Its world taken down (Galaxy.end_world): stop drawing it while it is still
+	# there, so the window gets its own world back.
+	zone.tree_exiting.connect(clear)
 	# The window draws the zone now; rendering the SubViewport too would be wasted.
 	zone.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	# The window's camera hears the zone. A second listener would double every 3D sound.
@@ -57,10 +61,16 @@ func clear() -> void:
 		_rig.queue_free()
 		remove_child(_rig)
 		_rig = null
+	_forget_zone()
 	zone = null
 	if _saved_world:
 		get_viewport().world_3d = _window_world
 		_saved_world = false
+
+
+func _forget_zone() -> void:
+	if zone and is_instance_valid(zone) and zone.tree_exiting.is_connected(clear):
+		zone.tree_exiting.disconnect(clear)
 
 
 ## Moves the rig to the zone's current camera. Called every frame.

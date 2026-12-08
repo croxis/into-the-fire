@@ -141,6 +141,7 @@ content_id = &"b5:babylon_5"
 ship_name = "Babylon 5"
 system = &"b5:ran"
 faction = "Babylon 5"
+loses_game = true
 rails_body = &"babylon_5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_deckb5"), SubResource("Resource_pilot1"), SubResource("Resource_pilot2"), SubResource("Resource_pilot3"), SubResource("Resource_pilot4"), SubResource("Resource_pilot5"), SubResource("Resource_pilot6"), SubResource("Resource_pilot7"), SubResource("Resource_pilot8")])
 

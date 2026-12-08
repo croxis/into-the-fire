@@ -58,7 +58,9 @@ func _init() -> void:
 	add_child(comms)
 	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
 	add_child(CommsReplyLabel.new())  # Other comms answers: a jump gate's refusal.
+	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.
 	add_child(CockpitFlash.new())  # White going into hyperspace, over everything here.
+	add_child(EndScreen.new())  # The game is over (PvE): over everything.
 
 
 func _ready() -> void:

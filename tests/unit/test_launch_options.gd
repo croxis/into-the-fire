@@ -117,6 +117,13 @@ func test_restart_from_source_keeps_the_project_path() -> void:
 	assert_eq(args, PackedStringArray(["--path", "/home/me/ITF", "--xr-mode", "on"]))
 
 
+func test_back_to_the_menu_drops_the_game_flags() -> void:
+	var args := LaunchOptions.menu_args(PackedStringArray(["--testserver", "--scenario=b5:pve",
+			"--faction=Alpha Wing", "--port=2300", "--name=Ann"]), false, "/home/me/ITF", false)
+	assert_eq(args, PackedStringArray(["--path", "/home/me/ITF", "--port=2300", "--name=Ann"]),
+			"a client at the title screen, with its settings")
+
+
 # Discord rich presence runs only where a player is looking at a screen.
 
 func test_discord_runs_for_a_client_with_a_screen() -> void:

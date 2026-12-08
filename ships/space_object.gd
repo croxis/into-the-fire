@@ -10,6 +10,8 @@ class_name SpaceObject
 
 ## Destroyed at zero health, once, on the server; clients see it despawn.
 signal destroyed(object: SpaceObject)
+## Server: its hull reached 0 and it was kept (survives_zero_hull). Once.
+signal hull_lost(object: SpaceObject)
 
 ## Unique in its world (Galaxy.ids). Still called ship_id: renamed when the
 ## places that use it take any SpaceObject.
@@ -62,6 +64,10 @@ var factions: FactionRegistry:
 ## ScenarioShip.invulnerable: Babylon 5 in PvP, owner 2026-12-06). Not synced:
 ## only the server applies damage.
 var invulnerable := false
+## Server: hull 0 doesn't destroy it. Its hull stays at 0 and hull_lost is
+## emitted, once (ScenarioShip.loses_game: Babylon 5 in PvE, whose loss ends the
+## game; owner 2026-12-07). Not synced: only the server applies damage.
+var survives_zero_hull := false
 
 ## What this object gives off to others' sensors (fog of war), signal 1.0 at
 ## 1 km. The base EM stands for its subsystems' power use (no power system
@@ -89,13 +95,22 @@ var interest := ShipInterest.new(self)
 ## see the despawn.
 var health := max_health:
 	set(new_health):
-		health = new_health
+		# Asked only at 0: a node not yet in the tree has no multiplayer.
+		var gone := new_health <= 0.0 and not _destroyed \
+				and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server())
+		var kept := gone and survives_zero_hull
+		health = 0 if kept else new_health  # Kept at 0, never below.
 		_health_set = true
 		_health_changed()
-		if health <= 0.0 and not _destroyed and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+		if kept:
+			if not _hull_lost:
+				_hull_lost = true
+				hull_lost.emit(self)
+		elif gone:
 			destroy()
 var _health_set := false
 var _destroyed := false
+var _hull_lost := false
 
 ## The points of every system aboard, in scene order (SystemHealth.all_of):
 ## synced to clients (MultiplayerSynchronizer, on change) so a damaged thruster
@@ -150,6 +165,8 @@ func _ready() -> void:
 	# What it gives off to others' sensors (fog of war); power use will vary it.
 	_set_emissions(emissions_for(0.0))
 	galaxy = Galaxy.find_for(self)
+	if galaxy:
+		hull_lost.connect(galaxy.status.object_lost)  # Only a loses_game object emits it.
 	# A client that now has this object tells the server, which then starts
 	# what isn't part of the spawn (a ship's snapshots: ShipSnapshots.recipients).
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server() \

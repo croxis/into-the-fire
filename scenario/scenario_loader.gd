@@ -197,6 +197,7 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 		object.rotation_degrees = entry.rotation_degrees
 		object.excluded_from_picture = entry.excluded_from_picture
 		object.invulnerable = entry.invulnerable
+		object.survives_zero_hull = entry.loses_game
 		if entry.rails_body != &"":
 			var rails := object.get_component(OrbitRails) as OrbitRails
 			if rails:

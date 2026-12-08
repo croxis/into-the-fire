@@ -65,14 +65,20 @@ func _exit_tree() -> void:
 
 
 func _after_tick(_dt: float, tick: int) -> void:
-	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+	# Out of the tree (a restart took it down during this tick's signal).
+	if is_inside_tree() and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		server_tick(tick)
 
 
 ## Server, each tick.
 func server_tick(tick: int) -> void:
-	if _galaxy == null or rules == null:
-		return
+	if _galaxy == null or rules == null or _galaxy.status.over:
+		return  # No more waves once the game is lost.
+	_tick(tick)
+	_galaxy.status.set_waves(wave, next_wave_tick)  # For HUDs: sent when changed.
+
+
+func _tick(tick: int) -> void:
 	if wave > 0 and tick % COUNT_EVERY == 0:
 		order_attack()  # The last wave's pilots, also while the next arrives.
 	if _arriving:

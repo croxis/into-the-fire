@@ -67,6 +67,12 @@ func send_snapshot(peer: int) -> void:
 	_receive_snapshot.rpc_id(peer, snapshot_of(_galaxy.factions, _galaxy.zones))
 
 
+## Server: the world was taken down (Galaxy.end_world): what each client was
+## sent of its objectives no longer holds, so the new world's are sent whole.
+func forget_world() -> void:
+	_sent.clear()
+
+
 ## "authority": only the server may send it, so a client can't push a world
 ## to other peers.
 @rpc("authority", "call_remote", "reliable")

@@ -35,6 +35,7 @@ func _ready():
 	jump_commands = JumpCommands.new($Galaxy)
 	jump_commands.register()
 	$Galaxy.scene_loader = $loading.load_scenes  # In the background, with a progress bar.
+	$Galaxy.leave_requested.connect(_leave_to_menu)
 	if not options.headless:
 		add_child(RenderWarmup.new())  # Draws every ship once behind the title screen.
 	if options.has_ui():
@@ -92,6 +93,18 @@ func _show_role(role: String, player_name: String) -> void:
 	if options.has_ui():
 		get_window().title = LaunchOptions.window_title(
 				ProjectSettings.get_setting("application/config/name"), role, player_name)
+
+
+## A listen host chose Menu on the end screen (a lost PvE game). There is no
+## way back to the menu inside a run yet (the network and netfox start once
+## per run), so the game starts again at the title screen, as the VR switch
+## does (LaunchOptions.menu_args). Its clients are disconnected.
+func _leave_to_menu() -> void:
+	var args := LaunchOptions.menu_args(OS.get_cmdline_args(), _vr,
+			ProjectSettings.globalize_path("res://"), not OS.has_feature("editor"))
+	Log.log(["Leaving the game for the menu: restarting with ", args], Log.MessageType.INFO)
+	OS.set_restart_on_exit(true, args)
+	get_tree().quit()
 
 
 func _start_dedicated() -> void:
