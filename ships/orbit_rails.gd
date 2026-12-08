@@ -20,6 +20,10 @@ extends SpaceObjectComponent
 ## (bug 2026-12-07). Made kinematic and placed with it each tick, Jolt moves them
 ## over the step (MoveKinematic), at the rails velocity.
 ##
+## A part below the object that places its own hull bodies on ticks (Babylon 5's
+## turning section) is in this group; rails leave its bodies to it.
+const PLACES_ITS_HULL := &"places_its_hull"
+
 ## Free (no body) by default: a scenario names the body (ScenarioShip.rails_body).
 
 ## The body it rides, an id in its system's CelestialSystem; empty for free.
@@ -129,15 +133,18 @@ func _place(to: Transform3D) -> void:
 	object.place(to)
 
 
-## The bodies below [param of] that are part of it: not other space objects or
-## anything they hold (a ship in a bay), nor Area3Ds.
+## The bodies below [param of] that are part of it and that rails place: not
+## other space objects or anything they hold (a ship in a bay), nor Area3Ds,
+## nor those of a part that places its own (PLACES_ITS_HULL).
 static func hull_of(of: SpaceObject) -> Array[PhysicsBody3D]:
 	var hull: Array[PhysicsBody3D] = []
 	for node in of.find_children("*", "PhysicsBody3D", true, false):
-		var owner_object := node.get_parent()
-		while owner_object and not owner_object is SpaceObject:
-			owner_object = owner_object.get_parent()
-		if owner_object == of and not node is SpaceObject:
+		var above := node.get_parent()
+		var own_placer := false
+		while above and not above is SpaceObject:
+			own_placer = own_placer or above.is_in_group(PLACES_ITS_HULL)
+			above = above.get_parent()
+		if above == of and not node is SpaceObject and not own_placer:
 			hull.append(node)
 	return hull
 

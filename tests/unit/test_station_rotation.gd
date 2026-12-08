@@ -52,3 +52,54 @@ func test_on_the_title_screen_it_turns_without_a_game() -> void:
 	var start := section.rotation.z
 	section._process(20.0)  # A quarter turn at 0.75 rpm.
 	assert_almost_eq(absf(angle_difference(start, section.rotation.z)), PI / 2.0, 1e-6)
+
+
+# Its hull turns in Jolt (not teleported each frame), so ships touching it are
+# carried along and aren't flung off ----------------------------------------
+
+const Ticks := preload("res://tests/unit/ticks.gd")
+const SPIN := 0.75 * TAU / 60.0  # rad/s at 0.75 rpm.
+
+
+## Babylon 5 in Ran, on its rails or (an empty [param body]) at the origin.
+func _b5_in_ran(body: StringName) -> Ship:
+	var stepper := ZoneStepper.new()
+	add_child_autofree(stepper)
+	var system := Content.instantiate(&"b5:ran") as System
+	add_child_autofree(system)
+	stepper.add_zone(system)
+	var b5 := Content.instantiate(&"b5:babylon_5") as Ship
+	(b5.get_component(OrbitRails) as OrbitRails).body_id = body
+	system.add_station(b5)
+	return b5
+
+
+func _turning_hull(b5: Ship) -> Array[PhysicsBody3D]:
+	var hull: Array[PhysicsBody3D] = []
+	hull.assign(b5.get_node("rotation").find_children("*", "PhysicsBody3D", true, false))
+	return hull
+
+
+func _assert_hull_turns(b5: Ship, velocity: Vector3) -> void:
+	var hull := _turning_hull(b5)
+	assert_eq(hull.size(), 2, "Main_Cylinder and Neck_Section")
+	var axis := b5.global_basis.z.normalized()
+	for body in hull:
+		var spin: Vector3 = PhysicsServer3D.body_get_state(body.get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY)
+		assert_almost_eq(spin, axis * SPIN, Vector3.ONE * 1e-4, "%s turns at 0.75 rpm about the long axis" % body.get_parent().name)
+		var moving: Vector3 = PhysicsServer3D.body_get_state(body.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
+		assert_almost_eq(moving, velocity, Vector3.ONE * 60.0, "%s moves with the station" % body.get_parent().name)
+
+
+func test_off_rails_its_hull_turns_in_jolt() -> void:
+	var b5 := _b5_in_ran(&"")
+	await Ticks.run(5, 100)
+	_assert_hull_turns(b5, Vector3.ZERO)
+	Ticks.excuse_jolt_job_pool(get_errors())
+
+
+func test_on_rails_its_hull_turns_and_rides_in_jolt() -> void:
+	var b5 := _b5_in_ran(&"babylon_5")
+	await Ticks.run(5, 100)
+	_assert_hull_turns(b5, b5.motion_velocity())
+	Ticks.excuse_jolt_job_pool(get_errors())
