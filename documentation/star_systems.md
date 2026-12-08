@@ -93,7 +93,7 @@ in space as it orbits.
 - `b5:ran_test` (`content/scenarios/ran_test.tres`) is Babylon 5 and the gate on rails in `b5:ran`, nothing
   else. The playtest (`b5:sandbox`) moved to Ran too once steps 3 and 4 were in (owner, 2026-12-06):
   free ships start beside B5 with `ScenarioShip.near_body` (`documentation/scenarios.md`), and its arena
-  rules come from the scenario. `b5:test_system` stays for tests and as the arena without bodies.
+  rules come from the scenario. `b5:test_system` was retired on 2026-12-07 (PvP is the arena now).
 
 ## Other ships, drawn relative to their body
 
@@ -163,11 +163,11 @@ the rails' time (`Galaxy.rails_tick`):
 ## Background nebulae and the backdrop
 
 `SpaceBackdrop` (`systems/space_backdrop.gd`) is the space behind everything, on clients: SystemSky in a
-star system, or as it is in test_system and the title screen (owner 2026-12-06).
+star system, or as it is on the title screen (owner 2026-12-06).
 
 - **A nebula is a resource** (`Nebula`, `systems/nebula.gd`): a texture, the direction of its centre, roll,
   width in degrees (its height follows the picture unless set), energy, tint, edge fade, and its fill
-  light's colour and energy. `systems/nebulae/epsilon_nebula.tres` is shared by Ran, test_system and the
+  light's colour and energy. `systems/nebulae/epsilon_nebula.tres` is shared by Ran and the
   title screen. A backdrop lists up to 4 in `nebulae`.
 - **Drawn by the sky shader** (`systems/space_sky.gdshader`): first, at infinity, from each pixel's
   direction, so nothing follows the camera and nothing depends on world coordinates. The picture lies on

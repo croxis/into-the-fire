@@ -107,7 +107,7 @@ owned and detected ships, and `excluded_from_picture` (which wings are covert is
   a relation between a faction and one above or below it. Scenarios set them by faction name
   (`ScenarioFaction.relations`; the playtest's Narn Regime is -10 toward the Earth Alliance), and
   they reach clients with the rest of the faction data.
-- **Arena.** In a system marked `arena` (test_system), the wings under one parent are hostile to each
+- **Arena.** In a system marked `arena` (by a scenario, as Ran in PvP), the wings under one parent are hostile to each
   other; the parent stays neutral to its wings and they to it.
 
 Nothing changes relations during play yet.

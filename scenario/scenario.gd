@@ -14,7 +14,7 @@ extends Resource
 @export var title := ""
 ## In creation order. A faction's parent may be listed before or after it.
 @export var factions: Array[ScenarioFaction] = []
-## Content IDs of the systems to load, e.g. b5:test_system.
+## Content IDs of the systems to load, e.g. b5:ran.
 @export var systems: Array[StringName] = []
 @export var ships: Array[ScenarioShip] = []
 ## Play-testing rules, by system content ID (they must be in systems), so a

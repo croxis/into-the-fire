@@ -2,8 +2,7 @@ class_name SpaceBackdrop
 extends Node3D
 ## Client: the space behind everything (owner 2026-12-06): its background
 ## nebulae, what metal reflects, and the nebulae's fill light. SystemSky (a
-## star system's sun and bodies) is one; the title screen and test_system use
-## it as it is. Nothing on headless machines.
+## star system's sun and bodies) is one; the title screen uses it as it is. Nothing on headless machines.
 ##
 ## - Nebulae (Nebula resources, at most MAX_NEBULAE) are drawn by the sky
 ##   shader (space_sky.gdshader): first, at infinity. The star field adds its

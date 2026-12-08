@@ -51,7 +51,7 @@ Narn Regime's standing toward the Earth Alliance is -10 (`ScenarioFaction.relati
 
 - **Factions by name.** A ship's `faction` and a faction's `parent` are names from the scenario's
   own faction list. Names are readable in the Inspector; the world gives each faction its numeric ID.
-- **Systems and ships by content ID** (`b5:test_system`, `b5:hyperion`), never by `res://` path,
+- **Systems and ships by content ID** (`b5:ran`, `b5:hyperion`), never by `res://` path,
   so a mod can replace a ship and existing scenarios use the new one.
 - **Consoles by path inside the ship** (`Consoles/StationCommand`), the one node path a scenario holds.
 

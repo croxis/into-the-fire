@@ -115,7 +115,7 @@ func refusal(character: Character) -> String:
 	var here := ship()
 	if here == null or character.current_ship != here:
 		return "not aboard"
-	# Play-testing (test_system, the playtest's Ran): players may use any console aboard.
+	# Play-testing (System.players_use_any_console, set by a scenario): players may use any console aboard.
 	var where := System.find_for(here)
 	if where and where.players_use_any_console and character.is_player():
 		return ""

@@ -40,7 +40,7 @@ babylon_5="uid://bx03e1mn48l58"
 hyperion="uid://dmpj0ge68t2li"
 
 [system]
-test_system="uid://sl64gsa8wdih"
+ran="uid://ce4hxy2ur3i5f"
 ```
 
 - `[meta]` must set `namespace`. A manifest without it is refused and registers nothing.
@@ -98,7 +98,7 @@ appears on clients. Nothing warns you, so check it on a client.
 var omega := Content.instantiate(&"b5:omega") as Ship
 
 # Only the path, e.g. for the loading screen or background loading.
-var path := Content.path_of(&"b5:test_system")
+var path := Content.path_of(&"b5:ran")
 
 # Check before using an optional ID.
 if Content.has(&"b5:omega"):
