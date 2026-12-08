@@ -1,0 +1,29 @@
+# waves/
+
+Loaded when working in `waves/`. Project-wide rules are in the top-level `CLAUDE.md`.
+
+Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
+
+- `WaveRules` (resource, `Scenario.waves`; null = no waves): the enemy's faction and its pilots' wing
+  (`pilot_faction`: only wing pilots patrol and intercept, `CrewOrders.can_do`), the hulls, and the curve:
+  wave N = `base_fighters + fighters_per_wave x N` fighters (2 + N), a carrier on wave 3 and every third after
+  (`carrier_from_wave`, `carrier_every`) with `pilots_per_carrier` passengers to launch. Timing: first wave
+  `first_wave_seconds` after the world starts; the next `break_seconds` (60) after the last enemy is gone or
+  `max_wave_seconds` (300) after the wave came, whichever is first. Placeholders: the owner tunes them.
+- `WaveDirector` (server; `Galaxy.waves`, a child of Galaxy made by `WorldBuilder` with a copy of the rules,
+  holding its hulls' scenes so an arrival reads no files). Runs in `after_tick` (`server_tick`, called by
+  hand in tests). When a wave is due it opens the gate's blue exit (`JumpDrive.open(tick, EXIT)`, no
+  hyperspace needed; a recharging gate refuses, so the wave waits for it; `gate()` is a jump gate object,
+  never a ship's own drive; a vortex that hasn't come 30 s after opening is tried again), and once it is fully open
+  makes the ships in it on a `VortexRide` out, as arrivals from hyperspace do (`JumpEntrance.enter`).
+  Each starts at the transition depth or, for a broad hull, as deep as clears the wall (`clear_depth`):
+  touching the wall destroys. Ships are added, then sized (`visual_radius` needs the tree), then given the
+  ride and placed, all before the fog refresh that shows them (their crew's spawn), so the ride goes with
+  the spawn. Crew through `ScenarioLoader.spawn_crew`: a fighter's pilot at `Consoles/Cockpit`, a
+  carrier's captain at `Consoles/Bridge` (its commander launches by the Raiders' doctrine), deck control,
+  and passengers. `enemies()`: every ship under `rules.faction`, launched fighters included,
+  counted every `COUNT_EVERY` ticks. Fighters ride out on a ring round the axis, `SPACING` apart and clear of
+  any carrier. It clears `Galaxy.waves` when it leaves the tree (a restart makes a new one).
+- Not yet: Raiders attacking Babylon 5 on their own (sub-slice c), wave state for HUDs and the end screen
+  (sub-slice d).
+- Tests: `tests/unit/test_wave_director.gd`.

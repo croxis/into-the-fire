@@ -66,5 +66,13 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		systems[id] = system
 	ScenarioLoader.populate(_scenario, Content.registry, _galaxy.factions, systems, _galaxy.ids,
 			_galaxy.multiplayer.get_unique_id())
-	_scenes = null  # Placed ships hold their own references now.
+	if _scenario.waves:
+		# A copy: play (and tests) never change the scenario resource. Set up
+		# while the loaded scenes are cached: it keeps its ships' scenes.
+		var director := WaveDirector.new()
+		director.name = "WaveDirector"
+		director.setup(_galaxy, _scenario.waves.duplicate(), NetworkTime.tick)
+		_galaxy.waves = director
+		_galaxy.add_child(director)
+	_scenes = null  # Placed ships (and the wave director) hold their own references now.
 	built.emit()

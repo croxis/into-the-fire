@@ -14,7 +14,7 @@ setting) is a new scenario file, with no change to Galaxy.
 
 | Piece | Where | What it is |
 | --- | --- | --- |
-| `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`, play-testing rules by system (`arena_systems`, `any_console_systems`), and `respawn` (a `RespawnRules`, copied to `SpawnService.rules`; empty for the default). |
+| `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`, play-testing rules by system (`arena_systems`, `any_console_systems`), and `respawn` (a `RespawnRules`, copied to `SpawnService.rules`; empty for the default), and `waves` (a `WaveRules`: enemy waves through a jump gate, sent by a `WaveDirector`, `waves/CLAUDE.md`; empty for none). |
 | `ScenarioFaction` | `scenario/scenario_faction.gd` | Name, parent name, wing and player flags, optional `FactionDoctrine`. |
 | `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`; with `near_body`, an offset from that body, starting with its velocity), faction name, crew, `invulnerable` (shots do no damage, server side: `SpaceObject.invulnerable`). |
 | `ScenarioCrew` | `scenario/scenario_crew.gd` | Name, faction name (empty: the ship's), console to sit at. |
@@ -27,7 +27,7 @@ setting) is a new scenario file, with no change to Galaxy.
 | --- | --- | --- |
 | Sandbox | `b5:sandbox` | The full game: every feature as it lands. Was the playtest. |
 | PvP | `b5:pvp` | Ran only: Babylon 5 (invulnerable; a commander and deck control, so fighters launch) by Epsilon III, the four wings hostile to each other (Ran is an arena), no hyperspace, so the gate refuses to open. `content/scenarios/pvp.tres`, tests in `tests/unit/test_pvp_scenario.gd`. |
-| PvE | `b5:pve` | Ran only: the four wings (allies; Ran is not an arena, two NPC pilots each aboard B5) defend Babylon 5 (can be hurt) against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). Raiders: hostile to the Earth Alliance by relations (-10), closed to players, flying stand-in hulls `b5:raider_fighter` and `b5:raider_carrier` (a Starfury and a Hyperion tinted by `HullTint`, `ships/raiders/`). `content/scenarios/pve.tres`, tests in `tests/unit/test_pve_scenario.gd`. Waves and the end screen: being built. |
+| PvE | `b5:pve` | Ran only: the four wings (allies; Ran is not an arena, two NPC pilots each aboard B5) defend Babylon 5 (can be hurt) against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). Raiders: hostile to the Earth Alliance by relations (-10), closed to players, flying stand-in hulls `b5:raider_fighter` and `b5:raider_carrier` (a Starfury and a Hyperion tinted by `HullTint`, `ships/raiders/`). Waves (`WaveRules` in the scenario, `waves/CLAUDE.md`): wave N is 2 + N Raider fighters (pilots of the Raider Wing), with a carrier on wave 3 and every third after; the gate opens a blue exit and they ride out of it; the next comes 60 s after the last Raider is gone or 5 minutes after the wave came. `content/scenarios/pve.tres`, tests in `tests/unit/test_pve_scenario.gd` and `test_wave_director.gd`. Raiders attacking B5 and the end screen: being built. |
 | Testbox | planned | Ran, hyperspace and Sol (the Sun, Jupiter, Io; Sol's gate orbits Io), for testing gameplay. |
 | Ran on rails (test) | `b5:ran_test` | Babylon 5 and its gate only, for star-systems work. |
 

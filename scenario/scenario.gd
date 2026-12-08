@@ -26,3 +26,6 @@ extends Resource
 ## What happens to a destroyed ship's crew (SpawnService.rules); empty for
 ## the default, respawning aboard the nearest own-side carrier.
 @export var respawn: RespawnRules
+## Enemy waves through a jump gate (PvE), or null for none: a WaveDirector
+## sends them (Galaxy.waves).
+@export var waves: WaveRules

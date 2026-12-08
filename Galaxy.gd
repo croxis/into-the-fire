@@ -66,6 +66,9 @@ var fog := FogOfWar.new(self)
 ## Server: FogOfWar.refresh has just run.
 signal interest_refreshed()
 
+## Server: sends the scenario's enemy waves (PvE), or null when it has none.
+var waves: WaveDirector
+
 ## Tells joining clients about the world (factions); they wait for it.
 var replicator := WorldReplicator.new(self)
 

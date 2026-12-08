@@ -1,0 +1,214 @@
+class_name WaveDirector
+extends Node
+## Server: sends a scenario's enemy waves (PvE, owner 2026-12-07) by its
+## WaveRules. Each wave comes out of the jump gate's blue exit vortex, opened
+## by script: no hyperspace is loaded, and the ships are made where they come
+## out, on a VortexRide from the transition depth to the mouth, as ships
+## arriving from hyperspace do (JumpEntrance.enter).
+##
+## Made by WorldBuilder when the scenario has waves (Galaxy.waves); runs on the
+## server's ticks (after_tick). Wave state for clients' HUDs: later (end screen
+## slice).
+
+## Room left between an arrival's hull and the vortex wall, in metres.
+const CLEARANCE := 50.0
+## Room between arrivals on their ring, in metres.
+const SPACING := 80.0
+## How often it counts the enemies left, in ticks (half a second).
+const COUNT_EVERY := 30
+## How long after opening the gate it waits for the vortex before trying again.
+const ARRIVAL_TIMEOUT_SECONDS := 30.0
+
+## A wave's ships have been made, coming out of the gate.
+signal wave_arrived(wave: int)
+
+var rules: WaveRules
+## The last wave sent (0 before the first).
+var wave := 0
+## When the next wave is due; it comes once the gate has opened for it.
+var next_wave_tick := 0
+## The tick the current wave arrived, or -1 before the first.
+var wave_tick := -1
+## The gate is opening for wave + 1.
+var _arriving := false
+var _opened_tick := 0
+var _galaxy: Galaxy
+## Its ships' scenes, kept loaded so a wave's arrival doesn't read files.
+var _scenes: Array[PackedScene] = []
+
+
+## [param start_tick]: the tick the world started.
+func setup(galaxy: Galaxy, wave_rules: WaveRules, start_tick: int) -> void:
+	_galaxy = galaxy
+	rules = wave_rules
+	next_wave_tick = start_tick + _ticks(rules.first_wave_seconds)
+	for id in [rules.fighter_id, rules.carrier_id]:
+		var scene := Content.registry.load_scene(id)
+		if scene:
+			_scenes.append(scene)
+
+
+func _ready() -> void:
+	NetworkTime.after_tick.connect(_after_tick)
+
+
+func _exit_tree() -> void:
+	if NetworkTime.after_tick.is_connected(_after_tick):
+		NetworkTime.after_tick.disconnect(_after_tick)
+	if _galaxy and _galaxy.waves == self:
+		_galaxy.waves = null
+
+
+func _after_tick(_dt: float, tick: int) -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		server_tick(tick)
+
+
+## Server, each tick.
+func server_tick(tick: int) -> void:
+	if _galaxy == null or rules == null:
+		return
+	if _arriving:
+		_arrive_if_open(tick)
+		return
+	if wave > 0 and tick % COUNT_EVERY == 0 and enemies().is_empty():
+		next_wave_tick = mini(next_wave_tick, tick + _ticks(rules.break_seconds))
+	if tick < next_wave_tick:
+		return
+	var drive := gate()
+	if drive == null:
+		return
+	# A gate still recharging (or with a vortex up) refuses: try again next tick.
+	if drive.open(tick, JumpVortex.Direction.EXIT):
+		Log.log(["Wave ", wave + 1, ": ", drive.object.name, " opens"], Log.MessageType.INFO)
+		_arriving = true
+		_opened_tick = tick
+
+
+## The enemy ships in the world now: every ship under rules.faction, the
+## fighters its carriers launched among them.
+func enemies() -> Array[Ship]:
+	var out: Array[Ship] = []
+	var side := _galaxy.factions.find_by_name(rules.faction) if _galaxy.factions else null
+	if side == null:
+		return out
+	for system in _galaxy.zones.systems():
+		for ship in system.get_ships():
+			if not ship.is_queued_for_deletion() and ship.faction and ship.faction.top_faction == side:
+				out.append(ship)
+	return out
+
+
+## The drive of the gate waves come through, or null (logged): a jump gate
+## (not a ship's own jump engine), the one named rules.gate_name if set.
+func gate() -> JumpDrive:
+	for system in _galaxy.zones.systems():
+		for o in system.get_objects():
+			var drive: JumpDrive = o.get_component(JumpDrive)
+			if drive and not o is Ship and (rules.gate_name == "" or String(o.name) == rules.gate_name):
+				return drive
+	Log.log(["Waves: no jump gate ", rules.gate_name], Log.MessageType.ERROR)
+	return null
+
+
+func _arrive_if_open(tick: int) -> void:
+	var drive := gate()
+	var point := drive.jump_point() if drive else null
+	var timeline: VortexTimeline = point.get_component(VortexTimeline) if point else null
+	if timeline == null or not timeline.is_open(tick):
+		# The gate gone, or its vortex never came: open it again.
+		if drive == null or tick > _opened_tick + _ticks(ARRIVAL_TIMEOUT_SECONDS):
+			Log.log(["Wave ", wave + 1, ": no vortex came; trying again"], Log.MessageType.WARNING)
+			_arriving = false
+		return
+	_arriving = false
+	wave += 1
+	wave_tick = tick
+	next_wave_tick = tick + _ticks(rules.max_wave_seconds)
+	var made := _make_wave(point, tick)
+	Log.log(["Wave ", wave, ": ", made, " ships arrive"], Log.MessageType.INFO)
+	wave_arrived.emit(wave)
+
+
+## Makes wave [member wave]'s ships in [param point]'s vortex. Returns how many.
+func _make_wave(point: SpaceObject, tick: int) -> int:
+	var system := System.find_for(point)
+	var hazard: VortexHazard = point.get_component(VortexHazard)
+	var ride_ticks := _ticks(1.5)
+	var carriers := rules.carriers_in(wave)
+	var fighters := rules.fighters_in(wave)
+	var made := 0
+	var broadest := 0.0  # The carriers' size, to keep the fighters' ring clear of them.
+	for i in carriers:
+		# On the axis; a second one off it.
+		var offset := Vector2(i * 300.0, 0.0)
+		var carrier := _make_ship(rules.carrier_id, "Raider Carrier %d-%d" % [wave, i + 1],
+				rules.faction, system, point, hazard, offset, tick, ride_ticks)
+		if carrier:
+			made += 1
+			broadest = maxf(broadest, carrier.visual_radius() + absf(offset.x))
+			_crew(carrier, "Raider Captain", false, "Consoles/Bridge")
+			_crew(carrier, "Raider Deck Officer", false, "Consoles/DeckControl")
+			for p in rules.pilots_per_carrier:
+				_crew(carrier, "Raider Pilot %d-%d-%d" % [wave, i + 1, p + 1], true, "")
+	for i in fighters:
+		# A ring around the axis, clear of any carrier there, SPACING apart.
+		var angle := TAU * i / maxi(1, fighters)
+		var ring := maxf(maxf(120.0, SPACING * fighters / TAU), broadest + SPACING if broadest > 0.0 else 0.0)
+		var offset := Vector2(cos(angle), sin(angle)) * ring
+		var fighter := _make_ship(rules.fighter_id, "Raider %d-%d" % [wave, i + 1], rules.pilot_faction,
+				system, point, hazard, offset, tick, ride_ticks)
+		if fighter:
+			made += 1
+			_crew(fighter, "Raider Pilot %d-%d" % [wave, i + 1], true, "Consoles/Cockpit")
+	return made
+
+
+func _make_ship(content_id: StringName, ship_name: String, faction_name: String, system: System,
+		point: SpaceObject, hazard: VortexHazard, offset: Vector2, tick: int, ride_ticks: int) -> Ship:
+	var ship := Content.instantiate(content_id) as Ship
+	if ship == null:
+		return null
+	ship.name = ship_name
+	ship.ship_id = _galaxy.ids.next_ship()
+	system.add_ship(ship)
+	var faction := _galaxy.factions.find_by_name(faction_name)
+	ship.faction_id = faction.faction_id if faction else FactionRegistry.NO_FACTION
+	# Its size is known once it is in the tree. Clients don't know it yet (they
+	# learn of it at the next fog refresh, when its crew spawn), so the ride
+	# still goes with its spawn.
+	var depth := clear_depth(hazard, offset, ship.visual_radius())
+	# From the next tick, as JumpEntrance.enter: a ship made now first ticks then.
+	var ride := VortexRide.out_of(point.global_transform, offset, depth, rules.exit_speed, tick + 1,
+			ride_ticks, hazard.length if hazard else 0.0)
+	ship.ride_data = ride.to_data()
+	ship.place(ride.start.orthonormalized())
+	return ship
+
+
+## How deep in [param hazard]'s vortex a ship of [param radius] at
+## [param offset] from its axis starts its ride: the transition depth, as from
+## hyperspace, or shallower where the cone narrows onto its hull (touching
+## the wall destroys: a carrier is too broad to start that deep).
+static func clear_depth(hazard: VortexHazard, offset: Vector2, radius: float) -> float:
+	if hazard == null:
+		return 0.0
+	var depth := hazard.transition_depth
+	while depth > 0.0 and hazard.wall_distance(Vector3(offset.x, offset.y, -depth)) < radius + CLEARANCE:
+		depth -= 100.0
+	return maxf(depth, 0.0)
+
+
+## Seats a new NPC aboard [param ship]: a pilot (rules.pilot_faction) or of
+## the enemy's own faction, at [param console] (empty: a passenger).
+func _crew(ship: Ship, crew_name: String, pilot: bool, console: String) -> void:
+	var crew := ScenarioCrew.new()
+	crew.name = crew_name
+	crew.faction = rules.pilot_faction if pilot else rules.faction
+	crew.console = NodePath(console)
+	ScenarioLoader.spawn_crew(ship, crew, ship.faction, _galaxy.factions, _galaxy.ids,
+			multiplayer.get_unique_id())
+
+
+func _ticks(seconds: float) -> int:
+	return roundi(seconds / NetworkTime.ticktime)

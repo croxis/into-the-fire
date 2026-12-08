@@ -64,6 +64,7 @@ machines; nothing on the server path may depend on rendering.
   `ids`, `game_name`, player logins), what saves will keep; `start_new_world()` builds it from
   scenario `scenario_id` (default `b5:sandbox`) with `world/WorldBuilder`; `world/WorldReplicator`
   sends joining clients a world snapshot (factions). `world_ids.gd`: ship and pilot ID counters (never statics).
+- `waves/`: `WaveDirector` (`Galaxy.waves`), PvE enemy waves through a gate (its `CLAUDE.md`).
 - `spawning/`: `SpawnService` (`Galaxy.spawns`): first spawn, rejoin, respawn by `RespawnRules`.
 - `scenario/`: `Scenario` resources and `ScenarioLoader`; scenarios are content (`content/scenarios/`).
 - `systems/`: each star system is a zone: a `SubViewport` with its own `World3D`, holding `ships`, `bolts`

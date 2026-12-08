@@ -87,6 +87,13 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				if crew.rank not in ladder:
 					errors.append("crew '%s' on '%s': rank '%s' is not in its faction's ladder" % [
 							crew.name, label, crew.rank])
+	if scenario.waves:
+		for faction_name in [scenario.waves.faction, scenario.waves.pilot_faction]:
+			if not names.has(faction_name):
+				errors.append("waves: unknown faction '%s'" % faction_name)
+		for id in [scenario.waves.fighter_id, scenario.waves.carrier_id]:
+			if content.get_kind(id) != &"ship":
+				errors.append("waves: '%s' is not a ship" % id)
 	return errors
 
 
@@ -116,6 +123,8 @@ static func scene_paths(scenario: Scenario, content: ContentRegistry) -> PackedS
 	ids.append_array(scenario.systems)
 	for ship in scenario.ships:
 		ids.append(ship.content_id)
+	if scenario.waves:
+		ids.append_array([scenario.waves.fighter_id, scenario.waves.carrier_id])
 	for id in ids:
 		if not content.has(id):
 			continue
@@ -213,7 +222,7 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 		var ship_faction := registry.find_by_name(entry.faction)
 		ship.faction_id = ship_faction.faction_id if ship_faction else FactionRegistry.NO_FACTION
 		for crew in entry.crew:
-			_spawn_crew(ship, crew, ship_faction, registry, ids, peer_id)
+			spawn_crew(ship, crew, ship_faction, registry, ids, peer_id)
 		placed.append(ship)
 	return placed
 
@@ -233,7 +242,10 @@ static func _near_body(entry: ScenarioShip, system: Node) -> Dictionary:
 			"velocity": ephemeris.velocity_of(entry.near_body, t)}
 
 
-static func _spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
+## Spawns [param crew] aboard [param ship] (through its crew spawner, so
+## clients get it), in its faction or else [param ship_faction], seated at its
+## console if it names one. Also for ships made in play (WaveDirector).
+static func spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
 		registry: FactionRegistry, ids: WorldIds, peer_id: int) -> void:
 	var faction := registry.find_by_name(crew.faction) if crew.faction else ship_faction
 	var faction_id := faction.faction_id if faction else FactionRegistry.NO_FACTION
