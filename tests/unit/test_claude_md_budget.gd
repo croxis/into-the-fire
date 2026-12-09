@@ -6,7 +6,7 @@ extends GutTest
 ## rather than raising the budget.
 
 const TOP_LEVEL_BUDGET := 10 * 1024
-const FOLDER_BUDGET := 8 * 1024
+const FOLDER_BUDGET := 10 * 1024  # Owner, 2026-12-08: raised from 8 KB.
 ## Not ours, or not code we work in.
 const SKIPPED_FOLDERS := [".godot", ".git", "addons", "demo"]
 

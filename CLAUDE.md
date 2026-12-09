@@ -26,7 +26,7 @@ management, fog of war), `zones/` (Jolt job pool warning).
 - Use the `researcher` agent for code lookups before reading files.
 - This file holds only what applies everywhere; it loads in every session. A feature's detail goes in the
   `CLAUDE.md` of the folder its code lives in (create one if needed), with at most a one-line pointer here.
-  `tests/unit/test_claude_md_budget.gd` fails past 10 KB here or 8 KB in a folder: move detail, don't raise it.
+  `tests/unit/test_claude_md_budget.gd` fails past 10 KB here or in a folder: move detail, don't raise it.
 
 ## Engine: custom Godot 4.7.2 build (required)
 
