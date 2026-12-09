@@ -9,16 +9,23 @@ const COLOR := Color(1.0, 0.72, 0.25)  # Amber: not a live contact.
 
 var _contacts: ContactLog
 var _ship_id: int
-var _now: Callable  # -> float: the server tick now (SnapshotClock).
+var _now: Callable  # -> float: the server tick now (SnapshotClock), for fading.
+var _shown: Callable  # -> float: the tick to place it at (Galaxy.rails_tick).
+var _ephemeris: Ephemeris  # Its system's: it goes with its body (ContactLog).
 var _label := Label3D.new()
 var _diamond := Sprite3D.new()
 
 
-## Follows [param ship_id] in [param contacts]; [param now] gives the server tick.
-func setup(contacts: ContactLog, ship_id: int, now: Callable) -> void:
+## Follows [param ship_id] in [param contacts]; [param now] gives the server
+## tick it fades by, [param shown] (default: [param now]) the tick it is placed
+## at, where its system's [param ephemeris] draws the body it moved with.
+func setup(contacts: ContactLog, ship_id: int, now: Callable, shown := Callable(),
+		ephemeris: Ephemeris = null) -> void:
 	_contacts = contacts
 	_ship_id = ship_id
 	_now = now
+	_shown = shown if shown.is_valid() else now
+	_ephemeris = ephemeris
 	name = "Ghost%d" % ship_id
 	var c := contacts.get_contact(ship_id)
 	_label.text = "%s\nlost contact" % c.get("name", "?")
@@ -44,7 +51,7 @@ func _process(_delta: float) -> void:
 	if a <= 0.0:
 		queue_free()  # Faded (or in contact again); the contact stays on record.
 		return
-	position = _contacts.ghost_position(_ship_id, now)
+	position = _contacts.ghost_position(_ship_id, _shown.call(), _ephemeris)
 	_label.modulate.a = a
 	_diamond.modulate.a = a
 

@@ -198,6 +198,16 @@ func test_a_lost_contact_is_reported_as_last_seen() -> void:
 	assert_true(FogOfWar.contact_data(w.carrier, 0)["immobile"] == (w.carrier as Ship).is_station)
 
 
+func test_a_lost_contact_names_the_body_it_moved_with() -> void:
+	# Its ghost goes with that body (Ran: beside Babylon 5, not left behind).
+	var w := _world()
+	var raider: Ship = w.raider
+	raider.reference.body = &"babylon_5"
+	assert_eq(FogOfWar.contact_data(raider, 0)["body"], &"babylon_5")
+	raider.reference.body = &""
+	assert_eq(FogOfWar.contact_data(raider, 0)["body"], &"", "none: the zone's frame")
+
+
 func test_a_ghost_marker_drifts_fades_and_goes() -> void:
 	var contacts := ContactLog.new(1.0 / 60.0)
 	contacts.fade_seconds = 1.0
@@ -218,6 +228,24 @@ func test_a_ghost_marker_drifts_fades_and_goes() -> void:
 	marker._process(0.0)
 	assert_true(marker.is_queued_for_deletion(), "faded out: gone, though still on record")
 	assert_false(contacts.get_contact(9).is_empty())
+
+
+func test_a_ghost_marker_is_placed_beside_its_body_where_that_is_drawn() -> void:
+	# Faded by the server's clock, placed at the tick bodies are drawn at.
+	var ephemeris := Ephemeris.new(load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem)
+	var b5 := func(tick: float) -> Vector3:
+		return ephemeris.position_of(&"babylon_5", System.seconds_at(tick))
+	var contacts := ContactLog.new(1.0 / 60.0)
+	contacts.lost(9, {"name": "Raider", "faction_id": 7, "system": "s", "body": &"babylon_5",
+			"velocity": ephemeris.velocity_of(&"babylon_5", System.seconds_at(600)),
+			"transform": Transform3D(Basis(), b5.call(600.0) + Vector3(500, 0, 0)),
+			"immobile": false, "tick": 600})
+	var marker := GhostMarker.new()
+	marker.setup(contacts, 9, func() -> float: return 600.0, func() -> float: return 900.0, ephemeris)
+	add_child_autofree(marker)
+	marker._process(0.0)
+	assert_almost_eq(marker.position - (b5.call(900.0) as Vector3), Vector3(500, 0, 0), Vector3.ONE * 1e-3)
+	assert_almost_eq(marker.alpha(), 1.0, 1e-9, "faded by the server tick, not the shown one")
 
 
 ## Exclusions: a ship, wing or station kept out of its side's shared picture,

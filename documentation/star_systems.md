@@ -117,8 +117,11 @@ the shown one (owner 2026-12-06):
   `Ship.ride_tick` (its tick plus the prediction offset), as it reads rails, and `ShipReconciler` judges a
   ride's states by the server's own tick (`applied_at`). Hazards read a riding ship where it is at the
   tick's start (`Ship.position_at_tick_start`), not where `_follow_ride` put it for the tick's end.
-- Not shifted yet: fog-of-war ghosts (their velocity is now the ship's real motion) and other things drawn
-  at `Galaxy.shown_tick` in zone coordinates.
+- Fog-of-war ghosts go with the body the contact moved with: the server names it (`FogOfWar.contact_data`
+  "body": its rails body, else a ship's reference body), and the client keeps the ghost at its offset from
+  that body, drifting at its last velocity relative to it, placed at `Galaxy.rails_tick`
+  (`ContactLog.ghost_position`). A railed station's ghost rides its rails; a free object's stays put.
+- Not shifted yet: other things drawn at `Galaxy.shown_tick` in zone coordinates.
 
 ## What "stopped" means (step 4)
 

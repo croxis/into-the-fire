@@ -81,16 +81,28 @@ static func objects_in(system: System) -> Array[SpaceObject]:
 
 ## Server: what a client is told about [param ship] when its side loses contact
 ## (N5c), as last seen at server tick [param tick]. Stations, and objects that
-## aren't ships, are immobile: their ghosts don't drift or fade.
+## aren't ships, are immobile: their ghosts don't drift or fade. "body" is the
+## body it moved with (ContactLog.ghost_position): the one its rails ride, else
+## a ship's reference body, else none (the zone's frame). Named here, not chosen
+## by the client: a railed object's linear_velocity reads zero.
 static func contact_data(ship: SpaceObject, tick: int) -> Dictionary:
 	var system := System.find_for(ship)
 	return {
+		"body": _moves_with(ship),
 		"name": String(ship.name), "faction_id": ship.faction_id,
 		"system": String(system.name) if system else "",
 		"transform": ship.global_transform,
 		"velocity": (ship as Ship).motion_velocity() if ship is Ship else ship.linear_velocity,
 		"immobile": not ship is Ship or (ship as Ship).is_station, "tick": tick,
 	}
+
+
+## The body [param object] moves with, or empty: see contact_data.
+static func _moves_with(object: SpaceObject) -> StringName:
+	var rails := object.get_component(OrbitRails) as OrbitRails
+	if rails and rails.body_id != &"":
+		return rails.body_id
+	return (object as Ship).reference.body if object is Ship else &""
 
 
 ## Client: what Galaxy._contact_lost brought: this player's side lost contact
@@ -104,8 +116,10 @@ func lost(ship_id: int, data: Dictionary) -> void:
 		return
 	var marker := GhostMarker.new()
 	var clock := g.snapshot_clock
+	# Placed where its body is drawn (rails_tick), faded by the server's clock.
 	marker.setup(g.contacts, ship_id, func() -> float:
-			return clock.server_tick(SnapshotClock.local_now()))
+			return clock.server_tick(SnapshotClock.local_now()),
+			func() -> float: return Galaxy.rails_tick(marker), system.ephemeris)
 	system.add_ghost(marker)
 	Log.log(["Lost contact with ", data.get("name", ship_id)], Log.MessageType.INFO)
 

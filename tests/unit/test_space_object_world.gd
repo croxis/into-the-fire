@@ -109,6 +109,19 @@ func test_a_lost_contact_with_it_is_immobile() -> void:
 	assert_true(FogOfWar.contact_data(beacon, 5)["immobile"])
 
 
+func test_a_lost_contact_with_it_on_rails_names_its_rails_body() -> void:
+	var w := _world()
+	var beacon := _beacon(w, w.narn)
+	assert_eq(FogOfWar.contact_data(beacon, 5)["body"], &"", "free: the zone's frame")
+	var gate := SpaceObject.new()
+	var rails := OrbitRails.new()
+	gate.add_child(rails)
+	gate.position = Vector3(500, 0, 0)
+	add_child_autofree(gate)
+	rails.body_id = &"babylon_5"  # Named once in, so it doesn't look for a system's bodies.
+	assert_eq(FogOfWar.contact_data(gate, 5)["body"], &"babylon_5")
+
+
 func test_the_hud_lists_and_names_it() -> void:
 	var w := _world()
 	var beacon := _beacon(w, w.narn)

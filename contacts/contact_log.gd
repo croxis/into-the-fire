@@ -25,7 +25,8 @@ func _init(tick_seconds: float) -> void:
 
 ## The server says contact with ship [param ship_id] was lost. [param data]:
 ## "name", "faction_id", "system" (name), "transform", "velocity", "immobile",
-## and "tick", the server tick it was last seen at.
+## "tick", the server tick it was last seen at, and "body" (optional), the body
+## it moved with.
 func lost(ship_id: int, data: Dictionary) -> void:
 	var c := data.duplicate()
 	c["last_seen_tick"] = data["tick"]
@@ -56,12 +57,26 @@ func ghosts(now: float) -> Array[int]:
 
 ## Where [param ship_id]'s ghost is at server tick [param now]: carried on at
 ## its last velocity, or where it was for an immobile one.
-func ghost_position(ship_id: int, now: float) -> Vector3:
+##
+## With its system's [param ephemeris] and a "body" (FogOfWar.contact_data:
+## the body it moved with), that is relative to the body: at the same offset
+## from it, drifting at its last velocity relative to it, so a ghost beside
+## Babylon 5 stays beside it (2.26 km/s round Epsilon III) instead of falling
+## behind. Pass the tick that body is drawn at (Galaxy.rails_tick).
+func ghost_position(ship_id: int, now: float, ephemeris: Ephemeris = null) -> Vector3:
 	var c: Dictionary = _contacts[ship_id]
 	var at: Vector3 = (c["transform"] as Transform3D).origin
-	if c["immobile"]:
-		return at
-	return at + (c["velocity"] as Vector3) * (now - c["last_seen_tick"]) * _tick_seconds
+	var velocity: Vector3 = Vector3.ZERO if c["immobile"] else c["velocity"]
+	var seen: float = c["last_seen_tick"]
+	var body: StringName = c.get("body", &"")
+	if body != &"" and ephemeris and ephemeris.valid and ephemeris.system.find(body):
+		var t_seen := System.seconds_at(seen)
+		var t_now := System.seconds_at(now)
+		var offset := at - ephemeris.position_of(body, t_seen)
+		if not c["immobile"]:
+			velocity -= ephemeris.velocity_of(body, t_seen)
+		return ephemeris.position_of(body, t_now) + offset + velocity * (t_now - t_seen)
+	return at + velocity * (now - seen) * _tick_seconds
 
 
 ## How visible [param ship_id]'s ghost is at server tick [param now]: 1 when
