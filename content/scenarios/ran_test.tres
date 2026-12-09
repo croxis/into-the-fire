@@ -1,8 +1,9 @@
 [gd_resource type="Resource" script_class="Scenario" format=3 uid="uid://d3soxedo62h2b"]
 
-[ext_resource type="Script" path="res://scenario/scenario_faction.gd" id="1_gsv32"]
-[ext_resource type="Script" path="res://scenario/scenario.gd" id="2_q57ly"]
-[ext_resource type="Script" path="res://scenario/scenario_ship.gd" id="3_h5nh7"]
+[ext_resource type="Script" uid="uid://cmejbfslgu5us" path="res://scenario/scenario_faction.gd" id="1_gsv32"]
+[ext_resource type="Script" uid="uid://c4ytnxgaketv7" path="res://scenario/scenario.gd" id="2_q57ly"]
+[ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="3_h5nh7"]
+[ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="4_gsv32"]
 
 [sub_resource type="Resource" id="Resource_7r6ct"]
 script = ExtResource("1_gsv32")
@@ -13,6 +14,7 @@ ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "L
 script = ExtResource("1_gsv32")
 name = "Babylon 5"
 parent = "Earth Alliance"
+ranks = null
 
 [sub_resource type="Resource" id="Resource_fyf54"]
 script = ExtResource("1_gsv32")
@@ -20,6 +22,7 @@ name = "Alpha Wing"
 parent = "Babylon 5"
 is_wing = true
 accept_players = true
+ranks = null
 
 [sub_resource type="Resource" id="Resource_lgo7w"]
 script = ExtResource("3_h5nh7")

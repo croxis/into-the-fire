@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="Scenario" format=3 uid="uid://bu743vjbohv4e"]
 
-[ext_resource type="Script" path="res://scenario/scenario_faction.gd" id="1_aa56t"]
-[ext_resource type="Script" path="res://factions/faction_doctrine.gd" id="2_4xcc8"]
-[ext_resource type="Script" path="res://scenario/scenario.gd" id="3_sol30"]
-[ext_resource type="Script" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
-[ext_resource type="Script" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
+[ext_resource type="Script" uid="uid://cmejbfslgu5us" path="res://scenario/scenario_faction.gd" id="1_aa56t"]
+[ext_resource type="Script" uid="uid://clhg78l8n7uwt" path="res://factions/faction_doctrine.gd" id="2_4xcc8"]
+[ext_resource type="Script" uid="uid://c4ytnxgaketv7" path="res://scenario/scenario.gd" id="3_sol30"]
+[ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
+[ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
 [ext_resource type="Script" uid="uid://yueheaxdxll" path="res://waves/wave_rules.gd" id="6_waves"]
 
 [sub_resource type="Resource" id="Resource_li8ju"]
@@ -23,6 +23,7 @@ script = ExtResource("1_aa56t")
 name = "Babylon 5"
 parent = "Earth Alliance"
 doctrine = SubResource("Resource_4cmn0")
+ranks = null
 
 [sub_resource type="Resource" id="Resource_oaji0"]
 script = ExtResource("1_aa56t")
@@ -30,6 +31,7 @@ name = "Alpha Wing"
 parent = "Babylon 5"
 is_wing = true
 accept_players = true
+ranks = null
 
 [sub_resource type="Resource" id="Resource_dfhoc"]
 script = ExtResource("1_aa56t")
@@ -37,6 +39,7 @@ name = "Beta Wing"
 parent = "Babylon 5"
 is_wing = true
 accept_players = true
+ranks = null
 
 [sub_resource type="Resource" id="Resource_63tai"]
 script = ExtResource("1_aa56t")
@@ -44,6 +47,7 @@ name = "Delta Wing"
 parent = "Babylon 5"
 is_wing = true
 accept_players = true
+ranks = null
 
 [sub_resource type="Resource" id="Resource_5o215"]
 script = ExtResource("1_aa56t")
@@ -51,6 +55,7 @@ name = "Zeta Wing"
 parent = "Babylon 5"
 is_wing = true
 accept_players = true
+ranks = null
 
 [sub_resource type="Resource" id="Resource_raidoc"]
 script = ExtResource("2_4xcc8")
@@ -61,19 +66,30 @@ intercept_range = 20000.0
 [sub_resource type="Resource" id="Resource_raiders"]
 script = ExtResource("1_aa56t")
 name = "Raiders"
+doctrine = SubResource("Resource_raidoc")
+ranks = null
 relations = Dictionary[String, int]({
 "Earth Alliance": -10
 })
-doctrine = SubResource("Resource_raidoc")
 
 [sub_resource type="Resource" id="Resource_raiwing"]
 script = ExtResource("1_aa56t")
 name = "Raider Wing"
 parent = "Raiders"
 is_wing = true
+ranks = null
 
-[sub_resource type="Resource" id="Resource_waves"]
-script = ExtResource("6_waves")
+[sub_resource type="Resource" id="Resource_bbgbs"]
+script = ExtResource("5_tgw0d")
+name = "Commendar Eclair"
+rank = "Commander"
+console = NodePath("Consoles/StationCommand")
+
+[sub_resource type="Resource" id="Resource_deckb5"]
+script = ExtResource("5_tgw0d")
+name = "Lt Mara Okafor"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_pilot1"]
 script = ExtResource("5_tgw0d")
@@ -123,18 +139,6 @@ name = "Lt Dev Kapoor"
 faction = "Zeta Wing"
 rank = "Lieutenant"
 
-[sub_resource type="Resource" id="Resource_bbgbs"]
-script = ExtResource("5_tgw0d")
-name = "Commendar Eclair"
-rank = "Commander"
-console = NodePath("Consoles/StationCommand")
-
-[sub_resource type="Resource" id="Resource_deckb5"]
-script = ExtResource("5_tgw0d")
-name = "Lt Mara Okafor"
-rank = "Lieutenant"
-console = NodePath("Consoles/DeckControl")
-
 [sub_resource type="Resource" id="Resource_4jxjt"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:babylon_5"
@@ -142,8 +146,8 @@ ship_name = "Babylon 5"
 system = &"b5:ran"
 faction = "Babylon 5"
 loses_game = true
-rails_body = &"babylon_5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_deckb5"), SubResource("Resource_pilot1"), SubResource("Resource_pilot2"), SubResource("Resource_pilot3"), SubResource("Resource_pilot4"), SubResource("Resource_pilot5"), SubResource("Resource_pilot6"), SubResource("Resource_pilot7"), SubResource("Resource_pilot8")])
+rails_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")
@@ -153,6 +157,9 @@ system = &"b5:ran"
 rotation_degrees = Vector3(0, 90, 0)
 faction = "Babylon 5"
 rails_body = &"jump_gate"
+
+[sub_resource type="Resource" id="Resource_waves"]
+script = ExtResource("6_waves")
 
 [resource]
 script = ExtResource("3_sol30")
