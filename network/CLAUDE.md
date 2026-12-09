@@ -43,6 +43,7 @@ yet: sharing pictures between sides, and the host's own player (the server has e
   after the ghost fades, with when it was last seen) and draws a `GhostMarker` (`contacts/`) in that system:
   it drifts on the last course and fades over `ContactLog.fade_seconds` (30 s); stations stay put for good.
   The ship's next spawn there ends the ghost (`FogOfWar.regained`). Client log "Lost contact with X".
+  Both relative to the body it moved with ("body", from the server): beside B5 it stays beside B5.
 - Every synchronizer in a ship, crew included, has a visibility filter (`ShipInterest.follow`) and is
   updated only when interest changes (`visibility_update_mode` none; `ShipInterest.update`, the ship's own
   synchronizer first when shown, last when hidden). Godot spawns a node on a peer while the synchronizers
