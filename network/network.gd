@@ -32,6 +32,9 @@ var _joining_pin: X509Certificate
 var _traffic := TrafficReport.new()
 
 signal connection_succeeded()
+## Client: the server went (it closed, or the link was lost). This machine is
+## offline now; its world is still to be taken down (entry: Galaxy.leave_world).
+signal server_lost()
 signal auth_failed(peer, reason)
 
 
@@ -80,11 +83,12 @@ func start_server(new_game_name, s_password:="", port: int=DEFAULT_PORT) -> bool
 		return false
 	configure_server(multiplayer)
 	multiplayer.multiplayer_peer = peer
-	multiplayer.peer_authenticating.connect(_authenticating)
-	multiplayer.peer_authentication_failed.connect(_auth_failed)
+	# Once: a host may leave and host again in the same run (leave).
+	_connect_once(multiplayer.peer_authenticating, _authenticating)
+	_connect_once(multiplayer.peer_authentication_failed, _auth_failed)
 	multiplayer.set_auth_callback(_authenticate_callback)
-	multiplayer.peer_connected.connect(on_client_connected)
-	multiplayer.peer_disconnected.connect(_player_disconnected)
+	_connect_once(multiplayer.peer_connected, on_client_connected)
+	_connect_once(multiplayer.peer_disconnected, _player_disconnected)
 	Log.log(["Server hosted on port: " + str(port)], Log.MessageType.INFO)
 	Log.log(["Server MP ID: ", multiplayer.get_unique_id()], Log.MessageType.INFO)
 	server_password = s_password
@@ -314,6 +318,26 @@ static func connection_failed_reason(address: String, port: int, pinned: bool, k
 func on_server_disconnected():
 	print("Disconnected from server")
 	_go_offline()
+	peer = null
+	server_lost.emit()
+
+
+## Leaves the game this machine hosts or joined (a listen host's Menu): offline
+## first, so the spawners send nothing as its world is taken down
+## (Galaxy.leave_world, after this). The link closes as the peer is freed: no
+## goodbye (see _exit_tree); clients see their server go.
+func leave() -> void:
+	Log.log(["Leaving the game"], Log.MessageType.INFO)
+	_go_offline()
+	peer = null
+	# A server's handlers go: this machine may join another game next, where
+	# _authenticating would answer that server as if it were one.
+	for pair in [[multiplayer.peer_authenticating, _authenticating],
+			[multiplayer.peer_authentication_failed, _auth_failed],
+			[multiplayer.peer_connected, on_client_connected],
+			[multiplayer.peer_disconnected, _player_disconnected]]:
+		if (pair[0] as Signal).is_connected(pair[1]):
+			(pair[0] as Signal).disconnect(pair[1])
 
 
 ## A closed ENet peer left in place still counts as a peer, and asking it

@@ -7,9 +7,13 @@ extends RefCounted
 
 ## The world is in place: systems, ships and crews.
 signal built()
+## Cancelled (cancel), its scenes have now come in: nothing was built.
+signal abandoned()
 
 var _galaxy: Galaxy
 var _scenario: Scenario
+## The world was left while its scenes loaded (Galaxy.leave_world): build nothing.
+var _cancelled := false
 ## Keeps the loaded scenes in Godot's cache until populate() has instanced the
 ## ships from them (a SceneBatchLoader, or a dictionary of scenes).
 var _scenes: Variant
@@ -50,7 +54,16 @@ static func load_now(paths: PackedStringArray, done: Callable) -> void:
 	done.call({"scenes": scenes})
 
 
+## Stops the build: when its scenes come in, nothing is built and built isn't
+## emitted (Galaxy.leave_world, while they load).
+func cancel() -> void:
+	_cancelled = true
+
+
 func _on_scenes_loaded(batch: Variant) -> void:
+	if _cancelled:
+		abandoned.emit()
+		return
 	_scenes = batch
 	var scenes: Dictionary = batch.scenes
 	var systems := {}

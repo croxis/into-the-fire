@@ -40,6 +40,8 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   `Galaxy.restart_world`: validates the scenario, then `end_world` (objects `leave()` first, systems
   `END_WORLD_FRAMES` later: freed together, clients logged a despawn error per node), keeps logins and
   Player nodes, rebuilds, and sends the old world's clients a snapshot and `_world_restarted` (their spawn
-  picker shows again). Menu restarts the process at the title screen (`LaunchOptions.menu_args`): there is
-  no in-run way back to the menu yet. Tests: `tests/unit/test_game_over.gd`.
+  picker shows again). Menu (owner 2026-12-08: a proper leave path): `network.leave()` (offline), then
+  `Galaxy.leave_world()` (everything goes at once, logins and Player nodes too; `world_left`), main menu; a
+  client whose server goes (`network.server_lost`) does the same. Hosting or joining again works in the same
+  run. Tests: `test_game_over.gd`, `test_leave_game.gd`, `test_network_leave.gd`.
 - Tests: `tests/unit/test_wave_director.gd`, `test_raider_attack.gd`.

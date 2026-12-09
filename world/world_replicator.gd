@@ -73,6 +73,19 @@ func forget_world() -> void:
 	_sent.clear()
 
 
+## Client: a snapshot has arrived from the server it is in.
+func has_snapshot() -> bool:
+	return _synced
+
+
+## This machine left its world (Galaxy.leave_world): the next server's
+## snapshot is waited for again.
+func forget_snapshot() -> void:
+	_synced = false
+	_system_rules = {}
+	_sent.clear()
+
+
 ## "authority": only the server may send it, so a client can't push a world
 ## to other peers.
 @rpc("authority", "call_remote", "reliable")

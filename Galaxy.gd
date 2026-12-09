@@ -26,6 +26,12 @@ var scene_loader: Callable = WorldBuilder.load_now
 var _builder: WorldBuilder
 ## Server: end_world is taking the world down.
 var _ending := false
+## Times this machine left a world (leave_world): a restart under way stops.
+var _left_count := 0
+## Builds cancelled by leave_world, kept until their scenes call back.
+var _cancelled_builders: Array[WorldBuilder] = []
+## Server: a restart's call to tell its clients of the new world, until built.
+var _send_pending := Callable()
 ## Frames between a world's objects leaving and its systems going (end_world).
 const END_WORLD_FRAMES := 3
 
@@ -89,6 +95,8 @@ signal world_built()
 ## A listen host chose Menu on the end screen: leave this game for the main
 ## menu (entry handles it).
 signal leave_requested()
+## This machine left its world for the main menu (leave_world).
+signal world_left()
 
 
 ## Client: shows [param system_name], the system this machine's player is now
@@ -239,8 +247,12 @@ func restart_world() -> bool:
 ## [param peers]: the clients in the old world, told when the new one is built;
 ## a player joining meanwhile comes in the usual way.
 func _rebuild(peers: PackedInt32Array) -> void:
+	var left := _left_count
 	await end_world()
-	world_built.connect(_send_new_world.bind(peers), CONNECT_ONE_SHOT)
+	if left != _left_count:
+		return  # Left the world meanwhile (leave_world): nothing to rebuild.
+	_send_pending = _send_new_world.bind(peers)
+	world_built.connect(_send_pending, CONNECT_ONE_SHOT)
 	start_new_world(listen_host)  # Validated by restart_world.
 
 
@@ -254,6 +266,7 @@ func _rebuild(peers: PackedInt32Array) -> void:
 ## (an engine error each; network/CLAUDE.md, Quitting).
 func end_world() -> void:
 	_ending = true
+	var left := _left_count
 	if waves:
 		var director := waves
 		remove_child(director)  # Its _exit_tree clears waves.
@@ -263,6 +276,47 @@ func end_world() -> void:
 			object.leave()  # No destroyed signal: nobody respawns.
 	for i in END_WORLD_FRAMES:
 		await get_tree().process_frame
+	if left == _left_count:  # Else leave_world cleared it, and a new world may be here.
+		_clear_world()
+
+
+## Leaves this world for the main menu, offline already (network.leave, or
+## the server went: network.server_lost; owner 2026-12-08): everything in it
+## goes at once, nothing is sent, nothing is rebuilt. Unlike a restart the
+## game itself is over here, so its logins, players and records go too, and
+## this machine may host or join another in the same run.
+func leave_world() -> void:
+	Log.log(["Leaving the world"], Log.MessageType.INFO)
+	_left_count += 1
+	if _builder:
+		# Its scenes still loading: nothing is built when they come. Kept until
+		# then: the loader calls back into it.
+		var old := _builder
+		old.cancel()
+		_cancelled_builders.append(old)
+		old.abandoned.connect(func() -> void: _cancelled_builders.erase(old), CONNECT_ONE_SHOT)
+		_builder = null
+	if _send_pending.is_valid() and world_built.is_connected(_send_pending):
+		world_built.disconnect(_send_pending)  # A restart's old clients.
+	_send_pending = Callable()
+	if waves:
+		var director := waves
+		remove_child(director)
+		director.queue_free()
+	_clear_world()
+	for player in $Players.get_children():
+		$Players.remove_child(player)
+		player.queue_free()
+	state = WorldState.new()
+	listen_host = false
+	LocalGameManager.player_id = -1
+	replicator.forget_snapshot()
+	world_left.emit()
+
+
+## Takes down what end_world and leave_world both do: the systems (with what
+## is left in them) and what this machine kept about the world.
+func _clear_world() -> void:
 	# A new Interest: the old one holds the ships that went.
 	interest = Interest.new()
 	for system in zones.systems():

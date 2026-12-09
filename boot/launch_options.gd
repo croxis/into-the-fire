@@ -144,24 +144,6 @@ static func restart_args(current: PackedStringArray, xr_on: bool, project_path: 
 	return args
 
 
-## Flags that start or steer a game (a mode and what a test run does in it),
-## left out by menu_args.
-const PLAY_FLAGS := ["server", "testserver", "testplayer", "faction", "scenario", "spawn-at", "launch",
-		"fire", "fly", "gun", "dock", "jump", "host"]
-
-
-## Arguments for restarting the game at its title screen and main menu, out of
-## the game it plays now (a listen host's Menu on the end screen): as
-## restart_args, without the flags that would start a game again (PLAY_FLAGS).
-static func menu_args(current: PackedStringArray, xr_on: bool, project_path: String,
-		exported: bool) -> PackedStringArray:
-	var kept := PackedStringArray()
-	for argument in current:
-		if not argument.begins_with("--") or argument.substr(2).get_slice("=", 0) not in PLAY_FLAGS:
-			kept.append(argument)
-	return restart_args(kept, xr_on, project_path, exported)
-
-
 ## True when this process shows menus and a game view.
 func has_ui() -> bool:
 	return mode != Mode.DEDICATED
