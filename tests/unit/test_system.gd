@@ -168,7 +168,7 @@ func test_a_ghost_replaces_an_older_one_of_the_same_ship() -> void:
 ## is one ShipSpawner sends to clients. Godot's spawner only replicates scenes
 ## in its list: a ship left out existed on the server alone, while its crew's
 ## spawner (by path) still reached clients, which logged "Node not found" for
-## each PvE Raider (2026-12-08).
+## each PvE Raider (2026-12-08). The list comes from the content.
 func test_ship_spawner_spawns_every_ship_and_object_in_content() -> void:
 	var spawner: MultiplayerSpawner = _system().get_node("ShipSpawner")
 	var spawnable := {}
@@ -179,3 +179,26 @@ func test_ship_spawner_spawns_every_ship_and_object_in_content() -> void:
 	for id in ids:
 		assert_true(spawnable.has(ResourceUID.ensure_path(Content.registry.path_of(id))),
 				"%s is in ShipSpawner's spawnable scenes" % id)
+
+
+## A mod's ship or object needs no edit to the system scene: the spawner lists
+## its content's ships and objects (and nothing of other kinds) as it starts.
+func test_ship_spawner_lists_the_ships_and_objects_of_its_content() -> void:
+	var registry := ContentRegistry.new()
+	registry.register(&"t:hull", &"ship", "res://ships/Ship.tscn")
+	registry.register(&"t:point", &"object", "res://ship_systems/jump_point/jump_point.tscn")
+	registry.register(&"t:crew", &"ship", "res://characters/character.tscn")  # Already in the scene's list.
+	registry.register(&"t:zone", &"system", "res://systems/system_template.tscn")
+	var system: System = SystemScene.instantiate()
+	system.get_node("ShipSpawner").registry = registry
+	add_child_autofree(system)
+	var spawner: MultiplayerSpawner = system.get_node("ShipSpawner")
+	var scenes: Array[String] = []
+	for i in spawner.get_spawnable_scene_count():
+		scenes.append(ResourceUID.ensure_path(spawner.get_spawnable_scene(i)))
+	assert_has(scenes, "res://ships/Ship.tscn")
+	assert_has(scenes, "res://ship_systems/jump_point/jump_point.tscn")
+	assert_does_not_have(scenes, "res://systems/system_template.tscn")
+	assert_eq(scenes.count("res://characters/character.tscn"), 1, "one the scene lists is not added again")
+	# Spawns name a scene by its place: the scene's own first, then ships, then objects.
+	assert_eq(scenes.slice(-2), ["res://ships/Ship.tscn", "res://ship_systems/jump_point/jump_point.tscn"])

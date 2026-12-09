@@ -6,9 +6,10 @@ on the Galaxy), with `Galaxy.interest`, `Galaxy.contacts` and `Ship.sensor_check
 `ships/ship_interest.gd` (`ShipInterest`, `SpaceObject.interest`) and the detection maths in `ships/ship_sensors.gd`.
 
 Not only ships: any `SpaceObject` under a system's `ships` node (`System.add_object`; a jump point, a gate)
-is spawned, filtered, detected and shown the same way. Its scene must be in `systems/system_template.tscn`'s
-`ShipSpawner` list, or it exists on the server alone while its crew still reach clients ("Node not found");
-`test_system.gd` checks every content ship and object. Fog of war, sensor targets and the HUD read
+is spawned, filtered, detected and shown the same way. Each system's `ShipSpawner`
+(`systems/ShipSpawner.gd`) lists every content `ship` and `object` scene as it starts; a scene outside the
+content goes in its `.tscn` list, or it exists on the server alone while its crew still reach clients
+("Node not found"). Fog of war, sensor targets and the HUD read
 `System.get_objects()`; `get_ships()` stays ships-only for flight, AI, docking and snapshots.
 
 ## Interest management (fog of war)
