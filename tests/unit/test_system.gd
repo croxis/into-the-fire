@@ -162,3 +162,20 @@ func test_a_ghost_replaces_an_older_one_of_the_same_ship() -> void:
 	var ghosts := system.get_node("Ghosts")
 	assert_eq(ghosts.get_child_count(), 1)
 	assert_eq(ghosts.get_child(0).name, &"Ghost9")
+
+
+## Every ship and object a world can hold (content kinds "ship" and "object")
+## is one ShipSpawner sends to clients. Godot's spawner only replicates scenes
+## in its list: a ship left out existed on the server alone, while its crew's
+## spawner (by path) still reached clients, which logged "Node not found" for
+## each PvE Raider (2026-12-08).
+func test_ship_spawner_spawns_every_ship_and_object_in_content() -> void:
+	var spawner: MultiplayerSpawner = _system().get_node("ShipSpawner")
+	var spawnable := {}
+	for i in spawner.get_spawnable_scene_count():
+		spawnable[ResourceUID.ensure_path(spawner.get_spawnable_scene(i))] = true
+	var ids := Content.registry.ids(&"ship") + Content.registry.ids(&"object")
+	assert_gt(ids.size(), 0)
+	for id in ids:
+		assert_true(spawnable.has(ResourceUID.ensure_path(Content.registry.path_of(id))),
+				"%s is in ShipSpawner's spawnable scenes" % id)
