@@ -1,0 +1,87 @@
+[gd_scene format=3 uid="uid://x4l3txkxmkrt"]
+
+[ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_27lks"]
+[ext_resource type="PackedScene" uid="uid://dt0dhv3bu035e" path="res://ships/raiders/raider_figher/ra_fighter.glb" id="2_aolgk"]
+[ext_resource type="PackedScene" uid="uid://bs6kr6ux6kvrv" path="res://ship_systems/weapons/Gun.tscn" id="2_o5ah2"]
+[ext_resource type="Script" uid="uid://ge70v8wdc5r4" path="res://ship_systems/workstations/console.gd" id="3_brq2s"]
+[ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_jb54c"]
+[ext_resource type="PackedScene" uid="uid://c3p7xnj0i5n30" path="res://ship_systems/workstations/weapons.tscn" id="4_jb54c"]
+[ext_resource type="PackedScene" uid="uid://6u6jlqx8yil3" path="res://ship_systems/workstations/helm.tscn" id="5_fl5p5"]
+[ext_resource type="Script" uid="uid://c08fcpl8wkmhf" path="res://ships/target_recticles.gd" id="6_4lygm"]
+[ext_resource type="Texture2D" uid="uid://cx7hpfxngds3j" path="res://ui/crosshair/crosshair186.png" id="7_nowpc"]
+[ext_resource type="Texture2D" uid="uid://dumvw3t7fyxto" path="res://ui/crosshair/crosshair022.png" id="8_uwxbc"]
+[ext_resource type="Texture2D" uid="uid://bmlaxe333nh4m" path="res://ui/crosshair/crosshair180.png" id="9_gchhe"]
+[ext_resource type="Texture2D" uid="uid://be5rv4gtrnibx" path="res://ui/crosshair/crosshair081.png" id="10_mpg6l"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5ebqf"]
+size = Vector3(31.904497099929586, 3.1246263499015186, 15.40256683430016)
+
+[node name="Ship" unique_id=2038804726 instance=ExtResource("1_27lks")]
+mass = 32000.0
+
+[node name="Gun" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="0" unique_id=1377631780 instance=ExtResource("2_o5ah2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.54484091253491, -0.01285649743811123, -4.8936155143459965)
+
+[node name="Gun2" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="1" unique_id=1956642144 instance=ExtResource("2_o5ah2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.544999999998254, -0.01300000000628642, -4.894000000000233)
+
+[node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=151416383 instance=ExtResource("3_jb54c")]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, -2.274565664535373, 0, 2.0164609421477877)
+
+[node name="Thruster2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=924564889 instance=ExtResource("3_jb54c")]
+transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 2.2749999999941792, 0, 2.0160000000032596)
+
+[node name="Thruster3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=268315020 instance=ExtResource("3_jb54c")]
+transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.15, 6.146748084142681, 0, -4.495837004929687)
+
+[node name="Thruster4" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=1730390339 instance=ExtResource("3_jb54c")]
+transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.15, -6.146999999997206, 0, -4.495999999999185)
+
+[node name="Cockpit" type="Node3D" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1480597128]
+script = ExtResource("3_brq2s")
+metadata/_custom_type_script = "uid://ge70v8wdc5r4"
+
+[node name="Weapons" parent="Consoles/Cockpit" index="0" unique_id=417279561 instance=ExtResource("4_jb54c")]
+
+[node name="Helm" parent="Consoles/Cockpit" index="1" unique_id=1453107379 instance=ExtResource("5_fl5p5")]
+
+[node name="TargetRecticles" type="Node3D" parent="Consoles/Cockpit" index="2" unique_id=799110988]
+visible = false
+script = ExtResource("6_4lygm")
+
+[node name="TargetReticle" type="TextureRect" parent="Consoles/Cockpit/TargetRecticles" index="0" unique_id=864856345]
+visible = false
+modulate = Color(1, 1, 1, 0.168627)
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("7_nowpc")
+
+[node name="OffscreenReticle" type="TextureRect" parent="Consoles/Cockpit/TargetRecticles" index="1" unique_id=1741537431]
+visible = false
+modulate = Color(1, 1, 1, 0.560784)
+offset_right = 40.0
+offset_bottom = 40.0
+pivot_offset = Vector2(64, 64)
+texture = ExtResource("8_uwxbc")
+
+[node name="DistantReticle" type="TextureRect" parent="Consoles/Cockpit/TargetRecticles" index="2" unique_id=1569535]
+visible = false
+modulate = Color(1, 1, 1, 0.560784)
+offset_right = 40.0
+offset_bottom = 40.0
+pivot_offset = Vector2(64, 64)
+texture = ExtResource("9_gchhe")
+
+[node name="TargetedReticle" type="TextureRect" parent="Consoles/Cockpit/TargetRecticles" index="3" unique_id=242275591]
+visible = false
+modulate = Color(1, 1, 1, 0.560784)
+offset_right = 40.0
+offset_bottom = 40.0
+pivot_offset = Vector2(64, 64)
+texture = ExtResource("10_mpg6l")
+
+[node name="ra_fighter2" parent="." index="10" unique_id=696558781 instance=ExtResource("2_aolgk")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="11" unique_id=1018806218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13899999999557622, -2.959000000002561)
+shape = SubResource("BoxShape3D_5ebqf")

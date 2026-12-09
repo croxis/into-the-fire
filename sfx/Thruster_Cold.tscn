@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://d00avtjmpu3sv"]
+
+[ext_resource type="Script" uid="uid://blo6ct4hbeegv" path="res://sfx/Thruster.gd" id="1_5whko"]
+[ext_resource type="PackedScene" uid="uid://b2sfwpev7j0fm" path="res://sfx/engine_plume.tscn" id="2_27oit"]
+
+[node name="Thruster" type="Node3D" unique_id=580095675]
+script = ExtResource("1_5whko")
+
+[node name="engine_plume" parent="." unique_id=854674654 instance=ExtResource("2_27oit")]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0, 0)

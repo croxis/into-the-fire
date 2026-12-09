@@ -17,7 +17,8 @@ var health := 1.0:
 		if new_power < 0.009:
 			new_power = 0.0
 		power = new_power
-		$OmniLight3D.light_energy = power * 4.0
+		if has_node("$OmniLight3D"):
+			$OmniLight3D.light_energy = power * 4.0
 		calculate_force()
 var requested_power := 0.0:
 	set(new_power):
