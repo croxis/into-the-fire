@@ -50,7 +50,7 @@ func exit_point() -> SpaceObject:
 func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	Log.log(["Ship ", ship.name, " entered hyperspace through ", object.name if object else "?"],
 			Log.MessageType.INFO)
-	var at := ship.global_position
+	var at := ship.position_at_tick_start(tick)
 	for peer in watchers():
 		_flash.rpc_id(peer, at)
 	if DisplayServer.get_name() != "headless":
@@ -71,7 +71,7 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	var hazard: VortexHazard = object.get_component(VortexHazard)
 	# Where it crossed in the vortex's frame then (it moves on a gate's rails).
 	var frame := hazard.frame_at(tick) if hazard else object.global_transform
-	var local := frame.affine_inverse() * ship.global_position
+	var local := frame.affine_inverse() * at
 	var exit_hazard: VortexHazard = exit.get_component(VortexHazard)
 	var depth := exit_hazard.transition_depth if exit_hazard else -local.z
 	# From the next tick: the new ship first ticks then (it joins this one's

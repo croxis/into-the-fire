@@ -58,7 +58,7 @@ func server_tick(tick: int) -> void:
 		if ship.is_queued_for_deletion():
 			continue
 		var id := ship.get_instance_id()
-		var here := to_point * ship.global_position
+		var here := to_point * ship.position_at_tick_start(tick)
 		var before: Variant = _last.get(id)
 		seen[id] = here
 		if wall_distance(here) < ship.visual_radius():
@@ -179,7 +179,7 @@ func _depth(local: Vector3) -> float:
 
 ## Where [param ship] is in the vortex's frame now (frame_at this tick).
 func local_of(ship: Ship) -> Vector3:
-	return frame_at(NetworkTime.tick).affine_inverse() * ship.global_position
+	return frame_at(NetworkTime.tick).affine_inverse() * ship.position_at_tick_start(NetworkTime.tick)
 
 
 func _destroy(ship: Ship, why: String) -> void:

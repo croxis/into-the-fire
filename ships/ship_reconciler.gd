@@ -79,7 +79,7 @@ func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queue
 			clock = _ship.galaxy.prediction_clock
 		if clock:
 			clock.observe(applied_at - ack)
-	reconcile(server, ack, NetworkTime.tick - 1, frozen)
+	reconcile(server, ack, NetworkTime.tick - 1, frozen, applied_at)
 
 
 ## The pilot's client: start again from [param server] (the server's state
@@ -89,9 +89,9 @@ func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queue
 ## client freezes it too and puts it exactly where the server has it, with no
 ## replay. Released, it is predicted again.
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
-		frozen := false) -> void:
+		frozen := false, applied_at := -1) -> void:
 	var ship := _ship
-	var riding := ride_overrides(server, ack, last_tick, frozen)
+	var riding := ride_overrides(server, ack, last_tick, frozen, applied_at)
 	if riding.size() == 1:
 		prediction.confirm(ack)
 		return  # Our own ride drives it (Ship._follow_ride).
@@ -140,40 +140,52 @@ func _entry_crossing(before: FlightIntegrator.FlightState, after: FlightIntegrat
 
 
 ## The pilot's client, for a server state [param server] after input
-## [param ack] while we have run to [param last_tick]: what the ship's ride out
+## [param ack] (at its tick [param applied_at], -1: unknown) while we have run
+## to [param last_tick]: what the ship's ride out
 ## of an exit vortex (Ship.ride) changes. The ride is a function of the tick,
 ## so we follow it ourselves and the server's (frozen, older) states on it
 ## don't move the ship. Returns [] when it changes nothing (no ride, or the
 ## state is from after it); [null] while our ride still drives the ship (keep
 ## it); [state, ack] when it ended since that state: replay from the ride's end
-## instead, as if the server had acked its last tick. Assumes the server
-## applies input N at its tick N (a steady cushion); after held inputs the
-## replay is a few ticks off, one small correction (not yet measured).
+## instead, as if the server had acked its last tick. Rides count the
+## server's ticks and our ticks run k ahead of them (Ship.ride_tick,
+## PredictionClock): the server's state after our input N is from its tick
+## N + k, and our ride ends at our tick end_tick - k. While k is still
+## settling, the replay is a tick or so off: one small correction.
 ## Riding into an entry vortex (Ship.entry_ride, slice 1c) it is always [null]:
 ## that ride never gives the ship back. Unless it is only our prediction's and
 ## a state [param frozen] false from ENTRY_SLACK_TICKS after its start shows
 ## the server's ship still flying: then the ride is dropped and it is [].
 func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
-		frozen := false) -> Array:
+		frozen := false, applied_at := -1) -> Array:
+	# The server's tick of that state: as it said, or as our clock has it.
+	var served := applied_at if applied_at >= 0 else _ship.ride_tick(ack)
 	var entry := _ship.entry_ride
 	if entry:
-		if _ship.entry_ride_confirmed or frozen or ack < entry.start_tick + ENTRY_SLACK_TICKS:
+		if _ship.entry_ride_confirmed or frozen or served < entry.start_tick + ENTRY_SLACK_TICKS:
 			return [null]
 		_ship.cancel_entry_ride()
 		return []
 	var ride := _ship.ride
-	# ack + 1 == end_tick too: that state is from the last riding tick, still
-	# frozen on the server; taken as it is it would freeze us at the mouth.
-	if ride == null or ack + 1 > ride.end_tick:
+	if ride == null:
 		return []
-	if last_tick + 1 < ride.end_tick:
+	# A state from the server's end tick on is from after the ride. One from
+	# its last riding tick is still frozen there; taken as it is it would put
+	# us back at the mouth, frozen. So would one our clock misjudges by a tick
+	# (lag run 2026-12-08: 41 m), hence the server's own tick. Without it, a
+	# frozen state is taken as from the ride. With it, a frozen state after the
+	# end is a new hold (a launch arm), the server's.
+	if served + 1 > ride.end_tick and (applied_at >= 0 or not frozen):
+		return []
+	var shift := _ship.ride_tick(last_tick) - last_tick
+	if last_tick + shift + 1 < ride.end_tick:
 		return [null]
 	var start := FlightIntegrator.FlightState.new()
 	start.transform = ride.transform_at(ride.end_tick)
 	start.linear_velocity = ride.exit_velocity()
 	start.angular_velocity = Vector3.ZERO
 	start.turret_angles = server.turret_angles
-	return [start, ride.end_tick - 1]
+	return [start, ride.end_tick - shift - 1]  # Our tick before the ride's end.
 
 
 ## The pilot's client, after each tick loop: every 5 s, how many corrections

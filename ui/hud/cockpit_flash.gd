@@ -52,6 +52,8 @@ func _process(_delta: float) -> void:
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
 	var own := me.current_ship if me else null
 	var tick := NetworkTime.tick + NetworkTime.tick_factor
+	if own:
+		tick += own.ride_tick(NetworkTime.tick) - NetworkTime.tick  # Rides count the server's ticks.
 	if own and not on_own_clock(own):
 		tick = Galaxy.shown_tick(own)  # A passenger: where this client draws the ship.
 	var a := update(tick, own, Time.get_ticks_usec() / 1e6)

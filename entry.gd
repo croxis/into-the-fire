@@ -228,6 +228,70 @@ func _after_launch(carrier: Ship) -> void:
 		_fly_pattern()
 	if options.dock:
 		_dock_request(carrier)
+	if options.jump:
+		await get_tree().create_timer(3.0).timeout  # Clear of the arm.
+		_jump_run()
+
+
+## --jump: asks the nearest jump gate in its system to open, then flies into
+## its vortex (JumpRunPilot) and logs the way through: crossing the mouth,
+## hyperspace, out of the blue exit.
+func _jump_run() -> void:
+	var me: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+	var ship: Ship = me.current_ship if me else null
+	var gate: SpaceObject = null
+	while gate == null and is_inside_tree():
+		ship = me.current_ship if me and is_instance_valid(me) else null
+		var system := System.find_for(ship) if ship else null
+		var nearest := INF
+		for o in system.get_objects() if system else []:
+			if o.get_component(JumpGateControl) and o.global_position.distance_to(ship.global_position) < nearest:
+				gate = o
+				nearest = o.global_position.distance_to(ship.global_position)
+		if gate == null:
+			await get_tree().create_timer(0.5).timeout
+	Log.log(["Test player flying to ", gate.name, ", ",
+			roundi(gate.global_position.distance_to(ship.global_position)), " m away"], Log.MessageType.INFO)
+	var asked := false  # Asked near the mouth: an idle gate closes 30 s after it is open (JumpGateControl).
+	var mouth_node := gate.get_node("VortexMouth") as Node3D
+	var rails := gate.get_component(OrbitRails) as OrbitRails
+	var last_log := 0
+	var pressed := PackedStringArray()
+	while is_inside_tree() and is_instance_valid(ship) and is_instance_valid(gate) and not ship.entry_ride \
+			and System.find_for(ship) == System.find_for(gate):
+		var relative := ship.linear_velocity - (rails.velocity() if rails else Vector3.ZERO)
+		var mouth := mouth_node.global_transform
+		if not asked and mouth.origin.distance_to(ship.global_position) < 3500.0:
+			asked = true
+			Log.log(["Test player: asking ", gate.name, " to open"], Log.MessageType.INFO)
+			(gate.get_component(JumpGateControl) as JumpGateControl).request_jump.rpc_id(1)
+		var actions := JumpRunPilot.actions_for(JumpRunPilot.thrust(ship.global_transform, relative, mouth))
+		for a in actions[1]:
+			Input.action_release(a)
+		for a in actions[0]:
+			Input.action_press(a)
+		pressed = actions[0]
+		if Time.get_ticks_msec() - last_log > 2000:
+			last_log = Time.get_ticks_msec()
+			Log.log(["Test player jump run: at ", mouth.affine_inverse() * ship.global_position,
+					" in the mouth's frame, ", roundi(relative.length()), " m/s relative"], Log.MessageType.INFO)
+		await get_tree().physics_frame
+	for a in pressed:
+		Input.action_release(a)
+	if is_instance_valid(ship) and ship.entry_ride:
+		Log.log(["Test player crossed the mouth at tick ", ship.entry_ride.start_tick], Log.MessageType.INFO)
+	# Into hyperspace: the ship comes out of the blue exit as a new node there.
+	var start := Time.get_ticks_msec()
+	while is_inside_tree() and Time.get_ticks_msec() - start < 20000:
+		# Moved to another zone, the player's character is a new node there.
+		var character: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+		var now: Ship = character.current_ship if character else null
+		var zone := System.find_for(now) if now else null
+		if now and zone and zone == $Galaxy.zones.hyperspace():
+			Log.log(["Test player in ", zone.name, ", riding out: ", now.ride != null], Log.MessageType.INFO)
+			return
+		await get_tree().create_timer(0.25).timeout
+	Log.log(["Test player: not in hyperspace 20 s after the mouth"], Log.MessageType.WARNING)
 
 
 ## --dock: asks [param carrier], the ship it launched from, to dock, as the
