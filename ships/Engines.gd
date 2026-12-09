@@ -117,6 +117,8 @@ func request_thrust(linear_throttle: Vector3, rotation_throttle: Vector3):
 			thruster.requested_power = -linear_throttle.x
 	
 	for thruster in thrusters:
+		if not thruster.steers:  # Main engines that would push it along too.
+			continue
 		if rotation_throttle.x > 0 && thruster.max_torque_vector.normalized().x > 0.4:
 			thruster.requested_power = abs(rotation_throttle.x)
 		elif rotation_throttle.x < 0 && thruster.max_torque_vector.normalized().x < -0.4:

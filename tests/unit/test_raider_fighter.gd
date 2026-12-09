@@ -1,0 +1,111 @@
+extends GutTest
+## The Raider fighter's balance (owner, 2026-12-08): its two aft engines give
+## it 0.5 g; its two forward engines push in proportion to their size (a
+## thruster pushes max_force x its scale); its cold jets, half a main engine
+## each, turn it in pairs whose pushes cancel, so a turn never drifts it. Its
+## hot engines don't steer (Thruster.steers) and burn red.
+
+const G := 9.80665
+const RED := Color(1.0, 0.15, 0.05)
+
+var system: System
+var ship: Ship
+var engines: Node
+
+
+func before_each() -> void:
+	system = preload("res://systems/system_template.tscn").instantiate()
+	add_child_autofree(system)
+	ship = Content.instantiate(&"b5:raider_fighter")
+	system.add_ship(ship)
+	engines = ship.get_node("Engines")
+
+
+func _hot() -> Array:
+	return engines.thrusters.filter(func(t): return t.scene_file_path == "res://sfx/Thruster.tscn")
+
+
+func _cold() -> Array:
+	return engines.thrusters.filter(func(t): return t.scene_file_path == "res://sfx/Thruster_Cold.tscn")
+
+
+func test_it_is_the_raider_model() -> void:
+	assert_not_null(ship.get_node_or_null("ra_fighter2"), "its own hull, not a tinted Starfury")
+	assert_false(ship.is_capital)
+	assert_eq(_hot().size(), 4)
+	assert_eq(_cold().size(), 12)
+
+
+func test_its_aft_engines_give_half_a_g() -> void:
+	var aft := 0.0
+	for t in _hot():
+		aft += maxf(0.0, t.max_force_vector.dot(Vector3.FORWARD))
+	assert_almost_eq(aft / ship.mass, 0.5 * G, 0.001)
+
+
+func test_its_forward_engines_push_in_proportion_to_their_size() -> void:
+	var main: Node3D = ship.get_node("Engines/Thruster")
+	for name in ["Thruster3", "Thruster4"]:
+		var t: Node3D = ship.get_node("Engines/" + name)
+		assert_gt(t.max_force_vector.dot(Vector3.BACK), 0.0, "%s pushes it backwards" % name)
+		assert_almost_eq(t.max_force_vector.length() / main.max_force_vector.length(),
+				t.scale.x / main.scale.x, 1e-6, name)
+
+
+func test_its_hot_engines_do_not_steer_and_burn_red() -> void:
+	for t in _hot():
+		assert_false(t.steers, "%s would drift it in a turn" % t.name)
+		assert_eq(t.color, RED, t.name)
+		var plume := t.get_node("engine_plume/Armature/Skeleton3D/Circle") as GeometryInstance3D
+		assert_eq(plume.get_instance_shader_parameter(&"plume_color"), Vector3(RED.r, RED.g, RED.b),
+				"%s plume" % t.name)
+
+
+## Every turn, both ways on each axis: torque that way only, and no push.
+func test_its_cold_jets_turn_it_without_drift() -> void:
+	for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		for dir in [1.0, -1.0]:
+			var turn: Vector3 = axis * dir
+			engines.request_thrust(Vector3.ZERO, turn)
+			var torque: Vector3 = engines.torque_force
+			var fired: Array = engines.thrusters.filter(func(t): return t.power > 0.0)
+			assert_eq(fired.size(), 2, "%s: one pair of jets" % turn)
+			for t in fired:
+				assert_true(t in _cold(), "%s: %s is a cold jet" % [turn, t.name])
+			assert_gt(torque.dot(turn), 0.0, "%s turns it that way" % turn)
+			assert_lt((torque - turn * torque.dot(turn)).length(), torque.length() * 1e-6,
+					"%s: about that axis only" % turn)
+			assert_lt(engines.linear_force.length(), 0.01, "%s: no drift (N)" % turn)
+
+
+## Straight burns along each axis it can burn don't turn it.
+func test_straight_burns_do_not_turn_it() -> void:
+	for burn in [Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]:
+		engines.request_thrust(burn, Vector3.ZERO)
+		assert_gt(engines.linear_force.dot(burn), 0.0, "%s pushes it that way" % burn)
+		assert_lt(engines.torque_force.length(), 1.0, "%s: no turn (N m)" % burn)
+
+
+## The turn rates the jets give, with Jolt's inertia for its hull: a 180 degree
+## yaw from rest in about 7 s (owner's choice, 2026-12-08).
+func test_its_turn_rates() -> void:
+	var inv := PhysicsServer3D.body_get_direct_state(ship.get_rid()).inverse_inertia
+	var rates := {}
+	for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		engines.request_thrust(Vector3.ZERO, axis)
+		rates[axis] = rad_to_deg(engines.torque_force.dot(axis) * inv.dot(axis))
+	gut.p("Raider fighter, deg/s^2: pitch %.1f, yaw %.1f, roll %.1f" % [rates[Vector3.RIGHT], rates[Vector3.UP], rates[Vector3.BACK]])
+	assert_between(rates[Vector3.UP], 10.0, 30.0, "yaw")
+	assert_between(rates[Vector3.RIGHT], 20.0, 80.0, "pitch")
+	assert_between(rates[Vector3.BACK], 10.0, 40.0, "roll")
+
+
+func test_its_pilot_sees_it_from_a_chase_camera() -> void:
+	var cockpit := ship.get_node("Consoles/Cockpit") as Console
+	var camera := cockpit.camera
+	assert_not_null(camera)
+	assert_eq(camera.name, &"Camera3DChase")
+	assert_gt(camera.position.z, 10.0, "behind it")
+	assert_gt(camera.position.y, 0.0, "above it")
+	assert_eq(cockpit.views_in_turn(), [camera] as Array[Camera3D],
+			"switching views stays on it (no Starfury cockpit cameras)")

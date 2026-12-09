@@ -2,7 +2,8 @@ extends GutTest
 ## PvE (`b5:pve`, owner 2026-12-06): Ran only, Babylon 5 by Epsilon III and its
 ## gate, the four wings allies defending B5 against waves of Raiders that come
 ## out of the gate. B5 can be hurt (the game is lost when its hull reaches 0).
-## Raiders fly stand-in hulls: tinted Starfuries and Hyperions.
+## Raider fighters fly their own model (test_raider_fighter.gd); carriers are
+## tinted Hyperions.
 
 const WINGS := ["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]
 
@@ -92,18 +93,13 @@ func test_babylon_5_can_be_hurt_and_is_crewed() -> void:
 	assert_not_null(_named(ran, "Babylon 5 Jump Gate"), "the gate the Raiders come through")
 
 
-func test_raider_fighter_is_a_tinted_starfury() -> void:
+func test_raider_fighter_is_the_raider_model() -> void:
 	var fighter := autofree(Content.instantiate(&"b5:raider_fighter")) as Ship
 	assert_not_null(fighter)
 	if fighter == null:
 		return
 	assert_false(fighter.is_capital)
-	assert_not_null(fighter.get_node_or_null("HullTint"), "a stand-in looks different from ours")
-	add_child_autofree(fighter)  # HullTint tints in _ready.
-	for part in ["Starfury_Main_Body", "Starfury_Engines", "Grappler/Grappler_Claw_Base"]:
-		assert_not_null((fighter.get_node(part) as MeshInstance3D).material_overlay, part + " tinted")
-	assert_null((fighter.get_node("AuoraStarfuryWindow") as MeshInstance3D).material_overlay,
-			"the cockpit glass keeps its look")
+	assert_not_null(fighter.get_node_or_null("ra_fighter2"), "its own hull, not a stand-in")
 
 
 func test_raider_carrier_is_a_tinted_hyperion_launching_raider_fighters() -> void:

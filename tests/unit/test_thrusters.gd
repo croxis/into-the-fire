@@ -45,11 +45,11 @@ func test_a_ship_turned_as_it_enters_pushes_the_same_way() -> void:
 
 ## Forward thrust alone must not turn a ship: the drives are balanced about its
 ## centre of mass (Starfury thruster positions, 2026-11-30; Hyperion drive
-## outputs, 2026-11-30). Each burns through the real ticks, no turn input.
+## outputs, 2026-11-30; Raider fighter, 2026-12-08). Each burns through the real ticks, no turn input.
 func test_forward_thrust_leaves_a_ship_straight() -> void:
 	var stepper := ZoneStepper.new()
 	add_child_autofree(stepper)
-	for id in [&"b5:aurora_starfury", &"b5:hyperion"]:
+	for id in [&"b5:aurora_starfury", &"b5:hyperion", &"b5:raider_fighter"]:
 		var zone: System = preload("res://systems/system_template.tscn").instantiate()
 		add_child_autofree(zone)
 		stepper.add_zone(zone)

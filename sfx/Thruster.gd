@@ -1,10 +1,24 @@
 @tool
 extends Node3D
 
+## The plume's colour before a thruster picks its own (the shader's default).
+const DEFAULT_COLOR := Color(0.0, 0.714, 1.0)
+
 var max_force_vector: Vector3
 var max_torque_vector: Vector3
 # In newtons...
 @export var max_force := 0.0
+## Whether it fires to turn the ship (Engines.request_thrust). Off for engines
+## that can only turn it by pushing it along too (the Raider fighter's main and
+## forward engines): its cold jets turn it in pairs that cancel, without drift.
+@export var steers := true
+## Its plume's colour (and its light's, when set away from the default):
+## Earth Alliance blue unless a ship sets its own (Raiders burn red).
+@export var color := DEFAULT_COLOR:
+	set(new_color):
+		color = new_color
+		if is_node_ready():
+			_apply_color()
 # How well it works, 0-1: 1 undamaged, 0 destroyed; scales its force. Set by
 # its SystemHealth (consoles slice 2).
 var health := 1.0:
@@ -17,7 +31,7 @@ var health := 1.0:
 		if new_power < 0.009:
 			new_power = 0.0
 		power = new_power
-		if has_node("$OmniLight3D"):
+		if has_node(^"OmniLight3D"):
 			$OmniLight3D.light_energy = power * 4.0
 		calculate_force()
 var requested_power := 0.0:
@@ -39,6 +53,18 @@ var torque_vector: Vector3:
 # Called when the node enters the scene tree for the first time.
 func _ready():
 	calculate_vectors()
+	_apply_color()
+
+
+## Sets an instance parameter of the plume's shader, so each thruster has its
+## own colour from one shared material.
+func _apply_color() -> void:
+	var plume := get_node_or_null(^"engine_plume/Armature/Skeleton3D/Circle") as GeometryInstance3D
+	if plume:
+		plume.set_instance_shader_parameter(&"plume_color", Vector3(color.r, color.g, color.b))
+	var light := get_node_or_null(^"OmniLight3D") as OmniLight3D
+	if light and color != DEFAULT_COLOR:  # Its own tint, a little paler, stays otherwise.
+		light.light_color = color.lerp(Color.WHITE, 0.2)
 
 
 func calculate_force() -> float:
