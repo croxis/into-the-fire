@@ -60,3 +60,17 @@ func test_an_invulnerable_object_takes_no_damage() -> void:
 	assert_eq(float(b5.health), float(b5.max_health), "its hull")
 	assert_eq(b5.system_points, systems_before, "and its systems")
 	assert_false(b5.is_queued_for_deletion())
+
+
+func test_health_can_be_set_before_the_ship_is_in_the_tree() -> void:
+	# ZoneTransfer and a client's spawn set health on a node not yet added: it
+	# has no multiplayer then, so it can't tell server from client. It keeps
+	# the value and destroys nothing (that was the old node's to do).
+	var ship: Ship = ShipScene.instantiate()
+	watch_signals(ship)
+	ship.health = 0
+	assert_eq(float(ship.health), 0.0)
+	assert_signal_not_emitted(ship, "destroyed")
+	add_child_autofree(ship)
+	assert_eq(float(ship.health), 0.0, "_ready keeps a health set before it")
+	assert_false(ship.is_queued_for_deletion())

@@ -95,8 +95,10 @@ var interest := ShipInterest.new(self)
 ## see the despawn.
 var health := max_health:
 	set(new_health):
-		# Asked only at 0: a node not yet in the tree has no multiplayer.
-		var gone := new_health <= 0.0 and not _destroyed \
+		# A node not yet in the tree has no multiplayer, so it can't tell server
+		# from client: it only keeps the value (ZoneTransfer and a client's
+		# spawn set it then; destroying was the old node's or the server's job).
+		var gone := new_health <= 0.0 and not _destroyed and is_inside_tree() \
 				and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server())
 		var kept := gone and survives_zero_hull
 		health = 0 if kept else new_health  # Kept at 0, never below.

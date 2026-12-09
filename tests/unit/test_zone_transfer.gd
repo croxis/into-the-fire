@@ -165,3 +165,14 @@ func test_a_ship_leaving_is_not_a_lost_contact() -> void:
 		for object in FogOfWar.objects_in(system):
 			listed[object] = true
 	assert_false(listed.has(ship), "a ship on its way out is not in the world")
+
+
+func test_a_ship_kept_at_zero_hull_moves_without_errors() -> void:
+	# The new node gets its health before it is in the tree (no multiplayer yet).
+	var ship := _fighter()
+	ship.survives_zero_hull = true
+	ship.health = 0
+	var moved := _move(ship)
+	assert_not_null(moved)
+	assert_eq(float(moved.health), 0.0, "still at 0")
+	assert_false(_gone(moved), "not destroyed by its own arrival")
