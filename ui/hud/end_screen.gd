@@ -1,14 +1,20 @@
 class_name EndScreen
-extends PanelContainer
+extends Control
 ## Client: the game is over (WorldStatus.ended, PvE, owner 2026-12-07):
 ## "Babylon 5 lost", "Wave N reached", on every player's screen. A dedicated
 ## server's players see its countdown to the restart; a listen host gets
 ## Restart (the same scenario again, Galaxy.restart_world) and Menu (leave the
 ## game for the main menu, Galaxy.leave_requested). Gone when a new world starts.
+##
+## The whole window, letting clicks through except on its panel, centred by a
+## CenterContainer and drawn over the HUDs shown after it (z_index). Anchoring
+## the panel itself to the centre left it off the top-left corner (playtest
+## 2026-12-08): a Control whose parent is a CanvasLayer.
 
 const INTERVAL := 0.25
 
 var _galaxy: Galaxy
+var _panel := PanelContainer.new()
 var _headline := Label.new()
 var _detail := Label.new()
 var _countdown := Label.new()
@@ -20,9 +26,23 @@ var _since := INTERVAL
 func _init() -> void:
 	name = "EndScreen"
 	visible = false
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z_index = 100
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	_panel.custom_minimum_size = Vector2(420, 0)
+	var style := StyleBoxFlat.new()  # Solid: contact labels showed through the default.
+	style.bg_color = Color(0.05, 0.06, 0.1, 0.95)
+	style.set_content_margin_all(24)
+	style.set_corner_radius_all(6)
+	_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	add_child(box)
+	_panel.add_child(box)
 	_headline.add_theme_font_size_override("font_size", 40)
 	for label in [_headline, _detail, _countdown]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -38,10 +58,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_CENTER)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	custom_minimum_size = Vector2(420, 0)
 	_galaxy = Galaxy.find_for(self)
 	if _galaxy == null:
 		return

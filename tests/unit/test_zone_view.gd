@@ -164,3 +164,12 @@ func test_viewing_the_same_zone_again_is_fine() -> void:
 	view.view(zone)
 	view.view(zone)  # A respawn in the same system: no second connection (an error).
 	assert_eq(view.zone, zone)
+
+
+func test_quitting_frees_the_view_before_its_zone() -> void:
+	view.view(zone)
+	window.remove_child(view)  # The game quitting: the window goes first.
+	remove_child(zone)
+	zone.free()  # Its tree_exiting would call clear() on a view with no viewport.
+	assert_null(view.zone)
+	view.free()

@@ -43,5 +43,6 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   picker shows again). Menu (owner 2026-12-08: a proper leave path): `network.leave()` (offline), then
   `Galaxy.leave_world()` (everything goes at once, logins and Player nodes too; `world_left`), main menu; a
   client whose server goes (`network.server_lost`) does the same. Hosting or joining again works in the same
-  run. Tests: `test_game_over.gd`, `test_leave_game.gd`, `test_network_leave.gd`.
+  run. Playtests: the host's console command `game_over` (`world/world_commands.gd`) takes what `loses_game`
+  to hull 0 at once. Tests: `test_game_over.gd`, `test_leave_game.gd`, `test_network_leave.gd`.
 - Tests: `tests/unit/test_wave_director.gd`, `test_raider_attack.gd`.

@@ -245,3 +245,59 @@ func test_a_client_told_of_a_new_world_picks_a_spawn_again() -> void:
 	watch_signals(galaxy)
 	galaxy._world_restarted()
 	assert_signal_emitted(galaxy, "ready_to_spawn", "the join menu shows again")
+
+
+func test_the_game_over_command_loses_the_game_by_damage() -> void:
+	var b5 := _build_pve()
+	if b5 == null:
+		return
+	assert_true(WorldCommands.new(galaxy).game_over())
+	assert_eq(b5.health, 0)
+	assert_true(galaxy.status.over)
+	assert_eq(galaxy.status.headline(), "Babylon 5 lost")
+
+
+func test_the_game_over_command_needs_something_to_lose() -> void:
+	galaxy.scenario_id = &"b5:pvp"
+	assert_true(galaxy.start_new_world())
+	assert_false(WorldCommands.new(galaxy).game_over(), "PvP has nothing whose loss ends it")
+	assert_false(galaxy.status.over)
+
+
+func test_a_listen_hosts_end_screen_has_its_buttons() -> void:
+	galaxy.scenario_id = &"b5:pve"
+	assert_true(galaxy.start_new_world(true))
+	galaxy.status.lose("Babylon 5")
+	var screen: EndScreen = galaxy.hud.get_node("EndScreen")
+	assert_true(screen.is_visible_in_tree(), "on screen")
+	assert_true(screen._restart.is_visible_in_tree(), "Restart")
+	assert_true(screen._menu.is_visible_in_tree(), "Menu")
+	assert_false(screen._countdown.visible, "no countdown: the host decides")
+
+
+func test_the_end_screen_is_in_the_middle_of_the_window_over_the_hud() -> void:
+	# Playtest 2026-12-08: it sat off the top-left corner, under the Launch HUD.
+	galaxy.scenario_id = &"b5:pve"
+	assert_true(galaxy.start_new_world(true))
+	galaxy.status.lose("Babylon 5")
+	var screen: EndScreen = galaxy.hud.get_node("EndScreen")
+	galaxy.hud.add_child(Control.new())  # A HUD shown after it (the passenger HUD).
+	await wait_process_frames(2)  # Containers lay out deferred.
+	var window := screen.get_viewport_rect()
+	var panel := screen._panel.get_global_rect()
+	assert_true(window.encloses(panel), "all of it on screen: %s in %s" % [panel, window])
+	assert_almost_eq(panel.get_center(), window.get_center(), Vector2.ONE * 2.0, "centred")
+	assert_gt(screen.z_index, 0, "over HUDs shown after it")
+
+
+func test_pressing_restart_restarts_the_world() -> void:
+	galaxy.scenario_id = &"b5:pve"
+	assert_true(galaxy.start_new_world(true))
+	var ran := galaxy.zones.system_for_content(&"b5:ran")
+	galaxy.status.lose("Babylon 5")
+	var screen: EndScreen = galaxy.hud.get_node("EndScreen")
+	screen._restart.pressed.emit()
+	await wait_process_frames(Galaxy.END_WORLD_FRAMES + 2)
+	assert_false(is_instance_valid(ran), "the old world went")
+	assert_not_null(galaxy.zones.system_for_content(&"b5:ran"), "a new one")
+	assert_false(screen.visible, "the end screen went")

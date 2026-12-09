@@ -63,7 +63,8 @@ func clear() -> void:
 		_rig = null
 	_forget_zone()
 	zone = null
-	if _saved_world:
+	# Out of the tree (the game quitting frees the window first): no window to give back.
+	if _saved_world and is_inside_tree():
 		get_viewport().world_3d = _window_world
 		_saved_world = false
 

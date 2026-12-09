@@ -34,6 +34,7 @@ func _ready():
 	$network.players = $Galaxy/Players
 	jump_commands = JumpCommands.new($Galaxy)
 	jump_commands.register()
+	WorldCommands.new($Galaxy).register()  # game_over, for playtests.
 	$Galaxy.scene_loader = $loading.load_scenes  # In the background, with a progress bar.
 	$Galaxy.leave_requested.connect(_leave_to_menu)
 	$network.server_lost.connect(_on_server_lost)
@@ -144,10 +145,10 @@ func _start_test_server() -> void:
 		return
 	_show_role("Host", "Test Host")
 	if options.faction:
-		# The host spawns as soon as its world is built, as if picked in the menu.
+		# The host spawns as soon as its world is built, as if picked in the menu;
+		# again in each new one (a restart: Galaxy.restart_world).
 		$Galaxy.ready_to_spawn.connect(func() -> void:
-				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at),
-				CONNECT_ONE_SHOT)
+				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at))
 	$Galaxy.game_name = "Test Server"
 	if options.scenario:
 		$Galaxy.scenario_id = options.scenario
@@ -156,10 +157,10 @@ func _start_test_server() -> void:
 
 func _start_test_player() -> void:
 	if options.faction:
-		# Spawn as soon as the server's factions arrive, as if picked in the menu.
+		# Spawn as soon as the server's factions arrive, as if picked in the menu;
+		# again in each new world (a restart sends them again).
 		$Galaxy.replicator.snapshot_received.connect(func() -> void:
-				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at),
-				CONNECT_ONE_SHOT)
+				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at))
 	if options.launch:
 		_launch_when_aboard()
 	elif options.gun:
