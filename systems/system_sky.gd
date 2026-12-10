@@ -40,8 +40,11 @@ const MIN_ECLIPSE_RADIUS_KM := 100.0
 
 ## The look of each body, by its id in the system's CelestialSystem: a scene
 ## whose root is a mesh (any size: scaled to the body's radius_km). A body
-## without one isn't drawn.
+## without a scene or a look isn't drawn.
 @export var body_scenes: Dictionary[StringName, PackedScene] = {}
+## A planet's or moon's look as data (BodyLook), by body id, used where a body
+## has no scene of its own (the star keeps one: it is unshaded).
+@export var body_looks: Dictionary[StringName, BodyLook] = {}
 @export var sun_color := Color(1.0, 0.93, 0.86)
 @export var sun_energy := 1.0
 ## The sun's halo: its radius on screen (degrees), whatever the distance.
@@ -78,8 +81,13 @@ func build() -> void:
 func _make_bodies(ephemeris: Ephemeris) -> void:
 	_bodies_made = true
 	_star = root_body(ephemeris)
-	for id in body_scenes:
-		var visual := body_scenes[id].instantiate() as Node3D
+	var ids := body_scenes.keys() + body_looks.keys().filter(func(i): return not body_scenes.has(i))
+	for id in ids:
+		var visual: Node3D
+		if body_scenes.has(id):
+			visual = body_scenes[id].instantiate() as Node3D
+		else:
+			visual = body_looks[id].make_visual()
 		if visual == null or ephemeris.system.find(id) == null:
 			continue
 		var holder := Node3D.new()

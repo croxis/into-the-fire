@@ -3,11 +3,12 @@
 [ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
 [ext_resource type="Script" uid="uid://po22jo1evwsh" path="res://systems/system_sky.gd" id="2_34c5g"]
 [ext_resource type="PackedScene" path="res://systems/ran/bodies/epsilon_eridani_star.tscn" id="3_8u8qh"]
-[ext_resource type="PackedScene" uid="uid://smyq0lsgeetn" path="res://systems/ran/epsilon 3/epsilon3.tscn" id="4_pu5wg"]
+[ext_resource type="Resource" path="res://systems/ran/epsilon_iii_look.tres" id="4_pu5wg"]
 [ext_resource type="PackedScene" path="res://systems/ran/bodies/epsilon_iii_moon.tscn" id="5_cj88j"]
 [ext_resource type="Texture2D" uid="uid://roinmacqp2u" path="res://systems/ran/panorama_image.png" id="6_pano"]
 [ext_resource type="Script" uid="uid://dykwngs3moblb" path="res://systems/nebula.gd" id="7_nebscript"]
 [ext_resource type="Resource" path="res://systems/nebulae/epsilon_nebula.tres" id="8_neb"]
+[ext_resource type="Script" path="res://systems/body_look.gd" id="9_look"]
 
 [node name="ran" unique_id=1904771652 instance=ExtResource("1_tmpl")]
 celestial_system_id = &"b5:epsilon_eridani"
@@ -19,8 +20,10 @@ celestial_coords = Vector3(1.9012, 2.5439, -0.5295948950393277)
 script = ExtResource("2_34c5g")
 body_scenes = Dictionary[StringName, PackedScene]({
 &"epsilon_eridani": ExtResource("3_8u8qh"),
-&"epsilon_iii": ExtResource("4_pu5wg"),
 &"epsilon_iii_moon": ExtResource("5_cj88j")
+})
+body_looks = Dictionary[StringName, ExtResource("9_look")]({
+&"epsilon_iii": ExtResource("4_pu5wg")
 })
 nebulae = Array[ExtResource("7_nebscript")]([ExtResource("8_neb")])
 reflection_sky = ExtResource("6_pano")

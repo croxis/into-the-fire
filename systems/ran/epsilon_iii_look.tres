@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="BodyLook" format=3]
+
+[ext_resource type="Script" path="res://systems/body_look.gd" id="1_look"]
+[ext_resource type="Texture2D" uid="uid://b88k2vlnaw1il" path="res://systems/ran/epsilon 3/EPSILON3_col_auto_x2_auto_x2.jpg" id="2_map"]
+
+[resource]
+script = ExtResource("1_look")
+albedo_map = ExtResource("2_map")

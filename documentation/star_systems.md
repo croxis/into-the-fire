@@ -187,7 +187,9 @@ the rails' time (`Galaxy.rails_tick`):
   in GDScript: the material's billboard is single precision and drew it a degree off at Ran's coordinates.
 - **The backdrop** (nebulae, reflections, no ambient) is `SpaceBackdrop`'s, which SystemSky extends; see
   below.
-- **Bodies as impostors.** Each body in `body_scenes` (id -> a scene whose root is a mesh, any size) is
+- **Bodies as impostors.** Each body in `body_scenes` (id -> a scene whose root is a mesh, any size) or
+  `body_looks` (id -> a `BodyLook` resource: texture, atmosphere rim, night lights, drawn by
+  `planet_body.gdshader`; used for planets and moons, `body_scenes` for the unshaded star) is
   drawn at its true direction, 100-200 km from the eye (`drawn_distance`: further for further bodies, by
   log of the true distance), scaled to its true angular size. Nearer than 100 km, where it is. At 500 km the
   depth buffer no longer kept the planet in front of the star or the star field, in a window; 200 km
