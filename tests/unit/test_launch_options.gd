@@ -183,6 +183,16 @@ func test_test_players_can_fly_a_pattern() -> void:
 	var jumper := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--jump"]))
 	assert_true(jumper.jump)
 	assert_false("--jump" in jumper.unknown)
+	var runner := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--fly-out"]))
+	assert_true(runner.fly_out)
+	assert_false("--fly-out" in runner.unknown)
+
+
+func test_any_mode_can_log_offsets_from_babylon_5() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--server", "--frame-log"]))
+	assert_true(options.frame_log)
+	assert_false("--frame-log" in options.unknown)
+	assert_false(LaunchOptions.parse(PackedStringArray(["--server"])).frame_log)
 
 
 func test_test_players_can_have_their_own_names() -> void:

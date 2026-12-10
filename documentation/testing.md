@@ -347,6 +347,29 @@ hosting itself, skipping our login), and only in the editor.
 The proxy can also go in front of a game you play in a window: run it, start `--server` (or
 `--testserver`) as usual, and join with `--testplayer --port=2259`.
 
+### Other ships beside Babylon 5 (frame run)
+
+A client draws other ships, and their shots, relative to the body they move with (`FrameShift`,
+`documentation/star_systems.md`). `tests/lag/frame_run.sh` checks that from two clients at once: a
+dedicated server in Sandbox (Ran) and two test players, each behind its own lag proxy. "Watcher" launches
+from EASS Hyperion and coasts; "Mover" launches from Babylon 5 and flies, by default `--fly --fire`:
+
+```bash
+GODOT=$GODOT tests/lag/frame_run.sh 50 60
+```
+
+```bash
+GODOT=$GODOT tests/lag/frame_run.sh 50 240 --fly-out
+```
+
+The arguments are one-way latency, seconds, then the mover's flags (`--fly-out` crosses B5's 300 km frame
+edge; `--jump` takes the gate, which needs about 300 s). All three run with `--frame-log`
+(`boot/frame_probe.gd`): the server prints each ship's offset from B5 once a tick and each new shot, and a
+client prints the offsets of the ships and shots it draws, with the server tick it draws them at.
+`tests/lag/frame_compare.py` lines them up and prints, per client and ship, the drawing error (median,
+95th percentile, maximum, in metres), inside and outside the frame and in the 1.5 s after a change of
+body. Ports: `FRAME_PORT` (default 2280) and the next two; `FRAME_LOGS` keeps the logs.
+
 ## The smoke test's known-issues list
 
 `tests/smoke/known_issues.txt` holds extended regular expressions, one per line, for errors the

@@ -57,6 +57,12 @@ var dock := false
 ## --jump: after --launch, a test player asks the nearest jump gate to open and
 ## flies into its vortex by itself (JumpRunPilot; lag runs of a jump).
 var jump := false
+## --fly-out: after --launch, a test player thrusts straight ahead and never
+## turns (lag runs that cross the edge of Babylon 5's 300 km frame).
+var fly_out := false
+## --frame-log: print other ships' and shots' offsets from Babylon 5, as the
+## server has them and as a client draws them (FrameProbe; frame_run.sh).
+var frame_log := false
 ## The display server is "headless": no window, nothing on screen.
 var headless := false
 ## Arguments that were not recognised, kept for logging.
@@ -122,9 +128,11 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.gun = flags.has("gun")
 	options.dock = flags.has("dock")
 	options.jump = flags.has("jump")
+	options.fly_out = flags.has("fly-out")
+	options.frame_log = flags.has("frame-log")
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "max-rewind", "name"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name"]:
 			options.unknown.append("--" + key)
 	return options
 

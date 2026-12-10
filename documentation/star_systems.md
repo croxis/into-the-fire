@@ -123,6 +123,33 @@ the shown one (owner 2026-12-06):
   (`ContactLog.ghost_position`). A railed station's ghost rides its rails; a free object's stays put.
 - Not shifted yet: other things drawn at `Galaxy.shown_tick` in zone coordinates.
 
+**Checked from two clients (2026-12-09, `tests/lag/frame_run.sh`, 50 ms one way).** Watcher (from EASS
+Hyperion) and Mover (from B5) each watch the other; errors are from where the server has the ship or
+shot, measured from the body it is drawn with:
+
+| Case | Drawn error now |
+| --- | --- |
+| B5 node vs Ephemeris at `rails_tick` | 0 |
+| Other ships' shots near B5 | 4 mm median, 9 mm p95 |
+| Ships inside B5's frame (coasting, NPC patrols, Hyperion) | 37.6-41.7 m, steady |
+| Mover outside the frame, with Epsilon III (`--fly-out`, ~5 km/s) | 118 m median |
+| Mover's bolts as fired, from its drawn ship | 37.8 m median (5.2 m on the server: the muzzle) |
+
+The steady error is one tick of each ship's motion in the zone frame (at B5: its 37.6 m a tick). After the
+physics step of tick N the world is at tick N+1 for rails (`OrbitRails.transform_after`) and for shots (a
+gun fires at N from the pose before the step), but snapshots are sent labelled N (`Ship._after_tick_loop`:
+`NetworkTime.tick - 1`), so `FrameShift` moves the ship by the body's motion from the wrong moment. The
+server's hit test has the same offset (`System.after_step(N)` tests the shot's stretch to N against ships
+at N+1, and keeps their history as N): a shot between two ships flying together at B5's speed passes
+37.7 m wide. Reported to the owner with a failing test and a proposed fix (labels moved on one tick); not fixed yet. Relabelled by one tick, the same
+runs give 1-10 mm median beside B5 (Mover's p95 2 m while turning, 9 m accelerating), under 1.4 m p95
+with Epsilon III.
+
+Also seen, smaller: a ship's first frames after it launches or comes into sensor range are drawn up to
+~400 m off for about 8 ticks (before its first shift, at its spawn position); the 1 s blend at the frame
+edge moves Mover by up to ~600 m as designed; and a ship 35 km away riding into the gate's vortex is drawn
+up to ~70 m off (interpolating sparse snapshots of a fast ride; 0.1° on screen).
+
 ## What "stopped" means (step 4)
 
 Beside Babylon 5 a ship at rest in the zone's frame is doing 2.26 km/s past it. So each ship has a

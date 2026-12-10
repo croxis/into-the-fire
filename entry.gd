@@ -35,6 +35,8 @@ func _ready():
 	jump_commands = JumpCommands.new($Galaxy)
 	jump_commands.register()
 	WorldCommands.new($Galaxy).register()  # game_over, for playtests.
+	if options.frame_log:
+		add_child(FrameProbe.new($Galaxy))
 	$Galaxy.scene_loader = $loading.load_scenes  # In the background, with a progress bar.
 	$Galaxy.leave_requested.connect(_leave_to_menu)
 	$network.server_lost.connect(_on_server_lost)
@@ -220,13 +222,16 @@ static func _launch_hud(hud: HudLayer) -> Control:
 
 
 func _after_launch(carrier: Ship) -> void:
-	if options.fire or options.fly:
+	if options.fire or options.fly or options.fly_out:
 		await get_tree().create_timer(3.0).timeout  # Clear of the arm.
 	if options.fire:
 		Log.log(["Test player holding the trigger"], Log.MessageType.INFO)
 		Input.action_press("fire_primary")
 	if options.fly:
 		_fly_pattern()
+	elif options.fly_out:
+		Log.log(["Test player flying straight out"], Log.MessageType.INFO)
+		Input.action_press("forward_full_thrust")
 	if options.dock:
 		_dock_request(carrier)
 	if options.jump:
