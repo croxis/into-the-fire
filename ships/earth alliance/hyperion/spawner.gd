@@ -39,7 +39,10 @@ func spawn_ship(ship: Ship) -> void:
 	# The carrier's facing, not this node's: the spawner is turned with the
 	# model's bays (2026-11-29), and the carrier's own -Z is its forward.
 	var facing := carrier.global_basis if carrier else global_basis
-	ship.global_transform = Transform3D(facing.orthonormalized(), at)
+	# Placed in Jolt at once: a launch on a tick (the deck's queue, NPC orders) is
+	# stepped before the next physics frame, which would put it back where it
+	# entered the zone (its origin).
+	ship.place(Transform3D(facing.orthonormalized(), at))
 	if carrier:
 		# Its motion: on rails a kinematic carrier's own velocity reads zero.
 		ship.linear_velocity = (carrier as Ship).motion_velocity() if carrier is Ship else carrier.linear_velocity

@@ -43,7 +43,6 @@ properties/9/replication_mode = 2
 
 [node name="Ship" type="RigidBody3D" unique_id=2038804726 groups=["ship"]]
 can_sleep = false
-continuous_cd = true
 script = ExtResource("1_lh74f")
 targeting_hud_scene = ExtResource("7_target")
 

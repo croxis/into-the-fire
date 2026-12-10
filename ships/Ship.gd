@@ -540,6 +540,7 @@ func _rollback_tick(dt, tick, is_fresh):
 	_follow_ride(tick)
 	if custom_integrator and not freeze:  # Frozen: held by a launch arm, or riding.
 		_fly(dt, tick)
+	_carry_hull(dt)
 	_set_emissions(emissions_for(ShipSensors.thrust_now(self)))
 	acceleraction = (linear_velocity - start_velocity) / dt
 	start_velocity = linear_velocity
@@ -598,6 +599,23 @@ func _hold_on(to: Transform3D, velocity: Vector3) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_ride_velocity = velocity
+
+
+## Its hull bodies, moved with it through each step (CarriedHull); made on its
+## first flown tick, null where it isn't flown here.
+var _hull: CarriedHull
+
+
+## Server (or no network): hull bodies below the ship are given its place after
+## this tick's step, so they move with it at its velocity. Clients draw other
+## ships from snapshots and leave theirs as they are (for now).
+func _carry_hull(dt: float) -> void:
+	if on_rails() or (multiplayer.has_multiplayer_peer() and not multiplayer.is_server()):
+		return  # OrbitRails places a railed object's hull.
+	if _hull == null:
+		_hull = CarriedHull.new(self)
+	if not _hull.is_empty():
+		_hull.carry(dt)
 
 
 ## Mass, inertia and centre of mass come from Jolt (worked out from the
