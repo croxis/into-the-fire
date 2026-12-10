@@ -40,6 +40,11 @@ func push(tick: int, state: FlightIntegrator.FlightState) -> bool:
 	return true
 
 
+## The oldest snapshot's tick, or -1 when there are none.
+func oldest_tick() -> int:
+	return _ticks[0] if not _ticks.is_empty() else -1
+
+
 ## The newest snapshot's tick, or -1 when there are none.
 func newest_tick() -> int:
 	return _ticks[-1] if not _ticks.is_empty() else -1

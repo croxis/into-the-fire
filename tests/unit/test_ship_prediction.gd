@@ -165,6 +165,60 @@ func test_drawing_uses_the_clock() -> void:
 	assert_almost_eq(ship.global_position.x, drawn - 20.0, 0.05)
 
 
+func test_a_drawn_ship_is_hidden_until_its_first_snapshot() -> void:
+	# Spawned on a client (a launch, a contact coming into range), a ship sits
+	# where the server had it at a tick the spawn doesn't say, in zone
+	# coordinates: beside Babylon 5, which moves on 37.6 m a tick, it was drawn
+	# drifting up to ~400 m off for the round trip to its first snapshot
+	# (two-client frame run, 2026-12-09).
+	var ship := _starfury()
+	ship.snapshots.drawing_forced = true  # As on a client.
+	ship.snapshots.clock.observe(20, 0.0)  # Other ships' snapshots set the clock.
+	ship.snapshots.draw(1.0)
+	assert_false(ship.visible, "nothing to draw it from yet")
+	ship.snapshots.take(21, _snapshot(Vector3(5, 0, 0)), 1.0)
+	ship.snapshots.draw(2.0)
+	assert_true(ship.visible, "drawn from its first snapshot")
+	ship.snapshots.drawing_forced = false
+	ship.snapshots.buffer = SnapshotBuffer.new(1.0 / 60.0)
+	ship.visible = false
+	ship.snapshots.draw(3.0)
+	assert_false(ship.visible, "a ship hidden by something else stays hidden")
+
+
+func test_a_ship_we_start_piloting_before_its_first_snapshot_is_shown() -> void:
+	var ship := _starfury()
+	ship.snapshots.drawing_forced = true
+	ship.snapshots.clock.observe(20, 0.0)
+	ship.snapshots.draw(1.0)
+	assert_false(ship.visible)
+	ship.snapshots.drawing_forced = false  # Our player took the helm: predicted here.
+	ship.snapshots.draw(2.0)
+	assert_true(ship.visible)
+
+
+func test_a_ship_we_flew_and_left_is_not_hidden_before_its_first_snapshot() -> void:
+	# Predicted here, it got no snapshots: left, it stays where we flew it
+	# until they come, rather than vanishing round its old pilot (review).
+	var ship := _starfury()
+	ship.snapshots.clock.observe(20, 0.0)
+	ship.snapshots.draw(1.0)  # Flown here (not drawn from snapshots).
+	ship.snapshots.drawing_forced = true  # We left the helm.
+	ship.snapshots.draw(2.0)
+	assert_true(ship.visible)
+
+
+func test_a_ship_our_player_is_aboard_is_not_hidden() -> void:
+	# Crew, a passenger, a gunner: the ship round them stays (review).
+	var ship := _starfury()
+	ship.get_node("CrewMultiplayerSpawner").spawn(Character.pilot_data("Me", 0,
+			ship.multiplayer.get_unique_id(), 99, 5))
+	ship.snapshots.drawing_forced = true
+	ship.snapshots.clock.observe(20, 0.0)
+	ship.snapshots.draw(1.0)
+	assert_true(ship.visible)
+
+
 func test_a_drawn_ship_we_start_piloting_is_released_by_its_first_state() -> void:
 	var ship := _predicted_starfury_in_a_zone()
 	ship.prediction_forced = false

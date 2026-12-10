@@ -146,8 +146,17 @@ at N+1, and kept their history as N): a shot between two ships flying together a
 `NetworkTime.tick`, and `after_step` keeps history and tests hits at tick + 1. Favour-the-shooter is
 unchanged: the client's view tick and the server's history moved together.
 
-Also seen, smaller: a ship's first frames after it launches or comes into sensor range are drawn up to
-a few hundred metres off for about 8 ticks (before its first shift, at its spawn position); the 1 s blend at the frame
+**Launch pop-in (fixed 2026-12-09).** A ship new on a client (a launch, a contact coming into range) was
+drawn up to ~400 m off for its first ~8 ticks: until its first snapshot it sat at its spawn position in zone
+coordinates (the spawn carries no tick) while B5 moved on, and then its first snapshot, stamped a few ticks
+after the moment drawn, was shifted from that moment (188 m). Now `ShipSnapshots.draw` hides a ship new
+here until its first snapshot is drawn (not one our player is aboard, nor one flown here), and `show` shifts
+a sample from before the oldest snapshot from that snapshot's tick. After: first frames within 15 m.
+What is left at a Hyperion launch is the server's: a fighter launched from EASS Hyperion sometimes starts
+still in Ran's frame (without the carrier's 2.26 km/s) for a few ticks, or for good when two launches fall
+in one tick (Watcher drifted 116 km in a minute); not fixed.
+
+Also seen, smaller: the 1 s blend at the frame
 edge moves Mover by up to ~600 m as designed; and a ship 35 km away riding into the gate's vortex is drawn
 up to ~56 m off after the fix (interpolating sparse snapshots of a fast ride; 0.1° on screen).
 

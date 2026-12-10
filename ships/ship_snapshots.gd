@@ -37,6 +37,10 @@ var _last_sent_to: Dictionary[int, int] = {}
 
 var _ship: Ship
 var _drawn := false  # Client: drawn from snapshots, kinematic.
+var _hidden := false  # Client: hidden here until drawn from a snapshot (draw).
+## Client: drawn from a snapshot, or flown here (predicted), at least once: from
+## then on it is never hidden, only held where it was (as before 2026-12-09).
+var _placed := false
 var _drawn_velocity := Vector3.ZERO  # Client: of the moment last drawn.
 var _drawn_frames := 0  # Since the last drawing report.
 var _drawn_behind := 0.0  # Summed ticks behind the newest snapshot.
@@ -148,8 +152,17 @@ func is_drawn_here() -> bool:
 ## a little fast or slow to catch up with the server, and doesn't tick before a
 ## game starts, so snapshots measured against it said the server was further
 ## ahead than it was and ships were drawn past their newest.
+##
+## Until its first snapshot is drawn, a ship new here is hidden, unless our
+## player is aboard. Spawned here (a launch, a contact coming into range) it
+## sits where the server had it at a tick the spawn doesn't say, in zone
+## coordinates: beside Babylon 5, which moves on 37.6 m a tick, it was drawn
+## drifting up to ~400 m off for the round trip to its first snapshot (frame
+## run, 2026-12-09). A ship we flew and left keeps its old place until then.
 func draw(local_now: float) -> void:
 	if not is_drawn_here():
+		_placed = true
+		_unhide()
 		if _drawn:
 			_drawn = false
 			_ship.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC  # As the launch arms freeze.
@@ -158,6 +171,32 @@ func draw(local_now: float) -> void:
 		var at := clock.render_tick(local_now)
 		if show(at, Galaxy.rails_tick(_ship)):
 			_note_drawn(at)
+	if _placed:
+		return
+	if _local_player_aboard():
+		_unhide()  # Not the ship round our own player.
+	elif not _hidden and _ship.visible:
+		_hidden = true
+		_ship.visible = false
+
+
+## True when this machine's player is aboard (crew, passenger, gunner).
+func _local_player_aboard() -> bool:
+	var crew := _ship.get_node_or_null(^"Crew")
+	if crew == null:
+		return false
+	for c in crew.get_children():
+		var character := c as Character
+		if character and character.is_player() and character._plays_here():
+			return true
+	return false
+
+
+## Shows the ship again if draw hid it (only then: something else may hide it).
+func _unhide() -> void:
+	if _hidden:
+		_hidden = false
+		_ship.visible = true
 
 
 ## Puts the ship where its snapshots have it at server tick [param at],
@@ -178,8 +217,13 @@ func show(at: float, shown := NAN) -> bool:
 		var system := _ship.get_current_system()
 		var ephemeris := system.ephemeris if system else null
 		if ephemeris:
-			s.transform.origin += frame.shift(ephemeris, s.transform.origin, at, shown, NetworkTime.tick)
-			s.linear_velocity += frame.velocity_shift(ephemeris, at, shown)
+			# Before its oldest snapshot the buffer gives that snapshot: shifted
+			# from its own tick, so it keeps its offset from the body. From `at`,
+			# a new ship's first snapshot, a few ticks on, was drawn that many
+			# ticks of B5's motion off (188 m after a launch).
+			var then := maxf(at, buffer.oldest_tick())
+			s.transform.origin += frame.shift(ephemeris, s.transform.origin, then, shown, NetworkTime.tick)
+			s.linear_velocity += frame.velocity_shift(ephemeris, then, shown)
 	if not _drawn:
 		_drawn = true
 		_ship.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
@@ -188,6 +232,8 @@ func show(at: float, shown := NAN) -> bool:
 		_ship.angular_velocity = Vector3.ZERO
 	_drawn_velocity = s.linear_velocity
 	_ship.place(s.transform)
+	_placed = true
+	_unhide()
 	_ship.show_turret_angles(s.turret_angles)  # Turned as at that moment too.
 	return true
 

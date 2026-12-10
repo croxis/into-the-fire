@@ -114,6 +114,26 @@ func test_a_remote_ship_is_drawn_beside_babylon_5_as_shown_now() -> void:
 			Vector3.ONE * 0.5, "where the snapshots have it")
 
 
+func test_drawn_before_its_first_snapshot_it_keeps_that_snapshots_offset() -> void:
+	# A new ship's first snapshot arrives stamped a few ticks after the moment
+	# this machine draws other ships at; the buffer gives that snapshot for
+	# the earlier moment. Shifted from the earlier moment, it was drawn that
+	# many ticks of B5's motion off (188 m after a launch: frame run,
+	# 2026-12-09); shifted from its own tick it keeps its offset from B5.
+	var system := Content.instantiate(&"b5:ran") as System
+	add_child_autofree(system)
+	var fighter := Content.instantiate(&"b5:aurora_starfury") as Ship
+	system.add_ship(fighter)
+	fighter.snapshots.drawing_forced = true  # As on a client.
+	var s := FlightIntegrator.FlightState.new()
+	s.transform = Transform3D(Basis(), _beside_b5(500.0, 1010.0))
+	s.linear_velocity = ephemeris.velocity_of(&"babylon_5", System.seconds_at(1010.0))
+	fighter.snapshots.buffer.push(1010, s)
+	assert_true(fighter.snapshots.show(1005.0, 1020.0))
+	assert_almost_eq(fighter.global_position - _b5(1020.0), _beside_b5(500.0, 1010.0) - _b5(1010.0),
+			Vector3.ONE * 0.5, "beside B5 as in its snapshot, not 5 ticks of B5's motion off")
+
+
 func test_a_second_change_mid_blend_carries_on_from_where_it_was() -> void:
 	# Starting again from the middle body's whole shift, the ship hopped.
 	var frame := FrameShift.new()

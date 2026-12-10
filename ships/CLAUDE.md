@@ -78,6 +78,7 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
   curve with slerped rotation, extrapolates up to 15 ticks past the newest).
 - Drawing (N4c): on a client, every ship it doesn't predict (stations too) is kinematic and drawn each frame
   from its buffer (`ShipSnapshots.draw`), `SnapshotClock.DELAY_TICKS` (6, 100 ms) behind the newest snapshot.
+  A ship new here is hidden until its first snapshot is drawn (its spawn position has no tick).
   `SnapshotClock` (one per `Galaxy`) estimates the newest server tick from when snapshots arrive, averaged
   against this machine's real time (`SnapshotClock.local_now`), not the netfox tick: netfox speeds up and slows a
   client's ticks to catch the server, and doesn't tick before a game starts. Jolt moves a kinematic body to
