@@ -206,7 +206,8 @@ func test_a_scenario_places_it_turned() -> void:
 
 func test_the_playtest_has_a_gate_by_babylon_5() -> void:
 	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
-	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool: return e.content_id == &"b5:jump_gate")
+	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool:
+		return e.content_id == &"b5:jump_gate" and e.system == &"b5:ran")
 	assert_eq(gates.size(), 1)
 	if gates.is_empty():
 		return
@@ -217,6 +218,17 @@ func test_the_playtest_has_a_gate_by_babylon_5() -> void:
 	var e := Ephemeris.new(load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem)
 	assert_almost_eq(e.position_of(&"jump_gate", 0.0).distance_to(e.position_of(&"babylon_5", 0.0)),
 			35000.0, 100.0, "35 km from the station")
+
+
+func test_the_playtest_has_a_gate_in_orbit_round_io_in_sol() -> void:
+	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
+	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool:
+		return e.content_id == &"b5:jump_gate" and e.system == &"b5:sol_system")
+	assert_eq(gates.size(), 1)
+	if gates.is_empty():
+		return
+	assert_eq((gates[0] as ScenarioShip).rails_body, &"jump_gate")
+	assert_true(scenario.systems.has(&"b5:sol_system"))
 
 
 func test_no_reopening_while_its_vortex_still_closes() -> void:

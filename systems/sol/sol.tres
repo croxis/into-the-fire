@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="CelestialSystem" format=3 uid="uid://cgnp01nlqt7tu"]
+
+[ext_resource type="Script" uid="uid://psh704va0rga" path="res://addons/kepler/celestial_body.gd" id="1_ao587"]
+[ext_resource type="Script" uid="uid://bjt04i04g0xte" path="res://addons/kepler/orbit_elements.gd" id="2_orbit"]
+[ext_resource type="Script" uid="uid://cb53li22qtsvc" path="res://addons/kepler/celestial_system.gd" id="2_1oijj"]
+
+[sub_resource type="Resource" id="Resource_sun"]
+script = ExtResource("1_ao587")
+id = &"sun"
+mass = 1.0
+mass_unit = 1
+radius_km = 695700.0
+pulls_ships = false
+
+[sub_resource type="Resource" id="Resource_jupiter_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 5.202887
+eccentricity = 0.04838624
+inclination_deg = 1.30439695
+ascending_node_deg = 100.47390909
+argument_of_periapsis_deg = 274.25457
+mean_anomaly_deg = 19.66796
+
+[sub_resource type="Resource" id="Resource_jupiter"]
+script = ExtResource("1_ao587")
+id = &"jupiter"
+parent_id = &"sun"
+mass = 1.0
+mass_unit = 3
+radius_km = 69911.0
+orbit = SubResource("Resource_jupiter_orbit")
+time_scale = 0.0
+
+[sub_resource type="Resource" id="Resource_io_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 422000.0
+distance_unit = 1
+eccentricity = 0.00472
+inclination_deg = 0.0375
+
+[sub_resource type="Resource" id="Resource_io"]
+script = ExtResource("1_ao587")
+id = &"io"
+parent_id = &"jupiter"
+mass = 8.929649e+22
+radius_km = 1821.49
+orbit = SubResource("Resource_io_orbit")
+
+[sub_resource type="Resource" id="Resource_gate_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 4500.0
+distance_unit = 1
+
+[sub_resource type="Resource" id="Resource_gate"]
+script = ExtResource("1_ao587")
+id = &"jump_gate"
+parent_id = &"io"
+radius_km = 0.5
+orbit = SubResource("Resource_gate_orbit")
+
+[resource]
+script = ExtResource("2_1oijj")
+bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate")])
+metadata/_custom_type_script = "uid://cb53li22qtsvc"

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BodyLook" format=3]
+
+[ext_resource type="Script" path="res://systems/body_look.gd" id="1_look"]
+[ext_resource type="Texture2D" path="res://systems/sol/bodies/Jovian/io.jpg" id="2_map"]
+
+[resource]
+script = ExtResource("1_look")
+albedo_map = ExtResource("2_map")
+atmosphere_strength = 0.0

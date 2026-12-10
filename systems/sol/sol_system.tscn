@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://du3hwgdqbr0t6"]
+
+[ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_8n5sg"]
+[ext_resource type="Script" uid="uid://po22jo1evwsh" path="res://systems/system_sky.gd" id="2_sky"]
+[ext_resource type="PackedScene" path="res://systems/sol/bodies/sun.tscn" id="3_sun"]
+[ext_resource type="Script" path="res://systems/body_look.gd" id="4_look"]
+[ext_resource type="Resource" path="res://systems/sol/jupiter_look.tres" id="5_jupiter"]
+[ext_resource type="Resource" path="res://systems/sol/io_look.tres" id="6_io"]
+
+[node name="System" unique_id=725850945 instance=ExtResource("1_8n5sg")]
+celestial_system_id = &"b5:sol"
+
+[node name="StarField" parent="." index="4" unique_id=780805089]
+celestial_coords = Vector3(0, 0, 0)
+anchor_star = ""
+
+[node name="SystemSky" type="Node3D" parent="." index="5"]
+script = ExtResource("2_sky")
+body_scenes = Dictionary[StringName, PackedScene]({
+&"sun": ExtResource("3_sun")
+})
+body_looks = Dictionary[StringName, ExtResource("4_look")]({
+&"jupiter": ExtResource("5_jupiter"),
+&"io": ExtResource("6_io")
+})

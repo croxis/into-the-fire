@@ -245,6 +245,29 @@ star system, or as it is on the title screen (owner 2026-12-06).
   Godot's specular occlusion scales reflections by the ambient light, so at ambient 0 metal reflects
   nothing: with anything to reflect comes a 3% ambient (`REFLECTION_AMBIENT`), which metal takes none of.
 
+## Sol (owner 2026-12-09)
+
+`b5:sol_system` (`systems/sol/sol_system.tscn`) with bodies in `b5:sol` (`systems/sol/sol.tres`): the Sun,
+Jupiter, Io, and the Sol jump gate. Only these four so far.
+
+- **Jupiter** is J2000 (a 5.2029 AU, e 0.0484, i 1.304 deg) and held at its epoch (`time_scale` 0), as
+  Epsilon III is. Radius 69,911 km, one Jupiter mass.
+- **Io** uses JPL Horizons' numbers (owner's choice): mean radius 1821.49 km, semi-major axis 422,000 km,
+  e 0.00472, i 0.0375 deg, mass from GM 5959.9155 km^3/s^2 (8.93e22 kg). It runs in real time (period 1.77
+  days). JPL's block gives no node, periapsis or mean anomaly, so those are 0. Not done: Io is tidally
+  locked (its texture should turn with its orbit; bodies are not spun yet) and its inclination is to
+  Jupiter's equator, which is not modelled.
+- **The gate** is a body orbiting Io at 4,500 km (about 2.5 Io radii, inside Io's 8,000 km sphere of
+  influence), on its own rails like Ran's. The distance is a placeholder: there is no canon figure, only a
+  screenshot (Io filling the frame). A future station will share the orbit. The sandbox scenario places
+  "Sol Jump Gate" (Earth Alliance) on it.
+- **Looks:** the Sun is an unshaded scene (`bodies/sun.tscn`), Jupiter and Io are `BodyLook`s
+  (`jupiter_look.tres`, `io_look.tres`, the textures in `bodies/Jovian/`, imported VRAM-compressed with
+  mipmaps). The star field is centred on Sol (`celestial_coords` 0).
+- **At 5.2 AU** the zone's coordinates are about 7.8e11 m, four times Ran's: Jolt's single-precision
+  broadphase spacing is about 65 km there (16 km at Ran). Shot hits already go through `HullProbe`, but
+  area overlaps (docking, bays) at this distance are untested: `test_far_areas.gd` checks only Ran's.
+
 ## Rules worth knowing
 
 - **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum
