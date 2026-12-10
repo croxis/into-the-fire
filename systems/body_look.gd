@@ -38,6 +38,21 @@ enum Kind { TEXTURE, ROCKY, GAS_GIANT }  # Matches ROCKY and GAS_GIANT in planet
 ## 0 is airless (a moon).
 @export_range(0.0, 4.0) var atmosphere_strength := 1.0
 @export_range(0.5, 8.0) var atmosphere_power := 3.0
+@export_group("Rings")
+## The ring's edges in planet radii (a planet's own is 1); no rings unless
+## ring_outer is more than ring_inner.
+@export var ring_inner := 0.0
+@export var ring_outer := 0.0
+@export var ring_color := Color(0.78, 0.7, 0.58)
+## How solid the ring is (0 to 1).
+@export_range(0.0, 1.0) var ring_density := 0.7
+## A strip across the ring, inner edge to outer (colour and see-through
+## alpha); made from the seed if empty.
+@export var ring_texture: Texture2D
+@export_group("Orientation")
+## The tilt of the body's axis (and its rings) from the system's up, in
+## degrees (a 90 degree tilt lies on its side).
+@export_range(-180.0, 180.0) var axial_tilt_degrees := 0.0
 @export_group("Night lights")
 ## Lights on the dark side (cities); none if empty.
 @export var night_map: Texture2D
@@ -46,6 +61,11 @@ enum Kind { TEXTURE, ROCKY, GAS_GIANT }  # Matches ROCKY and GAS_GIANT in planet
 
 var _baked: Texture2D
 var _baking := false
+var _ring_profile: Texture2D
+
+
+func has_rings() -> bool:
+	return ring_outer > ring_inner and ring_outer > 0.0
 
 
 ## The seed as an offset into the noise, so each seed is a different planet.
@@ -66,7 +86,61 @@ func make_visual() -> MeshInstance3D:
 	visual.mesh = mesh
 	if kind != Kind.TEXTURE and albedo_map == null:
 		_use_baked_map(visual, mesh.material)
+	visual.rotation.z = deg_to_rad(axial_tilt_degrees)
+	if has_rings():
+		visual.add_child(_make_rings())
 	return visual
+
+
+## The ring: a flat quad on the equator, cut to an annulus by the shader. The
+## planet is a 0.5-radius sphere, so a quad ring_outer wide reaches ring_outer
+## radii.
+func _make_rings() -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * ring_outer
+	var material := ShaderMaterial.new()
+	material.shader = load("res://systems/planet_ring.gdshader")
+	material.set_shader_parameter("ring_profile", ring_profile())
+	material.set_shader_parameter("inner_ratio", ring_inner)
+	material.set_shader_parameter("outer_ratio", ring_outer)
+	plane.material = material
+	var rings := MeshInstance3D.new()
+	rings.name = "Rings"
+	rings.mesh = plane
+	return rings
+
+
+## The ring's strip: ring_texture, or made from the seed: bands of fine
+## ripples, a few gaps, faded at both edges, ring_density thick.
+func ring_profile() -> Texture2D:
+	if ring_texture:
+		return ring_texture
+	if _ring_profile:
+		return _ring_profile
+	const WIDTH := 1024
+	var noise := FastNoiseLite.new()
+	noise.seed = seed
+	noise.frequency = 0.03
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(seed) + 1
+	var gaps: Array[Vector2] = []  # Centre (0..1) and half-width.
+	for i in 3:
+		gaps.append(Vector2(rng.randf_range(0.15, 0.9), rng.randf_range(0.01, 0.04)))
+	var image := Image.create(WIDTH, 1, false, Image.FORMAT_RGBA8)
+	for x in WIDTH:
+		var u := float(x) / (WIDTH - 1)
+		var ripples := 0.5 + 0.5 * noise.get_noise_1d(x)
+		var alpha := ring_density * lerpf(0.35, 1.0, ripples)
+		for gap in gaps:
+			var d := (u - gap.x) / gap.y
+			alpha *= 1.0 - 0.95 * exp(-d * d)
+		alpha *= smoothstep(0.0, 0.04, u) * smoothstep(1.0, 0.96, u)
+		var shade := lerpf(0.8, 1.15, ripples)
+		var color := Color(ring_color.r * shade, ring_color.g * shade, ring_color.b * shade, clampf(alpha, 0.0, 1.0))
+		image.set_pixel(x, 0, color)
+	image.generate_mipmaps()
+	_ring_profile = ImageTexture.create_from_image(image)
+	return _ring_profile
 
 
 ## Gives [param material] the baked map: now if it is made, else when the
@@ -101,4 +175,8 @@ func make_material() -> ShaderMaterial:
 	if night_map:
 		material.set_shader_parameter("night_map", night_map)
 	material.set_shader_parameter("night_energy", night_energy)
+	if has_rings():
+		material.set_shader_parameter("ring_profile", ring_profile())
+		material.set_shader_parameter("ring_inner", ring_inner)
+		material.set_shader_parameter("ring_outer", ring_outer)
 	return material

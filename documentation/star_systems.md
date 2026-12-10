@@ -200,6 +200,12 @@ the rails' time (`Galaxy.rails_tick`):
   the image with mipmaps, then `planet_body.gdshader` draws it like any texture. Noise is by 3D direction,
   so no seam or pole pinching. Seed, palette, sea level, ice line, bands are fields on the look. Visuals
   only: nothing on headless machines, and clients may differ by float rounding.
+- **Rings and tilt.** `BodyLook.ring_inner/ring_outer` (planet radii) add a flat quad on the body's equator
+  (`planet_ring.gdshader`: annulus cut, 1D colour and see-through profile from `ring_texture` or the seed,
+  mipmapped). The planet's shadow on the ring and the ring's shadow on the planet are worked out in the two
+  shaders from the light direction (`light()` has no `VERTEX`: view-space position comes in as a varying), so
+  `SystemSky` passes nothing. `axial_tilt_degrees` leans the body and its rings together; nothing else tilts
+  a body.
 - The star field (`addons/star_field/star.gdshader`) draws stars at the far end of the depth buffer, so
   bodies and ships hide them, and skips the system's own star (drawn as a body).
 - Checked in a window with a throwaway scene saving screenshots; unit tests cover the maths

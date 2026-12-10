@@ -20,11 +20,46 @@ uniform float atmosphere_power : hint_range(0.5, 8.0) = 3.0;
 uniform sampler2D night_map : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float night_energy : hint_range(0.0, 8.0) = 1.0;
 
+// Rings (BodyLook.ring_*): they shade the planet. ring_outer 0 means none.
+uniform sampler2D ring_profile : source_color, filter_linear, repeat_disable, hint_default_transparent;
+uniform float ring_inner = 0.0;
+uniform float ring_outer = 0.0;
+
 varying vec3 local_dir;
+varying vec3 view_pos;  // light() has no VERTEX
+varying vec3 center_view;
+varying vec3 axis_view;
+varying float radius_view;
 varying vec3 night_lights;  // set in fragment(), used by light()
 
 void vertex() {
 	local_dir = normalize(VERTEX);
+	view_pos = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	center_view = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	axis_view = normalize((MODELVIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	radius_view = length((MODELVIEW_MATRIX * vec4(0.5, 0.0, 0.0, 0.0)).xyz);
+}
+
+// How much of the sun the rings let through at [param point] (view space):
+// follow the ray to the sun to the ring plane and read the ring there.
+float ring_light(vec3 point, vec3 to_light) {
+	if (ring_outer <= 0.0) {
+		return 1.0;
+	}
+	float along = dot(to_light, axis_view);
+	if (abs(along) < 1e-4) {
+		return 1.0;
+	}
+	float t = dot(center_view - point, axis_view) / along;
+	if (t <= 0.0) {
+		return 1.0;
+	}
+	float r = length(point + to_light * t - center_view) / radius_view;
+	float u = (r - ring_inner) / (ring_outer - ring_inner);
+	if (u < 0.0 || u > 1.0) {
+		return 1.0;
+	}
+	return 1.0 - textureLod(ring_profile, vec2(u, 0.5), 0.0).a;
 }
 
 // Longitude and latitude as a texture coordinate. -Z is longitude 0.
@@ -54,7 +89,7 @@ void fragment() {
 
 void light() {
 	float facing = dot(NORMAL, LIGHT);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(facing, 0.0) / PI;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(facing, 0.0) * ring_light(view_pos, LIGHT) / PI;
 	// Night lights show where the sun does not shine.
 	SPECULAR_LIGHT += night_lights * (1.0 - smoothstep(-0.1, 0.1, facing));
 	// The rim glows where the surface turns away from the eye and the sun

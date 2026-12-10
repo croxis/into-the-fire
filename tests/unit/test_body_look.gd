@@ -74,3 +74,65 @@ func test_a_procedural_visual_still_builds_where_nothing_is_drawn() -> void:
 	assert_not_null(visual.mesh)
 	if not PlanetBaker.can_bake():
 		assert_null((visual.mesh.material as ShaderMaterial).get_shader_parameter("albedo_map"))
+
+
+func _ringed() -> BodyLook:
+	var look := BodyLook.new()
+	look.ring_inner = 1.3
+	look.ring_outer = 2.4
+	look.seed = 4
+	return look
+
+
+func test_no_rings_unless_outer_is_beyond_inner() -> void:
+	assert_false(BodyLook.new().has_rings())
+	assert_true(_ringed().has_rings())
+	var visual := BodyLook.new().make_visual()
+	autofree(visual)
+	assert_eq(visual.get_child_count(), 0, "a plain planet has no ring node")
+
+
+func test_a_ringed_look_adds_a_flat_ring_reaching_the_outer_edge() -> void:
+	var visual := _ringed().make_visual()
+	autofree(visual)
+	var rings := visual.get_node("Rings") as MeshInstance3D
+	assert_not_null(rings)
+	# The planet is a 0.5-radius sphere: a quad ring_outer across reaches 2.4 radii.
+	assert_eq((rings.mesh as PlaneMesh).size, Vector2.ONE * 2.4)
+	var material := rings.mesh.material as ShaderMaterial
+	assert_eq(material.get_shader_parameter("inner_ratio"), 1.3)
+	assert_eq(material.get_shader_parameter("outer_ratio"), 2.4)
+	var planet := visual.mesh.material as ShaderMaterial
+	assert_eq(planet.get_shader_parameter("ring_outer"), 2.4, "the planet knows its rings, to be shaded")
+	# The rings do not change the radius SystemSky scales the body by.
+	assert_almost_eq(SystemSky.scene_radius(visual), 0.5, 0.005)
+
+
+func test_ring_profile_fades_at_the_edges_and_is_thick_between() -> void:
+	var image := _ringed().ring_profile().get_image()
+	assert_almost_eq(image.get_pixel(0, 0).a, 0.0, 0.01, "inner edge")
+	assert_almost_eq(image.get_pixel(image.get_width() - 1, 0).a, 0.0, 0.01, "outer edge")
+	var most := 0.0
+	for x in image.get_width():
+		most = maxf(most, image.get_pixel(x, 0).a)
+	assert_gt(most, 0.3, "somewhere solid")
+	assert_lt(most, 1.0001)
+
+
+func test_ring_profile_follows_the_seed() -> void:
+	var a := _ringed()
+	var b := _ringed()
+	var c := _ringed()
+	c.seed = 99
+	assert_eq(a.ring_profile().get_image().get_data(), b.ring_profile().get_image().get_data())
+	assert_ne(a.ring_profile().get_image().get_data(), c.ring_profile().get_image().get_data())
+
+
+func test_axial_tilt_turns_the_body_and_its_rings_together() -> void:
+	var look := _ringed()
+	look.axial_tilt_degrees = 30.0
+	var visual := look.make_visual()
+	add_child_autofree(visual)
+	assert_almost_eq(visual.rotation.z, deg_to_rad(30.0), 1e-6)
+	assert_almost_eq(visual.get_node("Rings").global_transform.basis.y.angle_to(Vector3.UP),
+			deg_to_rad(30.0), 1e-5, "the ring's up leans with the body's")
