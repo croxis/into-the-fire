@@ -1,13 +1,16 @@
-[gd_scene load_steps=4 format=3 uid="uid://smyq0lsgeetn"]
+[gd_scene format=3 uid="uid://smyq0lsgeetn"]
 
 [ext_resource type="Texture2D" uid="uid://b88k2vlnaw1il" path="res://systems/ran/epsilon 3/EPSILON3_col_auto_x2_auto_x2.jpg" id="1_isnrk"]
+[ext_resource type="Shader" path="res://systems/planet_body.gdshader" id="2_planet"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aeegh"]
-albedo_texture = ExtResource("1_isnrk")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_planet"]
+render_priority = 0
+shader = ExtResource("2_planet")
+shader_parameter/albedo_map = ExtResource("1_isnrk")
 
 [sub_resource type="SphereMesh" id="SphereMesh_oicp3"]
-material = SubResource("StandardMaterial3D_aeegh")
+material = SubResource("ShaderMaterial_planet")
 
-[node name="epsilon iii" type="MeshInstance3D"]
+[node name="epsilon iii" type="MeshInstance3D" unique_id=502308159]
 transform = Transform3D(100, 0, 0, 0, 100, 0, 0, 0, 100, 0, 0, 0)
 mesh = SubResource("SphereMesh_oicp3")
