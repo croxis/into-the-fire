@@ -26,6 +26,8 @@ var _bodies: Array[PhysicsBody3D] = []
 ## (turret bases are fixed; bay doors only switch their shapes off). A part that
 ## moves its hull bodies would need them read each tick, as OrbitRails does.
 var _on_ship: Array[Transform3D] = []
+var _last_drawn := Transform3D()  # carry_drawn: the ship's place at the last tick.
+var _last_after: Variant = null  # carry_drawn: where the last tick sent it (Transform3D).
 
 
 func _init(ship: Ship) -> void:
@@ -49,7 +51,36 @@ func carry(dt: float) -> void:
 	if state == null:
 		return  # Not in a space.
 	var now := state.transform  # Jolt's, as after_step uses: the node's may wait for the next frame.
-	var after := now if _ship.freeze else after_step(state, dt)
+	_move(now, now if _ship.freeze else after_step(state, dt))
+
+
+## A client, before the step of a tick [param dt] long, for a ship drawn here
+## from snapshots (ShipSnapshots.draw: once a frame, kinematic): the hull is
+## given the drawn place moved on by the drawn [param velocity], from the ship's
+## latest draw or, with no draw since the last tick (a frame can run two), from
+## where the last tick took it. So it moves with the ship as the pilot's
+## predicted ship steps, instead of standing still between draws.
+func carry_drawn(velocity: Vector3, dt: float) -> void:
+	var drawn := _ship.global_transform
+	var from := drawn
+	# Exact: place() sets it exactly, and beside B5 (1.6e11 m out) is_equal_approx's
+	# relative tolerance is 1,600 km.
+	if drawn == _last_drawn and _last_after != null:
+		from = _last_after
+	_last_drawn = drawn
+	_last_after = Transform3D(from.basis, from.origin + velocity * dt)
+	_move(from, _last_after)
+
+
+## The ship is no longer drawn here (its pilot predicts it): carry_drawn starts
+## again from its next draw.
+func forget_drawn() -> void:
+	_last_after = null
+
+
+## Moves the hull from the ship at [param now] to the ship at [param after]
+## over the coming step.
+func _move(now: Transform3D, after: Transform3D) -> void:
 	var teleport := false
 	if not _bodies.is_empty():
 		var jolt: Transform3D = PhysicsServer3D.body_get_state(_bodies[0].get_rid(),

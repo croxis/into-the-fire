@@ -606,15 +606,25 @@ func _hold_on(to: Transform3D, velocity: Vector3) -> void:
 var _hull: CarriedHull
 
 
-## Server (or no network): hull bodies below the ship are given its place after
-## this tick's step, so they move with it at its velocity. Clients draw other
-## ships from snapshots and leave theirs as they are (for now).
+## Hull bodies below the ship are given its place after this tick's step, so
+## they move with it at its velocity: where it is flown (the server, the
+## pilot's prediction) from its flight; on a client drawing it from snapshots,
+## from its drawn place and velocity.
 func _carry_hull(dt: float) -> void:
-	if on_rails() or (multiplayer.has_multiplayer_peer() and not multiplayer.is_server()):
+	if on_rails():
 		return  # OrbitRails places a railed object's hull.
+	var drawn := snapshots.is_drawn_here()
+	if not drawn and multiplayer.has_multiplayer_peer() and not multiplayer.is_server() \
+			and not is_predicted_here():
+		return
 	if _hull == null:
 		_hull = CarriedHull.new(self)
-	if not _hull.is_empty():
+	if _hull.is_empty():
+		return
+	if drawn:
+		_hull.carry_drawn(snapshots.velocity(), dt)
+	else:
+		_hull.forget_drawn()
 		_hull.carry(dt)
 
 

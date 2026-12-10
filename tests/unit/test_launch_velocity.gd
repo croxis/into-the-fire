@@ -72,6 +72,39 @@ func test_a_launch_during_a_tick_starts_in_the_bay() -> void:
 			"in the Hyperion's bay")
 
 
+## Where [param body] is on [param ship] in Jolt now.
+func _hull_on(ship: Ship, body: PhysicsBody3D, ship_at: Transform3D) -> Vector3:
+	var jolt: Transform3D = PhysicsServer3D.body_get_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
+	return ship_at.affine_inverse() * jolt.origin
+
+
+func test_on_a_client_the_hull_follows_the_drawn_carrier_tick_by_tick() -> void:
+	# A client draws the Hyperion from snapshots once a frame (kinematic, placed);
+	# its pilot's predicted fighter steps on ticks, sometimes two in a frame. A
+	# static hull stood still in those steps: the fighter in the bay was
+	# corrected 37.6 or 75 m every few ticks (frame run, 2026-12-09).
+	var hyperion := _hyperion(1)
+	hyperion.snapshots.drawing_forced = true  # As on a client.
+	hyperion.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	hyperion.freeze = true
+	var v := _b5_velocity(1)
+	hyperion.snapshots._drawn = true
+	hyperion.snapshots._drawn_velocity = v
+	var body: PhysicsBody3D = OrbitRails.hull_of(hyperion)[0]
+	var on_ship := hyperion.global_transform.affine_inverse() * body.global_position
+	var drawn := hyperion.global_transform
+	await Ticks.run(2, 1, 2)  # Two ticks in one frame, no draw between.
+	var expected := Transform3D(drawn.basis, drawn.origin + v * 2.0 * Ticks.DT)
+	assert_almost_eq(_hull_on(hyperion, body, expected), on_ship, Vector3.ONE * 0.01,
+			"moved on two ticks of the carrier's motion")
+	drawn = Transform3D(drawn.basis, drawn.origin + v * 2.0 * Ticks.DT + Vector3(0.5, 0, 0))  # Along a 1.4e11 m axis.
+	hyperion.place(drawn)  # The next frame's draw.
+	await Ticks.run(1, 3)
+	expected = Transform3D(drawn.basis, drawn.origin + v * Ticks.DT)
+	assert_almost_eq(_hull_on(hyperion, body, expected), on_ship, Vector3.ONE * 0.01,
+			"from where the carrier was drawn")
+
+
 func test_the_hull_moves_with_the_carrier_through_the_step() -> void:
 	var hyperion := _hyperion(1)
 	await Ticks.run(2, 1)
