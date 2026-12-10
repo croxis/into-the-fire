@@ -452,7 +452,11 @@ func _after_tick_loop() -> void:
 	if multiplayer.is_server():
 		reconciler.send_state()
 		if not on_rails():  # Every machine places it from the tick (OrbitRails).
-			snapshots.send(NetworkTime.tick - 1)  # The last tick just run.
+			# Stamped with the tick its state is at: after tick N's step the ship
+			# is at N+1, as rails (OrbitRails.transform_after) and shots count
+			# it. Stamped N, clients drew it a tick of its motion off its body
+			# and its shots (37.6 m beside B5; frame run 2026-12-09).
+			snapshots.send(NetworkTime.tick)
 		# Each remote player gunning a turret: its angles, for their prediction.
 		for console in $Consoles.get_children():
 			var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
@@ -462,7 +466,8 @@ func _after_tick_loop() -> void:
 		reconciler.report()
 
 
-## Clients: this ship's state after server tick [param tick]. Unreliable and
+## Clients: this ship's state at server tick [param tick] (after the step of
+## the tick before). Unreliable and
 ## not ordered: SnapshotBuffer puts them in order, and a late one still fills
 ## its gap. ("unreliable_ordered" would have ENet drop any packet overtaken by
 ## a later one on its channel, which every ship's snapshots and the pilot's

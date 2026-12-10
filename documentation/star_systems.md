@@ -127,28 +127,29 @@ the shown one (owner 2026-12-06):
 Hyperion) and Mover (from B5) each watch the other; errors are from where the server has the ship or
 shot, measured from the body it is drawn with:
 
-| Case | Drawn error now |
-| --- | --- |
-| B5 node vs Ephemeris at `rails_tick` | 0 |
-| Other ships' shots near B5 | 4 mm median, 9 mm p95 |
-| Ships inside B5's frame (coasting, NPC patrols, Hyperion) | 37.6-41.7 m, steady |
-| Mover outside the frame, with Epsilon III (`--fly-out`, ~5 km/s) | 118 m median |
-| Mover's bolts as fired, from its drawn ship | 37.8 m median (5.2 m on the server: the muzzle) |
+| Case | Before the fix | After |
+| --- | --- | --- |
+| B5 node vs Ephemeris at `rails_tick` | 0 | 0 |
+| Other ships' shots near B5 | 4 mm median, 14 mm max | same |
+| Ships inside B5's frame (coasting, NPC patrols, Hyperion) | 37.6-41.7 m, steady | 0-0.11 m median, 0.2 m p95 |
+| Mover flying a pattern beside B5 | 34-37.6 m | 4-40 mm median, 7-70 mm p95 |
+| Mover outside the frame, with Epsilon III (`--fly-out`, ~5 km/s) | 118 m median | 0.9 m median, 1.4 m p95 |
+| Mover's bolts as fired, from its drawn ship | 35.9 m median | 5.9 m (the muzzle: 5.2 m) |
 
-The steady error is one tick of each ship's motion in the zone frame (at B5: its 37.6 m a tick). After the
+The error was one tick of each ship's motion in the zone frame (at B5: its 37.6 m a tick). After the
 physics step of tick N the world is at tick N+1 for rails (`OrbitRails.transform_after`) and for shots (a
-gun fires at N from the pose before the step), but snapshots are sent labelled N (`Ship._after_tick_loop`:
-`NetworkTime.tick - 1`), so `FrameShift` moves the ship by the body's motion from the wrong moment. The
-server's hit test has the same offset (`System.after_step(N)` tests the shot's stretch to N against ships
-at N+1, and keeps their history as N): a shot between two ships flying together at B5's speed passes
-37.7 m wide. Reported to the owner with a failing test and a proposed fix (labels moved on one tick); not fixed yet. Relabelled by one tick, the same
-runs give 1-10 mm median beside B5 (Mover's p95 2 m while turning, 9 m accelerating), under 1.4 m p95
-with Epsilon III.
+gun fires at N from the pose before the step), but snapshots were sent stamped N (`Ship._after_tick_loop`:
+`NetworkTime.tick - 1`), so `FrameShift` moved the ship by the body's motion from the wrong moment. The
+server's hit test had the same offset (`System.after_step(N)` tested the shot's stretch to N against ships
+at N+1, and kept their history as N): a shot between two ships flying together at B5's speed passed
+37.7 m wide (`test_hits.gd`). Fixed (owner's go-ahead, 2026-12-09): snapshots are stamped
+`NetworkTime.tick`, and `after_step` keeps history and tests hits at tick + 1. Favour-the-shooter is
+unchanged: the client's view tick and the server's history moved together.
 
 Also seen, smaller: a ship's first frames after it launches or comes into sensor range are drawn up to
-~400 m off for about 8 ticks (before its first shift, at its spawn position); the 1 s blend at the frame
+a few hundred metres off for about 8 ticks (before its first shift, at its spawn position); the 1 s blend at the frame
 edge moves Mover by up to ~600 m as designed; and a ship 35 km away riding into the gate's vortex is drawn
-up to ~70 m off (interpolating sparse snapshots of a fast ride; 0.1° on screen).
+up to ~56 m off after the fix (interpolating sparse snapshots of a fast ride; 0.1° on screen).
 
 ## What "stopped" means (step 4)
 

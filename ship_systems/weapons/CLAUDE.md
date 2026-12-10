@@ -18,7 +18,8 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   physics body. `Gun.make_shot`: from the muzzle along the gun's +z (the scenes' convention: the Starfury's `Guns` node is
   turned half a turn, so +z is the ship's forward) at the gun's speed plus the ship's velocity.
 - Each system's `ShotField` (`System.shots`) is stepped after that system's physics step (`ZoneStepper` calls
-  `System.after_step`), so hulls are where this tick put them. On the server each shot's stretch of path this
+  `System.after_step`), so hulls are where this tick put them: at tick N+1 after tick N's step (a shot fired
+  at N leaves from the pose before it), so the stretch to N+1 is tested and the history kept as N+1. On the server each shot's stretch of path this
   tick is tested against each nearby ship but its shooter, alone and in that ship's own frame (`_hull_hit`,
   `HullProbe`: a private physics space at the origin holding the ship's body and the bodies under it; Jolt's
   single-precision broadphase missed hulls 1.58e11 m out), and a hit calls `Ship.take_shot`. Clients never

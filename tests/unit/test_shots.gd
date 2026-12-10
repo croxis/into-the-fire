@@ -195,6 +195,6 @@ func test_of_two_ships_in_its_path_the_nearer_is_hit() -> void:
 	var near_health := near.health
 	var far_health := far.health
 	system.shots.add(Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -6000), 1, 20.0))  # 100 m a tick: both in one.
-	await Ticks.run(3, 2)
+	await Ticks.run(3, 1)  # Fired in tick 1: its step tests the stretch to tick 2.
 	assert_lt(near.health, near_health, "the nearer one")
 	assert_eq(far.health, far_health, "not the one behind it")

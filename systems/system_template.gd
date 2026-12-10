@@ -61,10 +61,14 @@ static func seconds_at(tick: float) -> float:
 
 
 ## After this system's physics step for [param tick] (ZoneStepper): shots
-## move on and, on the server, hit.
+## move on and, on the server, hit. The step took the ships to tick + 1, as
+## rails (OrbitRails.transform_after) and shots (fired at a tick from the pose
+## before its step) count it: so they are kept and hit at tick + 1. At tick
+## they were a tick of their motion ahead of the shots, 37.7 m beside B5
+## (frame run 2026-12-09).
 func after_step(tick: int) -> void:
-	shots.record_history(tick)
-	shots.step(tick)
+	shots.record_history(tick + 1)
+	shots.step(tick + 1)
 	if tick % 300 == 0:  # Every 5 s at 60 Hz.
 		var line := shots.report()
 		if line:

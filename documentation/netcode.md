@@ -123,7 +123,8 @@ the station, until the server releases it; prediction then takes over, with one 
 ## Other ships
 
 After each tick loop the server sends each ship's position, rotation and velocities to the clients
-that know it, stamped with the server tick (`ShipSnapshots`, the RPC `Ship._receive_snapshot`).
+that know it, stamped with the server tick that state is at: after tick N's step, N+1, as rails and shots count it
+(`ShipSnapshots`, the RPC `Ship._receive_snapshot`).
 How often depends on distance from the ship the client's player is aboard (**interest tiers**):
 30 a second within 5 km, every 6 ticks to 25 km, every 16 beyond.
 

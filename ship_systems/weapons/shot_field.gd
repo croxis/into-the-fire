@@ -2,7 +2,8 @@ class_name ShotField
 extends RefCounted
 ## The shots flying in one star system (System.shots). Stepped once per tick
 ## after the system's physics step (ZoneStepper -> System.after_step), so the
-## hulls are where this tick put them. On the server each shot's stretch of
+## hulls are where this tick put them: at the next tick, which is the tick
+## step() and record_history() are given. On the server each shot's stretch of
 ## path this tick is checked against them, and a hit does damage
 ## (Ship.take_shot); clients only draw shots (a Bolt each, on machines that
 ## render).
@@ -128,8 +129,9 @@ func all() -> Array[Shot]:
 	return _shots.duplicate()
 
 
-## After the system's physics step for [param tick]: hits (server), then
-## shots past their lifetime.
+## After the system's physics step that took the ships to [param tick] (the
+## step of tick - 1: System.after_step): hits (server), then shots past their
+## lifetime.
 func step(tick: int) -> void:
 	var decides := _hits_allowed and (not _system.multiplayer.has_multiplayer_peer() or _system.multiplayer.is_server())
 	for shot in _shots.duplicate():

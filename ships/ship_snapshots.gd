@@ -48,8 +48,9 @@ func _init(ship: Ship) -> void:
 	_ship = ship
 
 
-## Server, after each tick loop: sends the ship's state after [param last_tick]
-## to the clients that should have it, when one is due.
+## Server, after each tick loop: sends the ship's state at [param last_tick]
+## (the tick after the one just run: Ship._after_tick_loop) to the clients
+## that should have it, when one is due.
 func send(last_tick: int) -> void:
 	if not is_due(last_tick):
 		return

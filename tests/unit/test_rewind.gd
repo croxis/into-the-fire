@@ -69,8 +69,8 @@ func test_a_rewound_shot_hits_where_the_target_was() -> void:
 	target.place(Transform3D(Basis(), Vector3(500, 0, -100)))
 	await Ticks.run(10, 6)  # Ticks 6-15: it has moved away.
 	var health := target.health
-	var shot := Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 15, 20.0)
-	shot.rewind_ticks = 12  # The shooter saw tick 3-4: the target still there.
+	var shot := Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 16, 20.0)
+	shot.rewind_ticks = 13  # Fired in tick 16: the shooter saw tick 3-4, the target still there.
 	system.shots.add(shot)
 	await Ticks.run(3, 16)
 	assert_lt(target.health, health, "hit where the shooter saw it")
@@ -82,7 +82,7 @@ func test_without_rewind_the_same_shot_misses() -> void:
 	target.place(Transform3D(Basis(), Vector3(500, 0, -100)))
 	await Ticks.run(10, 6)
 	var health := target.health
-	system.shots.add(Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 15, 20.0))
+	system.shots.add(Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 16, 20.0))
 	await Ticks.run(3, 16)
 	assert_eq(target.health, health, "the target isn't there any more")
 
@@ -93,8 +93,8 @@ func test_a_rewound_shot_misses_where_the_target_was_not() -> void:
 	target.place(Transform3D(Basis(), Vector3(0, 0, -100)))
 	await Ticks.run(10, 6)  # ...and is in the line of fire only now.
 	var health := target.health
-	var shot := Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 15, 20.0)
-	shot.rewind_ticks = 12
+	var shot := Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 16, 20.0)
+	shot.rewind_ticks = 13  # Fired in tick 16: the shooter saw tick 3-4.
 	system.shots.add(shot)
 	await Ticks.run(3, 16)
 	assert_eq(target.health, health, "the shooter couldn't have aimed at it there")
@@ -107,9 +107,9 @@ func test_a_rewound_wide_bolt_hits_beside_its_line() -> void:
 	target.place(Transform3D(Basis(), Vector3(500, 0, -100)))
 	await Ticks.run(10, 6)
 	var health := target.health
-	var shot := Shot.new(Vector3(beside, 0, -60), Vector3(0, 0, -3000), 15, 20.0)
+	var shot := Shot.new(Vector3(beside, 0, -60), Vector3(0, 0, -3000), 16, 20.0)
 	shot.radius = beside + target.visual_radius()
-	shot.rewind_ticks = 12
+	shot.rewind_ticks = 13  # Fired in tick 16: the shooter saw tick 3-4.
 	system.shots.add(shot)
 	await Ticks.run(3, 16)
 	assert_lt(target.health, health, "its size counts where the shooter saw the target too")
@@ -129,11 +129,11 @@ func test_a_longer_cap_keeps_enough_history() -> void:
 	target.place(Transform3D(Basis(), Vector3(500, 0, -100)))
 	await Ticks.run(25, 6)  # Ticks 6-30: moved away.
 	var health := target.health
-	var shot := Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 30, 20.0)
-	shot.rewind_ticks = 27  # The shooter saw tick 3-4.
+	var shot := Shot.new(Vector3(0, 0, -60), Vector3(0, 0, -3000), 31, 20.0)
+	shot.rewind_ticks = 28  # Fired in tick 31: the shooter saw tick 3-4.
 	system.shots.add(shot)
 	await Ticks.run(3, 31)
-	assert_lt(target.health, health, "hit where the shooter saw it, 27 ticks back")
+	assert_lt(target.health, health, "hit where the shooter saw it, 28 ticks back")
 
 
 func test_servers_can_set_the_rewind_cap() -> void:
@@ -200,8 +200,8 @@ func test_near_a_moving_body_the_rewind_moves_the_target_with_it() -> void:
 	await Ticks.run(15, 1)
 	var health := target.health
 	var across := v.cross(Vector3.UP).normalized()
-	var shot := Shot.new(target.global_position - across * 60.0, v + across * 3000.0, 15, 20.0)
-	shot.rewind_ticks = 12
+	var shot := Shot.new(target.global_position - across * 60.0, v + across * 3000.0, 16, 20.0)
+	shot.rewind_ticks = 13  # Fired in tick 16: the shooter saw tick 3-4.
 	system.shots.add(shot)
 	await Ticks.run(3, 16)
 	assert_lt(target.health, health, "hit beside the station, where the shooter saw it")

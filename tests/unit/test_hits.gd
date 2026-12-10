@@ -80,6 +80,33 @@ func test_the_server_reports_a_hit() -> void:
 	assert_lt(absf(args[2].z - -300.0), 15.0, "where it hit, on the target's hull")
 
 
+## Fired at tick 1 (in on_tick, before its step) with every tick run after it.
+func _hits_flying_together(v: Vector3) -> int:
+	var shooter := _starfury()
+	shooter.linear_velocity = v
+	var gun := shooter.get_node("Guns").get_child(0) as Gun
+	var target := _starfury(Vector3(gun.global_position.x, gun.global_position.y, -300))
+	target.linear_velocity = v
+	gun.speed = 3000.0
+	await Ticks.run(1, 0)
+	watch_signals(system.shots)
+	gun.fire_at(1)
+	await Ticks.run(12, 1)
+	return get_signal_emit_count(system.shots, "hit")
+
+
+func test_a_shot_between_two_ships_at_rest_hits() -> void:
+	assert_eq(await _hits_flying_together(Vector3.ZERO), 1)
+
+
+func test_a_shot_between_two_ships_flying_together_hits() -> void:
+	# After tick N's step the ships are at N+1, as rails and shots count it; a
+	# hit test of the shot's stretch to N against them put the target a tick
+	# on: beside Babylon 5 (2.26 km/s in Ran's frame) 37.7 m sideways, a miss
+	# (two-client frame run, 2026-12-09).
+	assert_eq(await _hits_flying_together(Vector3(2260, 0, 0)), 1, "both doing B5's 2.26 km/s, sideways to the shot")
+
+
 func test_a_client_drops_the_shot_that_hit() -> void:
 	var ship := _starfury()
 	_as_client()

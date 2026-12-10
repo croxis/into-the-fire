@@ -59,7 +59,8 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
 
 - Motion reaches clients as tick-stamped snapshots, not through the `MultiplayerSynchronizer`. Each ship's
   `ShipSnapshots` (`ship_snapshots.gd`, `Ship.snapshots`) holds both sides: after each tick loop the server
-  sends its transform and velocities every `INTERVAL_TICKS` (2, so 30 a second; `send`, through the RPC
+  sends its transform and velocities, stamped with the tick that state is at (`NetworkTime.tick`: after tick
+  N's step a ship is at N+1, as rails and shots count it), every `INTERVAL_TICKS` (2, so 30 a second; `send`, through the RPC
   `Ship._receive_snapshot`, which stays on the ship). The synchronizer sends motion only when a ship appears
   (`transform`, velocities: spawn only), so a new ship starts in the right place.
 - Interest tiers: that rate is for a ship within 5 km of the ship the client's player is aboard
