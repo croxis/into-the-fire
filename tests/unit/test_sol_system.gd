@@ -65,3 +65,12 @@ func test_the_sol_zone_is_registered_and_draws_the_sun_jupiter_and_io() -> void:
 	assert_true(sky.body_scenes.has(&"sun"))
 	assert_true(sky.body_looks.has(&"jupiter"))
 	assert_true(sky.body_looks.has(&"io"))
+
+
+func test_the_gate_starts_where_io_is_well_lit_from_it() -> void:
+	# From the gate, Io's lit share (the Sun's direction against the gate's, seen from Io) is
+	# over half: the orbit's phase was chosen for a good look (M0 -90 deg), not from canon.
+	var io := ephemeris.position_of(&"io", 0.0)
+	var to_gate := (ephemeris.position_of(&"jump_gate", 0.0) - io).normalized()
+	var to_sun := (ephemeris.position_of(&"sun", 0.0) - io).normalized()
+	assert_gt(0.5 * (1.0 + to_gate.dot(to_sun)), 0.7)

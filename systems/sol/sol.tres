@@ -50,6 +50,7 @@ orbit = SubResource("Resource_io_orbit")
 script = ExtResource("2_orbit")
 semi_major_axis = 4500.0
 distance_unit = 1
+mean_anomaly_deg = -90.0
 
 [sub_resource type="Resource" id="Resource_gate"]
 script = ExtResource("1_ao587")
