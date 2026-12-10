@@ -195,6 +195,11 @@ the rails' time (`Galaxy.rails_tick`):
   depth buffer no longer kept the planet in front of the star or the star field, in a window; 200 km
   did. Ships further than a body's drawn distance, in front of it, are hidden by it. `ZoneView.MIN_FAR` is
   300 km.
+- **Procedural bodies.** A `BodyLook` with `kind` ROCKY or GAS_GIANT and no `albedo_map` is baked on the
+  client: `PlanetBaker` draws `planet_gen.gdshader` once into a SubViewport (2048x1024 by default) and keeps
+  the image with mipmaps, then `planet_body.gdshader` draws it like any texture. Noise is by 3D direction,
+  so no seam or pole pinching. Seed, palette, sea level, ice line, bands are fields on the look. Visuals
+  only: nothing on headless machines, and clients may differ by float rounding.
 - The star field (`addons/star_field/star.gdshader`) draws stars at the far end of the depth buffer, so
   bodies and ships hide them, and skips the system's own star (drawn as a body).
 - Checked in a window with a throwaway scene saving screenshots; unit tests cover the maths

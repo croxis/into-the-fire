@@ -41,3 +41,36 @@ func test_scene_radius_matches_the_mesh_so_sky_scales_it_true() -> void:
 	autofree(visual)
 	# A polygon sphere: its bounds fall a hair short of the true radius.
 	assert_almost_eq(SystemSky.scene_radius(visual), 0.5, 0.005)
+
+
+func test_a_seed_gives_the_same_planet_every_time_and_seeds_differ() -> void:
+	var a := BodyLook.new()
+	a.seed = 7
+	var b := BodyLook.new()
+	b.seed = 7
+	var c := BodyLook.new()
+	c.seed = 8
+	assert_eq(a.seed_offset(), b.seed_offset())
+	assert_ne(a.seed_offset(), c.seed_offset())
+
+
+func test_generator_material_carries_the_look() -> void:
+	var look := BodyLook.new()
+	look.kind = BodyLook.Kind.GAS_GIANT
+	look.bands = 14.0
+	look.palette_mid = Color(0.9, 0.5, 0.2)
+	var material := PlanetBaker.generator_material(look)
+	assert_eq(material.get_shader_parameter("kind"), 2, "the shader's GAS_GIANT")
+	assert_eq(material.get_shader_parameter("bands"), 14.0)
+	assert_eq(material.get_shader_parameter("c_mid"), Color(0.9, 0.5, 0.2))
+	assert_eq(material.get_shader_parameter("seed_offset"), look.seed_offset())
+
+
+func test_a_procedural_visual_still_builds_where_nothing_is_drawn() -> void:
+	var look := BodyLook.new()
+	look.kind = BodyLook.Kind.ROCKY
+	var visual := look.make_visual()
+	autofree(visual)
+	assert_not_null(visual.mesh)
+	if not PlanetBaker.can_bake():
+		assert_null((visual.mesh.material as ShaderMaterial).get_shader_parameter("albedo_map"))
