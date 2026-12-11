@@ -521,6 +521,7 @@ func _rollback_tick(dt, tick, is_fresh):
 		# Recorded before the helms run (they write assisted throttle back), and
 		# while frozen too: the server may already have let go of the ship.
 		reconciler.prediction.record(tick, helms.map(func(h: HelmCapability) -> Dictionary: return h.input_record()))
+		reconciler.hold_tick(tick)  # Settling: held on the server's states (ShipReconciler.reconcile).
 	for helm in helms:
 		helm._rollback_tick(dt, tick, is_fresh)
 	# Turrets turn after the characters' input (before_tick): gunners aim them.

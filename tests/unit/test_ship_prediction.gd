@@ -516,6 +516,111 @@ func test_released_it_is_predicted_again() -> void:
 	assert_lt(ship.global_position.z, 0.0, "flies off the arm")
 
 
+## Where a ship coasting at [param velocity] from the origin is at server tick
+## [param n] (after tick n-1's step).
+func _coasting_at(velocity: Vector3, n: int) -> FlightIntegrator.FlightState:
+	return _state_at(velocity * Ticks.DT * n, velocity)
+
+
+func test_a_launched_ship_is_held_until_the_clock_settles() -> void:
+	# Launched from the Hyperion beside Babylon 5 (2,257 m/s), the fighter's
+	# spawn pose has no tick, and the server turns out to apply our input k = 6
+	# ticks after we send it. Flown from the spawn as if our tick were the
+	# server's, the first state put it 9 ticks (339 m) further on (frame run
+	# 2026-12-09). Held on the server's states until the clock has eased to k,
+	# prediction then starts where it already is.
+	var ship := _predicted_starfury_in_a_zone()
+	var clock := PredictionClock.new()
+	ship.reconciler.prediction_clock_override = clock
+	var velocity := Vector3(0, 0, -2257)
+	var k := 6
+	var latency := 8  # Our ticks from an input to its state coming back.
+	ship.place(_coasting_at(velocity, 0).transform)
+	ship.linear_velocity = velocity
+	await Ticks.run(latency + 1)
+	var largest := 0.0
+	for tick in range(latency + 1, 120):
+		await Ticks.run(1, tick)
+		var ack := tick - latency
+		clock.observe(k)  # As receive() does.
+		ship.reconciler.reconcile(_coasting_at(velocity, ack + k + 1), ack, tick, false, ack + k)
+		largest = maxf(largest, ship.reconciler.smoother.last_correction)
+	assert_false(ship.freeze, "predicted once the clock has settled")
+	assert_almost_eq(clock.offset(), float(k), 0.001)
+	assert_lt(largest, 3.0, "no snap as prediction starts")
+	assert_almost_eq(ship.global_position, _coasting_at(velocity, 119 + k + 1).transform.origin,
+			Vector3.ONE * 3.0, "where the server will have it")
+
+
+func test_a_held_ship_moves_with_the_clock_between_states() -> void:
+	# Placed each tick at the server's latest state moved on to the tick rails
+	# are drawn at (PredictionClock.tick_for + 1), it keeps beside Babylon 5.
+	var ship := _predicted_starfury_in_a_zone()
+	var clock := PredictionClock.new()
+	ship.reconciler.prediction_clock_override = clock
+	var velocity := Vector3(0, 0, -2257)
+	await Ticks.run(10)
+	clock.observe(6)
+	ship.reconciler.reconcile(_coasting_at(velocity, 9), 2, 9, false, 8)
+	assert_true(ship.freeze, "held: the clock hasn't eased to 6 yet")
+	await Ticks.run(1, 10)
+	var shown := clock.tick_for(10) + 1.0
+	assert_almost_eq(ship.global_position.z, velocity.z * Ticks.DT * shown, 0.01)
+	assert_eq(ship.reconciler.corrections, 0, "following the server isn't a correction")
+
+
+## A predicted Starfury whose clock hasn't settled: the server applies our input
+## [param k] ticks on, and our offset is still 0.
+func _settling_starfury(k := 6) -> Ship:
+	var ship := _predicted_starfury_in_a_zone()
+	var clock := PredictionClock.new()
+	clock.observe(k)
+	ship.reconciler.prediction_clock_override = clock
+	return ship
+
+
+func test_a_ride_out_ending_while_settling_is_predicted_from_its_end() -> void:
+	# The ride's end state stands in for the server's (ride_overrides), at the
+	# ride's own tick, not the server tick of the state it replaced: held on it
+	# stamped so, the ship jumped back (review 2026-12-11). Prediction starts.
+	var ship := _settling_starfury()
+	var ride := VortexRide.out_of(Transform3D(), Vector2.ZERO, 9500.0, 300.0, 100, 30, 13330.0)
+	ship.ride_data = ride.to_data()
+	await Ticks.run(1, 130)
+	ship.reconciler.reconcile(_state_at(Vector3(1e6, 0, 0)), 110, 130, false, 116)
+	assert_false(ship.freeze, "predicted from the ride's end")
+	assert_false(ship.reconciler.settling)
+	assert_lt(ship.global_position.distance_to(ride.transform_at(130).origin), 1000.0,
+			"near the ride's end, not at the replaced state")
+
+
+func test_a_ride_while_settling_is_not_held() -> void:
+	# A ride places the ship itself (Ship._follow_ride): the hold mustn't.
+	var ship := _settling_starfury()
+	await Ticks.run(3)
+	ship.reconciler.reconcile(_state_at(Vector3(3, 0, 0), Vector3(0, 0, -30)), 1, 2, false, 7)
+	assert_true(ship.freeze, "held")
+	var ride := VortexRide.out_of(Transform3D(), Vector2.ZERO, 9500.0, 300.0, 100, 30, 13330.0)
+	ship.ride_data = ride.to_data()
+	var before := ship.global_position
+	ship.reconciler.hold_tick(3)
+	assert_eq(ship.global_position, before, "the ride drives it")
+
+
+func test_settling_gives_up_after_a_while() -> void:
+	# A clock that never reaches the server's k (a jittery link) mustn't leave
+	# the pilot without control: after SETTLE_TICKS_MAX the ship is predicted.
+	var ship := _settling_starfury(1000)
+	await Ticks.run(3)
+	var last := 0
+	for tick in range(3, ShipReconciler.SETTLE_TICKS_MAX + 10):
+		await Ticks.run(1, tick)
+		ship.reconciler.reconcile(_state_at(Vector3.ZERO), tick - 2, tick, false, tick + 998)
+		last = tick
+	assert_false(ship.freeze, "predicted after %d ticks" % last)
+	assert_false(ship.reconciler.settling)
+
+
 func test_the_pilots_client_steers_its_lead_from_the_servers_queue() -> void:
 	# Time dilation: each state says how many of our inputs the server has
 	# queued, and its cushion; a short queue means run further ahead.

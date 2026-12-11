@@ -14,6 +14,11 @@ const REPORT_TICKS := 300  # Every 5 s at 60 Hz.
 ## ride up (the server can cross a tick or two after us; its own ride comes by
 ## a reliable RPC, about when its first riding state does).
 const ENTRY_SLACK_TICKS := 6
+## The pilot's client: our ticks a newly predicted ship may be held while the
+## prediction clock settles (see reconcile) before it is predicted anyway, so a
+## clock that never quite reaches the server's k (a jittery link) can't leave
+## the pilot without control. Settling takes about 10 x k ticks.
+const SETTLE_TICKS_MAX := 300
 
 ## The pilot's client records its helms' input here each tick and replays it
 ## when the server's state arrives.
@@ -26,6 +31,15 @@ var input_lead_override: InputLead
 var prediction_clock_override: PredictionClock
 ## Corrections since the last prediction report.
 var corrections := 0
+## The pilot's client: true from when it starts predicting this ship until the
+## prediction clock has settled. Until then the ship is held on the server's
+## states (hold_tick), not predicted (see reconcile).
+var settling := true
+
+var _held: FlightIntegrator.FlightState  # The server's latest state while settling.
+var _held_tick := 0  # The server tick _held is at.
+var _held_placed := false  # Placed from a server state yet (held, or frozen on an arm).
+var _settle_started := -1  # Our tick it was first held at (-1: not yet).
 
 var _ship: Ship
 var _largest_correction := 0.0
@@ -74,9 +88,7 @@ func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queue
 	if queued >= 0:
 		_steer_lead(queued, cushion)
 	if applied_at >= 0 and ack >= 0:
-		var clock := prediction_clock_override
-		if clock == null and _ship.galaxy:
-			clock = _ship.galaxy.prediction_clock
+		var clock := _clock()
 		if clock:
 			clock.observe(applied_at - ack)
 	reconcile(server, ack, NetworkTime.tick - 1, frozen, applied_at)
@@ -88,25 +100,56 @@ func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queue
 ## ship [param frozen] (on a launch arm), the arm moves it, not the pilot: the
 ## client freezes it too and puts it exactly where the server has it, with no
 ## replay. Released, it is predicted again.
+##
+## A ship this client has just started predicting (a launch, taking the helm)
+## is held until the prediction clock has eased to the server's k (settling):
+## its spawn pose has no tick, and k is only known from the first state. Flown
+## from the spawn as if our tick were the server's, a fighter launched from the
+## Hyperion beside Babylon 5 was replayed 9 ticks (339 m) on by its first
+## state, then sat ~226 m ahead of B5, which is drawn at the easing clock's
+## tick, for a second (frame run 2026-12-09). Held, it is placed each tick at
+## the server's latest state moved on to where rails are drawn (hold_tick), so
+## it keeps beside B5; once the clock has settled, the replay starts where it
+## already is. Meanwhile the pilot's input shows after a round trip, as on a
+## launch arm (about 1 s at 50 ms; inside the launch's 2 s).
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		frozen := false, applied_at := -1) -> void:
 	var ship := _ship
 	var riding := ride_overrides(server, ack, last_tick, frozen, applied_at)
 	if riding.size() == 1:
 		prediction.confirm(ack)
+		_held = null
 		return  # Our own ride drives it (Ship._follow_ride).
 	if riding.size() == 2:
 		server = riding[0]
 		ack = riding[1]
 		frozen = false
+		# Our ride placed it from the tick, as the server's: nothing to hold
+		# for, and the server's applied_at isn't this state's tick.
+		settling = false
 	if frozen:
 		if not prediction.confirm(ack):
 			return  # Older than a state already used.
 		ship.freeze = true
 		smoother.reset()
+		_held = null
+		_held_placed = true  # The arm holds it as long as the clock takes to settle.
 		if not ship.held_by_local_arm:  # Else our own arm places it, drawn with the station.
 			ship.place(server.transform)
 		return
+	if settling and _holds(applied_at, last_tick):
+		if not prediction.confirm(ack):
+			return  # Older than a state already used.
+		ship.freeze = true
+		smoother.reset()
+		_held = server
+		_held_tick = applied_at + 1  # After the step of the tick it applied our input at.
+		_held_placed = true
+		if _settle_started < 0:
+			_settle_started = last_tick
+		hold_tick(last_tick)
+		return
+	_held = null
 	if ship.freeze:
 		ship.freeze = false  # Released by the arm.
 	if ship.flight == null:
@@ -130,6 +173,59 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		_largest_correction = maxf(_largest_correction, error)
 	ship.linear_velocity = now.linear_velocity
 	ship.angular_velocity = now.angular_velocity
+
+
+## The pilot's client, settling: whether the state of the server's tick
+## [param applied_at] (-1: unknown) still holds the ship, having run to our
+## [param last_tick]. Not without a clock or the server's tick; held at least
+## once (so the release starts from a server state, not the untimed spawn
+## pose), then until the clock's offset has eased to the server's k, or for
+## SETTLE_TICKS_MAX at most. Ends settling for good.
+func _holds(applied_at: int, last_tick: int) -> bool:
+	var clock := _clock()
+	if clock == null or applied_at < 0:
+		settling = false
+	elif _held_placed and is_equal_approx(clock.offset(), clock.target):
+		settling = false
+	elif _settle_started >= 0 and last_tick - _settle_started >= SETTLE_TICKS_MAX:
+		settling = false
+	return settling
+
+
+## The pilot's client, each tick [param tick] while settling (Ship._rollback_tick):
+## puts the held ship where the server's latest state has it at the server
+## tick rails are drawn at after this tick's step (PredictionClock.tick_for +
+## 1, as OrbitRails places them), coasting there from that state's tick.
+## Asking the clock eases it, so it settles in a system without rails too. A
+## ride (into or out of a vortex) places the ship itself: not then.
+func hold_tick(tick: int) -> void:
+	if _held == null or not settling or _ship.ride or _ship.entry_ride:
+		return
+	var clock := _clock()
+	if clock == null:
+		return
+	var dt := (clock.tick_for(tick) + 1.0 - _held_tick) * NetworkTime.ticktime
+	var spin := _held.angular_velocity
+	var basis := _held.transform.basis
+	if spin.length_squared() > 0.0:
+		basis = Basis(spin.normalized(), spin.length() * dt) * basis
+	_ship.place(Transform3D(basis.orthonormalized(), _held.transform.origin + _held.linear_velocity * dt))
+
+
+## The pilot's client: start settling again (our player took the helm of a
+## ship drawn here: ShipSnapshots.draw).
+func start_settling() -> void:
+	settling = true
+	_held = null
+	_held_placed = false
+	_settle_started = -1
+
+
+## The clock that says how far ahead our ship runs: the test's, or Galaxy's.
+func _clock() -> PredictionClock:
+	if prediction_clock_override:
+		return prediction_clock_override
+	return _ship.galaxy.prediction_clock if _ship.galaxy else null
 
 
 ## A replay step from [param before] to [param after], at [param tick] next:

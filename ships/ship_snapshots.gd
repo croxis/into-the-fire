@@ -166,6 +166,8 @@ func draw(local_now: float) -> void:
 		if _drawn:
 			_drawn = false
 			_ship.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC  # As the launch arms freeze.
+			if _ship.is_predicted_here():
+				_ship.reconciler.start_settling()  # Our player took the helm: held until the clock settles.
 		return
 	if clock.has_estimate():
 		var at := clock.render_tick(local_now)
