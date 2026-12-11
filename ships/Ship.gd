@@ -288,6 +288,17 @@ var prediction_forced := false
 ## The pilot's client: a launch arm here holds this ship (it is placed on the
 ## arm as drawn with the station, not at the server's frozen states).
 var held_by_local_arm := false
+## The server tick the spawn's pose and velocities are at (spawn only). On the
+## server it reads as NetworkTime.tick, the tick ships' state is at between
+## and during ticks (as snapshots are stamped), when the spawn is sent; a
+## client keeps what its spawn said (-1: none). The pilot's client holds a new
+## ship from it until the first state (ShipReconciler.hold_tick).
+var spawn_tick: int:
+	get:
+		return _spawn_tick if _spawn_tick >= 0 else NetworkTime.tick
+	set(value):
+		_spawn_tick = value
+var _spawn_tick := -1
 ## Its motion as snapshots: sent by the server, drawn on clients (N4b/N4c).
 var snapshots := ShipSnapshots.new(self)
 ## Own-ship prediction: the server's states to the pilot, the pilot's client
@@ -338,6 +349,12 @@ func _ready() -> void:
 	# Ships move by FlightIntegrator, not Jolt's force integration (see _fly).
 	# Stations don't fly; Jolt keeps them as they are.
 	custom_integrator = not is_station
+	if _spawn_tick >= 0 and not is_station:  # A client: where the spawn put it, and at which tick.
+		var spawned := FlightIntegrator.FlightState.new()
+		spawned.transform = global_transform
+		spawned.linear_velocity = linear_velocity
+		spawned.angular_velocity = angular_velocity
+		reconciler.spawned(spawned, _spawn_tick)
 	# No Galaxy when a ship runs on its own (tests, tools).
 	if galaxy:
 		destroyed.connect(galaxy.spawns.on_ship_destroyed)

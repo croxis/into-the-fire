@@ -40,6 +40,9 @@ var _held: FlightIntegrator.FlightState  # The server's latest state while settl
 var _held_tick := 0  # The server tick _held is at.
 var _held_placed := false  # Placed from a server state yet (held, or frozen on an arm).
 var _settle_started := -1  # Our tick it was first held at (-1: not yet).
+var _spawn: FlightIntegrator.FlightState  # Where the spawn put it, at server tick _spawn_tick.
+var _spawn_tick := -1
+var _held_from_spawn := false  # _held is the spawn's, not a server state's.
 
 var _ship: Ship
 var _largest_correction := 0.0
@@ -143,6 +146,7 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		ship.freeze = true
 		smoother.reset()
 		_held = server
+		_held_from_spawn = false
 		_held_tick = applied_at + 1  # After the step of the tick it applied our input at.
 		_held_placed = true
 		if _settle_started < 0:
@@ -197,9 +201,25 @@ func _holds(applied_at: int, last_tick: int) -> bool:
 ## tick rails are drawn at after this tick's step (PredictionClock.tick_for +
 ## 1, as OrbitRails places them), coasting there from that state's tick.
 ## Asking the clock eases it, so it settles in a system without rails too. A
-## ride (into or out of a vortex) places the ship itself: not then.
+## ride (into or out of a vortex) or our own launch arm places the ship
+## itself: not then. Before the first state it is held from its spawn
+## (spawned), frozen: flown from there as if our tick were the server's, it sat
+## ~113 m behind where rails are drawn beside B5 and jumped on that state. Not
+## from a spawn over SETTLE_TICKS_MAX old (predicted long after it spawned
+## here), and not again once the arm or a ride has had it: it then waits for
+## the server's first state where they left it.
 func hold_tick(tick: int) -> void:
-	if _held == null or not settling or _ship.ride or _ship.entry_ride:
+	if _held == null and settling and not _held_placed and _spawn != null \
+			and tick - _spawn_tick <= SETTLE_TICKS_MAX:
+		_held = _spawn
+		_held_from_spawn = true
+		_held_tick = _spawn_tick
+		_ship.freeze = true
+	_spawn = null
+	var placed_elsewhere := _ship.ride != null or _ship.entry_ride != null or _ship.held_by_local_arm
+	if placed_elsewhere and _held_from_spawn:
+		_held = null
+	if _held == null or not settling or placed_elsewhere:
 		return
 	var clock := _clock()
 	if clock == null:
@@ -212,9 +232,18 @@ func hold_tick(tick: int) -> void:
 	_ship.place(Transform3D(basis.orthonormalized(), _held.transform.origin + _held.linear_velocity * dt))
 
 
+## A client: [param state] is where this ship's spawn put it, at server tick
+## [param tick] (Ship.spawn_tick). Held from there if we predict it before
+## its first state (hold_tick).
+func spawned(state: FlightIntegrator.FlightState, tick: int) -> void:
+	_spawn = state
+	_spawn_tick = tick
+
+
 ## The pilot's client: start settling again (our player took the helm of a
 ## ship drawn here: ShipSnapshots.draw).
 func start_settling() -> void:
+	_spawn = null  # Drawn since: no longer where it spawned.
 	settling = true
 	_held = null
 	_held_placed = false

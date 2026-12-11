@@ -579,6 +579,88 @@ func _settling_starfury(k := 6) -> Ship:
 	return ship
 
 
+func test_a_launched_ship_is_held_from_its_spawn_before_its_first_state() -> void:
+	# The spawn says the server tick its pose is at (Ship.spawn_tick), so until
+	# the first state the ship is held from it, moved on to where rails are
+	# drawn. Flown from the untimed spawn it sat ~113 m behind that (3 ticks
+	# beside B5) and jumped there on the first state (2026-12-11).
+	var velocity := Vector3(0, 0, -2257)
+	var stepper := ZoneStepper.new()
+	add_child_autofree(stepper)
+	var system: System = SystemScene.instantiate()
+	add_child_autofree(system)
+	stepper.add_zone(system)
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.spawn_tick = 40  # As the spawn sets it, with the pose of that tick.
+	ship.transform = _coasting_at(velocity, 40).transform
+	ship.linear_velocity = velocity
+	system.add_ship(ship)
+	ship.prediction_forced = true
+	var clock := PredictionClock.new()
+	ship.reconciler.prediction_clock_override = clock
+	await Ticks.run(3, 45)  # Our clock: no report yet, so the server's tick is ours.
+	assert_true(ship.freeze, "held, not flown")
+	assert_almost_eq(ship.global_position, _coasting_at(velocity, 48).transform.origin,
+			Vector3.ONE * 0.01, "where rails are drawn after our tick 47")
+	# The first state: the server applied input 39 at its tick 45 (k = 6).
+	var before := ship.global_position
+	clock.observe(6)
+	ship.reconciler.reconcile(_coasting_at(velocity, 46), 39, 47, false, 45)
+	assert_almost_eq(ship.global_position, before, Vector3.ONE * 0.01, "no jump")
+
+
+func test_the_server_stamps_a_spawn_with_its_current_tick() -> void:
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	var tick := NetworkTime._tick
+	NetworkTime._tick = 1234
+	assert_eq(ship.spawn_tick, 1234, "read as the spawn is sent: the tick its state is at")
+	NetworkTime._tick = tick
+	ship.spawn_tick = 7  # A client: what its spawn said.
+	assert_eq(ship.spawn_tick, 7)
+	ship.free()
+
+
+## A predicted Starfury coasting at [param velocity] as its spawn at server
+## tick [param tick] put it, with a clock that has no report yet.
+func _spawned_starfury(velocity: Vector3, tick: int) -> Ship:
+	var stepper := ZoneStepper.new()
+	add_child_autofree(stepper)
+	var system: System = SystemScene.instantiate()
+	add_child_autofree(system)
+	stepper.add_zone(system)
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.spawn_tick = tick
+	ship.transform = _coasting_at(velocity, tick).transform
+	ship.linear_velocity = velocity
+	system.add_ship(ship)
+	ship.prediction_forced = true
+	ship.reconciler.prediction_clock_override = PredictionClock.new()
+	return ship
+
+
+func test_a_spawn_long_ago_is_not_held_from() -> void:
+	# Predicted long after it spawned here (never drawn), its spawn is too old
+	# to move on from: it waits for the server's first state as it is.
+	var ship := _spawned_starfury(Vector3(0, 0, -2257), 40)
+	var before := ship.global_position
+	ship.reconciler.hold_tick(40 + ShipReconciler.SETTLE_TICKS_MAX + 1)
+	assert_eq(ship.global_position, before, "not moved on from a spawn 5 s old")
+
+
+func test_a_spawn_hold_ends_when_our_arm_takes_the_ship() -> void:
+	# Babylon 5's arm holds the ship once it is frozen (held_by_local_arm). If
+	# it lets go before the server's first state, the old spawn mustn't move it.
+	var ship := _spawned_starfury(Vector3(0, 0, -2257), 40)
+	ship.reconciler.hold_tick(41)
+	assert_true(ship.freeze)
+	ship.held_by_local_arm = true
+	ship.reconciler.hold_tick(42)
+	ship.place(Transform3D(Basis(), Vector3(5, 0, 0)))  # Where the arm left it.
+	ship.held_by_local_arm = false
+	ship.reconciler.hold_tick(43)
+	assert_eq(ship.global_position, Vector3(5, 0, 0), "waits there for the server's state")
+
+
 func test_a_ride_out_ending_while_settling_is_predicted_from_its_end() -> void:
 	# The ride's end state stands in for the server's (ride_overrides), at the
 	# ride's own tick, not the server tick of the state it replaced: held on it

@@ -48,8 +48,9 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
   tick, or the moment a client draws the station. The release from the arm costs one eased correction of
   roughly speed x (render delay + latency), as prediction takes over from the drawn arm.
 - A ship the client starts predicting (a Hyperion launch, taking the helm) is held, frozen, on the server's
-  states moved on to the rails' tick until `PredictionClock` settles (`ShipReconciler.settling`, `hold_tick`):
-  the spawn pose has no tick, and predicted at once it snapped ~300 m beside B5 (2026-12-09).
+  states moved on to the rails' tick until `PredictionClock` settles (`ShipReconciler.settling`, `hold_tick`);
+  before its first state, from its spawn, stamped with its server tick (`Ship.spawn_tick`, spawn-only sync).
+  Predicted at once from the spawn, it snapped ~300 m beside B5 (2026-12-09).
 - Thrusters work out their push in the ship's own frame (`sfx/Thruster.gd` `calculate_vectors`), never from the
   ship's world orientation: the server and a client add a ship to the tree turned differently, and a push
   that depended on it mispredicted every tick of a turn (fixed 2026-11-27, `test_thrusters.gd`). Lag runs
