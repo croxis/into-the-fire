@@ -142,5 +142,4 @@ connection; `game_eval` and game screenshots need the project running.
 ## Agent skills
 
 - Issue tracker: GitLab (`glab`), gitlab.com/croxis/itf. See `docs/agents/issue-tracker.md`.
-- Triage labels: not configured (`triage` skill not installed).
 - Domain docs: single-context (`GLOSSARY.md` + `docs/adr/`, created lazily). See `docs/agents/domain.md`.
