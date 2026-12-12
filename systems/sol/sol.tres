@@ -44,6 +44,7 @@ id = &"io"
 parent_id = &"jupiter"
 mass = 8.929649e+22
 radius_km = 1821.49
+tidal_lock = true
 orbit = SubResource("Resource_io_orbit")
 
 [sub_resource type="Resource" id="Resource_gate_orbit"]

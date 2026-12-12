@@ -39,6 +39,7 @@ id = &"epsilon_iii_moon"
 parent_id = &"epsilon_iii"
 mass = 3.138e+22
 radius_km = 1308.0
+tidal_lock = true
 orbit = SubResource("Resource_2pty8")
 
 [sub_resource type="Resource" id="Resource_tih1s"]

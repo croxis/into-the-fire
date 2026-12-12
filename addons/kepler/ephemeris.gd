@@ -61,6 +61,23 @@ func velocity_of(id: StringName, t: float) -> Vector3:
 	return _state(id, t).velocity
 
 
+## How the body is turned at [param t], for drawing: [member CelestialBody.tidal_lock]
+## faces its -Z at its parent with +Y along the orbit's normal (the way it moves, by the
+## right-hand rule), so it turns once per orbit; any other body is not turned (the
+## identity), as is the root. The orbit's own plane, so a held body (time_scale 0) is
+## turned too, though it never turns.
+func orientation_of(id: StringName, t: float) -> Basis:
+	if not valid:
+		return Basis.IDENTITY
+	var body := _by_id[id]
+	if not body.tidal_lock or body.parent_id == &"":
+		return Basis.IDENTITY
+	var local := Kepler.state_at(body.orbit, _by_id[body.parent_id].gm(), t * body.time_scale)
+	var away := local.position.normalized()  # Parent to body: the body's +Z.
+	var up := local.position.cross(local.velocity).normalized()
+	return Basis(up.cross(away), up, away)
+
+
 ## The body's acceleration along its rails (its parent's pull, plus the
 ## parent's own acceleration), in m/s².
 func acceleration_of(id: StringName, t: float) -> Vector3:

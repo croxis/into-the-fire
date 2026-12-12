@@ -152,7 +152,10 @@ func update(ephemeris: Ephemeris, eye: Vector3, t: float) -> void:
 	for id in _visuals:
 		var holder: Node3D = _visuals[id][0]
 		var radius := ephemeris.system.find(id).radius_km * 1000.0
-		holder.global_transform = impostor(eye, ephemeris.position_of(id, t), radius / _visuals[id][1])
+		var placed := impostor(eye, ephemeris.position_of(id, t), radius / _visuals[id][1])
+		# A tidally locked body turns with its orbit (CelestialBody.tidal_lock).
+		placed.basis = ephemeris.orientation_of(id, t) * placed.basis
+		holder.global_transform = placed
 
 
 ## The halo where the star is drawn, sun_halo_degrees across on screen;

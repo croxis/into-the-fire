@@ -26,6 +26,11 @@ extends Resource
 ## "stopped" means moving with this body (a station, say), though gravity is
 ## still that of the sphere of influence the ship is in.
 @export var reference_radius_km := 0.0
+## Tidally locked: the body turns once per orbit, so one face always looks at its
+## parent. That face is the body's -Z, the centre (longitude 0) of an equirectangular
+## map; its spin axis is the orbit's normal. Off for a body that spins on its own
+## (drawn upright, as bodies are for now). See [method Ephemeris.orientation_of].
+@export var tidal_lock := false
 
 
 func gm() -> float:
