@@ -39,7 +39,7 @@ Stock Godot will not open this project correctly. The build has:
 
 Jolt physics, zero gravity and damping. Speed cap raised to 10 km/s, spin cap 1350°/s
 (`physics/jolt_physics_3d/limits/*`). Zone spaces are inactive and stepped by `ZoneStepper`; a space created
-outside a zone is still stepped by the engine.
+outside a zone is still stepped by the engine. Decision: `docs/adr/0001-custom-engine.md`.
 
 Engine changes live in the godot-custom repo (usually `../godot-custom`), not here; releases and the CI
 image: `documentation/engine.md`.
