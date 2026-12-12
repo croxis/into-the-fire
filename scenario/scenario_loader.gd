@@ -60,6 +60,9 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	for id in scenario.arena_systems + scenario.any_console_systems:
 		if id not in scenario.systems:
 			errors.append("rules for system '%s', which is not in the scenario's systems" % id)
+	for id in scenario.hyperspace_points:
+		if id not in scenario.systems:
+			errors.append("hyperspace point for system '%s', which is not in the scenario's systems" % id)
 
 	for ship in scenario.ships:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)

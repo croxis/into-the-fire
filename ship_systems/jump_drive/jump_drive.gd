@@ -22,9 +22,12 @@ extends TimedEffect
 @export var recharge_seconds := 120.0
 
 var _point: WeakRef  # The jump point this opening made.
-var _exit: WeakRef  # Its blue pair in hyperspace, if it is an entry.
+var _exit: WeakRef  # Its pair in hyperspace (exit_point), if any.
 var _point_for := -1  # The since_tick it was made for.
 var _direction := JumpVortex.Direction.ENTRY  # This opening's: into hyperspace, or out of it.
+## An opening for a ship in hyperspace: where its yellow entry there opens
+## (a Transform3D), else null.
+var _inbound: Variant = null
 
 
 func _ready() -> void:
@@ -51,8 +54,8 @@ func jump_point() -> SpaceObject:
 	return _alive(_point)
 
 
-## The blue exit in hyperspace paired with this opening's entry, or null (none,
-## or gone).
+## This opening's pair in hyperspace, or null (none, or gone): the blue exit
+## of an entry, or the yellow entry of an opening for a ship in hyperspace.
 func exit_point() -> SpaceObject:
 	return _alive(_exit)
 
@@ -73,7 +76,23 @@ func open(tick: int = NetworkTime.tick,
 	if not super(tick):
 		return false
 	_direction = direction
+	_inbound = null
 	return true
+
+
+## Server: opens at [param tick] for a ship in hyperspace (JumpGateControl):
+## a blue exit here and its pair, a yellow entry at [param frame] in hyperspace
+## (mouth at its origin, ships going in along its -Z). False as [method open].
+func open_from_hyperspace(tick: int, frame: Transform3D) -> bool:
+	if not open(tick, JumpVortex.Direction.EXIT):
+		return false
+	_inbound = frame
+	return true
+
+
+## Whether this opening is for a ship in hyperspace (open_from_hyperspace).
+func is_inbound() -> bool:
+	return _direction == JumpVortex.Direction.EXIT and _inbound is Transform3D
 
 
 ## Which way this opening goes (into hyperspace or out of it); clients know it
@@ -119,7 +138,7 @@ func close(tick: int = NetworkTime.tick) -> bool:
 		for point: SpaceObject in points:
 			var hazard: VortexHazard = point.get_component(VortexHazard)
 			if hazard and not hazard.occupants().is_empty():
-				return false  # A ship going in, or still riding out of the pair.
+				return false  # A ship in it or in its pair (going in, or riding out).
 	if not super(tick):
 		return false
 	for point: SpaceObject in points:
@@ -139,7 +158,8 @@ func server_tick(tick: int) -> void:
 
 ## Opens this opening's jump point at [param tick]; an entry also opens its
 ## blue pair in hyperspace (owner, 2026-12-05: one per opening, where its
-## ships come out), when the world has hyperspace and this isn't it.
+## ships come out), when the world has hyperspace and this isn't it; an
+## opening for a ship in hyperspace opens its yellow pair there.
 func _open_vortex(tick: int) -> void:
 	var at := get_node_or_null(vortex_at) as Node3D
 	var system := System.find_for(self)
@@ -154,10 +174,14 @@ func _open_vortex(tick: int) -> void:
 	Log.log(["Jump point opened by ", object.name], Log.MessageType.INFO)
 	var galaxy := Galaxy.find_for(self)
 	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
-	if _direction != JumpVortex.Direction.ENTRY or hyperspace == null or hyperspace == system:
+	if hyperspace == null or hyperspace == system:
 		return
-	# Placeholder until stars have places in hyperspace: the same coordinates.
-	var exit := _make_point(hyperspace, frame, JumpVortex.Direction.EXIT, " Exit", tick)
+	if _direction == JumpVortex.Direction.EXIT:
+		if _inbound is Transform3D:
+			_open_inbound(point, hyperspace, _inbound, tick)
+		return
+	var exit := _make_point(hyperspace, hyperspace_frame(system, frame), JumpVortex.Direction.EXIT,
+			" Exit", tick)
 	if exit == null:
 		return
 	_exit = weakref(exit)
@@ -165,6 +189,29 @@ func _open_vortex(tick: int) -> void:
 	if entrance:
 		entrance.pair_with(exit)
 	Log.log(["Its exit opened in ", hyperspace.name], Log.MessageType.INFO)
+
+
+## Where [param frame] (this drive's vortex in [param system]) leads in
+## hyperspace: as far from the system's hyperspace point as it is from the
+## gate (Scenario.hyperspace_points), or, with none, the same coordinates.
+## Placeholder until stars have places in hyperspace.
+func hyperspace_frame(system: System, frame: Transform3D) -> Transform3D:
+	if not system.has_hyperspace_point():
+		return frame
+	return Transform3D(frame.basis, system.hyperspace_point + frame.origin - object.global_position)
+
+
+## The yellow entry at [param frame] in [param hyperspace] that leads out of
+## [param exit], this opening's blue exit.
+func _open_inbound(exit: SpaceObject, hyperspace: System, frame: Transform3D, tick: int) -> void:
+	var entry := _make_point(hyperspace, frame, JumpVortex.Direction.ENTRY, " Entry", tick)
+	if entry == null:
+		return
+	_exit = weakref(entry)
+	var entrance: JumpEntrance = entry.get_component(JumpEntrance)
+	if entrance:
+		entrance.pair_with(exit)
+	Log.log(["Its entry opened in ", hyperspace.name], Log.MessageType.INFO)
 
 
 ## A jump point going [param direction] at [param frame] in [param system],

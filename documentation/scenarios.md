@@ -28,8 +28,31 @@ setting) is a new scenario file, with no change to Galaxy.
 | Sandbox | `b5:sandbox` | The full game: every feature as it lands. Was the playtest. |
 | PvP | `b5:pvp` | Ran only: Babylon 5 (invulnerable; a commander and deck control, so fighters launch) by Epsilon III, the four wings hostile to each other (Ran is an arena), no hyperspace, so the gate refuses to open. `content/scenarios/pvp.tres`, tests in `tests/unit/test_pvp_scenario.gd`. |
 | PvE | `b5:pve` | Ran only: the four wings (allies; Ran is not an arena, two NPC pilots each aboard B5) defend Babylon 5 (can be hurt) against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). Raiders: hostile to the Earth Alliance by relations (-10), closed to players, flying `b5:raider_fighter` (its own model, `ships/raiders/CLAUDE.md`) and the stand-in carrier `b5:raider_carrier` (a Hyperion tinted by `HullTint`). Waves (`WaveRules` in the scenario, `waves/CLAUDE.md`): wave N is 2 + N Raider fighters (pilots of the Raider Wing), with a carrier on wave 3 and every third after; the gate opens a blue exit and they ride out of it; the next comes 60 s after the last Raider is gone or 5 minutes after the wave came. `content/scenarios/pve.tres`, tests in `tests/unit/test_pve_scenario.gd` and `test_wave_director.gd`. Raiders attack B5 (`order_attack`). Babylon 5 has `loses_game` (`ScenarioShip`): at hull 0 it is kept, and the game ends on every screen ("Babylon 5 lost, wave N reached"); a dedicated server restarts it 30 s later with its players still connected, a listen host chooses Restart or Menu. The HUD counts down to the next wave. |
-| Testbox | planned | Ran, hyperspace and Sol (the Sun, Jupiter, Io; Sol's gate orbits Io), for testing gameplay. |
+| Testbox | `b5:testbox` | The scenario used most for testing; players may pick it too. Ran, hyperspace and Sol (`b5:sol_system`: the Sun, Jupiter, Io; Sol's gate orbits Io at 4,500 km). Babylon 5 (invulnerable; a commander and deck control, so fighters launch) and its gate 50 km off it; the four wings are allies; any console in Ran and Sol. A ship jumps Ran -> hyperspace -> Sol and back: each gate has a point in hyperspace (`hyperspace_points`, 50 km apart; Routes, below). `content/scenarios/testbox.tres`, tests in `tests/unit/test_testbox_scenario.gd`. |
 | Ran on rails (test) | `b5:ran_test` | Babylon 5 and its gate only, for star-systems work. |
+
+## Routes through hyperspace (placeholder, owner 2026-12-12)
+
+Until stars have places in hyperspace (beacons, tachyon beams, wells: hyperspace slice 2), a scenario
+puts each system's jump gate at a point there: `Scenario.hyperspace_points`, system content ID -> metres
+(`System.hyperspace_point`, server only; tests in `tests/unit/test_hyperspace_routes.gd`).
+
+- **Going in**: a gate's blue pair in hyperspace opens at its system's point, as far from it as the gate's
+  mouth is from the gate (`JumpDrive.hyperspace_frame`). With no point, at the gate's own coordinates.
+- **Coming out**: a ship in hyperspace within 15 km of a system's point (`JumpGateControl.arrival_range`),
+  having been further out since it arrived, opens that system's gate on its own (auto-open, no request;
+  not for a ship hostile to the gate's side; the gate's recharge applies). The gate opens a blue exit at
+  its mouth and a yellow entry at the point in hyperspace, its mouth facing the ship
+  (`JumpDrive.open_from_hyperspace`), and stays open while that ship is within 15 km. Through the entry,
+  the ship rides out of the gate's blue exit in its system (`JumpEntrance.enter`).
+- A ship just out at a gate's point doesn't reopen that gate until it has gone 15 km away and come back.
+  One that waits near the point while the gate is busy (open for something else, or recharging) has it
+  open as soon as it can, with no message (no refusal reaches a ship in hyperspace yet).
+- The entry faces the nearest such ship; others coming from another side must go round to its mouth
+  (its wall destroys, as any vortex's).
+- No destination choice: you fly toward the point you want. A fast ship can reach the point while the
+  vortex is still opening (2.7 s of flashes, then it grows).
+- Scenarios without points (Sandbox, PvP, PvE, Ran on rails) still have no way out of hyperspace.
 
 A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to
 jump to", `JumpGateControl.refusal_for`): a ship going in would be lost.

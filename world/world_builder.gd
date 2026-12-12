@@ -75,6 +75,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		var system: System = scene.instantiate()
 		system.arena = system.arena or id in _scenario.arena_systems
 		system.players_use_any_console = system.players_use_any_console or id in _scenario.any_console_systems
+		system.hyperspace_point = _scenario.hyperspace_points.get(id, System.NO_HYPERSPACE_POINT)
 		_galaxy.zones.add_system(system)
 		systems[id] = system
 	ScenarioLoader.populate(_scenario, Content.registry, _galaxy.factions, systems, _galaxy.ids,

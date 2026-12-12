@@ -19,6 +19,15 @@ class_name System
 ## b5:epsilon_eridani); empty for none (hyperspace, the test arena).
 @export var celestial_system_id: StringName
 
+## hyperspace_point when it has none.
+const NO_HYPERSPACE_POINT := Vector3.INF
+
+## Server: where this system's jump gate leads in hyperspace, in hyperspace's
+## coordinates, or NO_HYPERSPACE_POINT (its gates' ships then come out at their
+## own coordinates). Set by a scenario (Scenario.hyperspace_points). A
+## placeholder until stars have places in hyperspace (hyperspace slice 2).
+var hyperspace_point := NO_HYPERSPACE_POINT
+
 ## Where this system's bodies are, by time (addons/kepler), in this zone's
 ## frame: the star at the origin, 1 unit = 1 m. Built on every peer from the
 ## content, nothing synced. Null without [member celestial_system_id].
@@ -49,6 +58,11 @@ func _ready():
 		crew_timer.timeout.connect(fill_consoles)
 		add_child(crew_timer)
 		add_child(ship_scan_timer)  # A Timer only runs inside the scene tree.
+
+
+## Whether this system's gate leads to a point of its own in hyperspace.
+func has_hyperspace_point() -> bool:
+	return hyperspace_point != NO_HYPERSPACE_POINT
 
 
 ## The [member ephemeris] clock at server tick [param tick] (fractional, such as

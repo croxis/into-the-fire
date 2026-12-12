@@ -1,0 +1,206 @@
+extends GutTest
+## Placeholder routes through hyperspace (owner, 2026-12-12; until star anchors and
+## beacons, hyperspace slice 2): a scenario gives each system's gate a point in
+## hyperspace (Scenario.hyperspace_points, System.hyperspace_point). Ships going in
+## through the gate come out at that point. A ship in hyperspace that comes within
+## the gate's arrival range of the point, having been further out, makes the
+## gate open for it: a blue exit at the gate in its own system and a yellow entry
+## at the point in hyperspace, its mouth facing the ship. Flying through the
+## entry takes it out of the gate's blue exit.
+
+const POINT := Vector3(0, 0, 50000)
+
+var galaxy: Galaxy
+var system: System
+var hyperspace: System
+var gate: SpaceObject
+var drive: JumpDrive
+var control: JumpGateControl
+
+
+func before_each() -> void:
+	galaxy = load("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	system = load("res://systems/system_template.tscn").instantiate()
+	system.hyperspace_point = POINT
+	galaxy.zones.add_system(system)
+	hyperspace = Content.instantiate(Zones.HYPERSPACE)
+	galaxy.zones.add_system(hyperspace)
+	gate = Content.instantiate(&"b5:jump_gate")
+	system.add_object(gate)
+	gate.place(Transform3D(Basis(), Vector3(1.0e6, 0, 0)))
+	drive = gate.get_component(JumpDrive)
+	control = gate.get_component(JumpGateControl)
+
+
+func _points_in(zone: System) -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
+	for o in zone.get_objects():
+		if o.get_component(VortexTimeline) and not o.is_queued_for_deletion():
+			out.append(o)
+	return out
+
+
+func _starfury(zone: System, at: Vector3, velocity := Vector3.ZERO) -> Ship:
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	zone.add_ship(ship)
+	ship.place(Transform3D(Basis(), at))
+	ship.linear_velocity = velocity
+	return ship
+
+
+## Runs the gate's automation and drive from [param from] to [param to].
+func _run(from: int, to: int) -> void:
+	for tick in range(from, to + 1):
+		control.server_tick(tick)
+		drive.server_tick(tick)
+
+
+# --- Into hyperspace -----------------------------------------------------------
+
+func test_going_in_comes_out_at_the_gates_point() -> void:
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick())
+	var exits := _points_in(hyperspace)
+	assert_eq(exits.size(), 1)
+	if exits.size() != 1:
+		return
+	var entry := _points_in(system)[0]
+	# As far from the point as the gate's mouth is from the gate.
+	assert_almost_eq(exits[0].global_position, POINT + entry.global_position - gate.global_position,
+			Vector3.ONE * 1e-3)
+
+
+func test_a_system_without_a_point_keeps_its_own_coordinates() -> void:
+	system.hyperspace_point = System.NO_HYPERSPACE_POINT
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick())
+	var entry := _points_in(system)[0]
+	assert_almost_eq(_points_in(hyperspace)[0].global_position, entry.global_position, Vector3.ONE * 1e-6)
+
+
+# --- Out of hyperspace ---------------------------------------------------------
+
+func test_a_ship_flying_up_to_the_point_opens_the_gate_for_it() -> void:
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000), Vector3(0, 0, -300))
+	control.server_tick(1)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "20 km out: not yet")
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	control.server_tick(2)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "within 15 km")
+	assert_eq(drive.direction(), JumpVortex.Direction.EXIT, "a blue exit at the gate")
+	drive.server_tick(drive.vortex_tick())
+	var exits := _points_in(system)
+	var entries := _points_in(hyperspace)
+	assert_eq(exits.size(), 1)
+	assert_eq(entries.size(), 1)
+	if exits.size() != 1 or entries.size() != 1:
+		return
+	assert_true((exits[0].get_component(JumpVortex) as JumpVortex).is_exit(), "blue in the system")
+	var entry := entries[0]
+	assert_true((entry.get_component(JumpVortex) as JumpVortex).is_entry(), "yellow in hyperspace")
+	assert_almost_eq(entry.global_position, POINT, Vector3.ONE * 1e-3, "at the gate's point")
+	var local := entry.global_transform.affine_inverse() * ship.global_position
+	assert_almost_eq(local, Vector3(0, 0, 14000), Vector3.ONE * 1.0, "its mouth faces the ship")
+	assert_eq((entry.get_component(JumpEntrance) as JumpEntrance).exit_point(), exits[0], "paired")
+
+
+func test_a_ship_that_came_out_at_the_point_does_not_reopen_the_gate() -> void:
+	_starfury(hyperspace, POINT + Vector3(0, 0, 2000))
+	_run(1, 10)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "it has not been away yet")
+
+
+func test_coming_back_to_the_point_opens_it() -> void:
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 2000))
+	control.server_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 16000)))
+	control.server_tick(2)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	control.server_tick(3)
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+
+
+func test_a_hostile_ship_does_not_open_it() -> void:
+	var ours := galaxy.factions.create("Ours")
+	var theirs := galaxy.factions.create("Theirs")
+	theirs.relations[ours.faction_id] = -10
+	gate.faction_id = ours.faction_id
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	ship.faction_id = theirs.faction_id
+	control.server_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	control.server_tick(2)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
+func test_it_waits_open_for_a_ship_still_flying_up() -> void:
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	control.server_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	control.server_tick(2)
+	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
+	_run(3, drive.vortex_tick() + 600 + idle)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "not closed while it is on its way")
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 40000)))  # Turned away.
+	var at := drive.vortex_tick() + 600 + idle
+	_run(at + 1, at + idle + 1)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed once it has gone")
+
+
+func test_flying_through_the_entry_rides_out_of_the_gate() -> void:
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	var id := ship.ship_id
+	control.server_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	control.server_tick(2)
+	drive.server_tick(drive.vortex_tick())
+	var entry := _points_in(hyperspace)[0]
+	var exit := _points_in(system)[0]
+	var hazard: VortexHazard = entry.get_component(VortexHazard)
+	var timeline: VortexTimeline = entry.get_component(VortexTimeline)
+	var open_at := drive.vortex_tick() + timeline.ticks_for(&"open")
+	ship.place(Transform3D(entry.global_basis, entry.global_transform * Vector3(50, 0, -hazard.transition_depth - 10)))
+	ship.linear_velocity = -entry.global_basis.z * 500.0
+	hazard.server_tick(open_at + 1)
+	var arrived := system.get_ships()
+	assert_eq(arrived.size(), 1, "out in the gate's system")
+	assert_eq(hyperspace.get_ships().filter(func(s: Ship) -> bool: return not s.is_queued_for_deletion()).size(),
+			0, "gone from hyperspace")
+	if arrived.size() != 1:
+		return
+	var moved: Ship = arrived[0]
+	assert_eq(moved.ship_id, id)
+	assert_false(moved.ride_data.is_empty(), "riding out of the blue exit")
+	var exit_hazard: VortexHazard = exit.get_component(VortexHazard)
+	var local := exit.global_transform.affine_inverse() * moved.global_position
+	assert_almost_eq(local, Vector3(50, 0, -exit_hazard.transition_depth), Vector3.ONE * 1.0)
+
+
+func test_an_entry_in_hyperspace_with_no_pair_loses_the_ship() -> void:
+	# Nowhere to come out: as a jump point with no hyperspace.
+	var point: SpaceObject = Content.instantiate(&"b5:jump_point")
+	hyperspace.add_object(point)
+	var ship := _starfury(hyperspace, Vector3.ZERO)
+	(point.get_component(JumpEntrance) as JumpEntrance).enter(ship, 1)
+	assert_true(not is_instance_valid(ship) or ship.is_queued_for_deletion())
+	assert_eq(system.get_ships().size(), 0)
+
+
+func test_a_plain_blue_exit_makes_no_entry_in_hyperspace() -> void:
+	# The wave director's and jump_exit's openings: ships made at the gate.
+	drive.open(0, JumpVortex.Direction.EXIT)
+	drive.server_tick(drive.vortex_tick())
+	assert_eq(_points_in(hyperspace).size(), 0)
+	assert_false(drive.is_inbound())
+
+
+func test_a_ship_near_the_point_does_not_hold_an_opening_made_for_something_else() -> void:
+	drive.open(0, JumpVortex.Direction.EXIT)  # Not for it: no entry in hyperspace.
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	control.server_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
+	_run(2, drive.vortex_tick() + 600 + idle)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed when unused, as ever")

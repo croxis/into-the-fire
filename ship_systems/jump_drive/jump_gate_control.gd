@@ -7,13 +7,25 @@ extends SpaceObjectComponent
 ##
 ## A refusal is logged on the server and told to the players aboard the asking
 ## ship (Ship._receive_comms_reply, shown by CommsReplyLabel).
+##
+## From hyperspace (placeholder routes, owner 2026-12-12): when its system has
+## a point there (System.hyperspace_point), a ship in hyperspace that comes
+## within [member arrival_range] of it, having been further out since it came
+## into hyperspace, makes the gate open for it (auto-open, no request): a blue
+## exit here and a yellow entry at the point, its mouth facing the ship. The
+## gate stays open while a ship it opened for is still within range.
 
 ## How close a ship must be to ask, metres.
 @export var request_range := 50000.0
 ## How long the open vortex waits empty before the gate closes it, seconds.
 @export var idle_close_seconds := 30.0
+## How close to the gate's point in hyperspace a ship comes to have it open,
+## metres (owner, 2026-12-05: 15 km).
+@export var arrival_range := 15000.0
 
 var _busy_tick := -1  # The last tick a ship was in its vortex.
+## Ships in hyperspace seen beyond arrival_range of our point: instance ID -> true.
+var _away := {}
 
 
 func _ready() -> void:
@@ -71,6 +83,7 @@ func refusal_for(ship: Ship, tick: int = NetworkTime.tick) -> String:
 
 ## Server, each tick: closes the open vortex once it has been empty long enough.
 func server_tick(tick: int) -> void:
+	_route(tick)
 	var drive := _drive()
 	var point := drive.jump_point() if drive else null
 	if point == null or drive.target != TimedEffect.Target.OPEN:
@@ -90,3 +103,43 @@ func server_tick(tick: int) -> void:
 
 func _drive() -> JumpDrive:
 	return object.get_component(JumpDrive) as JumpDrive if object else null
+
+
+## Server: opens for a ship flying up to our point in hyperspace, and keeps an
+## open vortex from closing while one is near it.
+func _route(tick: int) -> void:
+	var system := System.find_for(object)
+	var galaxy := Galaxy.find_for(object)
+	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
+	var drive := _drive()
+	if drive == null or system == null or hyperspace == null or hyperspace == system \
+			or not system.has_hyperspace_point():
+		_away.clear()
+		return
+	var point := system.hyperspace_point
+	var away := {}
+	var arriving: Ship = null
+	for ship in hyperspace.get_ships():
+		if ship.is_queued_for_deletion():
+			continue
+		var id := ship.get_instance_id()
+		if ship.global_position.distance_to(point) > arrival_range:
+			away[id] = true
+		elif _away.has(id) and not Hostility.hostile(object.faction, ship.faction, system.arena):
+			away[id] = true  # Still ours until it goes in or turns away.
+			if arriving == null or ship.global_position.distance_to(point) \
+					< arriving.global_position.distance_to(point):
+				arriving = ship
+	_away = away
+	if arriving == null:
+		return
+	if drive.target == TimedEffect.Target.OPEN:
+		if drive.is_inbound():
+			_busy_tick = tick  # On its way to the entry opened for it.
+		return  # Open for something else: it opens for this one once closed and recharged.
+	var facing := point - arriving.global_position
+	if facing.length_squared() < 1.0:
+		facing = -arriving.global_basis.z  # On the point itself: the way it faces.
+	var up := Vector3.UP if absf(facing.normalized().dot(Vector3.UP)) < 0.99 else Vector3.BACK
+	if drive.open_from_hyperspace(tick, Transform3D(Basis.looking_at(facing, up), point)):
+		Log.log([object.name, " opens for ", arriving.name, ", in hyperspace"], Log.MessageType.INFO)
