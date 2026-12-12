@@ -1,0 +1,3 @@
+# Other ships move by server-stamped snapshots at distance-based rates, not the synchronizer
+
+The server sends each ship's transform and velocities as tick-stamped snapshots: 30 a second within 5 km of the player's ship and less often further out, and clients draw remote ships between them. The `MultiplayerSynchronizer` sends a ship's motion only when it spawns. Bandwidth is the binding limit (design doc), and the send rate has to be chosen per client by distance, which the synchronizer does not do (our inference; the commit does not say). The path sits behind the replication layer, so a batched form can replace it later; packed 80-byte snapshots were tried and dropped (owner, 2026-11-27).

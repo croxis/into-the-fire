@@ -65,6 +65,8 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
 
 ## Snapshots (other ships)
 
+Decision: `docs/adr/0005-snapshots-for-remote-ships.md`.
+
 - Motion reaches clients as tick-stamped snapshots, not through the `MultiplayerSynchronizer`. Each ship's
   `ShipSnapshots` (`ship_snapshots.gd`, `Ship.snapshots`) holds both sides: after each tick loop the server
   sends its transform and velocities, stamped with the tick that state is at (`NetworkTime.tick`: after tick
