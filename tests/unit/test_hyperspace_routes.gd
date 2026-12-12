@@ -3,9 +3,10 @@ extends GutTest
 ## beacons, hyperspace slice 2): a scenario gives each system's gate a point in
 ## hyperspace (Scenario.hyperspace_points, System.hyperspace_point). Ships going in
 ## through the gate come out at that point. A ship in hyperspace that comes within
-## the gate's arrival range of the point, having been further out, makes the
-## gate open for it: a blue exit at the gate in its own system and a yellow entry
-## at the point in hyperspace, its mouth facing the ship. Flying through the
+## the arrival range of the point's nav beacon (BeaconRoute, owner 2026-12-12),
+## having been further out, makes the gate open for it: a blue exit at the gate
+## in its own system and a yellow entry at the point in hyperspace, its mouth
+## facing the ship. Flying through the
 ## entry takes it out of the gate's blue exit.
 
 const POINT := Vector3(0, 0, 50000)
@@ -16,6 +17,8 @@ var hyperspace: System
 var gate: SpaceObject
 var drive: JumpDrive
 var control: JumpGateControl
+var beacon: SpaceObject
+var route: BeaconRoute
 
 
 func before_each() -> void:
@@ -31,6 +34,9 @@ func before_each() -> void:
 	gate.place(Transform3D(Basis(), Vector3(1.0e6, 0, 0)))
 	drive = gate.get_component(JumpDrive)
 	control = gate.get_component(JumpGateControl)
+	NavBeacons.place_all(galaxy)
+	beacon = hyperspace.get_node("ships/System Beacon")
+	route = beacon.get_component(BeaconRoute)
 
 
 func _points_in(zone: System) -> Array[SpaceObject]:
@@ -50,10 +56,16 @@ func _starfury(zone: System, at: Vector3, velocity := Vector3.ZERO) -> Ship:
 	return ship
 
 
+## One server tick of the beacon's watch and the gate's automation.
+func _tick(tick: int) -> void:
+	route.server_tick(tick)
+	control.server_tick(tick)
+
+
 ## Runs the gate's automation and drive from [param from] to [param to].
 func _run(from: int, to: int) -> void:
 	for tick in range(from, to + 1):
-		control.server_tick(tick)
+		_tick(tick)
 		drive.server_tick(tick)
 
 
@@ -84,10 +96,10 @@ func test_a_system_without_a_point_keeps_its_own_coordinates() -> void:
 
 func test_a_ship_flying_up_to_the_point_opens_the_gate_for_it() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000), Vector3(0, 0, -300))
-	control.server_tick(1)
+	_tick(1)
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "20 km out: not yet")
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
-	control.server_tick(2)
+	_tick(2)
 	assert_eq(drive.target, TimedEffect.Target.OPEN, "within 15 km")
 	assert_eq(drive.direction(), JumpVortex.Direction.EXIT, "a blue exit at the gate")
 	drive.server_tick(drive.vortex_tick())
@@ -106,6 +118,34 @@ func test_a_ship_flying_up_to_the_point_opens_the_gate_for_it() -> void:
 	assert_eq((entry.get_component(JumpEntrance) as JumpEntrance).exit_point(), exits[0], "paired")
 
 
+func test_the_beacon_watches_for_ships_for_its_gate() -> void:
+	assert_not_null(route)
+	assert_almost_eq(route.arrival_range, 15000.0, 1e-6, "owner, 2026-12-05: 15 km")
+	assert_eq(route.gate(), gate)
+
+
+func test_the_gate_opens_where_its_beacon_is() -> void:
+	beacon.place(Transform3D(Basis(), POINT + Vector3(5000, 0, 0)))
+	var ship := _starfury(hyperspace, beacon.global_position + Vector3(0, 0, 20000))
+	_tick(1)
+	ship.place(Transform3D(Basis(), beacon.global_position + Vector3(0, 0, 14000)))
+	_tick(2)
+	drive.server_tick(drive.vortex_tick())
+	var entries := _points_in(hyperspace)
+	assert_eq(entries.size(), 1)
+	if entries.size() == 1:
+		assert_almost_eq(entries[0].global_position, beacon.global_position, Vector3.ONE * 1e-3)
+
+
+func test_without_its_beacon_the_gate_does_not_open_from_hyperspace() -> void:
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	_tick(1)
+	beacon.leave()
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	_tick(2)  # Its route runs once more as it goes: it must not open the gate.
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
 func test_a_ship_that_came_out_at_the_point_does_not_reopen_the_gate() -> void:
 	_starfury(hyperspace, POINT + Vector3(0, 0, 2000))
 	_run(1, 10)
@@ -114,11 +154,11 @@ func test_a_ship_that_came_out_at_the_point_does_not_reopen_the_gate() -> void:
 
 func test_coming_back_to_the_point_opens_it() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 2000))
-	control.server_tick(1)
+	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 16000)))
-	control.server_tick(2)
+	_tick(2)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
-	control.server_tick(3)
+	_tick(3)
 	assert_eq(drive.target, TimedEffect.Target.OPEN)
 
 
@@ -129,17 +169,17 @@ func test_a_hostile_ship_does_not_open_it() -> void:
 	gate.faction_id = ours.faction_id
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	ship.faction_id = theirs.faction_id
-	control.server_tick(1)
+	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
-	control.server_tick(2)
+	_tick(2)
 	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
 
 func test_it_waits_open_for_a_ship_still_flying_up() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
-	control.server_tick(1)
+	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
-	control.server_tick(2)
+	_tick(2)
 	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
 	_run(3, drive.vortex_tick() + 600 + idle)
 	assert_eq(drive.target, TimedEffect.Target.OPEN, "not closed while it is on its way")
@@ -152,9 +192,9 @@ func test_it_waits_open_for_a_ship_still_flying_up() -> void:
 func test_flying_through_the_entry_rides_out_of_the_gate() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	var id := ship.ship_id
-	control.server_tick(1)
+	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
-	control.server_tick(2)
+	_tick(2)
 	drive.server_tick(drive.vortex_tick())
 	var entry := _points_in(hyperspace)[0]
 	var exit := _points_in(system)[0]
@@ -199,7 +239,7 @@ func test_a_plain_blue_exit_makes_no_entry_in_hyperspace() -> void:
 func test_a_ship_near_the_point_does_not_hold_an_opening_made_for_something_else() -> void:
 	drive.open(0, JumpVortex.Direction.EXIT)  # Not for it: no entry in hyperspace.
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
-	control.server_tick(1)
+	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
 	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
 	_run(2, drive.vortex_tick() + 600 + idle)
@@ -210,9 +250,9 @@ func test_a_ship_keeps_its_roll_against_the_vortex_through_a_jump() -> void:
 	# Owner 2026-12-12: in with the narrow axis up, out with the narrow axis up
 	# (the mouth is an ellipse: wide along Y, narrow along X).
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
-	control.server_tick(1)
+	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
-	control.server_tick(2)
+	_tick(2)
 	drive.server_tick(drive.vortex_tick())
 	var entry := _points_in(hyperspace)[0]
 	var exit := _points_in(system)[0]

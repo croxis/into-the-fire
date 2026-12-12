@@ -29,6 +29,9 @@ static func place_all(galaxy: Galaxy) -> void:
 			continue
 		beacon.name = "%s Beacon" % system.title()
 		beacon.transform = Transform3D(Basis(), system.hyperspace_point)
+		var route := beacon.get_component(BeaconRoute) as BeaconRoute
+		if route:
+			route.system = system  # Its gate opens for ships arriving (auto-open).
 		hyperspace.add_object(beacon)
 		placed.append(beacon)
 	hyperspace.beams.connect_nearest(placed)

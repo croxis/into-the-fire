@@ -1,0 +1,71 @@
+class_name BeaconRoute
+extends SpaceObjectComponent
+## A nav beacon's watch for ships arriving (owner, 2026-12-12: the route trigger
+## moved from the gate onto its beacon). Server, each tick: a ship in its zone
+## that comes within [member arrival_range] of the beacon, having been further
+## out since it came into hyperspace, and isn't hostile to the gate's side, is
+## arriving. The nearest one is handed to the beacon's gate
+## (JumpGateControl.arrival), which opens for it at the beacon (auto-open) and
+## stays open while it is still within range.
+##
+## Later (hyperspace design): answer only ships that chose this beacon as their
+## destination, since halos overlap at small scales.
+
+## How close to the beacon a ship comes to have the gate open, metres (owner,
+## 2026-12-05: 15 km).
+@export var arrival_range := 15000.0
+
+## Server: the system this beacon marks (NavBeacons.place_all); its gate opens.
+var system: System
+
+var _gate: SpaceObject
+## Ships seen beyond arrival_range: instance ID -> true.
+var _away := {}
+
+
+func _ready() -> void:
+	if multiplayer.is_server():
+		NetworkTime.on_tick.connect(_on_tick)
+
+
+func _on_tick(_delta: float, tick: int) -> void:
+	server_tick(tick)
+
+
+## Server: the jump gate in the system this beacon marks, or null.
+func gate() -> SpaceObject:
+	if is_instance_valid(_gate) and not _gate.is_queued_for_deletion():
+		return _gate
+	_gate = null
+	if system and is_instance_valid(system):
+		for o in system.get_objects():
+			if o.get_component(JumpGateControl) and not o.is_queued_for_deletion():
+				_gate = o
+				break
+	return _gate
+
+
+## Server, each tick: hands the gate the nearest ship arriving, or null.
+func server_tick(tick: int) -> void:
+	var g := gate()
+	var zone := System.find_for(object)
+	if g == null or zone == null or object.is_queued_for_deletion():
+		_away.clear()
+		return
+	var control := g.get_component(JumpGateControl) as JumpGateControl
+	var point := object.global_position
+	var away := {}
+	var arriving: Ship = null
+	for ship in zone.get_ships():
+		if ship.is_queued_for_deletion():
+			continue
+		var id := ship.get_instance_id()
+		if ship.global_position.distance_to(point) > arrival_range:
+			away[id] = true
+		elif _away.has(id) and not Hostility.hostile(g.faction, ship.faction, system.arena):
+			away[id] = true  # Still arriving until it goes in or turns away.
+			if arriving == null or ship.global_position.distance_to(point) \
+					< arriving.global_position.distance_to(point):
+				arriving = ship
+	_away = away
+	control.arrival(arriving, point, tick)

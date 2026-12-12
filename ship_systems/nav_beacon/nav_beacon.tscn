@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://py50u7lh6m0p"]
 
 [ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="1_object"]
+[ext_resource type="Script" uid="uid://ogkakaos6bkw" path="res://ship_systems/nav_beacon/beacon_route.gd" id="2_route"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_beacon"]
 properties/0/path = NodePath(".:transform")
@@ -22,3 +23,6 @@ tachyon_halo_m = 30000.0
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_beacon")
+
+[node name="Route" type="Node3D" parent="."]
+script = ExtResource("2_route")
