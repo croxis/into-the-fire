@@ -19,6 +19,10 @@ class_name System
 ## b5:epsilon_eridani); empty for none (hyperspace, the test arena).
 @export var celestial_system_id: StringName
 
+## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
+## name, capitalised (title()).
+@export var display_name := ""
+
 ## hyperspace_point when it has none.
 const NO_HYPERSPACE_POINT := Vector3.INF
 
@@ -58,6 +62,11 @@ func _ready():
 		crew_timer.timeout.connect(fill_consoles)
 		add_child(crew_timer)
 		add_child(ship_scan_timer)  # A Timer only runs inside the scene tree.
+
+
+## Its name for players: display_name, or its node's name capitalised.
+func title() -> String:
+	return display_name if display_name != "" else String(name).capitalize()
 
 
 ## Whether this system's gate leads to a point of its own in hyperspace.

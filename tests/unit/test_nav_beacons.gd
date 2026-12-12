@@ -1,0 +1,156 @@
+extends GutTest
+## Nav beacons (owner, 2026-12-12; first piece of hyperspace slice 2): each
+## system with a point in hyperspace (System.hyperspace_point) has a beacon there,
+## a SpaceObject in the hyperspace zone named for its system ("Sol Beacon"). It
+## has nothing to see or hit; it is found by its tachyon halo
+## (SpaceObject.tachyon_halo_m, 30 km): any sensor inside picks it up, whatever
+## the zone does to sensors (SensorMedium). Fog of war then shows it on the HUD
+## and lets it be targeted, like a station.
+
+const POINT := Vector3(0, 0, 50000)
+
+var galaxy: Galaxy
+var system: System
+var hyperspace: System
+
+
+func before_each() -> void:
+	galaxy = load("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	system = load("res://systems/system_template.tscn").instantiate()
+	system.display_name = "Sol"
+	system.hyperspace_point = POINT
+	galaxy.zones.add_system(system)
+	hyperspace = Content.instantiate(Zones.HYPERSPACE)
+	galaxy.zones.add_system(hyperspace)
+
+
+func _beacons_in(zone: System) -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
+	for o in zone.get_objects():
+		if o.tachyon_halo_m > 0.0 and not o.is_queued_for_deletion():
+			out.append(o)
+	return out
+
+
+func _starfury(zone: System, at: Vector3) -> Ship:
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	zone.add_ship(ship)
+	ship.place(Transform3D(Basis(), at))
+	return ship
+
+
+func test_a_beacon_marks_each_point_in_hyperspace() -> void:
+	NavBeacons.place_all(galaxy)
+	var beacons := _beacons_in(hyperspace)
+	assert_eq(beacons.size(), 1)
+	if beacons.size() != 1:
+		return
+	var beacon := beacons[0]
+	assert_eq(String(beacon.name), "Sol Beacon")
+	assert_almost_eq(beacon.global_position, POINT, Vector3.ONE * 1e-6)
+	assert_almost_eq(beacon.tachyon_halo_m, 30000.0, 1e-6, "owner: a 30 km tachyon halo")
+	assert_ne(beacon.ship_id, 0, "a world ID: contacts and ghosts are keyed by it")
+	assert_eq(beacon.faction_id, FactionRegistry.NO_FACTION)
+	assert_false(beacon.takes_fire, "nothing to shoot")
+	assert_eq(_beacons_in(system).size(), 0, "only in hyperspace")
+
+
+func test_a_system_without_a_point_has_no_beacon() -> void:
+	system.hyperspace_point = System.NO_HYPERSPACE_POINT
+	NavBeacons.place_all(galaxy)
+	assert_eq(_beacons_in(hyperspace).size(), 0)
+
+
+func test_no_hyperspace_no_beacons() -> void:
+	galaxy.zones.remove_child(hyperspace)
+	hyperspace.free()
+	NavBeacons.place_all(galaxy)
+	assert_eq(_beacons_in(system).size(), 0)
+
+
+func test_a_beacon_without_a_display_name_takes_the_systems() -> void:
+	system.display_name = ""
+	system.name = "ran"
+	NavBeacons.place_all(galaxy)
+	assert_eq(String(_beacons_in(hyperspace)[0].name), "Ran Beacon")
+
+
+func test_a_ship_inside_the_halo_detects_the_beacon_through_hyperspace() -> void:
+	NavBeacons.place_all(galaxy)
+	var beacon := _beacons_in(hyperspace)[0]
+	assert_not_null(hyperspace.sensor_medium, "hyperspace dulls sensors")
+	var ship := _starfury(hyperspace, POINT + Vector3(29000, 0, 0))
+	assert_true(ship.sensor_check(beacon), "29 km: inside the halo")
+	assert_has(ship.detected_ships, beacon)
+
+
+func test_a_ship_outside_the_halo_does_not() -> void:
+	NavBeacons.place_all(galaxy)
+	var beacon := _beacons_in(hyperspace)[0]
+	var ship := _starfury(hyperspace, POINT + Vector3(31000, 0, 0))
+	assert_false(ship.sensor_check(beacon), "31 km: outside it, and it gives off nothing else")
+	ship.place(Transform3D(Basis(), POINT + Vector3(500, 0, 0)))
+	assert_true(ship.sensor_check(beacon), "500 m, though nothing to see by eye")
+
+
+func test_a_ship_without_sensors_finds_no_beacon() -> void:
+	NavBeacons.place_all(galaxy)
+	var beacon := _beacons_in(hyperspace)[0]
+	var ship := _starfury(hyperspace, POINT + Vector3(100, 0, 0))
+	ship.sensor = null
+	assert_false(ship.sensor_check(beacon))
+
+
+func test_the_halo_ignores_the_medium() -> void:
+	var a := _starfury(hyperspace, Vector3.ZERO)
+	var b: SpaceObject = Content.instantiate(&"b5:nav_beacon")
+	add_child_autofree(b)
+	b.global_position = Vector3(20000, 0, 0)
+	var dark := SensorMedium.new()
+	dark.em_range = 0.0
+	dark.neutrino_range = 0.0
+	dark.gravimetric_range = 0.0
+	dark.visual_limit_m = 1.0
+	assert_true(ShipSensors.detects(a.sensor, a.global_position, b, dark))
+
+
+func test_an_object_without_a_halo_is_not_seen_on_top_of_a_sensor() -> void:
+	var a := _starfury(hyperspace, Vector3.ZERO)
+	var b: SpaceObject = Content.instantiate(&"b5:jump_point")
+	add_child_autofree(b)
+	b.global_position = Vector3.ZERO
+	b.em_output = 0.0
+	assert_false(ShipSensors.detects(a.sensor, a.global_position, b, hyperspace.sensor_medium),
+			"no halo, nothing given off: not seen even at 0 m")
+
+
+func test_the_beacon_is_a_contact_to_bracket_and_target() -> void:
+	NavBeacons.place_all(galaxy)
+	var beacon := _beacons_in(hyperspace)[0]
+	var ship := _starfury(hyperspace, POINT + Vector3(1000, 0, 0))
+	assert_has(ContactBrackets.contacts_in(hyperspace, ship), beacon)
+	assert_eq(ContactBrackets.label_of(beacon), "Sol Beacon")
+	assert_eq(ContactBrackets.side_of(beacon, null), ContactBrackets.Side.OTHER, "nobody's: amber")
+
+
+func test_the_spawner_sends_beacons_to_clients() -> void:
+	var spawner := hyperspace.get_node("ShipSpawner") as MultiplayerSpawner
+	var path := ResourceUID.ensure_path(Content.path_of(&"b5:nav_beacon"))
+	var listed := false
+	for i in spawner.get_spawnable_scene_count():
+		listed = listed or ResourceUID.ensure_path(spawner.get_spawnable_scene(i)) == path
+	assert_true(listed, "a content object: listed by every system's spawner")
+
+
+func test_testbox_has_ran_and_sol_beacons() -> void:
+	var box: Galaxy = load("res://Galaxy.tscn").instantiate()
+	add_child_autofree(box)
+	box.scenario_id = &"b5:testbox"
+	assert_true(box.start_new_world())
+	var names := []
+	for b in _beacons_in(box.zones.hyperspace()):
+		names.append(String(b.name))
+	names.sort()
+	assert_eq(names, ["Ran Beacon", "Sol Beacon"])

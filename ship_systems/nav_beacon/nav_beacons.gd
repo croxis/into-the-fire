@@ -1,0 +1,29 @@
+class_name NavBeacons
+extends RefCounted
+## Nav beacons in hyperspace (owner, 2026-12-12; the first piece of hyperspace
+## slice 2). A gate isn't in hyperspace itself; its system's point there
+## (System.hyperspace_point) has a beacon, `b5:nav_beacon`: a SpaceObject with
+## nothing to see or hit, named for its system ("Sol Beacon"). Sensors find it
+## by its tachyon halo (SpaceObject.tachyon_halo_m, 30 km), whatever hyperspace
+## does to sensors; fog of war then shows it on the HUD and lets it be
+## targeted like a station. Tachyon beams between beacons come later.
+
+const SCENE_ID := &"b5:nav_beacon"
+
+
+## Server: puts a beacon at the point of every system in [param galaxy] that has
+## one, in its hyperspace zone (none without one). Once, as the world is built.
+static func place_all(galaxy: Galaxy) -> void:
+	var hyperspace := galaxy.zones.hyperspace()
+	if hyperspace == null:
+		return
+	for system in galaxy.zones.systems():
+		if system == hyperspace or not system.has_hyperspace_point():
+			continue
+		var beacon := Content.instantiate(SCENE_ID) as SpaceObject
+		if beacon == null:
+			push_error("No %s to mark %s in hyperspace" % [SCENE_ID, system.title()])
+			continue
+		beacon.name = "%s Beacon" % system.title()
+		beacon.transform = Transform3D(Basis(), system.hyperspace_point)
+		hyperspace.add_object(beacon)
