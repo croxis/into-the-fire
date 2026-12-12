@@ -115,3 +115,21 @@ func test_a_scenario_point_for_a_system_it_does_not_load_is_a_problem() -> void:
 	bad.hyperspace_points = {&"b5:nowhere": Vector3.ZERO} as Dictionary[StringName, Vector3]
 	var problems := ScenarioLoader.validate(bad, Content.registry)
 	assert_eq(problems.size(), 1)
+
+
+func test_out_of_rans_gate_sol_is_straight_ahead() -> void:
+	# Hyperspace has no markers yet: from Ran, fly on the way you came out.
+	_build()
+	var ran := galaxy.zones.system_for_content(&"b5:ran")
+	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
+	var drive := _gate_in(ran).get_component(JumpDrive) as JumpDrive
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick())
+	var exit := drive.exit_point()
+	assert_not_null(exit)
+	if exit == null:
+		return
+	var ahead := exit.global_basis.z  # Rides out of the mouth along +Z.
+	var to_sol := sol.hyperspace_point - exit.global_position
+	assert_lt(rad_to_deg(ahead.angle_to(to_sol)), 2.0)
+	assert_gt(to_sol.length(), 15000.0 + 20000.0, "a real trip before Sol's gate opens")
