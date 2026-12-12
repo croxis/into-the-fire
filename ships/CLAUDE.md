@@ -19,7 +19,7 @@ burn (`HelmCapability.flip_and_burn`). Hyperion: `earth alliance/hyperion/CLAUDE
 A thruster with `steers` off never fires to turn the ship; `color` tints its plume (an instance
 parameter of `sfx/Thruster.tres`). Raider fighter's balance: `raiders/CLAUDE.md`.
 
-Ships have no CCD (owner, 2026-12-09): Jolt sweeps a CCD body against others where they are after the step,
+Ships have no CCD (owner, 2026-12-09; `docs/adr/0006-no-ship-ccd.md`): Jolt sweeps a CCD body against others where they are after the step,
 so beside B5 (37.6 m a tick) a ship was swept into a hull moving with it. Hull bodies below a flying ship
 move with it (`CarriedHull`); a railed one's, `OrbitRails`. Place ships with `place()`, not `global_transform`.
 
