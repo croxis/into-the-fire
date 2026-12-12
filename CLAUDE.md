@@ -98,7 +98,7 @@ Autoloads include netfox (`NetworkTime`, `NetworkRollback`, ...), `Log`, `LimboC
 ## Netcode
 
 - ENet, encrypted with DTLS (`ServerIdentity`, `KnownServers` pins certificates), with Godot's high-level multiplayer (RPCs, `MultiplayerSpawner`, `MultiplayerSynchronizer`). Server
-  authoritative. netfox 1.35 is installed, rollback disabled; own-ship prediction is our own (`ships/CLAUDE.md`).
+  authoritative. netfox 1.35 is installed, rollback disabled; own-ship prediction is our own (`ships/CLAUDE.md`). Decision: `docs/adr/0002-server-netcode.md`.
   netfox carries two patches marked "ITF patch" (`characters/CLAUDE.md`): reapply on updates.
 - The simulation runs on netfox ticks, 60 Hz inside the physics frame, in a fixed order: `before_tick`
   characters hand input to their console's helm, `on_tick` ships run their helms then fly
