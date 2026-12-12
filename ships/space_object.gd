@@ -77,8 +77,8 @@ var survives_zero_hull := false
 @export var neutron_output_base: float = 0.0
 ## Any sensor within this many metres picks it up, whatever it gives off and
 ## whatever the zone does to sensors (SensorMedium): a nav beacon's tachyon
-## halo (owner, 2026-12-05: 30 km; NavBeacons). 0: none. A tachyon sensor
-## channel and the beams between beacons come later.
+## halo (owner, 2026-12-05: 30 km; NavBeacons). 0: none. Beams between
+## beacons reach further: TachyonBeams.
 @export var tachyon_halo_m: float = 0.0
 ## Kept out of its side's shared picture (fog of war): where it is and what it
 ## detects are known only to its own crew (and to sides that detect it).

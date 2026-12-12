@@ -6,17 +6,20 @@ extends RefCounted
 ## nothing to see or hit, named for its system ("Sol Beacon"). Sensors find it
 ## by its tachyon halo (SpaceObject.tachyon_halo_m, 30 km), whatever hyperspace
 ## does to sensors; fog of war then shows it on the HUD and lets it be
-## targeted like a station. Tachyon beams between beacons come later.
+## targeted like a station. Beacons are joined by tachyon beams (TachyonBeams):
+## a ship that picks one up detects the beacons at its ends.
 
 const SCENE_ID := &"b5:nav_beacon"
 
 
 ## Server: puts a beacon at the point of every system in [param galaxy] that has
-## one, in its hyperspace zone (none without one). Once, as the world is built.
+## one, in its hyperspace zone (none without one), and joins them by beams.
+## Once, as the world is built.
 static func place_all(galaxy: Galaxy) -> void:
 	var hyperspace := galaxy.zones.hyperspace()
 	if hyperspace == null:
 		return
+	var placed: Array[SpaceObject] = []
 	for system in galaxy.zones.systems():
 		if system == hyperspace or not system.has_hyperspace_point():
 			continue
@@ -27,3 +30,5 @@ static func place_all(galaxy: Galaxy) -> void:
 		beacon.name = "%s Beacon" % system.title()
 		beacon.transform = Transform3D(Basis(), system.hyperspace_point)
 		hyperspace.add_object(beacon)
+		placed.append(beacon)
+	hyperspace.beams.connect_nearest(placed)

@@ -43,6 +43,8 @@ var ship_scan_timer := Timer.new()
 var crew_timer := Timer.new()
 ## The shots flying here (weapons netcode).
 var shots := ShotField.new(self)
+## Server: the tachyon beams between nav beacons here (hyperspace only; NavBeacons).
+var beams := TachyonBeams.new()
 
 func _ready():
 	if celestial_system_id != &"":

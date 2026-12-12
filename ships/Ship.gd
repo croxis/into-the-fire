@@ -1159,12 +1159,13 @@ func emissions_for(thrust_newtons: float) -> Vector3:
 
 
 ## Server: whether this ship's sensors pick up [param other_ship] now
-## (ShipSensors.detects, through its zone's sensor_medium), kept in
-## detected_ships.
+## (ShipSensors.detects, through its zone's sensor_medium; or a tachyon beam
+## that ends at it, TachyonBeams), kept in detected_ships.
 func sensor_check(other_ship: SpaceObject) -> bool:
 	var zone := System.find_for(self)
 	var medium: SensorMedium = zone.sensor_medium if zone else null
-	var detected := sensor != null and ShipSensors.detects(sensor, global_position, other_ship, medium)
+	var detected := sensor != null and (ShipSensors.detects(sensor, global_position, other_ship, medium)
+			or (zone != null and zone.beams.reveals(sensor, global_position, other_ship)))
 	if detected:
 		if other_ship not in detected_ships:
 			detected_ships.append(other_ship)

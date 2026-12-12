@@ -58,8 +58,14 @@ puts each system's jump gate at a point there: `Scenario.hyperspace_points`, sys
   (`NavBeacons.place_all`, content `b5:nav_beacon`). Nothing to see or hit, nobody's (amber on the HUD).
   Any ship with sensors within its 30 km tachyon halo (`SpaceObject.tachyon_halo_m`) detects it, whatever
   hyperspace does to sensors, so fog of war shows it in `ContactBrackets` and it can be targeted like a
-  station; out of the halo it becomes a ghost that stays put. Not yet: tachyon beams between beacons and a
-  tachyon sensor channel (seen from the beam, further out). Tests in `tests/unit/test_nav_beacons.gd`.
+  station; out of the halo it becomes a ghost that stays put. Tests in `tests/unit/test_nav_beacons.gd`.
+- **Tachyon beams** join each beacon to (at least) its 3 nearest (`TachyonBeams`, `System.beams`, server only). A
+  beam's signal falls off with the square of the distance from it (0.36 at 1 km: a tachyon sensitivity of 1,
+  `Sensor.tachyon_sensitive`, every ship's default, holds it within 600 m); hyperspace doesn't dull it. A
+  ship that picks up a beam detects the beacons at both its ends: coming out of Ran's gate onto the beam,
+  Sol's beacon shows 50 km away. Drift off it and Sol becomes a ghost. Not yet: currents (to make holding
+  the beam a task), a HUD cue for the beam itself, content-chosen beams. Tests in
+  `tests/unit/test_tachyon_beams.gd`.
 
 A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to
 jump to", `JumpGateControl.refusal_for`): a ship going in would be lost.
