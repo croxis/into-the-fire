@@ -29,3 +29,6 @@ The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`
   sit 13 m up and 31 m out). Four `Gun`s each under `Body/Head/Guns` (10 damage, 1 s, 1000 m/s:
   placeholders) and a `camera` (the owner's export: its gunner's view). One console per turret,
   `Consoles/Turret1..10` (`console_turret.tscn`), in `Guns` order.
+- **Hull**: 84 StaticBody3Ds below the ship (its own body has no shapes). They are made kinematic and moved with
+  it each tick (`CarriedHull`, 2026-12-09): the server by its flight, a client by where it is drawn.
+  Static, they stood still in the step and stopped a launching fighter beside B5 dead in Ran's frame.

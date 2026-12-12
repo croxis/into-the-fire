@@ -19,6 +19,10 @@ burn (`HelmCapability.flip_and_burn`). Hyperion: `earth alliance/hyperion/CLAUDE
 A thruster with `steers` off never fires to turn the ship; `color` tints its plume (an instance
 parameter of `sfx/Thruster.tres`). Raider fighter's balance: `raiders/CLAUDE.md`.
 
+Ships have no CCD (owner, 2026-12-09): Jolt sweeps a CCD body against others where they are after the step,
+so beside B5 (37.6 m a tick) a ship was swept into a hull moving with it. Hull bodies below a flying ship
+move with it (`CarriedHull`); a railed one's, `OrbitRails`. Place ships with `place()`, not `global_transform`.
+
 `Ship.thrust` uses the ship's basis for force directions and lever arms, so scale changes thrust: place
 ships with position and rotation only (`orthonormalized()`; Babylon 5's launch-arm spawn points sit at scale
 0.81). `FlightIntegrator.step` keeps any scale, as Jolt does.
