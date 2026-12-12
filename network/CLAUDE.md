@@ -14,6 +14,8 @@ content goes in its `.tscn` list, or it exists on the server alone while its cre
 
 ## Interest management (fog of war)
 
+Decision: `docs/adr/0004-interest-fog-of-war.md`.
+
 Interest management (N5, `network/interest.gd`, `Galaxy.interest`): the server decides which ships each
 client is told about; a ship a client doesn't know does not exist there. The rule is fog of war: the ships
 in the player's system that are in their top-level faction's sensor picture (`FogOfWar.pictures_of`: its own
