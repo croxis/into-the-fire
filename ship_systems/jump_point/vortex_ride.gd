@@ -37,12 +37,17 @@ var drift := Vector3.ZERO
 ## [param drift]: the vortex's velocity (OrbitRails.velocity_of), at which the
 ## whole path moves; [param frame] is where the vortex is at from_tick.
 static func out_of(frame: Transform3D, offset: Vector2, depth: float, speed: float,
-		from_tick: int, ticks: int, length := 0.0, drift := Vector3.ZERO) -> VortexRide:
+		from_tick: int, ticks: int, length := 0.0, drift := Vector3.ZERO, roll := 0.0) -> VortexRide:
 	var ride := VortexRide.new()
 	ride.drift = drift
 	var f := frame.orthonormalized()
-	# A ship's nose is its -Z: turned half round from the frame, it faces out (+Z).
-	var facing := Basis(-f.basis.x, f.basis.y, -f.basis.z)
+	# A ship's nose is its -Z: turned half round from the frame, it faces out
+	# (+Z). Its up is [param roll] radians from the frame's Y toward its X, as it
+	# went in (roll_in): the mouth is an ellipse, and the pilot keeps their roll
+	# against it (owner, 2026-12-12).
+	var up := f.basis.y * cos(roll) + f.basis.x * sin(roll)
+	var back := -f.basis.z
+	var facing := Basis(up.cross(back), up, back)
 	ride.start = Transform3D(facing, f * Vector3(offset.x, offset.y, -depth))
 	var widening := 1.0 / (1.0 - depth / length) if length > depth else 1.0
 	ride.end = Transform3D(facing, f * Vector3(offset.x * widening, offset.y * widening, 0.0))
@@ -59,6 +64,14 @@ static func out_of(frame: Transform3D, offset: Vector2, depth: float, speed: flo
 		Log.log(["Vortex ride: exit speed capped at %.0f m/s (was %.0f)" % [ride.exit_speed, speed]],
 				Log.MessageType.WARNING)
 	return ride
+
+
+## How [param ship_basis] is rolled about the axis of a vortex at
+## [param frame]: radians of its up from the frame's Y toward its X (for
+## out_of's roll).
+static func roll_in(frame: Transform3D, ship_basis: Basis) -> float:
+	var up := frame.basis.orthonormalized().inverse() * ship_basis.orthonormalized().y
+	return atan2(up.x, up.y)
 
 
 ## Whether it drives the ship at [param tick] (from start_tick, before end_tick).

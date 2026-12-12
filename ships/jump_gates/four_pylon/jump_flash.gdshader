@@ -10,7 +10,9 @@ uniform float flash_strength = 1.0;
 
 void vertex() {
 	float radius = length(MODEL_MATRIX[0].xyz);
-	vec4 center = VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
+	// MODELVIEW_MATRIX, not VIEW_MATRIX * MODEL_MATRIX: the double build works it out
+	// precisely, while the product in floats is kilometres off at a gate 1-5 AU out.
+	vec4 center = MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
 	// Draw a little in front, so the glow washes over the pylon it sits on.
 	float distance_to_eye = length(center.xyz);
 	float pull = min(radius * 0.6, distance_to_eye * 0.5);

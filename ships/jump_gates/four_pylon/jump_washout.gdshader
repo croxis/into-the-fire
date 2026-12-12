@@ -15,7 +15,8 @@ varying vec2 gate_pos;
 varying float strength;
 
 void vertex() {
-	vec4 view = VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
+	// MODELVIEW_MATRIX: precise in the double build (see jump_flash.gdshader).
+	vec4 view = MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
 	vec4 clip = PROJECTION_MATRIX * view;
 	gate_pos = clip.w > 0.0 ? clip.xy / clip.w : vec2(0.0);
 	float distance_to_eye = length(view.xyz);

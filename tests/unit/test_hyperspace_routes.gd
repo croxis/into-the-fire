@@ -204,3 +204,28 @@ func test_a_ship_near_the_point_does_not_hold_an_opening_made_for_something_else
 	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
 	_run(2, drive.vortex_tick() + 600 + idle)
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed when unused, as ever")
+
+
+func test_a_ship_keeps_its_roll_against_the_vortex_through_a_jump() -> void:
+	# Owner 2026-12-12: in with the narrow axis up, out with the narrow axis up
+	# (the mouth is an ellipse: wide along Y, narrow along X).
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	control.server_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	control.server_tick(2)
+	drive.server_tick(drive.vortex_tick())
+	var entry := _points_in(hyperspace)[0]
+	var exit := _points_in(system)[0]
+	var hazard: VortexHazard = entry.get_component(VortexHazard)
+	var timeline: VortexTimeline = entry.get_component(VortexTimeline)
+	var f := entry.global_basis
+	# Nose in along -Z, its up along the narrow axis (X).
+	ship.place(Transform3D(Basis(-f.y, f.x, f.z), entry.global_transform * Vector3(0, 0, -hazard.transition_depth - 10)))
+	ship.linear_velocity = -f.z * 500.0
+	hazard.server_tick(drive.vortex_tick() + timeline.ticks_for(&"open") + 1)
+	var moved: Ship = system.get_ships()[0] if system.get_ships().size() == 1 else null
+	assert_not_null(moved)
+	if moved == null:
+		return
+	assert_almost_eq(moved.global_basis.y.dot(exit.global_basis.x), 1.0, 0.001, "up along the exit's narrow axis")
+	assert_almost_eq(moved.global_basis.z.dot(-exit.global_basis.z), 1.0, 0.001, "nose out")

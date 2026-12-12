@@ -88,7 +88,8 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	var exit_frame := exit_hazard.frame_at(tick + 1) if exit_hazard else exit.global_transform
 	var ride := VortexRide.out_of(exit_frame, Vector2(local.x, local.y), depth,
 			exit_speed(ship), tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
-			exit_hazard.length if exit_hazard else 0.0, OrbitRails.velocity_of(exit, tick + 1))
+			exit_hazard.length if exit_hazard else 0.0, OrbitRails.velocity_of(exit, tick + 1),
+			VortexRide.roll_in(frame, ship.global_basis))
 	var moved := ZoneTransfer.move(ship, to, ride.start, Vector3.ZERO, Vector3.ZERO, ride.to_data())
 	if moved and moved.galaxy:
 		# Its own sensors see the vortex around it now, not at the next scan:
