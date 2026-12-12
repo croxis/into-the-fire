@@ -3,8 +3,8 @@ extends GutTest
 ## a CelestialSystem) and its zone (b5:ran), whose Ephemeris places them by the
 ## netfox tick. Values: design doc "Star systems and celestial bodies"
 ## (owner 2026-12-06): Epsilon III fixed at 1.058 AU, its Luna-ratio moon at
-## 33,000 km, Babylon 5 at the moon's L5 with a 300 km frame, and the jump gate
-## on B5's orbit 35 km behind it.
+## 33,000 km, Babylon 5 at 22,000 km with a 300 km frame, and the jump gate
+## 50 km from B5 (owner, 2026-12-12: 22,000 km orbit).
 
 const HOUR := 3600.0
 
@@ -36,15 +36,17 @@ func test_the_star_does_not_pull_ships() -> void:
 	assert_false(bodies.find(&"epsilon_eridani").pulls_ships)
 
 
-func test_babylon_5_trails_the_moon_by_60_degrees_at_2257_metres_a_second() -> void:
-	assert_almost_eq(ephemeris.velocity_of(&"babylon_5", 0.0).length(), 2257.3, 0.5)
-	assert_almost_eq(ephemeris.period_of(&"babylon_5") / HOUR, 25.51, 0.01)
-	for t in [0.0, 7 * HOUR, 3.0e7]:
-		var planet := ephemeris.position_of(&"epsilon_iii", t)
-		var moon := ephemeris.position_of(&"epsilon_iii_moon", t) - planet
-		var station := ephemeris.position_of(&"babylon_5", t) - planet
-		assert_almost_eq(rad_to_deg(station.angle_to(moon)), 60.0, 1e-6, "t=%s" % t)
-		assert_gt(station.cross(moon).y, 0.0, "the moon leads (t=%s)" % t)
+func test_babylon_5_orbits_at_22000_km_with_the_moon_60_degrees_ahead_at_tick_0() -> void:
+	# Moved in from the moon's orbit (owner, 2026-12-12) so the gate's exit looks at
+	# B5 against the planet; it is no longer at the moon's L5.
+	assert_almost_eq(ephemeris.velocity_of(&"babylon_5", 0.0).length(), 2764.7, 0.5)
+	assert_almost_eq(ephemeris.period_of(&"babylon_5") / HOUR, 13.89, 0.01)
+	var planet := ephemeris.position_of(&"epsilon_iii", 0.0)
+	var moon := ephemeris.position_of(&"epsilon_iii_moon", 0.0) - planet
+	var station := ephemeris.position_of(&"babylon_5", 0.0) - planet
+	assert_almost_eq(station.length(), 22000.0e3, 1.0)
+	assert_almost_eq(rad_to_deg(station.angle_to(moon)), 60.0, 1e-6)
+	assert_gt(station.cross(moon).y, 0.0, "the moon leads")
 
 
 func test_babylon_5_has_a_300_km_frame_outside_the_moons_soi() -> void:
@@ -55,13 +57,29 @@ func test_babylon_5_has_a_300_km_frame_outside_the_moons_soi() -> void:
 	assert_almost_eq(ephemeris.soi_radius_of(&"epsilon_iii_moon") / 1000.0, 5710.0, 10.0)
 
 
-func test_the_jump_gate_rides_babylon_5s_orbit_35_km_behind() -> void:
+func test_the_jump_gate_body_trails_babylon_5_by_50_km() -> void:
+	# A fixture for rails tests; the Ran scenarios ride babylon_5 with an offset.
 	for t in [0.0, 5 * HOUR, 3.0e7]:
 		var station := ephemeris.position_of(&"babylon_5", t)
 		var gate := ephemeris.position_of(&"jump_gate", t)
-		assert_almost_eq(station.distance_to(gate), 35000.0, 5.0, "t=%s" % t)
+		assert_almost_eq(station.distance_to(gate), 50000.0, 5.0, "t=%s" % t)
 		var ahead := ephemeris.velocity_of(&"babylon_5", t)
 		assert_lt((gate - station).dot(ahead), 0.0, "behind it (t=%s)" % t)
+
+
+func test_the_gate_looks_at_babylon_5_with_the_planet_behind_it_at_tick_0() -> void:
+	# The exit view (owner, 2026-12-12): the gate rides 50 km from B5, away from the
+	# planet, and its ships leave along its local +X, turned to point at B5.
+	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
+	var gate: ScenarioShip = scenario.ships.filter(func(e: ScenarioShip) -> bool:
+		return e.content_id == &"b5:jump_gate" and e.system == &"b5:ran")[0]
+	assert_eq(gate.rails_body, &"babylon_5")
+	var planet := ephemeris.position_of(&"epsilon_iii", 0.0)
+	var station := ephemeris.position_of(&"babylon_5", 0.0)
+	var at := station + gate.rails_offset
+	var forward := Basis.from_euler(gate.rotation_degrees * (PI / 180.0)) * Vector3.RIGHT
+	assert_lt(rad_to_deg((station - at).angle_to(forward)), 0.1, "ships leave toward B5")
+	assert_lt(rad_to_deg((planet - at).angle_to(forward)), 0.1, "the planet behind it")
 
 
 func test_a_new_world_opens_with_babylon_5_in_sunlight() -> void:

@@ -160,9 +160,9 @@ B5 sits at L5 of Epsilon III and its moon (JMS), in orbit around Epsilon III (di
 | Epsilon III | 0.75 g, radius 4,778 km, 0.42 M⊕ (2.52e24 kg) |
 | Moon | Luna mass ratio: 3.14e22 kg, radius 1,308 km, 0.125 g, SOI 5,710 km |
 | Moon orbit | circular, 33,000 km from Epsilon III's centre, 25.51 h |
-| Babylon 5 | the moon's orbit, 60° behind it; 2,257 m/s; outside the moon's SOI |
-| B5 in shadow | about 71 min every orbit |
-| Epsilon III's pull at B5 | 0.154 m/s²; without gravity a parked ship drifts about 280 m a minute |
+| Babylon 5 | circular, 22,000 km from Epsilon III's centre (owner, 2026-12-12, so the gate looks at it against the planet); 2,765 m/s, 13.89 h; outside the moon's SOI |
+| B5 in shadow | about 58 min every orbit |
+| Epsilon III's pull at B5 | 0.347 m/s²; without gravity a parked ship drifts about 625 m a minute |
 | Epsilon Eridani | K2V, 0.82 M☉, 0.74 R☉, 0.33 L☉ |
 
 Epsilon III's distance from the star (1.058 AU in `system_template.gd`) has no source. The real planet Epsilon Eridani b is at 3.5 AU.

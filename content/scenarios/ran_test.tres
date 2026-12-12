@@ -36,9 +36,10 @@ script = ExtResource("3_h5nh7")
 content_id = &"b5:jump_gate"
 ship_name = "Babylon 5 Jump Gate"
 system = &"b5:ran"
-rotation_degrees = Vector3(0, 90, 0)
+rotation_degrees = Vector3(0, 180, 0)
 faction = "Babylon 5"
-rails_body = &"jump_gate"
+rails_body = &"babylon_5"
+rails_offset = Vector3(50000, 0, 0)
 
 [resource]
 script = ExtResource("2_q57ly")

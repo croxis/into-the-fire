@@ -22,7 +22,7 @@ func _beside_b5(metres: float, tick: float) -> Vector3:
 
 
 func test_a_ship_beside_babylon_5_is_drawn_beside_it_as_shown_now() -> void:
-	# Drawn 15 ticks in the past while B5 is shown now: 560 m behind it, unshifted.
+	# Drawn 15 ticks in the past while B5 is shown now: 690 m behind it, unshifted.
 	var frame := FrameShift.new()
 	var at := 1000.0
 	var shown := 1015.0
@@ -30,7 +30,7 @@ func test_a_ship_beside_babylon_5_is_drawn_beside_it_as_shown_now() -> void:
 	var moved := ship + frame.shift(ephemeris, ship, at, shown, 1015)
 	assert_eq(frame.body, &"babylon_5")
 	assert_almost_eq(moved - _b5(shown), ship - _b5(at), Vector3.ONE * 1e-3, "the same offset from B5")
-	assert_almost_eq((_b5(shown) - _b5(at)).length(), 15 * 37.6, 1.0)
+	assert_almost_eq((_b5(shown) - _b5(at)).length(), 15 * 46.1, 1.0)
 
 
 func test_its_velocity_turns_with_the_body() -> void:

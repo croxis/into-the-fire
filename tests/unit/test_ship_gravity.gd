@@ -46,7 +46,7 @@ func test_the_force_is_its_mass_times_the_gravity_where_it_is() -> void:
 	var s := FlightIntegrator.FlightState.new()
 	s.transform = fighter.global_transform
 	var g := system.ephemeris.gravity_at(s.transform.origin, System.seconds_at(100))
-	assert_almost_eq(g.length(), 0.154, 0.002, "Epsilon III's pull at B5's orbit")
+	assert_almost_eq(g.length(), 0.347, 0.002, "Epsilon III's pull at B5's orbit")
 	assert_almost_eq(fighter.outside_force(s, Vector3.ZERO, 100), g / fighter.flight.inverse_mass,
 			Vector3.ONE * 1e-6)
 

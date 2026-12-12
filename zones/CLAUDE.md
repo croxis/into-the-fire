@@ -22,7 +22,7 @@ with the final graphics settings: MSAA changes every pipeline, so `DisplayManage
 player's settings (`apply`) before it runs. Startup gains about 0.8 s (one ~1 s frame, covered).
 
 Draw distance: `ZoneView` draws at least `MIN_FAR` (100 km) whatever the zone camera says (ship cameras keep
-Godot's 4 km default), so the jump gate 35 km from Babylon 5 is seen (owner, 2026-12-04).
+Godot's 4 km default), so the jump gate 50 km from Babylon 5 is seen (owner, 2026-12-04).
 
 ## Zone transfer (hyperspace slice 1a)
 

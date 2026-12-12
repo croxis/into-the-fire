@@ -114,7 +114,7 @@ func enemies() -> Array[Ship]:
 
 ## Server: sends every enemy pilot (a wing pilot aboard an enemy ship, its
 ## carriers' passengers among them, who then launch) to attack the target:
-## an INTERCEPT assigned outright, so it is followed from the gate 35 km out,
+## an INTERCEPT assigned outright, so it is followed from the gate 50 km out,
 ## beyond the doctrine's intercept_range (CrewOrders.can_do); near it they
 ## fight whatever hostile is nearest (Engagement), defenders or the target.
 ## Re-aimed as the target moves; orders of pilots no longer in the world are

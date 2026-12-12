@@ -122,7 +122,7 @@ func test_render_scale() -> void:
 
 
 func test_far_enough_to_see_the_jump_gate_from_babylon_5() -> void:
-	# Ship cameras keep Godot's 4 km default; the gate is 35 km from B5 (owner).
+	# Ship cameras keep Godot's 4 km default; the gate is 50 km from B5 (owner).
 	var source := Camera3D.new()
 	var rig := Camera3D.new()
 	add_child_autofree(source)

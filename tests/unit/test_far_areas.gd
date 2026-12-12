@@ -148,7 +148,7 @@ func test_far_out_flying_slowly_into_a_hyperions_bay_docks() -> void:
 func test_beside_b5_on_rails_a_fighter_moving_with_it_docks() -> void:
 	var b5 := _babylon_5()
 	await Ticks.run(1)
-	_assert_far(b5, 2257.3, "B5")
+	_assert_far(b5, 2764.7, "B5")
 	var bay: Area3D = b5.deck.lanes()[0]
 	var fighter := _fighter(b5.global_position + Vector3(0, 0, 20000), b5.motion_velocity())
 	var pilot: int = fighter.get_crew()[0].pilot_id
@@ -163,7 +163,7 @@ func test_beside_b5_on_rails_a_fighter_moving_with_it_docks() -> void:
 func test_beside_b5_on_rails_a_fighter_keeping_station_is_inside_the_bay() -> void:
 	var b5 := _babylon_5()
 	await Ticks.run(1)
-	_assert_far(b5, 2257.3, "B5")
+	_assert_far(b5, 2764.7, "B5")
 	var bay: Area3D = b5.deck.lanes()[0]
 	var fighter := _fighter(_shape(bay).global_position, b5.motion_velocity())
 	await Ticks.run(10, 1)
@@ -175,7 +175,7 @@ func test_beside_b5_on_rails_a_fighter_keeping_station_is_inside_the_bay() -> vo
 func test_beside_b5_on_rails_a_fighter_60_m_off_the_bay_is_not_inside() -> void:
 	var b5 := _babylon_5()
 	await Ticks.run(1)
-	_assert_far(b5, 2257.3, "B5")
+	_assert_far(b5, 2764.7, "B5")
 	var bay: Area3D = b5.deck.lanes()[0]
 	# The bay's box is 2.8 x 17.7 x 53.8 m: 60 m off along each of its axes.
 	for axis in 3:

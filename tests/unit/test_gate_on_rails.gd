@@ -40,7 +40,7 @@ func test_a_ship_flies_into_a_moving_gates_vortex_and_reaches_hyperspace() -> vo
 	if point == null:
 		return
 	var drift := OrbitRails.velocity_of(point, tick)
-	assert_almost_eq(drift.length(), 2257.0, 5.0, "it moves with the gate")
+	assert_almost_eq(drift.length(), 2764.7, 5.0, "it moves with the gate")
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
 	fighter.name = "Jumper"
 	ran.add_ship(fighter)

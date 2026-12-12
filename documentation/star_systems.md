@@ -273,8 +273,10 @@ Jupiter, Io, and the Sol jump gate. Only these four so far.
 - **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum
   frame times. Until saves exist, orbits restart when the server restarts.
 - **A body's orbit uses only its parent's mass.** Bodies on the same orbit share its period, so a
-  Lagrange point or a convoy is the same elements with another `mean_anomaly_deg`: B5 is at the moon's L5
-  (60° behind), and the gate trails B5 by 35 km (an angle of 2·asin(35 / (2 · 33,000)) = 0.060768°).
+  Lagrange point or a convoy is the same elements with another `mean_anomaly_deg`. (B5 was at the moon's L5;
+  since 2026-12-12 it is on its own 22,000 km orbit, so it drifts from the moon.) The `jump_gate` body trails
+  B5 by 50 km and only the rails tests use it: the Ran scenarios ride `babylon_5` with `rails_offset`
+  (50 km, away from the planet at tick 0, so the exit looks at B5 against Epsilon III around tick 0).
 - **Gravity is patched conics.** A ship feels only the body whose SOI it is in, plus that body's own
   acceleration on its rails, so it keeps up with a moon. Keep stations outside moons' SOIs unless they are
   meant to orbit the moon.
@@ -300,5 +302,5 @@ Jupiter, Io, and the Sol jump gate. Only these four so far.
   is fine; per shot and ship is not: the server's rewind moved each ship with its body for every shot and
   held the server at 1 frame a second under a player's fire, until each ship's rewound pose was kept for
   the tick (`ShotField._rewound_pair`).
-- **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 33,000 km round Epsilon III
-  (0.421875 M⊕) does 2,257 m/s, one orbit per 25.51 h. The tests are the quickest place to try values.
+- **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 22,000 km round Epsilon III
+  (0.421875 M⊕) does 2,765 m/s, one orbit per 13.89 h. The tests are the quickest place to try values.

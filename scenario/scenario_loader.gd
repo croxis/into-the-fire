@@ -202,6 +202,7 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 			var rails := object.get_component(OrbitRails) as OrbitRails
 			if rails:
 				rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
+				rails.offset = entry.rails_offset
 			else:
 				push_error("Scenario: %s has no OrbitRails to ride %s" % [entry.content_id, entry.rails_body])
 		var near := _near_body(entry, system)

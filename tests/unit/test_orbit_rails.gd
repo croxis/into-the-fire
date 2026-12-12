@@ -57,7 +57,7 @@ func test_it_follows_its_body_tick_by_tick() -> void:
 	await Ticks.run(3, 0)
 	# The state after tick 2 is the body at the start of tick 3.
 	assert_almost_eq(station.global_position, _body_at(&"babylon_5", 3), Vector3.ONE * 0.01)
-	assert_almost_eq(station.global_position.distance_to(start), 3 * 2257.3 / 60.0, 0.1, "about 37.6 m a tick")
+	assert_almost_eq(station.global_position.distance_to(start), 3 * 2764.7 / 60.0, 0.1, "about 46 m a tick")
 
 
 func test_it_keeps_the_turn_it_was_placed_with() -> void:
@@ -77,7 +77,7 @@ func test_a_station_on_rails_is_kinematic_and_moves_at_its_bodys_velocity() -> v
 	assert_eq(station.freeze_mode, RigidBody3D.FREEZE_MODE_KINEMATIC)
 	var expected := system.ephemeris.velocity_of(&"babylon_5", System.seconds_at(NetworkTime.tick))
 	assert_almost_eq(station.motion_velocity(), expected, Vector3.ONE * 1e-6)
-	assert_almost_eq(station.motion_velocity().length(), 2257.3, 0.5)
+	assert_almost_eq(station.motion_velocity().length(), 2764.7, 0.5)
 
 
 func test_an_object_off_rails_is_left_alone() -> void:
@@ -130,9 +130,9 @@ func test_the_ran_test_scenario_puts_babylon_5_and_the_gate_on_rails() -> void:
 		return
 	assert_true(station.on_rails())
 	assert_true(gate.on_rails())
-	assert_almost_eq(station.global_position.distance_to(gate.global_position), 35000.0, 5.0)
+	assert_almost_eq(station.global_position.distance_to(gate.global_position), 50000.0, 5.0)
 	var mouth := gate.global_transform * Vector3(5453.7, 90.7, 163.9)
-	assert_almost_eq(mouth.distance_to(station.global_position), 30000.0, 1000.0, "its mouth faces B5")
+	assert_almost_eq(mouth.distance_to(station.global_position), 44546.0, 1000.0, "its mouth faces B5")
 
 
 func test_docking_speed_is_relative_to_a_station_on_rails() -> void:
@@ -176,7 +176,7 @@ func test_a_fighter_leaves_the_arm_with_babylon_5s_velocity() -> void:
 	assert_false(fighter.freeze, "let go")
 	var relative := fighter.linear_velocity - station.motion_velocity()
 	assert_almost_eq(relative.length(), 30.0, 1e-3, "30 m/s off the arm, relative to B5")
-	assert_almost_eq(fighter.linear_velocity.length(), 2257.3, 31.0, "moving with B5")
+	assert_almost_eq(fighter.linear_velocity.length(), 2764.7, 31.0, "moving with B5")
 
 
 func test_on_the_pilots_client_rails_run_at_the_predicted_tick() -> void:
