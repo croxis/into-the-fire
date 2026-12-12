@@ -29,7 +29,7 @@ ships with position and rotation only (`orthonormalized()`; Babylon 5's launch-a
 
 ## Own-ship prediction
 
-Our own reconciler, not netfox rollback: `ShipReconciler` (`ship_reconciler.gd`, `Ship.reconciler`; the
+Our own reconciler, not netfox rollback (decision: `docs/adr/0003-own-ship-prediction.md`): `ShipReconciler` (`ship_reconciler.gd`, `Ship.reconciler`; the
 RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the server through `InputChannel`
 (see `characters/CLAUDE.md`).
 
