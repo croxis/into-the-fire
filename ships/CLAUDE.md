@@ -4,6 +4,8 @@ Loaded when working in `ships/`. Project-wide rules are in the top-level `CLAUDE
 
 ## Flight
 
+Decision: `docs/adr/0008-flight-integrator.md`.
+
 `Ship.gd` extends `SpaceObject` (`space_object.gd`: what every object has) and adds flight. `Engines.gd`
 (per-thruster forces), `crew.gd`, `PID.gd`. Split out of `Ship.gd`:
 `ship_sensors.gd` (emissions, size and detection maths for fog of war), `ship_interest.gd` (which clients a
