@@ -12,10 +12,11 @@ extends RefCounted
 ## again: shift() is that body's move from `at` to the shown tick.
 ##
 ## The body is the one "stopped" means at the ship (Ephemeris.reference_body_at:
-## B5 within 300 km, else the moon or planet whose SOI it is in). Leaving a body
-## outward waits until LEAVE_FACTOR x its reach, so a ship on the edge doesn't
-## flicker between two; and a change of body blends the shift over BLEND_TICKS,
-## since two bodies' shifts differ by hundreds of metres (owner 2026-12-06).
+## B5 within 300 km, a jump gate within 100 km, else the moon or planet whose
+## SOI it is in). Leaving a body outward waits until LEAVE_FACTOR x its reach,
+## so a ship on the edge doesn't flicker between two; and a change of body
+## blends the shift over BLEND_TICKS, since two bodies' shifts differ by
+## hundreds of metres (owner 2026-12-06).
 
 ## How far past a body's reach (its reference frame, or SOI) a ship stays with
 ## it when leaving outward.
@@ -74,14 +75,16 @@ func _choose(ephemeris: Ephemeris, position: Vector3, t: float, now: int) -> voi
 ## having gone with [param current] (empty: none yet): the one "stopped" means
 ## there (Ephemeris.reference_body_at), except that leaving [param current]
 ## outward waits until LEAVE_FACTOR x its reach, so a ship on the edge doesn't
-## flicker between two. Drawing (FrameShift) and flight assist (ShipReference)
-## both choose so.
+## flicker between two. Still inside its reach, a nearer body's frame takes it at
+## once (from a gate's frame to the station it rides, which moves the same).
+## Drawing (FrameShift) and flight assist (ShipReference) both choose so.
 static func choose_body(ephemeris: Ephemeris, current: StringName, position: Vector3, t: float) -> StringName:
 	var found := ephemeris.reference_body_at(position, t)
 	if found == current or current == &"":
 		return found
-	if _is_ancestor(ephemeris, found, current) \
-			and position.distance_to(ephemeris.position_of(current, t)) < _reach(ephemeris, current) * LEAVE_FACTOR:
+	var distance := position.distance_to(ephemeris.position_of(current, t))
+	var reach := _reach(ephemeris, current)
+	if _is_ancestor(ephemeris, found, current) and distance >= reach and distance < reach * LEAVE_FACTOR:
 		return current  # Leaving outward, but only just: stay with it a little longer.
 	return found
 

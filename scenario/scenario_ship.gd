@@ -28,7 +28,8 @@ extends Resource
 ## Its rotation_degrees still applies: it keeps that turn as it orbits.
 @export var rails_body: StringName
 ## With rails_body, how far it rides from that body, in metres (world axes,
-## fixed: OrbitRails.offset). The Ran gate rides 50 km from Babylon 5, turned
+## fixed: OrbitRails.offset). The Ran gate rides its own body (jump_gate, 50 km
+## off Babylon 5 as CelestialBody.offset, so it has its own frame), turned
 ## 180° about Y so its ships leave (its local +X) toward B5 and the planet at tick 0.
 @export var rails_offset := Vector3.ZERO
 ## A body of its system (e.g. babylon_5) it starts beside, free, not on

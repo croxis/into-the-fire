@@ -5,8 +5,9 @@ extends RefCounted
 ## the HUD shows speed relative to it, so a fighter beside Babylon 5 is
 ## "stopped" while moving 2,257 m/s round Epsilon III with it.
 ##
-## The body is FrameShift.choose_body's: B5 within its 300 km frame, else the
-## moon or planet whose SOI the ship is in, leaving outward at 1.1 x its reach.
+## The body is FrameShift.choose_body's: B5 within its 300 km frame (a jump gate
+## within its 100 km one, nearest wins), else the moon or planet whose SOI the
+## ship is in, leaving outward at 1.1 x its reach.
 ## A change of body eases "stopped" over EASE_TICKS, so assist's burn ramps up
 ## instead of kicking (owner, 2026-12-06): the two velocities can differ by
 ## kilometres a second.

@@ -8,12 +8,13 @@ Written for Into The Fire but free of its code.
   astronomers' convention (ecliptic, Z up, degrees); results are in Godot's frame (Y up), metres, m/s.
 - `OrbitElements`: one orbit's six elements, as authored. Semi-major axis in AU, km or m.
 - `CelestialBody`: a body's mass (kg, or solar, Earth or Jupiter masses), radius, parent, orbit,
-  `time_scale` (0 holds it at its epoch position), `pulls_ships` and `reference_radius_km` (a station's
-  own frame for "stopped").
+  `time_scale` (0 holds it at its epoch position), `pulls_ships`, `reference_radius_km` (a station's or
+  gate's own frame for "stopped") and `offset` (with no orbit: rides its parent that far off, as a gate
+  beside a station; the parent needs no mass).
 - `CelestialSystem`: a system's bodies as a resource; `validate()` lists problems.
 - `Ephemeris`: positions, velocities and rails accelerations by time, in the system's frame (origin at the
   root star); `soi_body_at`, `reference_body_at` and `reference_velocity_at` ("stopped" = moving with the
-  SOI body, or with a station inside its reference frame) and
+  SOI body, or with a station or gate inside its reference frame; frames nest, nearest body wins) and
   `gravity_at` (the SOI body's pull plus its rails acceleration, so ships keep up with it).
 
 Rules:

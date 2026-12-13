@@ -213,9 +213,12 @@ func test_the_playtest_has_a_gate_by_babylon_5() -> void:
 		return
 	var g: ScenarioShip = gates[0]
 	assert_eq(g.faction, "Babylon 5")
-	# In Ran it rides B5's rails 50 km off, away from the planet (documentation/star_systems.md).
-	assert_eq(g.rails_body, &"babylon_5")
-	assert_almost_eq(g.rails_offset.length(), 50000.0, 1.0, "50 km from the station")
+	# In Ran it rides its own body, 50 km off B5 away from the planet
+	# (documentation/star_systems.md), so it has its own frame (test_gate_frames.gd).
+	assert_eq(g.rails_body, &"jump_gate")
+	var bodies := load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem
+	assert_eq(bodies.find(&"jump_gate").parent_id, &"babylon_5")
+	assert_almost_eq(bodies.find(&"jump_gate").offset.length(), 50000.0, 1.0, "50 km from the station")
 
 
 func test_the_playtest_has_a_gate_in_orbit_round_io_in_sol() -> void:

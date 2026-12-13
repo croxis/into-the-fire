@@ -57,14 +57,13 @@ func test_babylon_5_has_a_300_km_frame_outside_the_moons_soi() -> void:
 	assert_almost_eq(ephemeris.soi_radius_of(&"epsilon_iii_moon") / 1000.0, 5710.0, 10.0)
 
 
-func test_the_jump_gate_body_trails_babylon_5_by_50_km() -> void:
-	# A fixture for rails tests; the Ran scenarios ride babylon_5 with an offset.
+func test_the_jump_gate_body_rides_babylon_5_50_km_off() -> void:
+	# The Ran scenarios' gate rides it (its own frame, owner 2026-12-12).
 	for t in [0.0, 5 * HOUR, 3.0e7]:
 		var station := ephemeris.position_of(&"babylon_5", t)
 		var gate := ephemeris.position_of(&"jump_gate", t)
-		assert_almost_eq(station.distance_to(gate), 50000.0, 5.0, "t=%s" % t)
-		var ahead := ephemeris.velocity_of(&"babylon_5", t)
-		assert_lt((gate - station).dot(ahead), 0.0, "behind it (t=%s)" % t)
+		assert_almost_eq(gate - station, Vector3(50000.0, 0, 0), Vector3.ONE * 1e-3, "t=%s" % t)
+		assert_eq(ephemeris.velocity_of(&"jump_gate", t), ephemeris.velocity_of(&"babylon_5", t))
 
 
 func test_the_gate_looks_at_babylon_5_with_the_planet_behind_it_at_tick_0() -> void:
@@ -73,10 +72,10 @@ func test_the_gate_looks_at_babylon_5_with_the_planet_behind_it_at_tick_0() -> v
 	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
 	var gate: ScenarioShip = scenario.ships.filter(func(e: ScenarioShip) -> bool:
 		return e.content_id == &"b5:jump_gate" and e.system == &"b5:ran")[0]
-	assert_eq(gate.rails_body, &"babylon_5")
+	assert_eq(gate.rails_body, &"jump_gate")
 	var planet := ephemeris.position_of(&"epsilon_iii", 0.0)
 	var station := ephemeris.position_of(&"babylon_5", 0.0)
-	var at := station + gate.rails_offset
+	var at := ephemeris.position_of(&"jump_gate", 0.0) + gate.rails_offset
 	var forward := Basis.from_euler(gate.rotation_degrees * (PI / 180.0)) * Vector3.RIGHT
 	assert_lt(rad_to_deg((station - at).angle_to(forward)), 0.1, "ships leave toward B5")
 	assert_lt(rad_to_deg((planet - at).angle_to(forward)), 0.1, "the planet behind it")

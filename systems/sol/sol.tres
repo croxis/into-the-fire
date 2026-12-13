@@ -59,6 +59,7 @@ id = &"jump_gate"
 parent_id = &"io"
 radius_km = 0.5
 orbit = SubResource("Resource_gate_orbit")
+reference_radius_km = 100.0
 
 [resource]
 script = ExtResource("2_1oijj")

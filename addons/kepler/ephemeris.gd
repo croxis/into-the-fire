@@ -11,7 +11,7 @@ extends RefCounted
 ## Ships use patched-conic gravity: they feel only the body whose sphere of
 ## influence (SOI) they are in, plus that body's own acceleration on its rails,
 ## so they move with it. "Stopped" means moving with that body, or with a
-## station when inside the station's reference frame.
+## station or gate when inside its reference frame.
 
 var system: CelestialSystem
 ## False when the system failed [method CelestialSystem.validate]: every query
@@ -70,7 +70,7 @@ func orientation_of(id: StringName, t: float) -> Basis:
 	if not valid:
 		return Basis.IDENTITY
 	var body := _by_id[id]
-	if not body.tidal_lock or body.parent_id == &"":
+	if not body.tidal_lock or body.parent_id == &"" or body.orbit == null:
 		return Basis.IDENTITY
 	var local := Kepler.state_at(body.orbit, _by_id[body.parent_id].gm(), t * body.time_scale)
 	var away := local.position.normalized()  # Parent to body: the body's +Z.
@@ -88,7 +88,7 @@ func acceleration_of(id: StringName, t: float) -> Vector3:
 		return _accelerations[id]
 	var body := _by_id[id]
 	var result := Vector3.ZERO
-	if body.parent_id != &"" and body.time_scale != 0.0:
+	if body.parent_id != &"" and body.orbit != null and body.time_scale != 0.0:
 		var parent := _by_id[body.parent_id]
 		var offset := position_of(id, t) - position_of(body.parent_id, t)
 		var r := offset.length()
@@ -102,12 +102,12 @@ func acceleration_of(id: StringName, t: float) -> Vector3:
 
 
 ## One orbit of the body round its parent, in seconds of game time; INF for
-## the root or a held body.
+## the root, a held body or one riding at an offset.
 func period_of(id: StringName) -> float:
 	if not valid:
 		return INF
 	var body := _by_id[id]
-	if body.parent_id == &"" or body.time_scale == 0.0:
+	if body.parent_id == &"" or body.orbit == null or body.time_scale == 0.0:
 		return INF
 	var a := body.orbit.semi_major_axis_m()
 	return Kepler.period(_by_id[body.parent_id].gm(), a) / absf(body.time_scale)
@@ -140,21 +140,29 @@ func soi_body_at(position: Vector3, t: float) -> StringName:
 
 
 ## The body whose velocity "stopped" means at [param position]: a body
-## orbiting the SOI body (a station, say) whose reference frame holds the
-## point, nearest first, else the SOI body itself.
+## orbiting the SOI body (a station or gate) whose reference frame holds the
+## point, else the SOI body itself. Frames nest: a body riding one that has a
+## frame (a gate beside a station) may have its own, and of all the frames
+## holding the point the nearest body's wins (so beside the station it is the
+## station's, though the gate's frame reaches past it).
 func reference_body_at(position: Vector3, t: float) -> StringName:
 	var soi := soi_body_at(position, t)
 	if soi == &"":
 		return soi
 	var found := soi
 	var nearest := INF
-	for child: CelestialBody in _children.get(soi, []):
+	var open: Array = _children.get(soi, []).duplicate()
+	while not open.is_empty():
+		var child: CelestialBody = open.pop_back()
 		if child.reference_radius_km <= 0.0:
 			continue
 		var distance := position.distance_to(position_of(child.id, t))
-		if distance < child.reference_radius_km * 1000.0 and distance < nearest:
+		if distance >= child.reference_radius_km * 1000.0:
+			continue
+		if distance < nearest:
 			found = child.id
 			nearest = distance
+		open.append_array(_children.get(child.id, []))  # Frames inside this one.
 	return found
 
 
@@ -205,7 +213,7 @@ func _use_time(t: float) -> void:
 func _compute_soi_radius(body: CelestialBody) -> float:
 	if body.parent_id == &"":
 		return INF
-	if body.gm() <= 0.0:
+	if body.gm() <= 0.0 or body.orbit == null:
 		return 0.0
 	return Kepler.soi_radius(body.orbit.semi_major_axis_m(), body.gm(), _by_id[body.parent_id].gm())
 
@@ -218,7 +226,11 @@ func _state(id: StringName, t: float) -> Kepler.State:
 		return _states[id]
 	var body := _by_id[id]
 	var s := Kepler.State.new()
-	if body.parent_id != &"":
+	if body.parent_id != &"" and body.orbit == null:  # Rides its parent at an offset.
+		var base := _state(body.parent_id, t)
+		s.position = base.position + body.offset
+		s.velocity = base.velocity
+	elif body.parent_id != &"":
 		var parent := _by_id[body.parent_id]
 		var local := Kepler.state_at(body.orbit, parent.gm(), t * body.time_scale)
 		var base := _state(body.parent_id, t)

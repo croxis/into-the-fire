@@ -170,6 +170,14 @@ leaving outward waits until 1.1x that reach). `Ship.reference_velocity(tick)` is
 when the body changes it eases from the old one over `ShipReference.EASE_TICKS` (3 s), so flight assist
 doesn't suddenly brake against a new body (owner 2026-12-06: hysteresis plus easing).
 
+Jump gates have frames too, 100 km (owner 2026-12-12, after a Testbox playtest): Sol's gate orbits Io at
+1.15 km/s, so a ship out of its exit, stopped relative to Io, was pushed away from the gate. A frame can
+hold frames of bodies riding it: Ran's gate is its own body riding B5 50 km off (`CelestialBody.offset`), and
+of the frames holding a point the nearest body's wins (`Ephemeris.reference_body_at`), so beside B5 it is
+B5's though the gate's frame reaches past it. Still inside a frame's reach, a nearer body's frame takes
+over at once; the 1.1x hysteresis is only for leaving outward. An exit ride already moves with its gate
+(`VortexRide.drift`), so the ship comes out stopped in the gate's frame. Tests: `test_gate_frames.gd`.
+
 - **Flight assist** (`HelmCapability._rollback_tick`, and replays through `Ship.replay_thrust` with the
   tick) brakes the velocity relative to it: autobreak beside B5 stops the fighter beside B5.
 - **HUD speed** is relative and names the body: "SPEED: 12.0 m/s REL BABYLON 5" (`Ship.relative_velocity`,
@@ -275,9 +283,9 @@ Jupiter, Io, and the Sol jump gate. Only these four so far.
   frame times. Until saves exist, orbits restart when the server restarts.
 - **A body's orbit uses only its parent's mass.** Bodies on the same orbit share its period, so a
   Lagrange point or a convoy is the same elements with another `mean_anomaly_deg`. (B5 was at the moon's L5;
-  since 2026-12-12 it is on its own 22,000 km orbit, so it drifts from the moon.) The `jump_gate` body trails
-  B5 by 50 km and only the rails tests use it: the Ran scenarios ride `babylon_5` with `rails_offset`
-  (50 km, away from the planet at tick 0, so the exit looks at B5 against Epsilon III around tick 0).
+  since 2026-12-12 it is on its own 22,000 km orbit, so it drifts from the moon.) Ran's `jump_gate` body
+  rides B5 at a fixed offset (`CelestialBody.offset`, no orbit: 50 km along +X, away from the planet at
+  tick 0, so the exit looks at B5 against Epsilon III around tick 0), and the Ran scenarios' gate rides it.
 - **Gravity is patched conics.** A ship feels only the body whose SOI it is in, plus that body's own
   acceleration on its rails, so it keeps up with a moon. Keep stations outside moons' SOIs unless they are
   meant to orbit the moon.

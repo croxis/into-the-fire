@@ -37,11 +37,17 @@ func validate() -> PackedStringArray:
 		var parent := find(body.parent_id)
 		if parent == null:
 			problems.append("%s: unknown parent %s" % [body.id, body.parent_id])
-		elif parent.gm() <= 0.0:
-			problems.append("%s: parent %s has no mass to orbit" % [body.id, body.parent_id])
 		if body.orbit == null:
-			problems.append("%s: has a parent but no orbit" % body.id)
-		elif body.orbit.eccentricity < 0.0 or body.orbit.eccentricity >= 1.0:
+			if body.offset == Vector3.ZERO:
+				problems.append("%s: has a parent but no orbit or offset" % body.id)
+			elif body.mass > 0.0:
+				problems.append("%s: riding at an offset, it can have no mass" % body.id)
+			continue  # Rides its parent at the offset: the parent needs no mass.
+		if body.offset != Vector3.ZERO:
+			problems.append("%s: has both an orbit and an offset" % body.id)
+		if parent != null and parent.gm() <= 0.0:
+			problems.append("%s: parent %s has no mass to orbit" % [body.id, body.parent_id])
+		if body.orbit.eccentricity < 0.0 or body.orbit.eccentricity >= 1.0:
 			problems.append("%s: eccentricity %s is outside [0, 1)" % [body.id, body.orbit.eccentricity])
 		elif body.orbit.semi_major_axis_m() <= 0.0:
 			problems.append("%s: semi-major axis must be positive" % body.id)
