@@ -51,6 +51,8 @@ weapons: `weapons/`.
 - The jump gate (`ships/jump_gates/four_pylon/jump_gate.tscn`, `b5:jump_gate`), fully automated and never crewed (owner), is a frozen `SpaceObject`:
   its `JumpDrive` plays the flashes and sound (`JumpPointAnimation`) and opens the vortex at `VortexMouth` 2.7 s
   in. Scenarios place it like a ship (`ScenarioShip.rotation_degrees`); the Sandbox has one 35 km from B5.
+  On rails it rides its own Kepler body, with a 100 km reference frame (owner 2026-12-12): near it,
+  "stopped" is the gate's velocity (`documentation/star_systems.md`, `test_gate_frames.gd`).
 - Late arrivals: `TimedEffect` joins the open animation's sounds where they'd be by now, loop included.
   Animate a sound's `playing` with discrete keys: a continuous track sets it each frame, restarting it.
 - Players ask by comms (target the gate, C, Request jump: `JumpGateControl.request_jump`, sender-checked: the
