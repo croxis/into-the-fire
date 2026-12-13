@@ -52,7 +52,8 @@ func refresh() -> void:
 		# Lost contact (still in the world, no longer known): the client leaves a
 		# ghost where it was last seen (N5c). Freed ones go as "hidden" only.
 		for ship: SpaceObject in changes[peer]["leaving"]:
-			g._contact_lost.rpc_id(peer, ship.ship_id, contact_data(ship, NetworkTime.tick))
+			if leaves_ghost(ship):
+				g._contact_lost.rpc_id(peer, ship.ship_id, contact_data(ship, NetworkTime.tick))
 		for key in ["leaving", "hidden"]:
 			for ship in changes[peer][key]:  # Untyped: a hidden one may have been freed.
 				if is_instance_valid(ship) and (ship as SpaceObject).is_inside_tree():
@@ -77,6 +78,13 @@ static func objects_in(system: System) -> Array[SpaceObject]:
 	out.assign(system.get_objects().filter(
 			func(o: SpaceObject) -> bool: return not o.is_queued_for_deletion()))
 	return out
+
+
+## Server: whether losing contact with [param object] leaves a ghost: not in a
+## zone that leaves none (System.leaves_ghosts: hyperspace, owner 2026-12-12).
+static func leaves_ghost(object: SpaceObject) -> bool:
+	var system := System.find_for(object)
+	return system == null or system.leaves_ghosts
 
 
 ## Server: what a client is told about [param ship] when its side loses contact

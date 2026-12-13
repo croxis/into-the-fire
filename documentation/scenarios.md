@@ -43,7 +43,8 @@ puts each system's jump gate at a point there: `Scenario.hyperspace_points`, sys
   a component of the beacon, owner 2026-12-12), having been further out since it arrived, opens that
   system's gate on its own (`JumpGateControl.arrival`; auto-open, no request; not for a ship hostile to the
   gate's side; the gate's recharge applies). No beacon, no way out. The gate opens a blue exit at
-  its mouth and a yellow entry at the point in hyperspace, its mouth facing the ship
+  its mouth and a yellow entry at the point in hyperspace, its mouth facing the ship (a wide, level oval,
+  as an upright gate's)
   (`JumpDrive.open_from_hyperspace`), and stays open while that ship is within 15 km. Through the entry,
   the ship rides out of the gate's blue exit in its system (`JumpEntrance.enter`).
 - A ship just out at a gate's point doesn't reopen that gate until it has gone 15 km away and come back.
@@ -59,12 +60,13 @@ puts each system's jump gate at a point there: `Scenario.hyperspace_points`, sys
   (`NavBeacons.place_all`, content `b5:nav_beacon`). Nothing to see or hit, nobody's (amber on the HUD).
   Any ship with sensors within its 30 km tachyon halo (`SpaceObject.tachyon_halo_m`) detects it, whatever
   hyperspace does to sensors, so fog of war shows it in `ContactBrackets` and it can be targeted like a
-  station; out of the halo it becomes a ghost that stays put. Tests in `tests/unit/test_nav_beacons.gd`.
+  station; out of the halo it is gone (hyperspace leaves no ghosts, `System.leaves_ghosts`, owner
+  2026-12-12: nothing that drops out of detection there leaves a mark). Tests in `tests/unit/test_nav_beacons.gd`.
 - **Tachyon beams** join each beacon to (at least) its 3 nearest (`TachyonBeams`, `System.beams`, server only). A
   beam's signal falls off with the square of the distance from it (0.36 at 1 km: a tachyon sensitivity of 1,
   `Sensor.tachyon_sensitive`, every ship's default, holds it within 600 m); hyperspace doesn't dull it. A
   ship that picks up a beam detects the beacons at both its ends: coming out of Ran's gate onto the beam,
-  Sol's beacon shows 50 km away. Drift off it and Sol becomes a ghost. Not yet: currents (to make holding
+  Sol's beacon shows 50 km away. Drift off it and Sol is gone from the HUD. Not yet: currents (to make holding
   the beam a task), a HUD cue for the beam itself, content-chosen beams. Tests in
   `tests/unit/test_tachyon_beams.gd`.
 

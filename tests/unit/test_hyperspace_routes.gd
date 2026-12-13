@@ -146,6 +146,26 @@ func test_without_its_beacon_the_gate_does_not_open_from_hyperspace() -> void:
 	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
 
+func test_the_entry_in_hyperspace_stands_as_an_upright_gate_does() -> void:
+	# Owner 2026-12-12: the oval was 90 degrees off. A gate's mouth has its
+	# narrow axis (X) along the gate's up, so an upright gate shows a wide,
+	# level oval; the entry in hyperspace does the same.
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
+	_tick(1)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	_tick(2)
+	drive.server_tick(drive.vortex_tick())
+	var entries := _points_in(hyperspace)
+	assert_eq(entries.size(), 1)
+	if entries.size() != 1:
+		return
+	var b := entries[0].global_basis
+	assert_almost_eq(b.x.dot(Vector3.UP), 1.0, 1e-6, "narrow axis up")
+	assert_almost_eq(absf(b.y.dot(Vector3.UP)), 0.0, 1e-6, "wide axis level")
+	var local := entries[0].global_transform.affine_inverse() * ship.global_position
+	assert_almost_eq(local, Vector3(0, 0, 14000), Vector3.ONE * 1.0, "still facing the ship")
+
+
 func test_a_ship_that_came_out_at_the_point_does_not_reopen_the_gate() -> void:
 	_starfury(hyperspace, POINT + Vector3(0, 0, 2000))
 	_run(1, 10)

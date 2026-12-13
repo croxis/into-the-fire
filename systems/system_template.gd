@@ -19,6 +19,10 @@ class_name System
 ## b5:epsilon_eridani); empty for none (hyperspace, the test arena).
 @export var celestial_system_id: StringName
 
+## Whether a contact lost here leaves a ghost on the HUD (FogOfWar, N5c).
+## Hyperspace leaves none (owner, 2026-12-12): what drops out of detection
+## there just goes.
+@export var leaves_ghosts := true
 ## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
 ## name, capitalised (title()).
 @export var display_name := ""

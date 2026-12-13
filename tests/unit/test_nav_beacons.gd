@@ -154,3 +154,16 @@ func test_testbox_has_ran_and_sol_beacons() -> void:
 		names.append(String(b.name))
 	names.sort()
 	assert_eq(names, ["Ran Beacon", "Sol Beacon"])
+
+
+func test_nothing_leaves_a_ghost_in_hyperspace() -> void:
+	# Owner, 2026-12-12: no ghost icons in hyperspace when beacons, gates or ships
+	# leave detection; they just go.
+	NavBeacons.place_all(galaxy)
+	assert_false(hyperspace.leaves_ghosts)
+	assert_false(FogOfWar.leaves_ghost(_beacons_in(hyperspace)[0]))
+	var ship := _starfury(hyperspace, Vector3.ZERO)
+	assert_false(FogOfWar.leaves_ghost(ship))
+	var elsewhere := _starfury(system, Vector3.ZERO)
+	assert_true(FogOfWar.leaves_ghost(elsewhere), "elsewhere a lost contact still leaves one")
+
