@@ -13,7 +13,10 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
 - `WaveDirector` (server; `Galaxy.waves`, a child of Galaxy made by `WorldBuilder` with a copy of the rules,
   holding its hulls' scenes so an arrival reads no files). Runs in `after_tick` (`server_tick`, called by
   hand in tests). When a wave is due it opens the gate's blue exit (`JumpDrive.open(tick, EXIT)`, no
-  hyperspace needed; a recharging gate refuses, so the wave waits for it; `gate()` is a jump gate object,
+  hyperspace needed; a gate recharging (2 min after it closes, 30 s idle after opening) or with a vortex up would refuse, so
+  `next_wave_tick`, the HUD countdown, is never before it can open (`gate_wait`, every tick; frozen at 2:00 while a
+  vortex is still up, then runs down); the break counts
+  once from when the last enemy was first seen gone (`_cleared_tick`); `gate()` is a jump gate object,
   never a ship's own drive; a vortex that hasn't come 30 s after opening is tried again), and once it is fully open
   makes the ships in it on a `VortexRide` out, as arrivals from hyperspace do (`JumpEntrance.enter`).
   Each starts at the transition depth or, for a broad hull, as deep as clears the wall (`clear_depth`):

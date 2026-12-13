@@ -60,7 +60,6 @@ func _run_until_wave(director: WaveDirector, wave: int, first: int, limit := 900
 	while director.wave < wave and tick < first + limit:
 		await Ticks.run(10, tick, 10)
 		tick += 10
-	Ticks.excuse_jolt_job_pool(get_errors())
 	return tick
 
 
@@ -93,6 +92,7 @@ func test_the_next_wave_comes_after_a_break_once_the_last_is_gone() -> void:
 	var director := _build()
 	if director == null:
 		return
+	director.gate().recharge_seconds = 0.0  # The break alone (the gate's wait: the test below).
 	var tick := await _run_until_wave(director, 1, 0)
 	var arrived := director.wave_tick
 	assert_eq(director.next_wave_tick, arrived + roundi(director.rules.max_wave_seconds * 60.0),
@@ -102,6 +102,41 @@ func test_the_next_wave_comes_after_a_break_once_the_last_is_gone() -> void:
 	await Ticks.run(WaveDirector.COUNT_EVERY, tick, 10)
 	assert_between(director.next_wave_tick, tick + 60, tick + WaveDirector.COUNT_EVERY + 60,
 			"a second's break after the last is gone (counted every half second)")
+
+
+func test_a_wave_cleared_fast_waits_for_the_gate_and_the_countdown_says_so() -> void:
+	# The gate closes when idle and then recharges (2 minutes in play; short
+	# here). A wave due before it's ready comes once it is, and next_wave_tick
+	# (the HUD countdown) says when: never due while the gate would refuse.
+	var director := _build()
+	if director == null:
+		return
+	var drive := director.gate()
+	drive.recharge_seconds = 3.0
+	(drive.object.get_component(JumpGateControl) as JumpGateControl).idle_close_seconds = 1.0
+	var tick := await _run_until_wave(director, 1, 0)
+	for ship in director.enemies():
+		ship.destroy()
+	var waited := false
+	var due_while_refused := -1
+	var closed_due := -1  # The countdown's due tick once the gate has started closing.
+	var rose := false
+	while director.wave < 2 and tick < 1800:
+		await Ticks.run(10, tick, 10)
+		tick += 10
+		var last := tick - 1
+		if drive.recharge_left(last) > 0:
+			waited = true
+			if last >= director.next_wave_tick and due_while_refused < 0:
+				due_while_refused = last
+		if drive.target == TimedEffect.Target.CLOSED and director.wave == 1 and director.next_wave_tick > last:
+			rose = rose or (closed_due >= 0 and director.next_wave_tick > closed_due)
+			closed_due = director.next_wave_tick
+	assert_false(rose, "once the gate is closing the countdown only runs down, even while its vortex collapses")
+	assert_true(waited, "the break ended while the gate was recharging")
+	assert_eq(due_while_refused, -1, "the countdown never says due while the gate refuses")
+	assert_eq(director.wave, 2, "the second wave came through once the gate was ready")
+	assert_eq(director.enemies().size(), 4, "2 + 2 fighters")
 
 
 func test_a_carrier_wave_brings_a_crewed_carrier() -> void:
@@ -138,7 +173,6 @@ func test_arrivals_ride_out_alive_at_the_exit_speed() -> void:
 	var tick := await _run_until_wave(director, 1, 0)
 	var point := director.gate().jump_point()
 	await Ticks.run(150, tick, 10)  # The 1.5 s ride and a bit.
-	Ticks.excuse_jolt_job_pool(get_errors())
 	var raiders := director.enemies()
 	assert_eq(raiders.size(), 3, "none touched the wall")
 	for ship in raiders:
@@ -184,7 +218,6 @@ func test_the_gates_vortex_moves_with_the_gate() -> void:
 	var point := director.gate().jump_point()
 	var apart := point.global_position - gate.global_position
 	await Ticks.run(60, tick, 10)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_almost_eq(point.global_position - gate.global_position, apart, Vector3.ONE * 1.0,
 			"a second on, still at the gate's mouth (they move 2.26 km/s)")
 
@@ -195,7 +228,6 @@ func test_arrivals_keep_with_babylon_5() -> void:
 		return
 	var tick := await _run_until_wave(director, 1, 0)
 	await Ticks.run(150, tick, 10)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	for ship in director.enemies():
 		assert_lt(ship.relative_velocity().length(), director.rules.exit_speed + 50.0,
 				ship.name + ": out at its exit speed relative to B5, not 2.26 km/s off it")

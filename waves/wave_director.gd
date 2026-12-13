@@ -35,6 +35,10 @@ var wave_tick := -1
 ## The gate is opening for wave + 1.
 var _arriving := false
 var _opened_tick := 0
+## When the current wave's last enemy was first seen gone, or -1.
+var _cleared_tick := -1
+## The gate's drive (gate()), kept so it isn't looked up every tick.
+var _gate: JumpDrive
 ## Attack orders given, by pilot ID -> objective ID.
 var _orders := {}
 var _galaxy: Galaxy
@@ -84,14 +88,26 @@ func _tick(tick: int) -> void:
 	if _arriving:
 		_arrive_if_open(tick)
 		return
-	if wave > 0 and tick % COUNT_EVERY == 0 and enemies().is_empty():
+	# The break counts from when the last enemy was first seen gone, once: a
+	# wait for the gate (below) must not be pulled back to it.
+	if wave > 0 and _cleared_tick < 0 and tick % COUNT_EVERY == 0 and enemies().is_empty():
+		_cleared_tick = tick
 		next_wave_tick = mini(next_wave_tick, tick + _ticks(rules.break_seconds))
+	if not is_instance_valid(_gate) or not _gate.is_inside_tree():
+		_gate = null
+		if tick < next_wave_tick:
+			return  # Found, or a missing one logged, only once a wave is due.
+		_gate = gate()
+		if _gate == null:
+			return
+	# A gate recharging, or with its last vortex still up, would refuse: the
+	# wave waits for it, and next_wave_tick (the HUD countdown) says so as soon
+	# as it can, not only once the wave is due.
+	next_wave_tick = maxi(next_wave_tick, tick + gate_wait(_gate, tick))
 	if tick < next_wave_tick:
 		return
-	var drive := gate()
-	if drive == null:
-		return
-	# A gate still recharging (or with a vortex up) refuses: try again next tick.
+	var drive := _gate
+	# Refused anyway (rarely): try again next tick.
 	if drive.open(tick, JumpVortex.Direction.EXIT):
 		Log.log(["Wave ", wave + 1, ": ", drive.object.name, " opens"], Log.MessageType.INFO)
 		_arriving = true
@@ -168,6 +184,17 @@ func gate() -> JumpDrive:
 	return null
 
 
+## Ticks at [param tick] before [param drive] can open again: its recharge
+## left once it has started closing (its vortex may still be collapsing);
+## while open with a vortex up (it closes itself when idle, JumpGateControl)
+## at least a whole recharge, re-counted each tick until it closes. 0 when it
+## can open.
+static func gate_wait(drive: JumpDrive, tick: int) -> int:
+	if drive.target != TimedEffect.Target.CLOSED and (drive.jump_point() or drive.exit_point()):
+		return drive.recharge_ticks()
+	return drive.recharge_left(tick)
+
+
 func _arrive_if_open(tick: int) -> void:
 	var drive := gate()
 	var point := drive.jump_point() if drive else null
@@ -179,6 +206,7 @@ func _arrive_if_open(tick: int) -> void:
 			_arriving = false
 		return
 	_arriving = false
+	_cleared_tick = -1
 	wave += 1
 	wave_tick = tick
 	next_wave_tick = tick + _ticks(rules.max_wave_seconds)
