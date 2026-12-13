@@ -12,6 +12,8 @@ run on their own fail on this warning (the full suite passes); the AI pilot's lo
 the full suite, so they excuse exactly this warning (`Ticks.excuse_jolt_job_pool`; remove with the fix). The fix belongs in godot-custom's stepping patch (`patches/`): wrap the call in
 `JoltPhysicsServer3D::space_step` with `job_system->pre_step()` / `job_system->post_step()`, as `step()` does.
 
+Zone model decision: `docs/adr/0007-zones-per-physics-world.md`.
+
 ## Render warm-up
 
 `RenderWarmup` (`render_warmup.gd`, added by `entry.gd` on machines that render) draws each ship scene from

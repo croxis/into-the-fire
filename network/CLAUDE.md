@@ -61,6 +61,7 @@ yet: sharing pictures between sides, and the host's own player (the server has e
   synchronizer's authority, so a tampered one could write it): `test_request_audit.gd`. New broadcast RPCs (`.rpc()`) on ship
   nodes would reach clients that don't have the ship: send to the clients that know it.
 - Server log "Interest: peer X now knows N ships (+ more, leaving, gone)".
+- Hyperspace leaves no ghosts.
 
 ## Quitting
 
