@@ -28,6 +28,9 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
 - `Consoles/Cockpit/Camera3DChase` is the pilot's only view (its `camera_path` and
   `other_cameras`); there is no cockpit camera yet. The cockpit's `Helm` and `Weapons` are bound to
   `Engines` and `Guns` (`system_node_path`), as on the Starfury.
+- Two guns in the nose, each with the Starfury's per-gun values (765 m/s, 0.25 s, damage 10: half its
+  firepower; a placeholder, the owner tunes guns) and turned half a turn, since guns fire along their +z. A bare
+  `Gun.tscn` has no values and fires aft: until 2026-12-13 Raiders never shot.
 - It has the Starfury's `sensor` and its Helm's `ship` is set (2026-12-13). A fighter with no sensor is
   blind: its NPC pilot never picks a target. A Helm with no `ship` has no flight assist and errors on launch.
 - No `TargetRecticles` (removed 2026-12-08): that old node from `cockpit.tscn` calls

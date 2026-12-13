@@ -125,3 +125,26 @@ func test_every_fighter_has_sensors_and_a_bound_helm() -> void:
 						assert_eq(part.ship, craft, "%s: its helm's ship" % id)
 		if craft:
 			craft.free()
+
+
+func test_every_fighters_guns_fire_forwards() -> void:
+	# The guns of a new hull start with no values and their +z (the way they
+	# fire) aft: such a fighter never shoots.
+	for id: StringName in Content.registry.ids(&"ship"):
+		var craft := Content.instantiate(id) as Ship
+		if craft == null:
+			continue
+		if craft.is_station or craft.is_capital:
+			craft.free()
+			continue
+		add_child_autofree(craft)
+		var guns := craft.get_node("Guns").find_children("*", "Node3D", false).filter(
+				func(n: Node) -> bool: return n is Gun)
+		assert_gt(guns.size(), 0, "%s is armed" % id)
+		for gun: Gun in guns:
+			var what := "%s %s" % [id, gun.name]
+			assert_gt(gun.speed, 0.0, what + ": bolt speed")
+			assert_gt(gun.damage, 0.0, what + ": damage")
+			assert_gt(gun.cooldown, 0.0, what + ": cooldown")
+			assert_gt(gun.bolt_radius, 0.0, what + ": bolt radius")
+			assert_gt(gun.global_basis.z.normalized().dot(-craft.global_basis.z), 0.99, what + " fires forwards")

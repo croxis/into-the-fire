@@ -72,7 +72,7 @@ func play_fire_sound() -> void:
 ## A shot from the muzzle at [param tick]: along the gun's +z at its speed,
 ## plus its ship's own velocity. Guns fire along +z, not Godot's -z forward:
 ## the scenes are built that way (the Starfury's Guns node is turned half a
-## turn, so its guns' +z is the ship's forward).
+## turn, the Raider fighter's guns each are, so their +z is the ship's forward).
 func make_shot(tick: int) -> Shot:
 	var ship := ShotField._ship_of(self)
 	var v := global_basis.z.normalized() * speed

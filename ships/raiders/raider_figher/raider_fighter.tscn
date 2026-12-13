@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://c3p7xnj0i5n30" path="res://ship_systems/workstations/weapons.tscn" id="4_jb54c"]
 [ext_resource type="PackedScene" uid="uid://6u6jlqx8yil3" path="res://ship_systems/workstations/helm.tscn" id="5_fl5p5"]
 [ext_resource type="Resource" path="res://ship_systems/sensors/starfury_sensor.tres" id="6_sensor"]
+[ext_resource type="AudioStream" uid="uid://bk2mc4i3b3wmq" path="res://sfx/starfurybolt.wav" id="7_bolt"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_5ebqf"]
 size = Vector3(31.904497099929586, 3.1246263499015186, 15.40256683430016)
@@ -19,10 +20,28 @@ center_of_mass_mode = 1
 sensor = ExtResource("6_sensor")
 
 [node name="Gun" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="0" unique_id=1377631780 instance=ExtResource("2_o5ah2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.54484091253491, -0.01285649743811123, -4.8936155143459965)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.54484091253491, -0.01285649743811123, -4.8936155143459965)
+damage = 10.0
+cooldown = 0.25
+speed = 765.0
+bolt_radius = 0.5
+growth = 0.5
+
+[node name="AudioStreamPlayer3D" parent="Guns/Gun" index="0"]
+stream = ExtResource("7_bolt")
+volume_db = -10.0
 
 [node name="Gun2" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="1" unique_id=1956642144 instance=ExtResource("2_o5ah2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.544999999998254, -0.01300000000628642, -4.894000000000233)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.544999999998254, -0.01300000000628642, -4.894000000000233)
+damage = 10.0
+cooldown = 0.25
+speed = 765.0
+bolt_radius = 0.5
+growth = 0.5
+
+[node name="AudioStreamPlayer3D" parent="Guns/Gun2" index="0"]
+stream = ExtResource("7_bolt")
+volume_db = -10.0
 
 [node name="Thruster_cold" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=580095675 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, -0.1, 0, 0.1, 6.1232339957367656e-18, 11.815, 0.186, 1.35)
@@ -119,3 +138,6 @@ far = 30000.0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." index="11" unique_id=1018806218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13899999999557622, -2.959000000002561)
 shape = SubResource("BoxShape3D_5ebqf")
+
+[editable path="Guns/Gun"]
+[editable path="Guns/Gun2"]
