@@ -281,7 +281,10 @@ func steer(ship: Ship) -> Array[Vector3]:
 	if reverse < a.forward * HelmCapability.FLIP_SHARE:
 		reverse = a.forward * FLIP_BRAKE_SHARE
 	var brake: float = reverse * BRAKE_MARGIN
-	var reach := maxf(distance - (HOLD_RADIUS * 0.5 if holding else 0.0), 0.0)
+	# Holding, it stops a little short rather than overshoot; docking it goes all
+	# the way in (Babylon 5's bay is only 2.8 m deep along the way).
+	var short := HOLD_RADIUS * 0.5 if holding and _final_speed <= 0.0 else 0.0
+	var reach := maxf(distance - short, 0.0)
 	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * brake * reach))
 	if holding:
 		speed = minf(speed, distance * APPROACH_RATE)

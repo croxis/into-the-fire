@@ -109,3 +109,19 @@ func test_its_pilot_sees_it_from_a_chase_camera() -> void:
 	assert_gt(camera.position.y, 0.0, "above it")
 	assert_eq(cockpit.views_in_turn(), [camera] as Array[Camera3D],
 			"switching views stays on it (no Starfury cockpit cameras)")
+
+
+func test_every_fighter_has_sensors_and_a_bound_helm() -> void:
+	# Without a sensor an NPC never sees an enemy, so it never fights (Raiders
+	# sat beside Babylon 5 without firing); without its ship the helm has no
+	# flight assist and a launch from a carrier failed.
+	for id: StringName in Content.registry.ids(&"ship"):
+		var craft := Content.instantiate(id) as Ship
+		if craft and not craft.is_station and not craft.is_capital:
+			assert_not_null(craft.sensor, "%s sees" % id)
+			for console in craft.get_node("Consoles").get_children():
+				for part in console.get_children():
+					if part is HelmCapability:
+						assert_eq(part.ship, craft, "%s: its helm's ship" % id)
+		if craft:
+			craft.free()

@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_jb54c"]
 [ext_resource type="PackedScene" uid="uid://c3p7xnj0i5n30" path="res://ship_systems/workstations/weapons.tscn" id="4_jb54c"]
 [ext_resource type="PackedScene" uid="uid://6u6jlqx8yil3" path="res://ship_systems/workstations/helm.tscn" id="5_fl5p5"]
+[ext_resource type="Resource" path="res://ship_systems/sensors/starfury_sensor.tres" id="6_sensor"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_5ebqf"]
 size = Vector3(31.904497099929586, 3.1246263499015186, 15.40256683430016)
@@ -15,6 +16,7 @@ size = Vector3(31.904497099929586, 3.1246263499015186, 15.40256683430016)
 [node name="Ship" unique_id=2038804726 instance=ExtResource("1_27lks")]
 mass = 32000.0
 center_of_mass_mode = 1
+sensor = ExtResource("6_sensor")
 
 [node name="Gun" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="0" unique_id=1377631780 instance=ExtResource("2_o5ah2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.54484091253491, -0.01285649743811123, -4.8936155143459965)
@@ -103,7 +105,8 @@ metadata/_custom_type_script = "uid://ge70v8wdc5r4"
 [node name="Weapons" parent="Consoles/Cockpit" index="0" unique_id=417279561 instance=ExtResource("4_jb54c")]
 system_node_path = NodePath("../../../Guns")
 
-[node name="Helm" parent="Consoles/Cockpit" index="1" unique_id=1453107379 instance=ExtResource("5_fl5p5")]
+[node name="Helm" parent="Consoles/Cockpit" index="1" unique_id=1453107379 node_paths=PackedStringArray("ship") instance=ExtResource("5_fl5p5")]
+ship = NodePath("../../..")
 system_node_path = NodePath("../../../Engines")
 
 [node name="Camera3DChase" type="Camera3D" parent="Consoles/Cockpit" index="2" unique_id=143882058]
