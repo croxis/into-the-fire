@@ -104,6 +104,28 @@ func test_objectives_expire() -> void:
 	assert_eq(patrol.state, Objective.State.EXPIRED)
 
 
+func test_closed_objectives_leave_the_board() -> void:
+	# A long-running server would otherwise keep every order it ever gave.
+	var kept := _patrol()
+	var done := _patrol()
+	var dropped := _patrol()
+	var late := _patrol()
+	late.expires_tick = 100
+	watch_signals(board)
+	board.complete(done.id)
+	board.cancel(dropped.id)
+	board.expire(100)
+	assert_eq(board.size(), 1, "only the live one is held")
+	assert_eq(board.get_objective(kept.id), kept)
+	for o: Objective in [done, dropped, late]:
+		assert_null(board.get_objective(o.id))
+		assert_true(o.is_closed(), "whoever still holds it sees that it is over")
+	assert_signal_emit_count(board, "changed", 3, "each closing is announced")
+	board.cancel(done.id)  # Closing twice does nothing.
+	assert_eq(done.state, Objective.State.COMPLETED)
+	assert_ne(_patrol().id, late.id, "IDs are never reused")
+
+
 func test_an_issuer_sees_what_it_issued() -> void:
 	var patrol := _patrol()
 	board.post(Objective.Type.PATROL, 2, b5.faction_id, 1, {}, "Someone else's")

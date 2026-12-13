@@ -20,6 +20,8 @@ world's and is the only thing that changes them on the server.
   an issuer's choice between them can change without changing the data.
 - **IDs only.** Pilots by pilot ID, factions by faction ID, issuer 0 for the world itself. Objective IDs come
   from `WorldIds.next_objective` (`WorldState` hands a replaced counter to the board).
+- **Over means gone.** Completed, cancelled and expired objectives leave the board at once (`_close`), so a long
+  game doesn't pile them up: `get_objective` gives null. Hold the `Objective` itself to see how it ended.
 - **Checked claims.** `claim` returns why a claim is refused ("" when made). When players can claim they will
   send an objective ID; check it here, never trust it.
 - **Types.** `Objective.Type` lists general and specific kinds; an NPC only takes the types it has behaviour

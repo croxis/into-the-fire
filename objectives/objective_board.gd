@@ -10,13 +10,13 @@ extends RefCounted
 ## objective ID), nothing they send is trusted.
 
 ## Emitted whenever [param objective] is posted, assigned or changes state or
-## claims.
+## claims. One that is over has already left the board.
 signal changed(objective: Objective)
 
 ## Where objective IDs come from (WorldState keeps this the world's own).
 var ids: WorldIds
 
-var _objectives := {}  # id -> Objective, in creation order.
+var _objectives := {}  # id -> Objective, in creation order; only those not over.
 
 
 func _init(world_ids: WorldIds) -> void:
@@ -186,11 +186,15 @@ func _add(o: Objective) -> Objective:
 	return o
 
 
+## Ends objective [param id] and takes it off the board, so a long-running
+## server doesn't keep every order it ever gave. Whoever still holds the
+## Objective sees its state; its ID finds nothing from here on.
 func _close(id: int, state: Objective.State) -> void:
 	var o := get_objective(id)
 	if o == null or o.is_closed():
 		return
 	o.state = state
+	_objectives.erase(id)
 	changed.emit(o)
 
 
