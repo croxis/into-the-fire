@@ -38,7 +38,7 @@ func start_scenario(scenario: Scenario, load_scenes: Callable) -> bool:
 	_galaxy.ids = WorldIds.new()
 	# A copy, as with doctrines: play never changes the scenario resource.
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
-	# Every system and ship scene at once, on worker threads, so populate()
+	# Every system and ship scene first, on a worker thread, so populate()
 	# later instantiates from the cache instead of reading files on this thread.
 	load_scenes.call(ScenarioLoader.scene_paths(scenario, Content.registry), _on_scenes_loaded)
 	return true

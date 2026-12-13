@@ -1,6 +1,6 @@
 extends GutTest
-## SceneBatchLoader: several scenes requested at once on worker threads, handed
-## back together when every one has finished.
+## SceneBatchLoader: several scenes loaded in the background, one at a time,
+## handed back together when every one has finished.
 
 const SHIP := "res://ships/Ship.tscn"
 const SYSTEM := "res://systems/system_template.tscn"
@@ -65,9 +65,46 @@ func test_a_load_someone_else_collected_still_counts() -> void:
 	# ContentRegistry waits on a load in flight with load_threaded_get (a plain
 	# load() of it can deadlock), which takes the result away from the batch.
 	const STATION := "res://ships/earth alliance/hyperion/hyperion.tscn"
-	var batch := SceneBatchLoader.new(PackedStringArray([STATION]), false)
+	var batch := SceneBatchLoader.new(PackedStringArray([STATION]))
 	var taken: PackedScene = ResourceLoader.load_threaded_get(STATION)
 	taken = null  # Nothing keeps it: the batch must ask again.
 	await _finish(batch)
 	assert_eq(batch.failed, PackedStringArray(), "not a failure")
 	assert_true(batch.scenes[STATION] is PackedScene)
+
+
+func test_a_broken_scene_fails_instead_of_retrying_forever() -> void:
+	const BROKEN := "user://test_broken_scene.tscn"
+	var file := FileAccess.open(BROKEN, FileAccess.WRITE)
+	file.store_string("[gd_scene format=3]\n\n[node name=")
+	file.close()
+	var batch := SceneBatchLoader.new(PackedStringArray([BROKEN, SHIP]))
+	await _finish(batch)
+	DirAccess.remove_absolute(BROKEN)
+	for error in get_errors():
+		error.handled = true  # The engine reports the broken file.
+	assert_true(batch.is_done())
+	assert_eq(batch.failed, PackedStringArray([BROKEN]))
+	assert_true(batch.scenes[SHIP] is PackedScene, "the rest still load")
+
+
+func test_one_scene_loads_at_a_time() -> void:
+	# Loading several at once deadlocked the engine: one thread compiled a script
+	# that preloads, holding the script lock while it waited on a load, and
+	# others' scenes waited for that lock. The server then never finished booting.
+	var paths := PackedStringArray([SHIP, SYSTEM, "res://ships/earth alliance/hyperion/hyperion.tscn"])
+	var batch := SceneBatchLoader.new(paths)
+	var most := 0
+	var frames := 0
+	while not batch.is_done() and frames < 600:
+		var in_flight := 0
+		for path in paths:
+			if not batch.scenes.has(path) \
+					and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				in_flight += 1
+		most = maxi(most, in_flight)
+		batch.poll()
+		await get_tree().process_frame
+		frames += 1
+	assert_eq(most, 1)
+	assert_eq(batch.scenes.size(), 3)

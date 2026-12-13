@@ -1,8 +1,13 @@
 class_name SceneBatchLoader
 extends RefCounted
-## Loads several scenes at once on worker threads (with sub-threads, so their
-## meshes, textures and scripts load in parallel too). Call [method poll] once
-## a frame until [method is_done]; [member scenes] then holds every result.
+## Loads several scenes in the background, one after another on a worker thread.
+## Call [method poll] once a frame until [method is_done]; [member scenes] then
+## holds every result.
+##
+## One at a time, without sub-threads, because loading in parallel deadlocks
+## Godot (seen 2026-12-13, 4.8): a thread compiling a script holds the script
+## lock while a preload in it waits for another thread's load, and that load
+## waits for the lock to compile a script of its own. Most server boots hung.
 ##
 ## The scenes are also left in Godot's resource cache for as long as they are
 ## referenced, so later plain [code]load()[/code] calls for them are instant.
@@ -15,61 +20,70 @@ var scenes := {}
 ## Paths that could not be loaded.
 var failed := PackedStringArray()
 
-var _pending := {}  # path -> progress 0..1
-var _sub_threads := true
+var _waiting := PackedStringArray()  # Not asked for yet, in order.
+var _loading := ""  # The path being loaded, or "".
 
 
-## [param sub_threads]: let each scene's meshes, textures and scripts load in
-## parallel too (fast, for a loading screen). Off for loads in the background
-## of play: main-thread loads of the same files then wait on it safely.
-func _init(p_paths: PackedStringArray, sub_threads := true) -> void:
-	_sub_threads = sub_threads
+func _init(p_paths: PackedStringArray) -> void:
 	for path in p_paths:
 		if path in paths:
 			continue
 		paths.append(path)
 		# Checked first: requesting a missing file prints engine errors.
-		if not ResourceLoader.exists(path, "PackedScene") \
-				or ResourceLoader.load_threaded_request(path, "PackedScene", sub_threads) != OK:
-			_fail(path)
+		if ResourceLoader.exists(path, "PackedScene"):
+			_waiting.append(path)
 		else:
-			_pending[path] = 0.0
+			_fail(path)
+	_load_next()
 
 
 func is_done() -> bool:
-	return _pending.is_empty()
+	return _loading == "" and _waiting.is_empty()
 
 
-## Collects what has finished and returns the overall progress, 0 to 1.
+## Collects the scene being loaded once it has finished, starts the next, and
+## returns the overall progress, 0 to 1.
 func poll() -> float:
+	if paths.is_empty():
+		return 1.0
 	var progress := [0.0]
-	for path: String in _pending.keys():
-		match ResourceLoader.load_threaded_get_status(path, progress):
+	if _loading != "":
+		match ResourceLoader.load_threaded_get_status(_loading, progress):
 			ResourceLoader.THREAD_LOAD_LOADED:
-				var scene := ResourceLoader.load_threaded_get(path) as PackedScene
-				_pending.erase(path)
-				if scene:
-					scenes[path] = scene
-				else:
-					_fail(path)
+				_finish(ResourceLoader.load_threaded_get(_loading) as PackedScene)
 			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				_pending[path] = progress[0]
+				return (scenes.size() + float(progress[0])) / paths.size()
+			ResourceLoader.THREAD_LOAD_FAILED:
+				_finish(null)
 			_:
 				# Someone else collected it (ContentRegistry waits on a load in
 				# flight rather than load() it). Take it from the cache, or, if
 				# nothing kept it, ask for it again.
-				if ResourceLoader.has_cached(path):
-					_pending.erase(path)
-					scenes[path] = ResourceLoader.load(path) as PackedScene
-				elif ResourceLoader.load_threaded_request(path, "PackedScene", _sub_threads) != OK:
-					_pending.erase(path)
-					_fail(path)
-	if paths.is_empty():
-		return 1.0
-	var total := float(paths.size() - _pending.size())
-	for p: float in _pending.values():
-		total += p
-	return total / paths.size()
+				if ResourceLoader.has_cached(_loading):
+					_finish(ResourceLoader.load(_loading) as PackedScene)
+				elif ResourceLoader.load_threaded_request(_loading, "PackedScene") != OK:
+					_finish(null)
+	return float(scenes.size()) / paths.size()
+
+
+## Takes [param scene] (null: it failed) as the one being loaded, and starts the next.
+func _finish(scene: PackedScene) -> void:
+	if scene:
+		scenes[_loading] = scene
+	else:
+		_fail(_loading)
+	_loading = ""
+	_load_next()
+
+
+func _load_next() -> void:
+	while _loading == "" and not _waiting.is_empty():
+		var path := _waiting[0]
+		_waiting.remove_at(0)
+		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+			_loading = path
+		else:
+			_fail(path)
 
 
 func _fail(path: String) -> void:

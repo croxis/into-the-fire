@@ -114,8 +114,11 @@ wherever the station first appeared (a client's spawn, or fog of war revealing i
 `Content` keeps the scenes, their shapes stay built.
 
 Not on worker threads: background loads of these scenes raced the main thread for the same scripts
-as the game or the test runner started, and deadlocked or failed to parse a scene. Where a
-`SceneBatchLoader` does load on threads (the loading screen), `ContentRegistry.load_scene` waits on
+as the game or the test runner started, and deadlocked or failed to parse a scene. Two threads loading at
+once is enough: one compiles a script, holding Godot's script lock, and waits on a resource it preloads;
+the other is loading that resource and waits for the lock. So the loading screen (`SceneBatchLoader`)
+loads one scene at a time, and only once `Content.ships_preloaded()`; when it loaded them all at once, most
+server boots hung at "Loading 6 scenes" (2026-12-13). While it loads, `ContentRegistry.load_scene` waits on
 a scene in flight with `ResourceLoader.load_threaded_get`; a plain `load()` of it can deadlock.
 
 Write IDs as `StringName` literals (`&"b5:omega"`). They are compared faster than Strings, and that

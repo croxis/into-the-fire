@@ -6,11 +6,19 @@ var make_active := false
 var callback
 var _batch: SceneBatchLoader
 var _batch_callback: Callable
+var _batches := []  # Asked for (load_scenes), not started yet: [paths, done].
 
 @onready
 var progress = $CenterContainer/VBoxContainer/ProgressBar
 
 func _process(_delta):
+	# Not while Content loads the ships on this thread (the first frames of a
+	# server's boot): two threads loading scripts at once can deadlock
+	# (SceneBatchLoader).
+	if _batch == null and not _batches.is_empty() and Content.ships_preloaded():
+		var next: Array = _batches.pop_front()
+		_batch = SceneBatchLoader.new(next[0])
+		_batch_callback = next[1]
 	if _batch:
 		_poll_batch()
 	if loadpath:
@@ -52,12 +60,12 @@ func load_scene(path, node: Node, make_active_scene: bool, show_load_screen = fa
 		visible = show_load_screen
 
 
-## Loads [param paths] together on worker threads and shows their combined
-## progress; [param done] gets the finished SceneBatchLoader.
+## Loads [param paths] in the background, one after another, and shows their combined
+## progress; [param done] gets the finished SceneBatchLoader. Asked again before that (a
+## game left while it loads, another hosted), it loads those next.
 func load_scenes(paths: PackedStringArray, done: Callable) -> void:
 	Log.log(["Loading ", paths.size(), " scenes"], Log.MessageType.INFO)
-	_batch = SceneBatchLoader.new(paths)
-	_batch_callback = done
+	_batches.append([paths, done])
 	visible = true
 
 
@@ -69,7 +77,7 @@ func _poll_batch() -> void:
 	var done := _batch_callback
 	_batch = null
 	_batch_callback = Callable()
-	visible = false
+	visible = not _batches.is_empty()
 	for path in batch.failed:
 		Log.log(["Scene load failed: ", path], Log.MessageType.ERROR)
 	Log.log(["Scenes loaded"], Log.MessageType.INFO)
