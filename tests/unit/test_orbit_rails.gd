@@ -116,8 +116,8 @@ func test_a_system_without_bodies_leaves_it_off_rails() -> void:
 	assert_false(gate.on_rails())
 
 
-func test_the_ran_test_scenario_puts_babylon_5_and_the_gate_on_rails() -> void:
-	var scenario := load(Content.path_of(&"b5:ran_test")) as Scenario
+func test_testbox_puts_babylon_5_and_the_gate_on_rails() -> void:
+	var scenario := load(Content.path_of(&"b5:testbox")) as Scenario
 	assert_eq(ScenarioLoader.validate(scenario, Content.registry), PackedStringArray())
 	var registry := ScenarioLoader.build_factions(scenario)
 	var ids := WorldIds.new()

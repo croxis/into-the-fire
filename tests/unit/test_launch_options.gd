@@ -204,7 +204,14 @@ func test_test_players_can_have_their_own_names() -> void:
 
 
 func test_a_host_can_pick_a_scenario() -> void:
-	var o := LaunchOptions.parse(PackedStringArray(["--testserver", "--scenario=b5:ran_test"]))
-	assert_eq(o.scenario, &"b5:ran_test")
+	var o := LaunchOptions.parse(PackedStringArray(["--testserver", "--scenario=b5:pvp"]))
+	assert_eq(o.scenario, &"b5:pvp")
 	assert_eq(o.unknown, PackedStringArray())
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--server"])).scenario, &"", "empty: Galaxy's default")
+
+
+func test_the_test_server_plays_testbox_by_default() -> void:
+	# Owner 2026-12-12: Testbox is the default for gameplay testing.
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver"])).scenario, &"b5:testbox")
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver", "--scenario=b5:sandbox"])).scenario,
+			&"b5:sandbox", "a chosen one still wins")

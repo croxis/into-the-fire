@@ -368,7 +368,7 @@ func test_the_hosts_game_types_are_the_contents_scenarios() -> void:
 	var choices := ScenarioLoader.choices(registry)
 	var ids := choices.map(func(c: Array) -> StringName: return c[0])
 	assert_has(ids, &"b5:sandbox")
-	assert_has(ids, &"b5:ran_test")
+	assert_has(ids, &"b5:testbox")
 	assert_has(choices, [&"b5:sandbox", "Sandbox"], "named by its title")
 
 
@@ -380,7 +380,7 @@ func test_the_main_menu_offers_them_and_hosts_the_choice() -> void:
 	assert_eq(button.item_count, ScenarioLoader.choices(Content.registry).size())
 	assert_ne(button.selected, -1, "one is chosen")
 	for i in button.item_count:
-		if button.get_item_metadata(i) == &"b5:ran_test":
+		if button.get_item_metadata(i) == &"b5:testbox":
 			button.select(i)
-	assert_eq(menu.chosen_scenario(), &"b5:ran_test")
+	assert_eq(menu.chosen_scenario(), &"b5:testbox")
 	menu.free()

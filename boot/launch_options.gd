@@ -27,8 +27,13 @@ var max_rewind_ms := 250
 ## Steam Deck joining a --testserver on the dev machine.
 var host := DEFAULT_HOST
 var xr := false
+## The test server's scenario when none is given (owner, 2026-12-12: Testbox
+## is the default for gameplay testing).
+const TEST_SCENARIO := &"b5:testbox"
+
 ## --scenario=ID: the scenario a hosted world starts from (content ID, e.g.
-## b5:ran_test); empty for Galaxy's default (b5:sandbox).
+## b5:pvp); empty for Galaxy's default (b5:sandbox). The test server's
+## default is TEST_SCENARIO.
 var scenario: StringName = &""
 ## --faction=NAME: a test player (or the test server's host) spawns in this faction as soon as it joins,
 ## instead of waiting in the join menu (for automated two-process tests).
@@ -119,6 +124,8 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.xr = flags.has("xr_mode")
 	options.faction = flags.get("faction", "")
 	options.scenario = StringName(flags.get("scenario", ""))
+	if options.scenario.is_empty() and options.mode == Mode.TEST_SERVER:
+		options.scenario = TEST_SCENARIO
 	options.spawn_at = flags.get("spawn-at", "")
 	if flags.get("name", "") != "":
 		options.player_name = flags["name"]

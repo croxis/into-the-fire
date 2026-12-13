@@ -3,7 +3,13 @@
 A scenario is the starting state of a world: its factions, the star systems to load, and the ships
 and crew in them. A new game starts from one. Galaxy uses `scenario_id` (default `b5:sandbox`): a host
 picks it under Game Type in the main menu (every scenario in the content, by title, `ScenarioLoader.choices`;
-the last one hosted is remembered), a dedicated server with `--scenario`.
+the last one hosted is remembered), a dedicated server with `--scenario`. The test server (`--testserver`)
+starts Testbox unless given `--scenario` (owner, 2026-12-12: Testbox is the default for gameplay testing;
+`LaunchOptions.TEST_SCENARIO`).
+
+Development work that needs a world of its own gets a temporary custom scenario (owner, 2026-12-12): a
+`.tres` registered under `[scenario]`, used while the work needs it and removed after, so the menu keeps to
+the four below. A unit test can instead build a duplicated scenario in code, as `test_world_builder.gd` does.
 
 Making the star systems themselves: `documentation/star_systems.md`.
 
@@ -29,7 +35,6 @@ setting) is a new scenario file, with no change to Galaxy.
 | PvP | `b5:pvp` | Ran only: Babylon 5 (invulnerable; a commander and deck control, so fighters launch) by Epsilon III, the four wings hostile to each other (Ran is an arena), no hyperspace, so the gate refuses to open. `content/scenarios/pvp.tres`, tests in `tests/unit/test_pvp_scenario.gd`. |
 | PvE | `b5:pve` | Ran only: the four wings (allies; Ran is not an arena, two NPC pilots each aboard B5) defend Babylon 5 (can be hurt) against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). Raiders: hostile to the Earth Alliance by relations (-10), closed to players, flying `b5:raider_fighter` (its own model, `ships/raiders/CLAUDE.md`) and the stand-in carrier `b5:raider_carrier` (a Hyperion tinted by `HullTint`). Waves (`WaveRules` in the scenario, `waves/CLAUDE.md`): wave N is 2 + N Raider fighters (pilots of the Raider Wing), with a carrier on wave 3 and every third after; the gate opens a blue exit and they ride out of it; the next comes 60 s after the last Raider is gone or 5 minutes after the wave came. `content/scenarios/pve.tres`, tests in `tests/unit/test_pve_scenario.gd` and `test_wave_director.gd`. Raiders attack B5 (`order_attack`). Babylon 5 has `loses_game` (`ScenarioShip`): at hull 0 it is kept, and the game ends on every screen ("Babylon 5 lost, wave N reached"); a dedicated server restarts it 30 s later with its players still connected, a listen host chooses Restart or Menu. The HUD counts down to the next wave. |
 | Testbox | `b5:testbox` | The scenario used most for testing; players may pick it too. Ran, hyperspace and Sol (`b5:sol_system`: the Sun, Jupiter, Io; Sol's gate orbits Io at 4,500 km). Babylon 5 (invulnerable; a commander and deck control, so fighters launch) and its gate 50 km off it; the four wings are allies; any console in Ran and Sol. A ship jumps Ran -> hyperspace -> Sol and back: each gate has a point in hyperspace (`hyperspace_points`, 50 km apart, Sol straight ahead of a ship coming out of Ran's gate, and a nav beacon at each; Routes, below). `content/scenarios/testbox.tres`, tests in `tests/unit/test_testbox_scenario.gd`. |
-| Ran on rails (test) | `b5:ran_test` | Babylon 5 and its gate only, for star-systems work. |
 
 ## Routes through hyperspace (placeholder, owner 2026-12-12)
 
@@ -54,7 +59,7 @@ puts each system's jump gate at a point there: `Scenario.hyperspace_points`, sys
   (its wall destroys, as any vortex's).
 - No destination choice: you fly toward the point you want. A fast ship can reach the point while the
   vortex is still opening (2.7 s of flashes, then it grows).
-- Scenarios without points (Sandbox, PvP, PvE, Ran on rails) still have no way out of hyperspace.
+- Scenarios without points (Sandbox, PvP, PvE) still have no way out of hyperspace.
 - **Nav beacons** (owner 2026-12-12, the first piece of slice 2): each point has a beacon in hyperspace,
   named for its system ("Sol Beacon", `System.display_name`), placed as the world is built
   (`NavBeacons.place_all`, content `b5:nav_beacon`). Nothing to see or hit, nobody's (amber on the HUD).

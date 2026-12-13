@@ -135,7 +135,7 @@ func test_rans_gate_rides_babylon_5_50_km_off_with_a_100_km_frame() -> void:
 
 
 func test_every_scenarios_ran_gate_rides_the_gate_body() -> void:
-	for path in ["sandbox", "testbox", "pve", "pvp", "ran_test"]:
+	for path in ["sandbox", "testbox", "pve", "pvp"]:
 		var scenario: Scenario = load("res://content/scenarios/%s.tres" % path)
 		for entry: ScenarioShip in scenario.ships:
 			if entry.content_id == &"b5:jump_gate":
