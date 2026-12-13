@@ -26,3 +26,7 @@ are where the last step left them: crossings, wall checks, `VortexForce`, rides'
 use it (OrbitRails may already have placed the node for the tick's end, 37.6 m on). The approach cue
 (`VortexCue`) predicts from the ship's velocity relative to the vortex. Known small error: a prediction
 replay maps old ticks with today's PredictionClock offset (`tick_here`), a few metres while it eases.
+
+## Jump gates
+
+Jump gates are automated and never crewed: `docs/adr/0009-automated-jump-gates.md`.
