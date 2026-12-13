@@ -28,7 +28,8 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   pilot (fighters' and carriers' passengers, who then launch) an INTERCEPT on `rules.target_name` (Babylon 5),
   outright so it is followed from the gate 50 km out (beyond the doctrine's `intercept_range`), re-aimed when
   the target moves `FOLLOW_DISTANCE`; dead pilots' orders are cancelled. Within the Raiders' `intercept_range`
-  (20 km) `Engagement` takes over: the nearest hostile, defenders or B5. `AiPilot.reach_of`: a fighter keeps
+  (20 km) `Engagement` takes over: the nearest hostile, defenders or B5. B5's doctrine (its wings inherit it)
+  engages as far out, 20 km (owner, 2026-12-13), so NPC defenders meet Raiders attacking the station. `AiPilot.reach_of`: a fighter keeps
   STANDOFF from a station's or capital's hull (its `visual_radius`), not its middle, and fires within
   FIRE_RANGE of it. Simulated: wave 1 reaches B5 in about 100 s and takes ~70 hull a second off its 20000.
 - Game over (sub-slice d, owner 2026-12-07): `WorldStatus` (`Galaxy.status`, `world/world_status.gd`) on

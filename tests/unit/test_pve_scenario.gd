@@ -67,6 +67,14 @@ func test_the_wings_are_allies_and_raiders_are_everyones_enemy() -> void:
 		assert_true(Hostility.hostile(raiders, f, false), wing + " fights Raiders")
 		assert_false(Hostility.hostile(f, factions.find_by_name("Alpha Wing"), false), wing + " is Alpha's ally")
 	assert_not_null(raiders.get_doctrine(), "Raider carriers launch their fighters")
+	# Owner 2026-12-13: B5's wings engage as far out as the Raiders do, so
+	# they meet Raiders attacking the station (the 5 km default left them idle).
+	var defence := b5.get_doctrine()
+	assert_not_null(defence)
+	if defence:
+		assert_eq(defence.intercept_range, raiders.get_doctrine().intercept_range, "B5 engages as far out as the Raiders")
+		for wing in WINGS:
+			assert_eq(factions.find_by_name(wing).get_doctrine(), defence, wing + " uses B5's doctrine")
 
 
 func test_only_ran_is_loaded_and_it_is_not_an_arena() -> void:
