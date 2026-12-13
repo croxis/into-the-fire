@@ -137,7 +137,7 @@ func test_a_pilot_flies_its_patrol_round_the_anchor() -> void:
 	assert_almost_eq(seated.ai_pilot.current_target(), first, Vector3.ONE * 0.01, "the route, round the carrier")
 
 
-func test_the_playtest_launches_three_zeta_pilots_on_patrol() -> void:
+func test_the_sandbox_launches_three_zeta_pilots_on_patrol() -> void:
 	# The whole first pass, without ticks: Babylon 5's commander posts a patrol
 	# of 3; the three Zeta Wing pilots aboard claim it, launch and take their
 	# fighters' helms with orders; the station's own staff stay aboard.
@@ -257,7 +257,7 @@ func test_docking_completes_the_order() -> void:
 	assert_eq(galaxy.state.objectives.claimed_by(seated.pilot_id), [])
 
 
-func test_the_playtest_commander_recalls_when_it_wants_fewer() -> void:
+func test_the_sandbox_commander_recalls_when_it_wants_fewer() -> void:
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(world)
 	assert_true(world.start_new_world())

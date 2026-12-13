@@ -174,7 +174,7 @@ func test_a_fighter_out_without_accepting_displaces_nobody() -> void:
 	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK), [])
 
 
-func test_the_babylon_5_commander_posts_a_patrol_from_the_playtest() -> void:
+func test_the_babylon_5_commander_posts_a_patrol_from_the_sandbox() -> void:
 	# The whole chain: the scenario seats Commendar Eclair at StationCommand, its
 	# Command capability runs the commander tree, and the tree posts a patrol of
 	# 3 on Babylon 5's own Inner route.

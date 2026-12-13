@@ -21,7 +21,7 @@ weapons: `weapons/`.
 - Direction (owner, 2026-12-04; `JumpVortex`, in component_state): ENTRY is yellow, swirling inward
   (`jump_vortex_entry.tres`, `swirl_speed` < 0), into hyperspace; a gate opens one. EXIT is blue, where ships come
   out; nobody enters hyperspace through it (walls still destroy). A `JumpDrive` ENTRY opening also opens its
-  blue pair in hyperspace (owner, 2026-12-05; same coordinates until star anchors), and they close together.
+  blue pair in hyperspace (owner, 2026-12-05; at its system's point there, `documentation/scenarios.md`), and they close together.
 - `VortexForce` (while fully open, ships in `VortexHazard.in_reach`): an entry pulls toward the cone's point at
   `pull_acceleration` (600 m/s²); an exit pushes back 1.5x inward thrust and inward momentum per tick, so ships
   can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to

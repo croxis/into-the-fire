@@ -97,12 +97,12 @@ func test_scenarios_load_ladders_and_name_crew_ranks() -> void:
 	assert_true(Array(errors).any(func(e: String) -> bool: return e.contains("rank 'Grand Admiral'")))
 
 
-func test_the_playtest_crew_have_ranks() -> void:
+func test_the_sandbox_crew_have_ranks() -> void:
 	var content := ContentRegistry.new()
 	content.load_manifest("res://content/babylon5.cfg")
-	var playtest := load(content.path_of(&"b5:sandbox")) as Scenario
-	assert_eq(ScenarioLoader.validate(playtest, content), PackedStringArray())
-	var registry := ScenarioLoader.build_factions(playtest)
+	var sandbox := load(content.path_of(&"b5:sandbox")) as Scenario
+	assert_eq(ScenarioLoader.validate(sandbox, content), PackedStringArray())
+	var registry := ScenarioLoader.build_factions(sandbox)
 	assert_eq(registry.find_by_name("Zeta Wing").rank_name(0), "Crewman", "players start here")
-	var commander: ScenarioCrew = playtest.ships[0].crew[0]
+	var commander: ScenarioCrew = sandbox.ships[0].crew[0]
 	assert_eq(commander.rank, "Commander")

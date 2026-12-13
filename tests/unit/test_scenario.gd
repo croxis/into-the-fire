@@ -309,16 +309,16 @@ func test_scene_paths_skip_unknown_content() -> void:
 			PackedStringArray(["res://systems/system_template.tscn"]))
 
 
-## The shipped playtest scenario
+## The shipped Sandbox scenario
 
-func test_playtest_scenario_is_valid() -> void:
+func test_sandbox_scenario_is_valid() -> void:
 	var registry := ContentRegistry.new()
 	registry.load_manifest("res://content/babylon5.cfg")
-	var playtest := load(registry.path_of(&"b5:sandbox")) as Scenario
-	assert_not_null(playtest)
-	assert_eq(ScenarioLoader.validate(playtest, registry), PackedStringArray())
+	var sandbox := load(registry.path_of(&"b5:sandbox")) as Scenario
+	assert_not_null(sandbox)
+	assert_eq(ScenarioLoader.validate(sandbox, registry), PackedStringArray())
 	# Its enemy is one: the Narn are hostile to the Earth Alliance and all below it.
-	var factions := ScenarioLoader.build_factions(playtest)
+	var factions := ScenarioLoader.build_factions(sandbox)
 	assert_true(Hostility.hostile(factions.find_by_name("Zeta Wing"), factions.find_by_name("Narn Regime"), false))
 
 
@@ -327,14 +327,14 @@ func test_world_ids_start_at_one_and_never_repeat() -> void:
 	assert_eq([ids.next_ship(), ids.next_ship(), ids.next_pilot()], [1, 2, 1])
 
 
-func test_playtest_has_an_enemy_its_players_cannot_see_at_first() -> void:
+func test_sandbox_has_an_enemy_its_players_cannot_see_at_first() -> void:
 	# Fog of war (netcode N5b3) needs something to hide: a ship of another
 	# top-level faction, out of every Earth Alliance sensor's range at the start.
 	var registry := ContentRegistry.new()
 	registry.load_manifest("res://content/babylon5.cfg")
-	var playtest := load(registry.path_of(&"b5:sandbox")) as Scenario
+	var sandbox := load(registry.path_of(&"b5:sandbox")) as Scenario
 	var tops := {}  # Faction name -> its top-level faction's name.
-	for f in playtest.factions:
+	for f in sandbox.factions:
 		tops[f.name] = f.parent
 	var top_of := func(name: String) -> String:
 		while tops.get(name, "") != "":
@@ -342,7 +342,7 @@ func test_playtest_has_an_enemy_its_players_cannot_see_at_first() -> void:
 		return name
 	var ours: Array[ScenarioShip] = []
 	var enemies: Array[ScenarioShip] = []
-	for s in playtest.ships:
+	for s in sandbox.ships:
 		if registry.get_kind(s.content_id) != &"ship":
 			continue  # A jump gate: no sensors, and not an enemy.
 		if top_of.call(s.faction) == "Earth Alliance":

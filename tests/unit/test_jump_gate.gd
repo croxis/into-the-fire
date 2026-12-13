@@ -204,7 +204,7 @@ func test_a_scenario_places_it_turned() -> void:
 	assert_almost_eq(placed_gate.global_basis.x, Vector3(0, 0, -1), Vector3.ONE * 0.0001, "its mouth faces B5")
 
 
-func test_the_playtest_has_a_gate_by_babylon_5() -> void:
+func test_the_sandbox_has_a_gate_by_babylon_5() -> void:
 	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
 	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool:
 		return e.content_id == &"b5:jump_gate" and e.system == &"b5:ran")
@@ -221,7 +221,7 @@ func test_the_playtest_has_a_gate_by_babylon_5() -> void:
 	assert_almost_eq(bodies.find(&"jump_gate").offset.length(), 50000.0, 1.0, "50 km from the station")
 
 
-func test_the_playtest_has_a_gate_in_orbit_round_io_in_sol() -> void:
+func test_the_sandbox_has_a_gate_in_orbit_round_io_in_sol() -> void:
 	var scenario: Scenario = load("res://content/scenarios/sandbox.tres")
 	var gates := scenario.ships.filter(func(e: ScenarioShip) -> bool:
 		return e.content_id == &"b5:jump_gate" and e.system == &"b5:sol_system")
