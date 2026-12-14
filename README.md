@@ -26,6 +26,10 @@ Flags take their value after `=`, so `--port 3000` does not work. Unknown flags 
 startup and ignored. The full list, including test-only flags, is in
 [documentation/command_line.md](documentation/command_line.md).
 
+The release package has ready-made launch scripts in `server/` for PvE, PvP and Sandbox
+(`run_pve.sh` / `run_pve.bat` and so on), plus `itf-server.service` to run one under systemd on Linux.
+Edit the settings at the top of a script, then run it next to the game.
+
 ### Flight
 | Key | Action |
 | --- | --- |
