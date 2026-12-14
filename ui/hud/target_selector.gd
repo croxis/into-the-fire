@@ -29,10 +29,13 @@ func _ready() -> void:
 	_galaxy = Galaxy.find_for(self)
 
 
-## The selected object (a ship, or a jump point), or null (none, or it is gone).
+## The selected object (a ship, or a jump point), or null (none, or it is gone,
+## or the host's side no longer detects it: FogOfWar.marks).
 func target() -> SpaceObject:
 	var s: SpaceObject = _target.get_ref() if _target else null
-	return s if s and s.is_inside_tree() and not s.is_queued_for_deletion() else null
+	if s == null or not s.is_inside_tree() or s.is_queued_for_deletion():
+		return null
+	return s if _galaxy == null or _galaxy.fog.marks(s) else null
 
 
 func select(ship: SpaceObject) -> void:

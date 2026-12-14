@@ -242,14 +242,16 @@ static func place(camera: Camera3D, point: Vector3, size: Vector2) -> Dictionary
 
 
 ## The other objects in [param zone] (a System) besides [param own]: ships, and
-## objects that aren't ships (a jump point).
+## objects that aren't ships (a jump point). In hyperspace the host's player gets
+## only those their side detects (FogOfWar.marks).
 static func contacts_in(zone: Node, own: Ship) -> Array[SpaceObject]:
 	var out: Array[SpaceObject] = []
 	var system := zone as System
 	if system == null:
 		return out
+	var galaxy := Galaxy.find_for(system)
 	for ship in system.get_objects():
-		if ship != own and not ship.is_queued_for_deletion():
+		if ship != own and not ship.is_queued_for_deletion() and (galaxy == null or galaxy.fog.marks(ship)):
 			out.append(ship)
 	return out
 

@@ -22,7 +22,8 @@ in the player's system that are in their top-level faction's sensor picture (`Fo
 ships and what their sensors detect, `Ship.detected_ships` from each system's 0.5 s scan), plus the ship
 they are aboard; none before they have a character. Factions and ships can be kept out of the shared
 picture (`excluded_from_picture`; covert wings still see it, one-way; `documentation/factions.md`). Not
-yet: sharing pictures between sides, and the host's own player (the server has everything).
+yet: sharing pictures between sides, and the host's own player (the server has everything; only in
+hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
 
 - With no character a client knows nothing, so the join menu asks the server for a faction's spawn points
   (`SpawnService._request_spawn_points`, own side only), and `SpawnService._request_spawn` checks the one picked

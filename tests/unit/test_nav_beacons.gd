@@ -12,9 +12,11 @@ const POINT := Vector3(0, 0, 50000)
 var galaxy: Galaxy
 var system: System
 var hyperspace: System
+var _was_player := 0
 
 
 func before_each() -> void:
+	_was_player = LocalGameManager.player_id
 	galaxy = load("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	system = load("res://systems/system_template.tscn").instantiate()
@@ -23,6 +25,10 @@ func before_each() -> void:
 	galaxy.zones.add_system(system)
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)
 	galaxy.zones.add_system(hyperspace)
+
+
+func after_each() -> void:
+	LocalGameManager.player_id = _was_player
 
 
 func _beacons_in(zone: System) -> Array[SpaceObject]:
@@ -130,9 +136,47 @@ func test_the_beacon_is_a_contact_to_bracket_and_target() -> void:
 	NavBeacons.place_all(galaxy)
 	var beacon := _beacons_in(hyperspace)[0]
 	var ship := _starfury(hyperspace, POINT + Vector3(1000, 0, 0))
+	_host_flies(ship)
+	hyperspace.ship_scanner_check()
+	galaxy.fog.refresh()
 	assert_has(ContactBrackets.contacts_in(hyperspace, ship), beacon)
 	assert_eq(ContactBrackets.label_of(beacon), "Sol Beacon")
 	assert_eq(ContactBrackets.side_of(beacon, null), ContactBrackets.Side.OTHER, "nobody's: amber")
+
+
+## The host's own player flies [param ship].
+func _host_flies(ship: Ship) -> void:
+	var pilot := ship.spawn_crew(Character.pilot_data("Host", 0, 0, galaxy.ids.next_pilot()))
+	pilot._player_pilot_id = 5
+	_was_player = LocalGameManager.player_id
+	LocalGameManager.player_id = 5
+
+
+func test_a_beacon_the_host_flies_out_of_detection_of_leaves_their_hud() -> void:
+	# Playtest, 2026-12-13: the host's machine has every object, so its HUD kept
+	# marking a beacon (and holding it as target) that a joined client lost.
+	NavBeacons.place_all(galaxy)
+	var beacon := _beacons_in(hyperspace)[0]
+	var ship := _starfury(hyperspace, POINT + Vector3(20000, 0, 0))
+	_host_flies(ship)
+	hyperspace.ship_scanner_check()
+	galaxy.fog.refresh()
+	galaxy.hud.targets.select(beacon)
+	assert_eq(galaxy.hud.targets.target(), beacon, "in its halo")
+	ship.place(Transform3D(Basis(), POINT + Vector3(40000, 0, 0)))
+	hyperspace.ship_scanner_check()
+	galaxy.fog.refresh()
+	assert_does_not_have(ContactBrackets.contacts_in(hyperspace, ship), beacon)
+	assert_null(galaxy.hud.targets.target(), "nor is it their target")
+
+
+func test_in_normal_space_the_host_still_sees_everything_marked() -> void:
+	var ship := _starfury(system, Vector3.ZERO)
+	var other := _starfury(system, Vector3(0, 0, 900000))
+	_host_flies(ship)
+	system.ship_scanner_check()
+	galaxy.fog.refresh()
+	assert_has(ContactBrackets.contacts_in(system, ship), other)
 
 
 func test_the_spawner_sends_beacons_to_clients() -> void:

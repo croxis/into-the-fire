@@ -12,6 +12,7 @@ const REFRESH_SECONDS := 0.5
 
 var _galaxy: Galaxy
 var _timer := 0.0
+var _host_picture := {}  # What the host's own player may know, from the last refresh.
 
 
 func _init(galaxy: Galaxy) -> void:
@@ -45,6 +46,8 @@ func refresh() -> void:
 		var player: Player = g.get_node("Players").find_player_by_netid(peer)
 		var character := g.zones.player_character(player.player_id) if player else null
 		peers[peer] = view_of(character, pictures) if character else null
+	var host := g.zones.player_character(LocalGameManager.player_id) if LocalGameManager.player_id >= 0 else null
+	_host_picture = view_of(host, pictures)["picture"] if host else {}
 	var changes := interest.update(peers, ships)
 	# Spawn or despawn on each client (N5a2). A leaving ship stops its unreliable
 	# syncs now and is despawned at the next refresh (see Interest).
@@ -67,6 +70,15 @@ func refresh() -> void:
 				changes[peer]["hidden"].size(), " gone)"],
 				Log.MessageType.INFO)
 	g.interest_refreshed.emit()
+
+
+## Whether the local player's HUD marks [param object] and may target it. A
+## client has only what its side knows, so always. The host's machine has
+## everything: in a zone where lost contacts just go (System.leaves_ghosts
+## false, hyperspace) its player is shown only what their side's sensors have,
+## as a client is. Elsewhere the host still sees all (network/CLAUDE.md).
+func marks(object: SpaceObject) -> bool:
+	return not _galaxy.multiplayer.is_server() or leaves_ghost(object) or _host_picture.has(object)
 
 
 ## The objects of [param system] that are in the world: not ones freed this
