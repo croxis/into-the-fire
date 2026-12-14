@@ -30,6 +30,8 @@ A process also runs as a dedicated server, with no mode flag, when:
 
 `--headless --testserver` stays a test server; the smoke test and two-process tests rely on that.
 
+The soundtrack (`music/music_player.gd`) plays for a player with a screen, starting once they are in a world. Any test flag (`--testserver`, `--testplayer`, or the automation flags such as `--launch`, `--fire`, `--faction`) turns it off, so test runs stay quiet.
+
 ## Options
 
 | Flag | Used by | Default | Meaning |

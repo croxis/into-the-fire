@@ -215,3 +215,21 @@ func test_the_test_server_plays_testbox_by_default() -> void:
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver"])).scenario, &"b5:testbox")
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver", "--scenario=b5:sandbox"])).scenario,
 			&"b5:sandbox", "a chosen one still wins")
+
+
+func test_music_plays_for_a_player_with_a_screen() -> void:
+	assert_true(LaunchOptions.parse(PackedStringArray()).wants_music())
+	assert_true(LaunchOptions.parse(PackedStringArray(["--name=Ana"])).wants_music(),
+			"a name alone is not a test flag")
+
+
+func test_test_flags_turn_music_off() -> void:
+	for args in [["--testserver"], ["--testplayer"], ["--testplayer", "--faction=Zeta Wing"],
+			["--testplayer", "--launch", "--fire"], ["--testserver", "--frame-log"]]:
+		var o := LaunchOptions.parse(PackedStringArray(args))
+		assert_true(o.testing, "%s is a test run" % str(args))
+		assert_false(o.wants_music(), "%s has no music" % str(args))
+
+
+func test_dedicated_server_has_no_music() -> void:
+	assert_false(LaunchOptions.parse(PackedStringArray(["--server"])).wants_music())

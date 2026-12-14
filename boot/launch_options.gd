@@ -70,6 +70,11 @@ var fly_out := false
 var frame_log := false
 ## The display server is "headless": no window, nothing on screen.
 var headless := false
+## True when a developer's test flags are set (--testserver, --testplayer or
+## any automation flag below): no music, so test runs stay quiet.
+var testing := false
+## Flags that only the automated tests use; any of them makes [member testing] true.
+const TEST_FLAGS := ["testserver", "testplayer", "faction", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log"]
 ## Arguments that were not recognised, kept for logging.
 var unknown: PackedStringArray = []
 
@@ -137,6 +142,9 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.jump = flags.has("jump")
 	options.fly_out = flags.has("fly-out")
 	options.frame_log = flags.has("frame-log")
+	for test_flag in TEST_FLAGS:
+		if flags.has(test_flag):
+			options.testing = true
 
 	for key in flags:
 		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name"]:
@@ -166,6 +174,11 @@ static func restart_args(current: PackedStringArray, xr_on: bool, project_path: 
 ## True when this process shows menus and a game view.
 func has_ui() -> bool:
 	return mode != Mode.DEDICATED
+
+
+## True when the soundtrack should play: a screen is shown and no test flag is set.
+func wants_music() -> bool:
+	return has_ui() and not testing
 
 
 ## True when Discord rich presence should run: someone is playing on a screen.

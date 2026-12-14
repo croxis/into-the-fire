@@ -42,6 +42,12 @@ func _ready():
 	$network.server_lost.connect(_on_server_lost)
 	if not options.headless:
 		add_child(RenderWarmup.new())  # Draws every ship once behind the title screen.
+	if options.wants_music():
+		# Starts once someone is in a world (Galaxy.ready_to_spawn); the title screen keeps its own track.
+		var music := MusicPlayer.new()
+		music.name = "Music"
+		add_child(music)
+		$Galaxy.ready_to_spawn.connect(music.start)
 	if options.has_ui():
 		_add_main_menu()
 		if not options.faction:
