@@ -175,6 +175,7 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_anchor = weakref(anchor) if anchor else null
 	if anchor:
 		_last_anchor_frame = PatrolRoute.anchor_frame(anchor)
+	_look_in = 0  # A new way: look at once for hulls in it.
 	waypoint_index = 0
 	_active = not _route.is_empty()
 
@@ -197,6 +198,29 @@ func is_done() -> bool:
 
 
 var _arrived_at_last := false
+
+## How often a pilot looks for a big hull in its way, in ticks (half a second).
+const LOOK_TICKS := 30
+var _way_round := {}  # HullAvoidance.way_round's last answer.
+var _look_in := 0  # Ticks until it looks again.
+
+
+## Where to head to get past a big hull in the way to [param target], or
+## Vector3.INF when the way is clear. Looked for every LOOK_TICKS; the corner
+## is kept in the hull's frame and moves with it. [param line_only]: the line
+## there is enough, with no room beside it (a fight: it can shoot along it).
+func _detour(ship: Ship, target: Vector3, line_only := false) -> Vector3:
+	_look_in -= 1
+	if _look_in <= 0:
+		_look_in = LOOK_TICKS
+		var system := System.find_for(ship)
+		_way_round = system.hull_avoidance.way_round(ship, target, line_only) if system else {}
+	if _way_round.is_empty() or not is_instance_valid(_way_round.hull):
+		return Vector3.INF
+	var hull: Ship = _way_round.hull
+	if not hull.is_inside_tree() or System.find_for(hull) != System.find_for(ship):
+		return Vector3.INF  # It left, or the pilot did.
+	return hull.global_transform * (_way_round.corner as Vector3)
 
 
 ## What it holds still against, flying [param ship]: its anchor's velocity
@@ -227,12 +251,15 @@ func current_target() -> Vector3:
 ## meet it, and fire when they would hit (wants_fire). Its route, if any, waits
 ## until it disengages or the target is gone.
 func engage(target: Ship) -> void:
+	_look_in = 0
 	_target = weakref(target)
 	_aim_integral = Vector3.ZERO
 
 
 ## Stop fighting: back to its route, if any.
 func disengage() -> void:
+	if _target:
+		_look_in = 0  # Back to its route: look again.
 	_target = null
 	_fire = false
 	_aim_integral = Vector3.ZERO
@@ -261,7 +288,9 @@ func steer(ship: Ship) -> Array[Vector3]:
 	_fire = false
 	var target_ship := engaged_target() if ship else null
 	if target_ship:
-		return _steer_engaging(ship, target_ship)
+		# A hull between them: no shot through it, so round it first.
+		var past := _detour(ship, target_ship.global_position, true)
+		return _steer_round(ship, past) if past.is_finite() else _steer_engaging(ship, target_ship)
 	if not _active or ship == null:
 		return [Vector3.ZERO, Vector3.ZERO]
 	var target := current_target()
@@ -284,14 +313,21 @@ func steer(ship: Ship) -> Array[Vector3]:
 		distance = to_target.length()
 		last = waypoint_index == _route.size() - 1
 		holding = last and not _loop
+		docking_approach = _final_speed > 0.0 and waypoint_index == _route.size() - 2
+		_look_in = 0  # Another way to fly: look again.
 	if holding and distance < HOLD_RADIUS:
 		_arrived_at_last = true
+	# A station or capital ship in the way: round it first. Not on the way into
+	# a bay, which is inside one.
+	var detour := Vector3.INF if last and _final_speed > 0.0 else _detour(ship, target)
+	if detour.is_finite():
+		return _steer_round(ship, detour)
 	var a := accelerations(ship)
 	# The speed it can still brake from (to a stop when holding, to half cruise
 	# when passing through).
 	var end_speed := 0.0 if holding else CRUISE_SPEED * 0.5
 	# Docking: the approach point is reached slowly, ready for the way in.
-	if not holding and _final_speed > 0.0 and waypoint_index == _route.size() - 2:
+	if docking_approach:
 		end_speed = _final_speed
 	# No reverse thrust (the Hyperion): it brakes by turning its main engines
 	# into its motion (the nose follows the velocity change), slower for the turn.
@@ -317,6 +353,22 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var response := HOLD_RESPONSE if settling else RESPONSE
 	var aim := to_target if settling else change
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
+
+
+## Round the hull in its way (_detour): to the corner [param detour] without
+## stopping there, keeping up with the hull.
+func _steer_round(ship: Ship, detour: Vector3) -> Array[Vector3]:
+	var a := accelerations(ship)
+	var to_corner := detour - ship.global_position
+	var distance := to_corner.length()
+	var reverse: float = a.reverse if a.reverse >= a.forward * HelmCapability.FLIP_SHARE \
+			else a.forward * FLIP_BRAKE_SHARE
+	var end_speed := CRUISE_SPEED * 0.5
+	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * reverse * BRAKE_MARGIN * distance))
+	var wanted := (_way_round.hull as Ship).motion_velocity() + to_corner / maxf(distance, 0.01) * speed
+	var change := wanted - ship.linear_velocity
+	var to_local := ship.global_basis.orthonormalized().transposed()
+	return [_throttle(to_local * change, a, RESPONSE), _turn(ship, to_local, change, to_corner)]
 
 
 ## Engaging [param enemy]: match its velocity, close to (or open out to)

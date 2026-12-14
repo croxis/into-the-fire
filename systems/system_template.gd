@@ -127,6 +127,14 @@ static func find_for(node: Node) -> System:
 	return null
 
 
+## Server: the way round big hulls for NPC pilots, made when first asked for.
+var hull_avoidance: HullAvoidance:
+	get:
+		if hull_avoidance == null:
+			hull_avoidance = HullAvoidance.new(self)
+		return hull_avoidance
+
+
 ## Its ships (stations too), not other objects: for ship-only code (AI, docking,
 ## crew, spawn points).
 func get_ships() -> Array[Ship]:

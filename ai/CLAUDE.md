@@ -42,6 +42,10 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   cleared bay's approach marker on the pilot's side, leaving it only once slow, then in at 15 m/s;
   `hold_off` waits at one while queued (deck control, `ships/CLAUDE.md`). Flight tests run 4 ticks per frame and excuse the known
   Jolt job pool warning (`Ticks.excuse_jolt_job_pool`).
+- **Round big hulls** (`hull_avoidance.gd`, `System.hull_avoidance`): twice a second a pilot flying a route (line
+  plus 50 m of room) or a fight (line only) asks whether a station or capital is in the way, and heads for the
+  corner of the box round it that makes the shortest clear way (`AiPilot._detour`, `_steer_round`). Not on the last
+  leg into a bay, nor when that hull is where it is going. About 0.07 ms a search; small ships are not avoided.
 - **Crew and pilots** (`CrewOrders`, thin tasks in `tasks/crew/`): `roles/crew.tres` runs in the brain's
   IdleState (an NPC with no console: claim, then launch for it); `roles/pilot.tres` on the Helm capability
   (claim, then fly it). Both think once a second (wait first). One claim per pilot, kept on the board by
