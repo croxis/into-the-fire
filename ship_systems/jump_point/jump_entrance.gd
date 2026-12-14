@@ -74,6 +74,8 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 		# Riding in, its nose is along the axis: on that way at its mouth speed.
 		var velocity := -ship.global_basis.z * exit_speed(ship) if ship.entry_ride \
 				else ship.linear_velocity - ship.reference_velocity()
+		if to.speed_limit > 0.0:
+			velocity = velocity.limit_length(to.speed_limit)
 		ZoneTransfer.move(ship, to, ship.global_transform, velocity, ship.angular_velocity)
 		return
 	var hazard: VortexHazard = object.get_component(VortexHazard)
@@ -86,8 +88,11 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	# tick signal while it is being emitted).
 	# Where the exit is when the ride starts: on a gate's rails, one tick on.
 	var exit_frame := exit_hazard.frame_at(tick + 1) if exit_hazard else exit.global_transform
+	var speed := exit_speed(ship)
+	if to.speed_limit > 0.0:
+		speed = minf(speed, to.speed_limit)  # Hyperspace's: it slows to it on the ride.
 	var ride := VortexRide.out_of(exit_frame, Vector2(local.x, local.y), depth,
-			exit_speed(ship), tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
+			speed, tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
 			exit_hazard.length if exit_hazard else 0.0, OrbitRails.velocity_of(exit, tick + 1),
 			VortexRide.roll_in(frame, ship.global_basis))
 	var moved := ZoneTransfer.move(ship, to, ride.start, Vector3.ZERO, Vector3.ZERO, ride.to_data())

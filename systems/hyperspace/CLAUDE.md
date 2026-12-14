@@ -13,6 +13,10 @@ Zone properties on `System`, set in `hyperspace.tscn`, so normal space is untouc
   (`ZoneTransfer`). Autospin works. A ship whose pilot disconnects drifts on.
 - `velocity_shown` false: no velocity bars, no Autobreak line, and the speed only while the ship detects a nav
   point (`Ship.knows_speed`).
+- `speed_limit` 2 km/s: `Ship.limit_force`, part of `Ship.outside_force`, so replays keep it too; `JumpEntrance`
+  brings faster ships in at it. Thrust across the motion still turns it.
+
+Places are the star catalogue's times 30 km a light year (`StarPlaces`; `documentation/scenarios.md`, Routes).
 
 ## How hyperspace looks (client-only)
 

@@ -31,6 +31,9 @@ class_name System
 ## no velocity bars, and the speed only while a nav point is detected
 ## (Ship.knows_speed).
 @export var velocity_shown := true
+## The fastest a ship flies here, m/s; 0: no limit but the engine's own.
+## Hyperspace: 2 km/s (owner, 2026-12-13), until fuel or heat limits ships.
+@export var speed_limit := 0.0
 ## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
 ## name, capitalised (title()).
 @export var display_name := ""
