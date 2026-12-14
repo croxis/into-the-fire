@@ -32,6 +32,9 @@ const RESPONSE := 0.25
 ## Rotation: throttle per radian of heading error, and per rad/s of spin.
 const TURN_GAIN := 2.0
 const SPIN_DAMPING := 1.0
+## A ship slow to turn is damped more than SPIN_DAMPING, to this damping ratio
+## (turn_gains): its nose settles on the aim instead of swinging across it.
+const TURN_DAMPING_RATIO := 0.8
 ## Below this velocity change (m/s) it points at the target instead.
 const SETTLE_SPEED := 5.0
 ## Docking: the approach point is this far out from a bay (m), along the line
@@ -409,7 +412,7 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 		aim_error = aim_error.normalized() * Vector3.FORWARD.angle_to(want)
 	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) / 60.0).clamp(
 			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX)
-	rotation = (rotation + _aim_integral * AIM_INTEGRAL_GAIN).clamp(-Vector3.ONE, Vector3.ONE)
+	rotation = (rotation + _aim_integral * (turn_gains(ship).integral as Vector3)).clamp(-Vector3.ONE, Vector3.ONE)
 	if guns.speed > 0.0 and distance <= FIRE_RANGE + reach and lead.length() > 0.01:
 		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
 		_fire = guns.axis.dot(lead) > 0.0 and miss <= FIRE_MISS \
@@ -518,7 +521,7 @@ static func _turn(ship: Ship, to_local: Basis, change: Vector3, to_target: Vecto
 	var spin := ship.local_angular_velocity
 	var want_spin := to_local * aim_spin
 	want_spin.z = 0.0  # No roll wanted.
-	var rotation := (want_spin - spin) * SPIN_DAMPING
+	var rotation := (want_spin - spin) * (turn_gains(ship).damping as Vector3)
 	if aim.length() > 0.01:
 		var nose := Vector3(0, 0, -1)
 		var want := (to_local * aim).normalized()
@@ -531,6 +534,40 @@ static func _turn(ship: Ship, to_local: Basis, change: Vector3, to_target: Vecto
 			rotation.x += turn.x
 			rotation.y += turn.y
 	return rotation.clamp(-Vector3.ONE, Vector3.ONE)
+
+
+## How hard [param ship]'s pilot damps its spin and corrects a standing aim
+## error, per axis (pitch, yaw, roll): {"damping", "integral"}. A turn is a
+## spring (TURN_GAIN x angle) and a damper, pushed at the ship's own turning
+## acceleration a: its damping ratio is damping / 2 x sqrt(a / TURN_GAIN). With
+## the Starfury's gains a Raider fighter (0.26 rad/s²) had 0.18: it swung 10 to
+## 30 degrees across its target for good, and the integral fed the swing (it
+## does once above a x damping x TURN_GAIN; a quarter of that is safe).
+## Measured once per ship, as accelerations, but not while it is held still (a
+## VortexRide): a frozen body's inertia reads as 1, which looked like a ship that
+## turns in an instant.
+static func turn_gains(ship: Ship) -> Dictionary:
+	if ship.has_meta(&"ai_turn_gains"):
+		return ship.get_meta(&"ai_turn_gains")
+	var damping := Vector3.ONE * SPIN_DAMPING
+	var integral := Vector3.ONE * AIM_INTEGRAL_GAIN
+	var engines := ship.get_node_or_null("Engines")
+	var body := PhysicsServer3D.body_get_direct_state(ship.get_rid())
+	if engines and body and not ship.freeze:
+		# In the ship's frame, as FlightIntegrator takes it.
+		var r := body.transform.basis.orthonormalized()
+		var inverse_inertia := r.transposed() * body.inverse_inertia_tensor * r
+		for i in 3:
+			var axis := Vector3.ZERO
+			axis[i] = 1.0
+			engines.request_thrust(Vector3.ZERO, axis)
+			var a: float = engines.torque_force[i] * inverse_inertia[i][i]
+			if a > 0.0:
+				damping[i] = maxf(SPIN_DAMPING, 2.0 * TURN_DAMPING_RATIO * sqrt(TURN_GAIN / a))
+				integral[i] = minf(AIM_INTEGRAL_GAIN, 0.25 * a * damping[i] * TURN_GAIN)
+		engines.request_thrust(Vector3.ZERO, Vector3.ZERO)
+		ship.set_meta(&"ai_turn_gains", {"damping": damping, "integral": integral})
+	return {"damping": damping, "integral": integral}
 
 
 ## The ship's accelerations at full throttle, m/s²: "forward" (main engines),

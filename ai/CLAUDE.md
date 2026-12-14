@@ -46,6 +46,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   plus 50 m of room) or a fight (line only) asks whether a station or capital is in the way, and heads for the
   corner of the box round it that makes the shortest clear way (`AiPilot._detour`, `_steer_round`). Not on the last
   leg into a bay, nor when that hull is where it is going. About 0.07 ms a search; small ships are not avoided.
+- **Turning** (`AiPilot.turn_gains`): spin damping and the aim integral are set from the ship's own turning
+  acceleration, measured once (never while frozen: its inertia reads as 1). With fixed Starfury gains a Raider
+  swung across its target and never fired. Tests: `test_npc_aim.gd`.
 - **Crew and pilots** (`CrewOrders`, thin tasks in `tasks/crew/`): `roles/crew.tres` runs in the brain's
   IdleState (an NPC with no console: claim, then launch for it); `roles/pilot.tres` on the Helm capability
   (claim, then fly it). Both think once a second (wait first). One claim per pilot, kept on the board by
