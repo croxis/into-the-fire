@@ -67,7 +67,8 @@ vec3 rocky(vec3 d) {
 	}
 	// Ice: more towards the poles, ragged where the ground is high.
 	float lat = abs(d.y);
-	float ice = smoothstep(ice_line, ice_line + 0.08, lat + (h - 0.5) * 0.25);
+	// The ragged edge reaches past the pole, so 1 (none) is asked for, not reached.
+	float ice = ice_line < 1.0 ? smoothstep(ice_line, ice_line + 0.08, lat + (h - 0.5) * 0.25) : 0.0;
 	return mix(color, vec3(0.93, 0.96, 1.0), ice);
 }
 

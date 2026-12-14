@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BodyLook" format=3]
+
+[ext_resource type="Script" path="res://systems/body_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+kind = 1
+seed = 7
+palette_low = Color(0.08, 0.075, 0.07, 1)
+palette_mid = Color(0.45, 0.43, 0.4, 1)
+palette_high = Color(0.95, 0.92, 0.86, 1)
+ice_line = 1.0
+atmosphere_strength = 0.0

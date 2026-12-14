@@ -113,3 +113,19 @@ func test_ephemeris_time_comes_from_the_tick() -> void:
 	assert_eq(System.seconds_at(0.0), 0.0)
 	assert_almost_eq(System.seconds_at(60.0 * 3600.0), 3600.0, 1e-9, "60 ticks a second")
 	assert_almost_eq(System.seconds_at(90.5), 90.5 / 60.0, 1e-12, "fractional (shown_tick)")
+
+
+func test_epsilon_iiis_moon_is_a_dry_airless_rocky_procedural_look() -> void:
+	var system := Content.instantiate(&"b5:ran") as System
+	add_child_autofree(system)
+	var sky := system.get_node("SystemSky") as SystemSky
+	assert_false(sky.body_scenes.has(&"epsilon_iii_moon"), "no plain grey scene over the look")
+	var look: BodyLook = sky.body_looks.get(&"epsilon_iii_moon")
+	assert_not_null(look)
+	if look == null:
+		return
+	assert_eq(look.kind, BodyLook.Kind.ROCKY)
+	assert_null(look.albedo_map)
+	assert_eq(look.sea_level, 0.0, "dry")
+	assert_eq(look.ice_line, 1.0, "no ice")
+	assert_eq(look.atmosphere_strength, 0.0, "airless")
