@@ -22,6 +22,8 @@ loaded them. Without it a client's first look at a station cost a ~670 ms frame 
 pipelines: 19 surface, 8 draw, 14 specialisation), which also started the launch input stall. It only works
 with the final graphics settings: MSAA changes every pipeline, so `DisplayManager._ready` applies the
 player's settings (`apply`) before it runs. Startup gains about 0.8 s (one ~1 s frame, covered).
+A game can start mid warm-up (`--testserver`): it only gives back the world and camera still its own, and
+`ZoneView` saves `RenderWarmup.own_world(window)`, never the warm-up's.
 
 Draw distance: `ZoneView` draws at least `MIN_FAR` (100 km) whatever the zone camera says (ship cameras keep
 Godot's 4 km default), so the jump gate 50 km from Babylon 5 is seen (owner, 2026-12-04).

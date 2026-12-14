@@ -40,7 +40,7 @@ func _init() -> void:
 func view(new_zone: SubViewport) -> void:
 	var window := get_viewport()
 	if not _saved_world:
-		_window_world = window.world_3d
+		_window_world = RenderWarmup.own_world(window)
 		_saved_world = true
 	_forget_zone()
 	zone = new_zone

@@ -13,6 +13,10 @@ extends Node
 ## pipelines of their own. A loading cover hides it: the window really draws
 ## the ships those frames, and the first takes about a second. Machines that
 ## don't render (dedicated servers, tests) skip it (entry.gd).
+##
+## The window is only borrowed: a game can start during the warm-up
+## (--testserver), and ZoneView takes the window then. The warm-up leaves what
+## was taken from it, and ZoneView asks [method own_world] what to give back.
 
 signal finished
 
@@ -21,14 +25,29 @@ signal finished
 const FRAMES_PER_SHIP := 2
 ## Ships are this far apart, so each view shows mostly its own ship.
 const SPACING := 20000.0
+const GROUP := &"render_warmup"
 
 var _zone: SubViewport
 var _cover: CanvasLayer
 var _camera: Camera3D
 var _window_world: World3D
+var _warmup_world: World3D  # Set while the warm-up draws.
 var _previous_camera: Camera3D
 var _ships: Array[Node3D] = []
 var _frame := -1
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+
+
+## The world [param window] has when no warm-up is drawing in it.
+static func own_world(window: Viewport) -> World3D:
+	for warmup: RenderWarmup in window.get_tree().get_nodes_in_group(GROUP):
+		if warmup.get_viewport() == window and warmup._warmup_world \
+				and window.world_3d == warmup._warmup_world:
+			return warmup._window_world
+	return window.world_3d
 
 
 func _process(_delta: float) -> void:
@@ -60,7 +79,8 @@ func _begin() -> void:
 		_ships.append(ship)
 	_window_world = window.world_3d
 	_previous_camera = window.get_camera_3d()
-	window.world_3d = _zone.find_world_3d()
+	_warmup_world = _zone.find_world_3d()
+	window.world_3d = _warmup_world
 	_camera = Camera3D.new()
 	add_child(_camera)
 	_camera.make_current()
@@ -83,12 +103,14 @@ func _look_at_ship(ship: Node3D) -> void:
 
 
 func _end() -> void:
-	var w0 := get_viewport()
 	var window := get_viewport()
-	window.world_3d = _window_world
-	_camera.queue_free()
-	if _previous_camera and is_instance_valid(_previous_camera):
+	# Only what is still the warm-up's goes back (ZoneView may have taken it).
+	if window.world_3d == _warmup_world:
+		window.world_3d = _window_world
+	if window.get_camera_3d() == _camera and is_instance_valid(_previous_camera):
 		_previous_camera.make_current()
+	_warmup_world = null
+	_camera.queue_free()
 	_zone.queue_free()
 	_cover.queue_free()
 	set_process(false)

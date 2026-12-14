@@ -61,3 +61,41 @@ func test_a_menu_change_survives_joining() -> void:
 	window.use_taa = before[1]
 	window.msaa_3d = before[0]
 	window.use_taa = before[1]
+
+
+## A SubViewport standing in for the main window, with a world of its own, a
+## warm-up already drawing in it, and a ZoneView and a zone to show.
+func _viewed_during_the_warmup() -> Dictionary:
+	var window := SubViewport.new()
+	window.world_3d = World3D.new()  # The game window has one.
+	var own := window.world_3d
+	add_child_autofree(window)
+	var view := ZoneView.new()
+	window.add_child(view)
+	var zone := SubViewport.new()
+	zone.own_world_3d = true
+	add_child_autofree(zone)
+	zone.add_child(Camera3D.new())
+	var warmup := RenderWarmup.new()
+	window.add_child(warmup)
+	await wait_until(func() -> bool: return warmup._zone != null, 30.0)
+	view.view(zone)  # --testserver: the game starts while the warm-up runs.
+	return {window = window, own = own, view = view, zone = zone, warmup = warmup}
+
+
+func test_a_zone_viewed_during_the_warmup_stays_on_screen() -> void:
+	# The warm-up put back the world it had found, over the zone's: the window
+	# showed only the clear colour under the HUD.
+	var s: Dictionary = await _viewed_during_the_warmup()
+	await wait_for_signal(s.warmup.finished, 5.0)
+	var window: SubViewport = s.window
+	assert_eq(window.world_3d, s.zone.find_world_3d(), "still the viewed zone")
+	assert_eq(window.get_camera_3d().get_parent(), s.view, "through the view's camera")
+
+
+func test_leaving_a_zone_viewed_during_the_warmup_gives_back_the_windows_world() -> void:
+	# Not the warm-up's, which the window had when the view took it.
+	var s: Dictionary = await _viewed_during_the_warmup()
+	await wait_for_signal(s.warmup.finished, 5.0)
+	s.view.clear()
+	assert_eq(s.window.world_3d, s.own)
