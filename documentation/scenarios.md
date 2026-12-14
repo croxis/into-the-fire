@@ -54,8 +54,8 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   mouth is from the gate (`JumpDrive.hyperspace_frame`), facing the nearest other beacon. With no point, at the gate's own coordinates.
 - **Coming out**: a ship in hyperspace within 15 km of a system's nav beacon (below; `BeaconRoute.arrival_range`,
   a component of the beacon, owner 2026-12-12), having been further out since it arrived, opens that
-  system's gate on its own (`JumpGateControl.arrival`; auto-open, no request; not for a ship hostile to the
-  gate's side; the gate's recharge applies). No beacon, no way out. The gate opens a blue exit at
+  system's gate on its own (`JumpGateControl.arrival`; auto-open, no request; for any ship, hostile
+  ones too, as for a jump asked of a gate, owner 2026-12-13; the gate's recharge applies). No beacon, no way out. The gate opens a blue exit at
   its mouth and a yellow entry at the point in hyperspace, its mouth facing the ship (a wide, level oval,
   as an upright gate's)
   (`JumpDrive.open_from_hyperspace`), and stays open while that ship is within 15 km. Through the entry,

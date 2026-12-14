@@ -56,6 +56,7 @@ func request_from(ship: Ship, tick: int) -> void:
 
 
 ## Why the gate won't open for [param ship] at [param tick], or "" if it will.
+## Its side doesn't matter: gates serve every ship (owner, 2026-12-13).
 func refusal_for(ship: Ship, tick: int = NetworkTime.tick) -> String:
 	var drive := _drive()
 	if drive == null:
@@ -67,9 +68,6 @@ func refusal_for(ship: Ship, tick: int = NetworkTime.tick) -> String:
 		return "no hyperspace to jump to"  # The ship would be lost (JumpEntrance).
 	if ship.global_position.distance_to(object.global_position) > request_range:
 		return "too far away (ask within %d km)" % roundi(request_range / 1000.0)
-	var system := System.find_for(object)
-	if Hostility.hostile(object.faction, ship.faction, system != null and system.arena):
-		return "hostile"
 	var left := drive.recharge_left(tick)
 	if left > 0:
 		return "recharging, ready in %d s" % ceili(left * NetworkTime.ticktime)

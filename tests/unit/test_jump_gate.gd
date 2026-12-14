@@ -338,14 +338,15 @@ func test_with_no_hyperspace_it_refuses() -> void:
 	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
 
-func test_it_refuses_its_owners_enemies() -> void:
+func test_it_opens_for_its_owners_enemies_too() -> void:
+	# Owner, 2026-12-13: gates serve every ship, whatever its side.
 	var b5 := galaxy.factions.create("Babylon 5")
 	var narn := galaxy.factions.create("Narn Regime")
 	b5.relations[narn.faction_id] = -5
 	gate.faction_id = b5.faction_id
 	var fighter := _fighter(Vector3(0, 0, 20000), narn)
-	assert_ne(_control().refusal_for(fighter), "")
-	assert_eq(_control().refusal_for(_fighter(Vector3(0, 0, 20000), b5)), "", "its own side")
+	assert_true(Hostility.hostile(b5, narn, false), "the test's sides are hostile")
+	assert_eq(_control().refusal_for(fighter), "")
 
 
 func test_unused_it_closes_itself() -> void:

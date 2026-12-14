@@ -182,7 +182,8 @@ func test_coming_back_to_the_point_opens_it() -> void:
 	assert_eq(drive.target, TimedEffect.Target.OPEN)
 
 
-func test_a_hostile_ship_does_not_open_it() -> void:
+func test_a_hostile_ship_opens_it_too() -> void:
+	# Owner, 2026-12-13: gates serve every ship, whatever its side.
 	var ours := galaxy.factions.create("Ours")
 	var theirs := galaxy.factions.create("Theirs")
 	theirs.relations[ours.faction_id] = -10
@@ -192,7 +193,7 @@ func test_a_hostile_ship_does_not_open_it() -> void:
 	_tick(1)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
 	_tick(2)
-	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
 
 
 func test_it_waits_open_for_a_ship_still_flying_up() -> void:

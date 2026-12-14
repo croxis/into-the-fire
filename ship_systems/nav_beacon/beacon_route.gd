@@ -3,10 +3,10 @@ extends SpaceObjectComponent
 ## A nav beacon's watch for ships arriving (owner, 2026-12-12: the route trigger
 ## moved from the gate onto its beacon). Server, each tick: a ship in its zone
 ## that comes within [member arrival_range] of the beacon, having been further
-## out since it came into hyperspace, and isn't hostile to the gate's side, is
-## arriving. The nearest one is handed to the beacon's gate
-## (JumpGateControl.arrival), which opens for it at the beacon (auto-open) and
-## stays open while it is still within range.
+## out since it came into hyperspace, is arriving, whatever its side (owner,
+## 2026-12-13: hostile ships may use any exit). The nearest one is handed to the
+## beacon's gate (JumpGateControl.arrival), which opens for it at the beacon
+## (auto-open) and stays open while it is still within range.
 ##
 ## Later (hyperspace design): answer only ships that chose this beacon as their
 ## destination, since halos overlap at small scales.
@@ -62,7 +62,7 @@ func server_tick(tick: int) -> void:
 		var id := ship.get_instance_id()
 		if ship.global_position.distance_to(point) > arrival_range:
 			away[id] = true
-		elif _away.has(id) and not Hostility.hostile(g.faction, ship.faction, system.arena):
+		elif _away.has(id):
 			away[id] = true  # Still arriving until it goes in or turns away.
 			if arriving == null or ship.global_position.distance_to(point) \
 					< arriving.global_position.distance_to(point):
