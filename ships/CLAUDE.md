@@ -111,10 +111,11 @@ to the carrier, same top-level side, not a capital, room aboard, and the clearan
 `Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`, its root port is for future capital docking;
 Hyperion: `Spawner/Bay1..3`, which launch too), else `Area3DDock*`. `DeckControl` (`Ship.deck`, owner
 2026-11-30; detail in its doc comment): one ship per bay, a clearance names it (`request_dock`, FCFS
-queue), the bay rests 3 s after a ship leaves, launches skip held bays and players wait for a free one
+queue; ships over 10 km out only when none nearer waits), the bay rests 3 s after a ship leaves, launches skip held bays and players wait for a free one
 (`queue_launch`). Players ask by comms (C: `Ship.request_docking`, `cancel_docking`; answer:
-`_receive_dock_status`; HUD: `ui/hud/comms_menu.gd`). AI pilots ask on a DOCK order and hold off at an `Approach*` marker in the bay while
-queued (`CrewOrders._fly_dock`, `AiPilot.approach_to`). Tests: `test_deck_control.gd`, `test_docking.gd`.
+`_receive_dock_status`; HUD: `ui/hud/comms_menu.gd`). AI pilots ask on a DOCK order (again if the clearance lapses) and, while
+queued, hold on rings round the bay's `Approach*` marker, each at its own `DeckControl.hold_slot`, off the way in
+(`CrewOrders._fly_dock`, `AiPilot.hold_off`). Tests: `test_deck_control.gd`, `test_docking.gd`.
 
 ## Health
 

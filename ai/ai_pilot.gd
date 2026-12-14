@@ -39,6 +39,12 @@ const SETTLE_SPEED := 5.0
 ## than this relative to the carrier (m/s; DockingPolicy allows 30).
 const DOCK_APPROACH := 500.0
 const DOCK_SPEED := 15.0
+## Waiting to dock (hold_off): ships hold on rings round the approach point,
+## square to the way in, this many to a ring; the first ring's radius and how
+## much wider each next one is (m).
+const HOLD_RING_SHIPS := 8
+const HOLD_RING := 250.0
+const HOLD_RING_STEP := 100.0
 ## Within this distance of a point to hold it settles gently: nose on the
 ## target, small thrust (HOLD_RESPONSE seconds to close a velocity difference)
 ## instead of turning to chase each small change, which overshoots round a
@@ -95,14 +101,23 @@ func dock(carrier: Ship, from: Vector3, lane: Area3D = null) -> bool:
 	return true
 
 
-## Waiting for a clearance: fly to the approach point of [param carrier]'s bay
-## nearest [param from] and hold there, keeping station with the carrier.
-## False when the carrier has no bay.
-func hold_off(carrier: Ship, from: Vector3) -> bool:
+## Waiting for a clearance: hold beside the approach point of [param carrier]'s
+## bay nearest [param from], keeping station with the carrier, at spot
+## [param slot] (DeckControl.hold_slot) of the rings round it: off the way in,
+## so a cleared ship doesn't fly into those waiting. False when it has no bay.
+func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 	var way := approach_to(carrier, from)
 	if way.is_empty():
 		return false
-	var route: Array[Vector3] = [PatrolRoute.anchor_frame(carrier).affine_inverse() * way[0]]
+	var frame := PatrolRoute.anchor_frame(carrier).affine_inverse()
+	var approach := frame * way[0]
+	var inward := (frame * way[1] - approach).normalized()
+	var side := inward.cross(Vector3.UP if absf(inward.y) < 0.9 else Vector3.RIGHT).normalized()
+	@warning_ignore("integer_division")
+	var ring := slot / HOLD_RING_SHIPS
+	var spot := side.rotated(inward, TAU * (slot % HOLD_RING_SHIPS) / HOLD_RING_SHIPS) \
+			* (HOLD_RING + HOLD_RING_STEP * ring)
+	var route: Array[Vector3] = [approach + spot]
 	follow(route, false, carrier)
 	return true
 
@@ -259,7 +274,10 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var relative_speed := (ship.linear_velocity - _anchor_velocity(ship)).length()
 	var lined_up := _final_speed <= 0.0 or waypoint_index != _route.size() - 2 \
 			or relative_speed <= _final_speed * 2.0
-	if not holding and distance < PASS_RADIUS and lined_up:
+	# A waiting ship is cleared from beside the approach point: it goes to the
+	# point itself first, not slantwise to the bay from PASS_RADIUS away.
+	var docking_approach := _final_speed > 0.0 and waypoint_index == _route.size() - 2
+	if not holding and distance < (HOLD_RADIUS if docking_approach else PASS_RADIUS) and lined_up:
 		waypoint_index = (waypoint_index + 1) % _route.size()
 		target = current_target()
 		to_target = target - ship.global_position

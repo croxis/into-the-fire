@@ -153,7 +153,8 @@ static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 	var flying_to: Variant = character.get_meta(&"flying_to") if character.has_meta(&"flying_to") else null
 	if character.get_meta(&"flying_objective", 0) == objective.id and character.ai_pilot.has_orders() \
 			and flying_to == objective.params.get("position") \
-			and character.get_meta(&"holding_for", 0) != objective.id:  # Holding: ask again.
+			and character.get_meta(&"holding_for", 0) != objective.id \
+			and not _lost_clearance(character, objective):  # Holding, or lapsed: ask again.
 		return true
 	character.remove_meta(&"flying_to")
 	if objective.type == Objective.Type.INTERCEPT:
@@ -186,7 +187,8 @@ static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
 
 ## A DOCK order: ask the carrier's deck control for a clearance (deck control,
 ## 2026-11-30) and fly into the bay it names; while queued, hold off at the
-## nearest bay's approach point and ask again on each think (holding_for).
+## nearest bay's approach point, at a spot of its own beside the way in, and ask
+## again on each think (holding_for). A clearance that lapsed is asked for again.
 static func _fly_dock(character: Character, objective: Objective, galaxy: Galaxy) -> bool:
 	var carrier := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
 	var ship := character.current_ship
@@ -198,7 +200,7 @@ static func _fly_dock(character: Character, objective: Objective, galaxy: Galaxy
 	if lane == null:
 		if character.get_meta(&"holding_for", 0) == objective.id and character.ai_pilot.has_orders():
 			return true  # Still holding off, still waiting.
-		if not character.ai_pilot.hold_off(carrier, ship.global_position):
+		if not character.ai_pilot.hold_off(carrier, ship.global_position, carrier.deck.hold_slot(ship)):
 			return false
 		character.set_meta(&"flying_objective", objective.id)
 		character.set_meta(&"holding_for", objective.id)
@@ -211,6 +213,15 @@ static func _fly_dock(character: Character, objective: Objective, galaxy: Galaxy
 	character.set_meta(&"flying_objective", objective.id)
 	Log.log([character.name, " heading home to ", carrier.name, " bay ", lane.name], Log.MessageType.INFO)
 	return true
+
+
+## Whether [param character], flying DOCK order [param objective], is no longer
+## cleared for a bay: its clearance lapsed. It once sat in the bay's mouth for good.
+static func _lost_clearance(character: Character, objective: Objective) -> bool:
+	if objective.type != Objective.Type.DOCK or not character.has_meta(&"docking_at"):
+		return false
+	var carrier: Ship = (character.get_meta(&"docking_at") as WeakRef).get_ref()
+	return carrier != null and carrier.deck.cleared_lane(character.current_ship) == null
 
 
 ## A pilot whose DOCK order went (done, cancelled, replaced by [param objective])

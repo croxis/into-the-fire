@@ -218,7 +218,7 @@ func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
 
 
 func test_a_recalled_pilot_holds_off_until_cleared() -> void:
-	# Deck control (2026-11-30): every bay held, it waits at an approach point.
+	# Deck control (2026-11-30): every bay held, it waits beside an approach point.
 	var carrier := _carrier()
 	var seated := _recalled_fighter(carrier)
 	var others: Array[Ship] = []
@@ -234,7 +234,7 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
 	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
 	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position)
-	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "at the approach point")
+	assert_almost_eq(seated.ai_pilot.current_target().distance_to(way[0]), 250.0, 0.5, "beside the approach point")
 	assert_eq(seated.ai_pilot._final_speed, 0.0, "holding, not going in")
 	var freed := carrier.deck.cleared_lane(others[0])
 	others[0].queue_free()
@@ -243,6 +243,82 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	assert_true(CrewOrders.fly_orders(seated, galaxy), "asks again")
 	assert_eq(carrier.deck.cleared_lane(seated.current_ship), freed)
 	assert_eq(seated.ai_pilot._final_speed, AiPilot.DOCK_SPEED, "in it goes")
+
+
+func test_waiting_pilots_hold_apart_and_off_the_way_in() -> void:
+	# They once all held at the approach point itself: a cleared ship flew into
+	# them, tumbled and lost its clearance (found 2026-12-13).
+	var carrier := _carrier()
+	var bays := carrier.deck.lanes().size()
+	var ships: Array[Ship] = []
+	for i in bays + 10:
+		var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+		system.add_ship(ship)
+		ship.faction_id = zeta.faction_id
+		carrier.deck.request_dock(ship)
+		ships.append(ship)
+	var from := Vector3(3000, 0, 0)
+	var way := AiPilot.approach_to(carrier, from)
+	var spots: Array[Vector3] = []
+	var waiting := ships.filter(func(s: Ship) -> bool: return carrier.deck.place_in_queue(s) > 0)
+	assert_gt(waiting.size(), 8, "more than one ring of them")
+	for ship: Ship in waiting:
+		var pilot := AiPilot.new()
+		pilot.hold_off(carrier, from, carrier.deck.hold_slot(ship))
+		var spot := pilot.current_target()
+		var nearest := Geometry3D.get_closest_point_to_segment_uncapped(spot, way[0], way[1])
+		assert_gt(spot.distance_to(nearest), 200.0, "off the way in")
+		for other in spots:
+			assert_gt(spot.distance_to(other), 90.0, "apart")
+		spots.append(spot)
+	# One goes: the rest keep their spots, and the next to come takes the free one.
+	var kept := carrier.deck.hold_slot(waiting[3])
+	var freed := carrier.deck.hold_slot(waiting[1])
+	carrier.deck.release(waiting[1])
+	assert_eq(carrier.deck.hold_slot(waiting[3]), kept)
+	carrier.deck.request_dock(waiting[1])
+	assert_eq(carrier.deck.hold_slot(waiting[1]), freed)
+
+
+func test_a_bay_is_not_held_for_a_far_ship_while_a_near_one_waits() -> void:
+	# A ship 25 km out held Babylon 5's only bay for 2 minutes (2026-12-13).
+	var carrier := _carrier()
+	var deck := carrier.deck
+	var holders: Array[Ship] = []
+	for i in deck.lanes().size() + 3:  # The last three wait, in this order.
+		var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+		system.add_ship(ship)
+		ship.faction_id = zeta.faction_id
+		ship.place(Transform3D(Basis(), carrier.global_position + Vector3(0, 2000.0 + 100.0 * i, 0)))
+		deck.request_dock(ship)
+		holders.append(ship)
+	var far: Ship = holders[-3]
+	var near: Ship = holders[-2]
+	var later: Ship = holders[-1]
+	far.place(Transform3D(Basis(), carrier.global_position + Vector3(0, 25000, 0)))
+	assert_eq(deck.place_in_queue(far), 1)
+	deck.release(holders[0])
+	deck.update(30)
+	assert_not_null(deck.cleared_lane(near), "the first one near enough")
+	assert_null(deck.cleared_lane(later))
+	assert_eq(deck.place_in_queue(far), 1, "keeps its place")
+	deck.release(later)
+	deck.release(holders[1])
+	deck.update(60)
+	assert_not_null(deck.cleared_lane(far), "nobody nearer waits: cleared from afar")
+
+
+func test_a_pilot_whose_clearance_lapsed_asks_again() -> void:
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	CrewOrders.claim_best(seated, galaxy)
+	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	var ship := seated.current_ship
+	assert_not_null(carrier.deck.cleared_lane(ship))
+	carrier.deck.release(ship)  # As a lapse leaves it: no clearance, not queued.
+	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(carrier.deck.cleared_lane(ship) != null or carrier.deck.place_in_queue(ship) > 0,
+			"cleared again, or waiting for it")
 
 
 func test_docking_completes_the_order() -> void:

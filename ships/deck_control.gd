@@ -10,8 +10,8 @@ extends RefCounted
 ## (owner: the cooldown starts after the ship leaves the bay's collision area).
 ##
 ## Docking needs a clearance (request_dock): a free lane is reserved for that
-## ship, or it waits in a queue, first come first served, granted as lanes free
-## up (update, a few times a second). A clearance lapses after CLEARANCE_TICKS,
+## ship, or it waits in a queue, first come first served among those near
+## (CLEARANCE_RANGE), granted as lanes free up (update, a few times a second). A clearance lapses after CLEARANCE_TICKS,
 ## or when its ship is gone or docked. Launches use a lane only when it is free
 ## (may_launch_from); a launch that finds no free bay waits in its own queue and
 ## goes when one is (queue_launch). Waiting ships come first: they are in space.
@@ -25,6 +25,9 @@ extends RefCounted
 const COOLDOWN_TICKS := 180
 ## How long a clearance holds its lane for a ship flying in (2 min; placeholder).
 const CLEARANCE_TICKS := 7200
+## A bay goes to the first waiting ship within this distance (m), so it isn't
+## held through a long flight home; to one farther only when none is (placeholder).
+const CLEARANCE_RANGE := 10000.0
 ## How long a denied ship's requests are refused (30 s, owner).
 const DENY_TICKS := 1800
 
@@ -46,6 +49,7 @@ var _lanes: Array[Lane] = []
 var _found := false
 var _now := 0
 var _dock_queue: Array[WeakRef] = []  # Ships waiting for a lane, in order.
+var _hold_slots := {}  # Waiting ship's instance id -> the spot it holds at (hold_slot).
 var _launch_queue: Array[WeakRef] = []  # Characters waiting to launch, in order.
 var _denied := {}  # Ship instance id -> the tick its requests are heard again.
 var _launch_denied := {}  # Pilot id -> the tick it may ask to launch again.
@@ -79,6 +83,24 @@ func place_in_queue(ship: Ship) -> int:
 		if _dock_queue[i].get_ref() == ship:
 			return i + 1
 	return 0
+
+
+## Which holding spot [param ship] waits at (AiPilot.hold_off): the lowest no
+## other waiting ship has, and the same one for as long as it waits, so a queue
+## that moves up doesn't send ships through each other.
+func hold_slot(ship: Ship) -> int:
+	_prune(_dock_queue)
+	var waiting := _dock_queue.map(func(w: WeakRef) -> int: return w.get_ref().get_instance_id())
+	for id in _hold_slots.keys():
+		if not id in waiting:
+			_hold_slots.erase(id)
+	var own := ship.get_instance_id()
+	if not _hold_slots.has(own):
+		var slot := 0
+		while slot in _hold_slots.values():
+			slot += 1
+		_hold_slots[own] = slot
+	return _hold_slots[own]
 
 
 ## [param ship] asks to dock: the lane it is cleared for (now or before; asking
@@ -186,14 +208,24 @@ func _grant_docking() -> void:
 	if is_manual():
 		return  # The controller approves each.
 	while not _dock_queue.is_empty():
-		var ship: Ship = _dock_queue[0].get_ref()
+		var next := _next_to_dock()
+		var ship: Ship = _dock_queue[next].get_ref()
 		var lane := _free_lane_for(ship)
 		if lane == null:
 			return
-		_dock_queue.pop_front()
+		_dock_queue.remove_at(next)
 		lane.cleared = weakref(ship)
 		lane.cleared_until = _now + CLEARANCE_TICKS
 		Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", lane.area.name], Log.MessageType.INFO)
+
+
+## Whose turn it is in the docking queue (not empty): CLEARANCE_RANGE.
+func _next_to_dock() -> int:
+	for i in _dock_queue.size():
+		var ship: Ship = _dock_queue[i].get_ref()
+		if ship.global_position.distance_to(_carrier.global_position) <= CLEARANCE_RANGE:
+			return i
+	return 0
 
 
 func _free_lane_for(ship: Ship) -> Lane:
