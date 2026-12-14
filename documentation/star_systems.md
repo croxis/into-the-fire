@@ -57,7 +57,7 @@ Ran is the example: bodies `systems/ran/epsilon_eridani.tres` (`b5:epsilon_erida
 | `time_scale` | 1 is real time; 0 holds it where its elements put it at the epoch (planets, for now). |
 | `pulls_ships` | Whether ships in its SOI feel its gravity. Off for the star while planets are fixed, or ships would fall sunward. |
 | `reference_radius_km` | A station's own frame: within it, "stopped" means moving with the station. 0 for none. B5 has 300. |
-| `tidal_lock` | Turns once per orbit so one face always looks at the parent: its -Z, the centre (longitude 0) of an equirectangular map, with the orbit's normal as its axis (`Ephemeris.orientation_of`, drawn by `SystemSky`). Io and Epsilon III's moon (owner 2026-12-12). Off: drawn upright and not spinning. Only the look turns, not physics: no body has a spin that ships feel. |
+| `tidal_lock` | Turns once per orbit so one face always looks at the parent: its -Z, longitude 0 of its map (a `BodyLook` whose map is centred elsewhere says so in `map_center_longitude_deg`; Io's is 180), with the orbit's normal as its axis (`Ephemeris.orientation_of`, drawn by `SystemSky`). Io and Epsilon III's moon (owner 2026-12-12). Off: drawn upright and not spinning. Only the look turns, not physics: no body has a spin that ships feel. |
 
 Orbit elements, astronomers' convention (ecliptic, Z up; the game turns them into Godot's Y up):
 

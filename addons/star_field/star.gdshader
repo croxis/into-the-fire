@@ -96,5 +96,4 @@ void fragment() {
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
-    DEPTH = 0.000001;
 }

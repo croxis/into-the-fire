@@ -62,9 +62,10 @@ float ring_light(vec3 point, vec3 to_light) {
 	return 1.0 - textureLod(ring_profile, vec2(u, 0.5), 0.0).a;
 }
 
-// Longitude and latitude as a texture coordinate. -Z is longitude 0.
+// Longitude and latitude as a texture coordinate. The map's middle is at -Z,
+// and east is to the right seen from outside (towards -X there).
 vec2 equirect(vec3 d) {
-	return vec2(0.5 + atan(d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
+	return vec2(0.5 + atan(-d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
 }
 
 void fragment() {

@@ -53,6 +53,10 @@ enum Kind { TEXTURE, ROCKY, GAS_GIANT }  # Matches ROCKY and GAS_GIANT in planet
 ## The tilt of the body's axis (and its rings) from the system's up, in
 ## degrees (a 90 degree tilt lies on its side).
 @export_range(-180.0, 180.0) var axial_tilt_degrees := 0.0
+## The longitude (degrees east) in the middle of albedo_map. Longitude 0 is drawn
+## at -Z, the face a tidally locked body shows its parent. Many moon mosaics are
+## centred on 180.
+@export_range(-180.0, 180.0) var map_center_longitude_deg := 0.0
 @export_group("Night lights")
 ## Lights on the dark side (cities); none if empty.
 @export var night_map: Texture2D
@@ -86,7 +90,9 @@ func make_visual() -> MeshInstance3D:
 	visual.mesh = mesh
 	if kind != Kind.TEXTURE and albedo_map == null:
 		_use_baked_map(visual, mesh.material)
-	visual.rotation.z = deg_to_rad(axial_tilt_degrees)
+	# Tilt the axis, then spin about it to bring the map's longitude 0 to -Z.
+	visual.basis = Basis(Vector3.BACK, deg_to_rad(axial_tilt_degrees)) \
+			* Basis(Vector3.UP, deg_to_rad(map_center_longitude_deg))
 	if has_rings():
 		visual.add_child(_make_rings())
 	return visual

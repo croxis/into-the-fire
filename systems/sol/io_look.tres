@@ -7,3 +7,4 @@
 script = ExtResource("1_look")
 albedo_map = ExtResource("2_map")
 atmosphere_strength = 0.0
+map_center_longitude_deg = 180.0

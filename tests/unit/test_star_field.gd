@@ -153,3 +153,11 @@ func test_two_star_fields_share_one_catalogue_load() -> void:
 	var b := _field(service)
 	await wait_for_signal(b.catalog_applied, 10)
 	assert_eq(a.star_render.multimesh, b.star_render.multimesh, "one MultiMesh for both")
+
+
+func test_the_star_shader_leaves_stars_at_the_depth_its_vertex_gave_them() -> void:
+	# The vertex puts them just in front of the far plane. A DEPTH written in the fragment
+	# overrode that (0.000001 is nearer than a body drawn past about 150 km), so stars showed
+	# through Io and Jupiter. Headless can't render, so this reads the shader.
+	var code := (load("res://addons/star_field/star.gdshader") as Shader).code
+	assert_eq(RegEx.create_from_string("(?m)^[^/\n]*\\bDEPTH\\s*=").search(code), null)

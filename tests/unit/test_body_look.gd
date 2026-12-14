@@ -136,3 +136,21 @@ func test_axial_tilt_turns_the_body_and_its_rings_together() -> void:
 	assert_almost_eq(visual.rotation.z, deg_to_rad(30.0), 1e-6)
 	assert_almost_eq(visual.get_node("Rings").global_transform.basis.y.angle_to(Vector3.UP),
 			deg_to_rad(30.0), 1e-5, "the ring's up leans with the body's")
+
+
+func test_a_map_centred_elsewhere_is_turned_so_longitude_0_faces_minus_z() -> void:
+	var look := BodyLook.new()
+	look.albedo_map = PlaceholderTexture2D.new()
+	look.axial_tilt_degrees = 30.0
+	var upright: Node3D = autofree(look.make_visual())
+	look.map_center_longitude_deg = 90.0
+	var turned: Node3D = autofree(look.make_visual())
+	# Centred on 90 E, longitude 0 is a quarter turn west of the middle: the +X side.
+	assert_almost_eq(turned.basis * Vector3.RIGHT, upright.basis * Vector3.FORWARD, Vector3.ONE * 1e-6)
+	assert_almost_eq(turned.basis.y, upright.basis.y, Vector3.ONE * 1e-6, "the axis stays where the tilt put it")
+
+
+func test_ios_map_is_centred_on_180() -> void:
+	# USGS-style mosaic: Pele's ring (255 W) is 0.29 of the way across.
+	var look: BodyLook = load("res://systems/sol/io_look.tres")
+	assert_eq(look.map_center_longitude_deg, 180.0)

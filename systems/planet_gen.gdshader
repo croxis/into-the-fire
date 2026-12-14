@@ -86,6 +86,6 @@ void fragment() {
 	float lon = (UV.x - 0.5) * 2.0 * PI;
 	float lat = (0.5 - UV.y) * PI;
 	// The inverse of planet_body.gdshader's equirect().
-	vec3 d = vec3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon));
+	vec3 d = vec3(-cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon));  // As planet_body samples it.
 	COLOR = vec4(kind == GAS_GIANT ? gas_giant(d) : rocky(d), 1.0);
 }

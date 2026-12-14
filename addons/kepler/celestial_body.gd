@@ -34,8 +34,8 @@ extends Resource
 ## nearest body wins (Ephemeris.reference_body_at).
 @export var reference_radius_km := 0.0
 ## Tidally locked: the body turns once per orbit, so one face always looks at its
-## parent. That face is the body's -Z, the centre (longitude 0) of an equirectangular
-## map; its spin axis is the orbit's normal. Off for a body that spins on its own
+## parent. That face is the body's -Z, longitude 0 of its map (see
+## BodyLook.map_center_longitude_deg); its spin axis is the orbit's normal. Off for a body that spins on its own
 ## (drawn upright, as bodies are for now). See [method Ephemeris.orientation_of].
 @export var tidal_lock := false
 
