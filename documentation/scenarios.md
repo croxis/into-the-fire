@@ -49,7 +49,8 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 - The catalogue loads on a worker thread; the world builder waits for it (`StarCatalogs.require`) before it
   places beacons, headless or not.
 - **Speed limit**: 2 km/s in hyperspace only (`System.speed_limit`), until fuel or heat limits ships. A
-  ship that enters faster comes out of the blue exit at the limit.
+  ship that enters faster comes out of the blue exit at the limit. Leaving hyperspace, a ship comes out at
+  1 km/s at most (`JumpEntrance.leaving_speed`, owner 2026-12-13), so it can stop short of what its gate points at.
 - **Going in**: a gate's blue pair in hyperspace opens at its system's point, as far from it as the gate's
   mouth is from the gate (`JumpDrive.hyperspace_frame`), facing the nearest other beacon. With no point, at the gate's own coordinates.
 - **Coming out**: a ship in hyperspace within 15 km of a system's nav beacon (below; `BeaconRoute.arrival_range`,

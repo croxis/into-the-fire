@@ -735,28 +735,6 @@ func relative_velocity() -> Vector3:
 	return snapshots.velocity() - reference_velocity()
 
 
-## Whether its pilot can tell how fast it goes: always, but in hyperspace only
-## while it detects a nav point to measure against (System.velocity_shown).
-func knows_speed() -> bool:
-	var system := get_current_system()
-	return system == null or system.velocity_shown or detects_nav_point()
-
-
-## Whether it has a nav beacon in its sensors, by its halo or a beam. The
-## server knows what each ship detects; a client knows the beacons its side does.
-func detects_nav_point() -> bool:
-	var system := get_current_system()
-	if system == null:
-		return false
-	var known := detected_ships
-	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-		known = system.get_objects()
-	for object in known:
-		if is_instance_valid(object) and object.tachyon_halo_m > 0.0:
-			return true
-	return false
-
-
 ## Its reference body for the HUD ("BABYLON 5", "EPSILON III"), or "" in a
 ## system without bodies.
 func reference_name() -> String:

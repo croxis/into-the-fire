@@ -122,29 +122,18 @@ func test_the_cockpit_glass_shows_no_velocity_bars_there() -> void:
 			assert_eq(ui.get_node(bar).visible, zone == normal, "%s in %s" % [bar, zone.name])
 
 
-func test_the_speed_shows_only_while_a_nav_point_is_detected() -> void:
-	var ship := _ship(hyperspace)
-	ship.linear_velocity = Vector3(0, 0, -300)
-	var speed: Label = ship.get_node("SubViewportCenter/center_ui/VBoxContainer/Speed")
-	var ui: Control = ship.get_node("SubViewportCenter/center_ui")
-	ui._process(0.0)
-	assert_false(speed.text.contains("300"), "lost: no speed (%s)" % speed.text)
-	var beacon := _beacon(Vector3(0, 0, -20000))
-	hyperspace.ship_scanner_check()
-	ui._process(0.0)
-	assert_true(speed.text.contains("300"), "in the beacon's halo (%s)" % speed.text)
-	beacon.place(Transform3D(Basis(), Vector3(0, 0, -40000)))
-	hyperspace.ship_scanner_check()
-	ui._process(0.0)
-	assert_false(speed.text.contains("300"), "out of it again")
-
-
-func test_the_speed_always_shows_in_normal_space() -> void:
-	var ship := _ship(normal)
-	ship.linear_velocity = Vector3(0, 0, -300)
-	var ui: Control = ship.get_node("SubViewportCenter/center_ui")
-	ui._process(0.0)
-	assert_true(ui.get_node("VBoxContainer/Speed").text.contains("300"))
+func test_the_cockpit_shows_no_speed_line_there_not_even_by_a_beacon() -> void:
+	# Owner, 2026-12-13, after the first playtest.
+	_beacon(Vector3(0, 0, -20000))
+	for zone: System in [normal, hyperspace]:
+		var ship := _ship(zone)
+		ship.linear_velocity = Vector3(0, 0, -300)
+		zone.ship_scanner_check()
+		var ui: Control = ship.get_node("SubViewportCenter/center_ui")
+		ui._process(0.0)
+		assert_eq(ui.get_node("VBoxContainer/Speed").visible, zone == normal, zone.name)
+		if zone == normal:
+			assert_true(ui.get_node("VBoxContainer/Speed").text.contains("300"))
 
 
 func test_outside_views_show_no_velocity_bars_there() -> void:

@@ -95,3 +95,25 @@ func test_arriving_without_a_pair_too() -> void:
 	var ship := _ship(normal, Vector3(0, 0, -6000))
 	(entry.get_component(JumpEntrance) as JumpEntrance).enter(ship, 1)
 	assert_almost_eq(hyperspace.get_ships()[0].linear_velocity.length(), LIMIT, 0.001)
+
+
+## Sends a ship at [param speed] through an entry in hyperspace to its pair in
+## normal space, and returns how fast it rides out there.
+func _speed_out_of_hyperspace(speed: float) -> float:
+	var entry: SpaceObject = Content.instantiate(&"b5:jump_point")
+	hyperspace.add_object(entry)
+	var exit: SpaceObject = Content.instantiate(&"b5:jump_point")
+	normal.add_object(exit)
+	var entrance := entry.get_component(JumpEntrance) as JumpEntrance
+	entrance.pair_with(exit)
+	entrance.enter(_ship(hyperspace, Vector3(0, 0, -speed)), 1)
+	return normal.get_ships()[0].ride.exit_velocity().length()
+
+
+func test_a_ship_leaving_hyperspace_comes_out_at_1_km_s_at_most() -> void:
+	# Owner, 2026-12-13: Ran's gate points ships at Babylon 5, 50 km away.
+	assert_almost_eq(_speed_out_of_hyperspace(1900.0), 1000.0, 0.001)
+
+
+func test_a_slower_ship_keeps_its_speed_out_of_hyperspace() -> void:
+	assert_almost_eq(_speed_out_of_hyperspace(400.0), 400.0, 0.001)

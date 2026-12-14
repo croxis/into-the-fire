@@ -28,8 +28,7 @@ class_name System
 ## pushes the other way. Read by the server and by prediction replays alike.
 @export var autobreak_works := true
 ## Whether HUDs show how the ship moves. Not in hyperspace (owner, 2026-12-13):
-## no velocity bars, and the speed only while a nav point is detected
-## (Ship.knows_speed).
+## no velocity bars and no speed.
 @export var velocity_shown := true
 ## The fastest a ship flies here, m/s; 0: no limit but the engine's own.
 ## Hyperspace: 2 km/s (owner, 2026-12-13), until fuel or heat limits ships.

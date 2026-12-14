@@ -34,6 +34,10 @@ const FLASH_MATERIAL := preload("res://ships/jump_gates/four_pylon/jump_flash.tr
 @export var entry_seconds := 2.0
 ## How long an angled entry takes to ease onto its lane (EntryRide).
 @export var smooth_seconds := 0.5
+## The fastest a ship comes out of hyperspace, m/s from its exit; 0 for no cap
+## (owner, 2026-12-13: Ran's gate points ships at Babylon 5, 50 km away, and a
+## Starfury needs 53 km to stop from 2 km/s).
+@export var leaving_speed := 1000.0
 
 var _exit: WeakRef  # The blue pair in hyperspace, if any.
 
@@ -91,6 +95,8 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	var speed := exit_speed(ship)
 	if to.speed_limit > 0.0:
 		speed = minf(speed, to.speed_limit)  # Hyperspace's: it slows to it on the ride.
+	if leaving_speed > 0.0 and to != hyperspace:
+		speed = minf(speed, leaving_speed)
 	var ride := VortexRide.out_of(exit_frame, Vector2(local.x, local.y), depth,
 			speed, tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
 			exit_hazard.length if exit_hazard else 0.0, OrbitRails.velocity_of(exit, tick + 1),
