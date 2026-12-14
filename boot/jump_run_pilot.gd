@@ -10,10 +10,14 @@ extends RefCounted
 ## on the axis in Ran) and in along that lane; near the mouth, onto the axis
 ## 2 km out, then in along it; from beside or behind it, first out wide (it may
 ## pass near the wall: a test aid, not a pilot).
+## Across hyperspace it flies straight at the next beacon at the speed limit:
+## the entry its gate opens there faces it, so that is the way in too.
 
 ## Its top speed relative to the gate, and the speed it goes in at, m/s.
 const MAX_SPEED := 300.0
 const ENTRY_SPEED := 300.0
+## Its speed across hyperspace, m/s: the zone's limit (System.speed_limit).
+const CROSSING_SPEED := 2000.0
 ## The deceleration it plans to stop with, m/s^2 (a Starfury slides at about 8).
 const BRAKING := 5.0
 ## Speed errors smaller than this get no thrust on that axis, m/s.
@@ -59,7 +63,18 @@ static func wanted_velocity(at: Vector3, mouth: Transform3D) -> Vector3:
 ## nose), for a ship at [param ship] moving at [param velocity] relative to a
 ## vortex at [param mouth].
 static func thrust(ship: Transform3D, velocity: Vector3, mouth: Transform3D) -> Vector3i:
-	var error := ship.basis.orthonormalized().inverse() * (wanted_velocity(ship.origin, mouth) - velocity)
+	return thrust_toward(ship, velocity, wanted_velocity(ship.origin, mouth))
+
+
+## The velocity it wants in hyperspace at [param at], bound for a beacon at
+## [param beacon].
+static func crossing_velocity(at: Vector3, beacon: Vector3) -> Vector3:
+	return (beacon - at).normalized() * CROSSING_SPEED
+
+
+## As [method thrust], toward [param wanted] velocity (both in the same frame).
+static func thrust_toward(ship: Transform3D, velocity: Vector3, wanted: Vector3) -> Vector3i:
+	var error := ship.basis.orthonormalized().inverse() * (wanted - velocity)
 	var out := Vector3i.ZERO
 	for axis in 3:
 		if absf(error[axis]) > DEADBAND:

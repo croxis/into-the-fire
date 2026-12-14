@@ -40,6 +40,8 @@ func start_scenario(scenario: Scenario, load_scenes: Callable) -> bool:
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
 	# Every system and ship scene first, on a worker thread, so populate()
 	# later instantiates from the cache instead of reading files on this thread.
+	if Zones.HYPERSPACE in scenario.systems:
+		StarCatalogs.request()  # Loads beside them: the systems' places in hyperspace.
 	load_scenes.call(ScenarioLoader.scene_paths(scenario, Content.registry), _on_scenes_loaded)
 	return true
 
@@ -75,7 +77,8 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		var system: System = scene.instantiate()
 		system.arena = system.arena or id in _scenario.arena_systems
 		system.players_use_any_console = system.players_use_any_console or id in _scenario.any_console_systems
-		system.hyperspace_point = _scenario.hyperspace_points.get(id, System.NO_HYPERSPACE_POINT)
+		if Zones.HYPERSPACE in _scenario.systems:
+			system.hyperspace_point = hyperspace_point_of(_scenario, id, system.star_name)
 		_galaxy.zones.add_system(system)
 		systems[id] = system
 	ScenarioLoader.populate(_scenario, Content.registry, _galaxy.factions, systems, _galaxy.ids,
@@ -91,3 +94,11 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_galaxy.add_child(director)
 	_scenes = null  # Placed ships (and the wave director) hold their own references now.
 	built.emit()
+
+
+## Where system [param id], round star [param star], is in hyperspace: where
+## [param scenario] puts it by hand, else its star's place in the catalogue.
+static func hyperspace_point_of(scenario: Scenario, id: StringName, star: String) -> Vector3:
+	if scenario.hyperspace_points.has(id):
+		return scenario.hyperspace_points[id]
+	return StarPlaces.point_for(star, scenario.hyperspace_m_per_ly)

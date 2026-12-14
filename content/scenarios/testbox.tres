@@ -103,7 +103,3 @@ factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubReso
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol")])
 any_console_systems = Array[StringName]([&"b5:ran", &"b5:sol_system"])
-hyperspace_points = Dictionary[StringName, Vector3]({
-&"b5:ran": Vector3(0, 0, 0),
-&"b5:sol_system": Vector3(-50000, 0, 0)
-})

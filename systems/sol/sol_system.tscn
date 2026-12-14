@@ -10,6 +10,7 @@
 [node name="System" unique_id=725850945 instance=ExtResource("1_8n5sg")]
 celestial_system_id = &"b5:sol"
 display_name = "Sol"
+star_name = "Sol"
 
 [node name="StarField" parent="." index="4" unique_id=780805089]
 celestial_coords = Vector3(0, 0, 0)

@@ -35,3 +35,12 @@ static func place_all(galaxy: Galaxy) -> void:
 		hyperspace.add_object(beacon)
 		placed.append(beacon)
 	hyperspace.beams.connect_nearest(placed)
+	for beacon in placed:
+		var route := beacon.get_component(BeaconRoute) as BeaconRoute
+		var nearest := Vector3.ZERO
+		for other in placed:
+			var way := other.global_position - beacon.global_position
+			if other != beacon and (nearest == Vector3.ZERO or way.length() < nearest.length()):
+				nearest = way
+		if route:
+			route.system.hyperspace_ahead = nearest.normalized()

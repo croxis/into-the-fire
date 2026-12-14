@@ -193,12 +193,26 @@ func _open_vortex(tick: int) -> void:
 
 ## Where [param frame] (this drive's vortex in [param system]) leads in
 ## hyperspace: as far from the system's hyperspace point as it is from the
-## gate (Scenario.hyperspace_points), or, with none, the same coordinates.
-## Placeholder until stars have places in hyperspace.
+## gate, turned so that ships ride out toward the nearest other beacon
+## (System.hyperspace_ahead), along the beam to it; with no point, the same
+## coordinates.
 func hyperspace_frame(system: System, frame: Transform3D) -> Transform3D:
 	if not system.has_hyperspace_point():
 		return frame
-	return Transform3D(frame.basis, system.hyperspace_point + frame.origin - object.global_position)
+	var offset := frame.origin - object.global_position
+	if system.hyperspace_ahead == Vector3.ZERO:
+		return Transform3D(frame.basis, system.hyperspace_point + offset)
+	var basis := upright_mouth(-system.hyperspace_ahead)
+	return Transform3D(basis, system.hyperspace_point + basis * (frame.basis.inverse() * offset))
+
+
+## A vortex mouth's basis whose cone runs along [param inward] (its -Z), as an
+## upright gate's: its narrow axis (X) up and its wide axis (Y) level (owner,
+## 2026-12-12).
+static func upright_mouth(inward: Vector3) -> Basis:
+	var up := Vector3.UP if absf(inward.normalized().dot(Vector3.UP)) < 0.99 else Vector3.BACK
+	var look := Basis.looking_at(inward, up)
+	return Basis(look.y, -look.x, look.z)
 
 
 ## The yellow entry at [param frame] in [param hyperspace] that leads out of

@@ -34,16 +34,24 @@ setting) is a new scenario file, with no change to Galaxy.
 | Sandbox | `b5:sandbox` | The full game: every feature as it lands. Was the playtest. |
 | PvP | `b5:pvp` | Ran only: Babylon 5 (invulnerable; a commander and deck control, so fighters launch) by Epsilon III, the four wings hostile to each other (Ran is an arena), no hyperspace, so the gate refuses to open. `content/scenarios/pvp.tres`, tests in `tests/unit/test_pvp_scenario.gd`. |
 | PvE | `b5:pve` | Ran only: the four wings (allies; Ran is not an arena, two NPC pilots each aboard B5) defend Babylon 5 (can be hurt) against ever harder waves of Raiders arriving through the jump gate; lost when B5's hull reaches 0 (an end screen; the host restarts). Raiders: hostile to the Earth Alliance by relations (-10), closed to players, flying `b5:raider_fighter` (its own model, `ships/raiders/CLAUDE.md`) and the stand-in carrier `b5:raider_carrier` (a Hyperion tinted by `HullTint`). Waves (`WaveRules` in the scenario, `waves/CLAUDE.md`): wave N is 2 + N Raider fighters (pilots of the Raider Wing), with a carrier on wave 3 and every third after; the gate opens a blue exit and they ride out of it; the next comes 60 s after the last Raider is gone or 5 minutes after the wave came. `content/scenarios/pve.tres`, tests in `tests/unit/test_pve_scenario.gd` and `test_wave_director.gd`. Raiders attack B5 (`order_attack`). Babylon 5 has `loses_game` (`ScenarioShip`): at hull 0 it is kept, and the game ends on every screen ("Babylon 5 lost, wave N reached"); a dedicated server restarts it 30 s later with its players still connected, a listen host chooses Restart or Menu. The HUD counts down to the next wave. |
-| Testbox | `b5:testbox` | The scenario used most for testing; players may pick it too. Ran, hyperspace and Sol (`b5:sol_system`: the Sun, Jupiter, Io; Sol's gate orbits Io at 4,500 km). Babylon 5 (invulnerable; a commander and deck control, so fighters launch) and its gate 50 km off it; the four wings are allies; any console in Ran and Sol. A ship jumps Ran -> hyperspace -> Sol and back: each gate has a point in hyperspace (`hyperspace_points`, 50 km apart, Sol straight ahead of a ship coming out of Ran's gate, and a nav beacon at each; Routes, below). `content/scenarios/testbox.tres`, tests in `tests/unit/test_testbox_scenario.gd`. |
+| Testbox | `b5:testbox` | The scenario used most for testing; players may pick it too. Ran, hyperspace and Sol (`b5:sol_system`: the Sun, Jupiter, Io; Sol's gate orbits Io at 4,500 km). Babylon 5 (invulnerable; a commander and deck control, so fighters launch) and its gate 50 km off it; the four wings are allies; any console in Ran and Sol. A ship jumps Ran -> hyperspace -> Sol and back: each is at its star's place in hyperspace (315 km apart, the other straight ahead of a ship coming out of either gate, and a nav beacon at each; Routes, below). `content/scenarios/testbox.tres`, tests in `tests/unit/test_testbox_scenario.gd`. |
 
-## Routes through hyperspace (placeholder, owner 2026-12-12)
+## Routes through hyperspace (owner, 2026-12-12 and 2026-12-13)
 
-Until stars have places in hyperspace (beacons, tachyon beams, wells: hyperspace slice 2), a scenario
-puts each system's jump gate at a point there: `Scenario.hyperspace_points`, system content ID -> metres
-(`System.hyperspace_point`, server only; tests in `tests/unit/test_hyperspace_routes.gd`).
+Each system's jump gate leads to its star's place in hyperspace (`System.hyperspace_point`, server only;
+tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 
+- **Distances**: the star's place in the star catalogue (`System.star_name`, Sol at the origin) times
+  `Scenario.hyperspace_m_per_ly`, 30,000 by default: Ran and Sol, 10.5 light years apart, are 315 km apart
+  there, 3 minutes for a Starfury. Change it in a scenario to make every trip longer or shorter. 0: no
+  places, so no way out of hyperspace.
+- **By hand**: `Scenario.hyperspace_points` (system content ID -> metres) puts a system somewhere else.
+- The catalogue loads on a worker thread; the world builder waits for it (`StarCatalogs.require`) before it
+  places beacons, headless or not.
+- **Speed limit**: 2 km/s in hyperspace only (`System.speed_limit`), until fuel or heat limits ships. A
+  ship that enters faster comes out of the blue exit at the limit.
 - **Going in**: a gate's blue pair in hyperspace opens at its system's point, as far from it as the gate's
-  mouth is from the gate (`JumpDrive.hyperspace_frame`). With no point, at the gate's own coordinates.
+  mouth is from the gate (`JumpDrive.hyperspace_frame`), facing the nearest other beacon. With no point, at the gate's own coordinates.
 - **Coming out**: a ship in hyperspace within 15 km of a system's nav beacon (below; `BeaconRoute.arrival_range`,
   a component of the beacon, owner 2026-12-12), having been further out since it arrived, opens that
   system's gate on its own (`JumpGateControl.arrival`; auto-open, no request; not for a ship hostile to the
@@ -59,7 +67,6 @@ puts each system's jump gate at a point there: `Scenario.hyperspace_points`, sys
   (its wall destroys, as any vortex's).
 - No destination choice: you fly toward the point you want. A fast ship can reach the point while the
   vortex is still opening (2.7 s of flashes, then it grows).
-- Scenarios without points (Sandbox, PvP, PvE) still have no way out of hyperspace.
 - **Nav beacons** (owner 2026-12-12, the first piece of slice 2): each point has a beacon in hyperspace,
   named for its system ("Sol Beacon", `System.display_name`), placed as the world is built
   (`NavBeacons.place_all`, content `b5:nav_beacon`). Nothing to see or hit, nobody's (amber on the HUD).
@@ -71,7 +78,7 @@ puts each system's jump gate at a point there: `Scenario.hyperspace_points`, sys
   beam's signal falls off with the square of the distance from it (0.36 at 1 km: a tachyon sensitivity of 1,
   `Sensor.tachyon_sensitive`, every ship's default, holds it within 600 m); hyperspace doesn't dull it. A
   ship that picks up a beam detects the beacons at both its ends: coming out of Ran's gate onto the beam,
-  Sol's beacon shows 50 km away. Drift off it and Sol is gone from the HUD. Not yet: currents (to make holding
+  Sol's beacon shows 315 km away. Drift off it and Sol is gone from the HUD. Not yet: currents (to make holding
   the beam a task), a HUD cue for the beam itself, content-chosen beams. Tests in
   `tests/unit/test_tachyon_beams.gd`.
 

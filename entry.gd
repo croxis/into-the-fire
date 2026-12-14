@@ -302,9 +302,49 @@ func _jump_run() -> void:
 		var zone := System.find_for(now) if now else null
 		if now and zone and zone == $Galaxy.zones.hyperspace():
 			Log.log(["Test player in ", zone.name, ", riding out: ", now.ride != null], Log.MessageType.INFO)
+			_cross_hyperspace(now)
 			return
 		await get_tree().create_timer(0.25).timeout
 	Log.log(["Test player: not in hyperspace 20 s after the mouth"], Log.MessageType.WARNING)
+
+
+## --jump, once [param ship] is in hyperspace: flies to a beacon it
+## knows but isn't beside (the other end of the beam it came out on) at the speed limit, and in
+## through the entry that opens there; logs the trip and where it comes out.
+func _cross_hyperspace(ship: Ship) -> void:
+	var start := Time.get_ticks_msec()
+	var zone := ship.get_current_system()
+	var target := Vector3.INF  # Kept when the beacon drops out of the picture.
+	while is_inside_tree() and is_instance_valid(ship) and target == Vector3.INF:
+		for o in zone.get_objects():
+			if o.tachyon_halo_m > 0.0 and o.global_position.distance_to(ship.global_position) > o.tachyon_halo_m:
+				target = o.global_position
+		await get_tree().physics_frame
+	var last_log := 0
+	var pressed := PackedStringArray()
+	while is_inside_tree() and is_instance_valid(ship) and not ship.entry_ride:
+		var want := JumpRunPilot.crossing_velocity(ship.global_position, target)
+		var actions := JumpRunPilot.actions_for(
+				JumpRunPilot.thrust_toward(ship.global_transform, ship.linear_velocity, want))
+		for a in actions[1]:
+			Input.action_release(a)
+		for a in actions[0]:
+			Input.action_press(a)
+		pressed = actions[0]
+		if Time.get_ticks_msec() - last_log > 5000:
+			last_log = Time.get_ticks_msec()
+			Log.log(["Test player crossing: ", roundi(target.distance_to(ship.global_position)), " m to go, ",
+					roundi(ship.linear_velocity.length()), " m/s"], Log.MessageType.INFO)
+		await get_tree().physics_frame
+	for a in pressed:
+		Input.action_release(a)
+	Log.log(["Test player ", "crossed hyperspace in " if is_instance_valid(ship) else "lost in hyperspace after ",
+			roundi((Time.get_ticks_msec() - start) / 1000.0), " s"], Log.MessageType.INFO)
+	await get_tree().create_timer(6.0).timeout
+	var character: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+	var now: Ship = character.current_ship if character else null
+	var out := System.find_for(now) if now else null
+	Log.log(["Test player came out in ", out.name if out else "?"], Log.MessageType.INFO)
 
 
 ## --dock: asks [param carrier], the ship it launched from, to dock, as the

@@ -23,12 +23,14 @@ extends Resource
 ## players may take any console aboard (System.players_use_any_console).
 @export var arena_systems: Array[StringName] = []
 @export var any_console_systems: Array[StringName] = []
-## Where each system's jump gate leads in hyperspace, by system content ID, in
-## metres (System.hyperspace_point; they must be in systems). Ships going in
-## come out there, and one flying up to another system's point opens that
-## system's gate (JumpGateControl). Empty: no way out of hyperspace, and gates'
-## ships come out at their own coordinates. A placeholder until stars have
-## places in hyperspace (owner, 2026-12-12).
+## Metres of hyperspace per light year between stars (owner, 2026-12-13: 30 km,
+## so Ran and Sol are 315 km apart, 3 minutes at hyperspace's 2 km/s). Each
+## system is at its star's place (System.star_name, StarPlaces): its gate's ships
+## come out there, and one flying up to it opens the gate (BeaconRoute). 0: no
+## places but hyperspace_points'.
+@export var hyperspace_m_per_ly := 30000.0
+## Systems put somewhere else in hyperspace by hand, by system content ID, in
+## metres (they must be in systems).
 @export var hyperspace_points: Dictionary[StringName, Vector3] = {}
 ## What happens to a destroyed ship's crew (SpawnService.rules); empty for
 ## the default, respawning aboard the nearest own-side carrier.

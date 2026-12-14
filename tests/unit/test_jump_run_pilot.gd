@@ -50,3 +50,14 @@ func test_actions_press_one_of_each_pair() -> void:
 	var a := JumpRunPilot.actions_for(Vector3i(1, 0, -1))
 	assert_eq(a[0], PackedStringArray(["slide_right_full", "forward_full_thrust"]))
 	assert_true("slide_up_full" in a[1] and "slide_down_full" in a[1] and "backward_full_thrust" in a[1])
+
+
+func test_across_hyperspace_it_flies_at_the_beacon_at_the_limit() -> void:
+	# 315 km at 300 m/s would take 17 minutes.
+	var want := JumpRunPilot.crossing_velocity(Vector3(0, 900, 0), Vector3(0, 900, -300000))
+	assert_almost_eq(want, Vector3(0, 0, -2000), Vector3.ONE * 1e-3)
+
+
+func test_it_thrusts_against_sideways_drift_while_crossing() -> void:
+	var want := JumpRunPilot.crossing_velocity(Vector3.ZERO, Vector3(0, 0, -300000))
+	assert_eq(JumpRunPilot.thrust_toward(Transform3D(), Vector3(20, 0, -1000), want), Vector3i(-1, 0, -1))

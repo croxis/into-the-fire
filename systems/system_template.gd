@@ -41,11 +41,18 @@ class_name System
 ## hyperspace_point when it has none.
 const NO_HYPERSPACE_POINT := Vector3.INF
 
+## Its star's proper name in the star catalogue ("Ran", "Sol"): its place in
+## hyperspace (StarPlaces). Empty: none.
+@export var star_name := ""
+
 ## Server: where this system's jump gate leads in hyperspace, in hyperspace's
 ## coordinates, or NO_HYPERSPACE_POINT (its gates' ships then come out at their
-## own coordinates). Set by a scenario (Scenario.hyperspace_points). A
-## placeholder until stars have places in hyperspace (hyperspace slice 2).
+## own coordinates). Its star's place, or a scenario's own choice
+## (WorldBuilder.hyperspace_point_of).
 var hyperspace_point := NO_HYPERSPACE_POINT
+## Server: the way to the nearest other beacon from there, which ships coming
+## in face (JumpDrive.hyperspace_frame); zero with none (NavBeacons.place_all).
+var hyperspace_ahead := Vector3.ZERO
 
 ## Where this system's bodies are, by time (addons/kepler), in this zone's
 ## frame: the star at the origin, 1 unit = 1 m. Built on every peer from the

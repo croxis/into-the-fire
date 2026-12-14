@@ -113,10 +113,5 @@ func arrival(ship: Ship, point: Vector3, tick: int) -> void:
 	var facing := point - ship.global_position
 	if facing.length_squared() < 1.0:
 		facing = -ship.global_basis.z  # On the point itself: the way it faces.
-	var up := Vector3.UP if absf(facing.normalized().dot(Vector3.UP)) < 0.99 else Vector3.BACK
-	# The mouth's narrow axis (X) up and its wide axis (Y) level, as an upright
-	# gate's own mouth (VortexMouth; owner 2026-12-12: it stood 90 degrees off).
-	var look := Basis.looking_at(facing, up)
-	var mouth := Basis(look.y, -look.x, look.z)
-	if drive.open_from_hyperspace(tick, Transform3D(mouth, point)):
+	if drive.open_from_hyperspace(tick, Transform3D(JumpDrive.upright_mouth(facing), point)):
 		Log.log([object.name, " opens for ", ship.name, ", in hyperspace"], Log.MessageType.INFO)

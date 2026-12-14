@@ -13,6 +13,7 @@
 [node name="ran" unique_id=1904771652 instance=ExtResource("1_tmpl")]
 celestial_system_id = &"b5:epsilon_eridani"
 display_name = "Ran"
+star_name = "Ran"
 
 [node name="StarField" parent="." index="4" unique_id=780805089]
 celestial_coords = Vector3(1.9012, 2.5439, -0.5295948950393277)

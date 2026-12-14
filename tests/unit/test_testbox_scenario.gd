@@ -2,8 +2,8 @@ extends GutTest
 ## Testbox (`b5:testbox`, owner 2026-12-06): the scenario used most for testing,
 ## players may pick it too. Three zones, Ran, hyperspace and Sol (the Sun,
 ## Jupiter and Io; Sol's gate orbits Io), and a ship can jump Ran -> hyperspace
-## -> Sol and back: each gate has a point in hyperspace, 50 km apart (owner,
-## 2026-12-12: placeholder routes, test_hyperspace_routes.gd).
+## -> Sol and back: each is at its star's place in hyperspace, 315 km apart
+## (test_star_distances.gd, test_hyperspace_routes.gd).
 
 const ZONES: Array[StringName] = [&"b5:ran", &"b5:hyperspace", &"b5:sol_system"]
 
@@ -72,13 +72,13 @@ func test_the_sol_gate_orbits_io() -> void:
 	assert_eq(bodies.find(&"jump_gate").parent_id, &"io")
 
 
-func test_ran_and_sol_are_50_km_apart_in_hyperspace() -> void:
+func test_ran_and_sol_have_places_in_hyperspace() -> void:
 	_build()
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
 	assert_true(ran.has_hyperspace_point())
 	assert_true(sol.has_hyperspace_point())
-	assert_almost_eq(ran.hyperspace_point.distance_to(sol.hyperspace_point), 50000.0, 1.0)
+	assert_almost_eq(ran.hyperspace_point.distance_to(sol.hyperspace_point), 315000.0, 500.0)
 	assert_false(galaxy.zones.hyperspace().has_hyperspace_point(), "hyperspace itself has none")
 
 
@@ -118,7 +118,7 @@ func test_a_scenario_point_for_a_system_it_does_not_load_is_a_problem() -> void:
 
 
 func test_out_of_rans_gate_sol_is_straight_ahead() -> void:
-	# Hyperspace has no markers yet: from Ran, fly on the way you came out.
+	# The exit faces the nearest beacon: fly on the way you came out.
 	_build()
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system")

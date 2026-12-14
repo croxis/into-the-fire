@@ -30,6 +30,8 @@ var _sources := PackedStringArray([DEFAULT_SOURCE])
 var _requested := false
 var _generation := 0
 var _tasks := {}  # generation -> WorkerThreadPool task id
+var _lock := Mutex.new()  # Over _finish: two loads may end together.
+var _finish := {}  # generation -> Callable: what its task hands over, once it is done.
 
 
 func get_sources() -> PackedStringArray:
@@ -61,6 +63,22 @@ func request() -> void:
 	_start()
 
 
+## The catalogue, now: waits for the worker thread if it is still loading (tens
+## of milliseconds from the shipped file). For code that can't go on without
+## it, such as a server placing things by the stars. Main thread only.
+func require() -> StarCatalog:
+	request()
+	if _tasks.has(_generation):
+		var generation := _generation
+		WorkerThreadPool.wait_for_task_completion(_tasks[generation])
+		_tasks[generation] = -1  # Waited for.
+		_lock.lock()
+		var finish: Callable = _finish[generation]
+		_lock.unlock()
+		finish.call()  # Takes the lock itself.
+	return catalog
+
+
 func is_loading() -> bool:
 	return _tasks.has(_generation)
 
@@ -78,15 +96,29 @@ func _start() -> void:
 	_tasks[generation] = WorkerThreadPool.add_task(func() -> void:
 		var start := Time.get_ticks_msec()
 		var result := cache.load_or_build(sources)
-		_finished.call_deferred(generation, result, cache, Time.get_ticks_msec() - start),
+		var finish := _finished.bind(generation, result, cache, Time.get_ticks_msec() - start)
+		_hand_over(generation, finish)
+		finish.call_deferred(),
 		false, "Load star catalogue")
+
+
+## On the worker thread: keeps what [param generation]'s task made for require,
+## which reads it only after waiting for that task.
+func _hand_over(generation: int, finish: Callable) -> void:
+	_lock.lock()
+	_finish[generation] = finish
+	_lock.unlock()
 
 
 func _finished(generation: int, result: StarCatalog, cache: StarCatalogCache, msec: int) -> void:
 	if not _tasks.has(generation):
-		return  # Already waited for in _exit_tree.
-	WorkerThreadPool.wait_for_task_completion(_tasks[generation])
+		return  # Already taken in by require, or waited for in _exit_tree.
+	if _tasks[generation] != -1:
+		WorkerThreadPool.wait_for_task_completion(_tasks[generation])
 	_tasks.erase(generation)
+	_lock.lock()
+	_finish.erase(generation)
+	_lock.unlock()
 	for w in cache.warnings:
 		push_warning("Star catalogue: " + w)
 	if generation != _generation:
