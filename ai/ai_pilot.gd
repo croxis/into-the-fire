@@ -557,16 +557,23 @@ static func turn_gains(ship: Ship) -> Dictionary:
 		# In the ship's frame, as FlightIntegrator takes it.
 		var r := body.transform.basis.orthonormalized()
 		var inverse_inertia := r.transposed() * body.inverse_inertia_tensor * r
+		var measured := false
 		for i in 3:
-			var axis := Vector3.ZERO
-			axis[i] = 1.0
-			engines.request_thrust(Vector3.ZERO, axis)
-			var a: float = engines.torque_force[i] * inverse_inertia[i][i]
-			if a > 0.0:
+			var a := INF  # The weaker way round, of those it can turn.
+			for way: float in [1.0, -1.0]:
+				var axis := Vector3.ZERO
+				axis[i] = way
+				engines.request_thrust(Vector3.ZERO, axis)
+				var turn: float = engines.torque_force[i] * way * inverse_inertia[i][i]
+				if turn > 0.0:
+					a = minf(a, turn)
+			if a < INF:
+				measured = true
 				damping[i] = maxf(SPIN_DAMPING, 2.0 * TURN_DAMPING_RATIO * sqrt(TURN_GAIN / a))
 				integral[i] = minf(AIM_INTEGRAL_GAIN, 0.25 * a * damping[i] * TURN_GAIN)
 		engines.request_thrust(Vector3.ZERO, Vector3.ZERO)
-		ship.set_meta(&"ai_turn_gains", {"damping": damping, "integral": integral})
+		if measured:  # Else its jets aren't ready, or are all out: ask again.
+			ship.set_meta(&"ai_turn_gains", {"damping": damping, "integral": integral})
 	return {"damping": damping, "integral": integral}
 
 

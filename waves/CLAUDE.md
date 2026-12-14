@@ -10,6 +10,9 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   (`carrier_from_wave`, `carrier_every`) with `pilots_per_carrier` passengers to launch. Timing: first wave
   `first_wave_seconds` after the world starts; the next `break_seconds` (60) after the last enemy is gone or
   `max_wave_seconds` (300) after the wave came, whichever is first. Placeholders: the owner tunes them.
+  PvE sets `fighters_per_wave` 2 (2026-12-13): unattended, eight NPC defenders lost in waves 7 to 9 (30 to 44 min, four
+  games); with 1 they held past wave 10. Open: the server drops to 1 to 9 fps for some seconds in some fights
+  beside Babylon 5 (seen with 13 to 18 Raiders, and with 55); cause not found.
 - `WaveDirector` (server; `Galaxy.waves`, a child of Galaxy made by `WorldBuilder` with a copy of the rules,
   holding its hulls' scenes so an arrival reads no files). Runs in `after_tick` (`server_tick`, called by
   hand in tests). When a wave is due it opens the gate's blue exit (`JumpDrive.open(tick, EXIT)`, no

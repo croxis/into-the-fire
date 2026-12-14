@@ -118,3 +118,10 @@ func test_raider_carrier_is_a_tinted_hyperion_launching_raider_fighters() -> voi
 	assert_true(carrier.is_capital)
 	assert_eq(carrier.launch_ship_id, &"b5:raider_fighter")
 	assert_not_null(carrier.get_node_or_null("HullTint"))
+
+
+## Eight NPC defenders alone lose the station (in waves 7 to 9, 30 to 44 minutes,
+## when tuned 2026-12-13; with one more Raider a wave they held it): it needs players.
+func test_each_wave_brings_two_more_raiders() -> void:
+	var rules := (load(Content.path_of(&"b5:pve")) as Scenario).waves
+	assert_eq([rules.fighters_in(1), rules.fighters_in(2), rules.fighters_in(8)], [4, 6, 18])

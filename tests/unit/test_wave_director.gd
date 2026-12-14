@@ -1,5 +1,5 @@
 extends GutTest
-## PvE waves (owner, 2026-12-07): wave N brings 2+N Raider fighters, and from
+## PvE waves (owner, 2026-12-07): each wave brings more Raider fighters, and from
 ## wave 3 every third wave a carrier too; they come out of the jump gate's blue
 ## exit vortex, opened by script (no hyperspace). The next wave comes 60 s
 ## after the last Raider is gone, or 5 minutes after the wave came.
@@ -70,7 +70,7 @@ func test_the_first_wave_comes_out_of_the_gates_exit() -> void:
 	await _run_until_wave(director, 1, 0)
 	assert_eq(director.wave, 1)
 	var raiders := director.enemies()
-	assert_eq(raiders.size(), 3, "2 + 1 fighters")
+	assert_eq(raiders.size(), director.rules.fighters_in(1))
 	var drive := director.gate()
 	var point := drive.jump_point()
 	assert_not_null(point, "the gate's vortex")
@@ -136,7 +136,7 @@ func test_a_wave_cleared_fast_waits_for_the_gate_and_the_countdown_says_so() -> 
 	assert_true(waited, "the break ended while the gate was recharging")
 	assert_eq(due_while_refused, -1, "the countdown never says due while the gate refuses")
 	assert_eq(director.wave, 2, "the second wave came through once the gate was ready")
-	assert_eq(director.enemies().size(), 4, "2 + 2 fighters")
+	assert_eq(director.enemies().size(), director.rules.fighters_in(2))
 
 
 func test_a_carrier_wave_brings_a_crewed_carrier() -> void:
@@ -147,7 +147,7 @@ func test_a_carrier_wave_brings_a_crewed_carrier() -> void:
 	await _run_until_wave(director, 3, 0)
 	var carriers := director.enemies().filter(func(s: Ship) -> bool: return s.is_capital)
 	assert_eq(carriers.size(), 1)
-	assert_eq(director.enemies().size(), 1 + 5, "a carrier and 2 + 3 fighters")
+	assert_eq(director.enemies().size(), 1 + director.rules.fighters_in(3), "a carrier and its fighters")
 	if carriers.is_empty():
 		return
 	var carrier: Ship = carriers[0]
@@ -174,7 +174,7 @@ func test_arrivals_ride_out_alive_at_the_exit_speed() -> void:
 	var point := director.gate().jump_point()
 	await Ticks.run(150, tick, 10)  # The 1.5 s ride and a bit.
 	var raiders := director.enemies()
-	assert_eq(raiders.size(), 3, "none touched the wall")
+	assert_eq(raiders.size(), director.rules.fighters_in(1), "none touched the wall")
 	for ship in raiders:
 		var relative := ship.linear_velocity - point.linear_velocity
 		assert_almost_eq(relative.length(), director.rules.exit_speed, 50.0,
@@ -194,7 +194,7 @@ func test_arrivals_reach_clients_with_their_ride() -> void:
 				if not rides.has(ship.name):
 					rides[ship.name] = not ship.ride_data.is_empty())
 	await _run_until_wave(director, 1, 0)
-	assert_eq(rides.size(), 3)
+	assert_eq(rides.size(), director.rules.fighters_in(1))
 	for ship_name in rides:
 		assert_true(rides[ship_name], ship_name + " had its ride when first shown")
 

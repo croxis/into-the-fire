@@ -161,6 +161,7 @@ rails_body = &"jump_gate"
 
 [sub_resource type="Resource" id="Resource_waves"]
 script = ExtResource("6_waves")
+fighters_per_wave = 2
 
 [resource]
 script = ExtResource("3_sol30")
