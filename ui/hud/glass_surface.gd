@@ -63,6 +63,10 @@ func eye() -> Vector3:
 	return _glass.global_transform * _view.origin
 
 
+func across(direction: Vector3) -> Vector2:
+	return _across(_glass.global_basis.orthonormalized() * _view.basis, direction)
+
+
 func mark(point: Vector3) -> Dictionary:
 	var to := (_glass.global_transform.affine_inverse() * point - _view.origin).normalized()
 	var found := _frame(to)

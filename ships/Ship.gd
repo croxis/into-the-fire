@@ -301,6 +301,8 @@ var spawn_tick: int:
 var _spawn_tick := -1
 ## Its motion as snapshots: sent by the server, drawn on clients (N4b/N4c).
 var snapshots := ShipSnapshots.new(self)
+## The tachyon beam its pilot follows in hyperspace (BeamSense).
+var beam := BeamSense.new(self)
 ## Own-ship prediction: the server's states to the pilot, the pilot's client
 ## replaying its input from them (N3b/N3c).
 var reconciler := ShipReconciler.new(self)
@@ -521,6 +523,14 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 	reconciler.receive(ack, server, frozen, queued, cushion, applied_at)
 
 
+## The pilot's client: how well the ship receives a beam (BeamSense). Not
+## ordered: a late one is put right 0.1 s later.
+@rpc("authority", "call_remote", "unreliable")
+func _receive_beam(strength: float, toward: Vector3) -> void:
+	if not multiplayer.is_server():
+		beam.receive(strength, toward)
+
+
 ## One netfox tick (netcode slice N2), in on_tick: characters have already
 ## handed this tick's input to the helms (before_tick); the zone steps after
 ## (after_tick, ZoneStepper).
@@ -553,6 +563,8 @@ func _rollback_tick(dt, tick, is_fresh):
 			DockingPolicy.check_bays(self)
 	if is_station:
 		return
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		beam.server_tick(tick)
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server() or is_predicted_here():
 		check_entry(tick)
 	_follow_ride(tick)

@@ -2,7 +2,7 @@ extends GutTest
 ## Tachyon beams (owner's hyperspace design, 2026-12-05; built 2026-12-12): nav
 ## beacons are joined by beams, each beacon to its nearest few
 ## (TachyonBeams.LINKS). A beam's signal falls off with the square of the
-## distance from its line (signal TachyonBeams.STRENGTH at 1 km), picked up by a
+## distance from its line and is received up to TachyonBeams.REACH_M from it by a
 ## sensor's tachyon channel (Sensor.tachyon_sensitive), whatever hyperspace does
 ## to the other channels. A ship that picks up a beam detects the beacons at
 ## both its ends: on the beam from Ran, Sol shows on the HUD.
@@ -56,24 +56,24 @@ func test_beacons_are_joined_by_a_beam() -> void:
 
 func test_on_the_beam_both_ends_are_detected() -> void:
 	NavBeacons.place_all(galaxy)
-	var ship := _starfury(MIDDLE + Vector3(0, 500, 0))  # 50 km from each: outside both halos.
-	assert_true(ship.sensor_check(_beacon("Sol")), "500 m off the beam")
+	var ship := _starfury(MIDDLE + Vector3(0, 2900, 0))  # 50 km from each: outside both halos.
+	assert_true(ship.sensor_check(_beacon("Sol")), "2.9 km off the beam")
 	assert_true(ship.sensor_check(_beacon("Ran")))
 
 
 func test_off_the_beam_neither_is() -> void:
 	NavBeacons.place_all(galaxy)
-	var ship := _starfury(MIDDLE + Vector3(0, 700, 0))
-	assert_false(ship.sensor_check(_beacon("Sol")), "700 m off: past the 600 m a sensitivity of 1 reaches")
+	var ship := _starfury(MIDDLE + Vector3(0, 3100, 0))
+	assert_false(ship.sensor_check(_beacon("Sol")), "3.1 km off: past the 3 km a sensitivity of 1 reaches")
 	assert_false(ship.sensor_check(_beacon("Ran")))
 
 
 func test_a_better_tachyon_sensor_holds_the_beam_further_out() -> void:
 	NavBeacons.place_all(galaxy)
-	var ship := _starfury(MIDDLE + Vector3(0, 1100, 0))
+	var ship := _starfury(MIDDLE + Vector3(0, 5500, 0))
 	assert_false(ship.sensor_check(_beacon("Sol")))
 	ship.sensor = ship.sensor.duplicate()
-	ship.sensor.tachyon_sensitive = 4.0  # Twice the reach: 1.2 km.
+	ship.sensor.tachyon_sensitive = 4.0  # Twice the reach: 6 km.
 	assert_true(ship.sensor_check(_beacon("Sol")))
 
 

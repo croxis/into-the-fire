@@ -76,11 +76,13 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   station; out of the halo it is gone (hyperspace leaves no ghosts, `System.leaves_ghosts`, owner
   2026-12-12: nothing that drops out of detection there leaves a mark). Tests in `tests/unit/test_nav_beacons.gd`.
 - **Tachyon beams** join each beacon to (at least) its 3 nearest (`TachyonBeams`, `System.beams`, server only). A
-  beam's signal falls off with the square of the distance from it (0.36 at 1 km: a tachyon sensitivity of 1,
-  `Sensor.tachyon_sensitive`, every ship's default, holds it within 600 m); hyperspace doesn't dull it. A
-  ship that picks up a beam detects the beacons at both its ends: coming out of Ran's gate onto the beam,
-  Sol's beacon shows 315 km away. Drift off it and Sol is gone from the HUD. Not yet: currents (to make holding
-  the beam a task), a HUD cue for the beam itself, content-chosen beams. Tests in
+  beam's signal is 100% in its middle and falls off with the square of the distance from it: 90% at 300 m, 50%
+  at 900 m, nothing past 3 km (a tachyon sensitivity of 1, `Sensor.tachyon_sensitive`, every ship's default);
+  hyperspace doesn't dull it. A ship with any signal detects the beacons at both the beam's ends: coming out
+  of Ran's gate onto the beam, Sol's beacon shows 315 km away. Drift off it and Sol is gone from the HUD. The
+  pilot's HUD shows the signal (`BeamCue`, owner 2026-12-13): a circle straight ahead, dull grey with none,
+  dull white up to 50%, bright green from 90%, and below 90% a purple arrow toward the beam's middle. Not
+  yet: currents (to make holding the beam a task), content-chosen beams. Tests in `test_beam_signal.gd` and
   `tests/unit/test_tachyon_beams.gd`.
 
 A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to

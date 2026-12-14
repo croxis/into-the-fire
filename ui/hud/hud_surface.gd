@@ -25,6 +25,19 @@ func eye() -> Vector3:
 	return _camera.global_position
 
 
+## World [param direction] as it lies across the player's view (x right, y down,
+## as on the canvas); straight along the view, down.
+func across(direction: Vector3) -> Vector2:
+	return _across(_camera.global_basis, direction)
+
+
+## The same for an eye turned [param view].
+static func _across(view: Basis, direction: Vector3) -> Vector2:
+	var local := view.orthonormalized().inverse() * direction
+	var out := Vector2(local.x, -local.y)
+	return out if out.length() > 0.001 else Vector2.DOWN
+
+
 ## Where [param point] (world space) goes: {on_screen, angle, frame}. Draw its
 ## mark around the origin under [member frame]. Off screen, the frame is at the
 ## edge and angle points toward the point (ContactBrackets.place).

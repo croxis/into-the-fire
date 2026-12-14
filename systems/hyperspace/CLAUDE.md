@@ -15,6 +15,11 @@ Zone properties on `System`, set in `hyperspace.tscn`, so normal space is untouc
 - `speed_limit` 2 km/s: `Ship.limit_force`, part of `Ship.outside_force`, so replays keep it too; `JumpEntrance`
   brings faster ships in at it. Thrust across the motion still turns it.
 
+Following a beam: the server measures each ship's signal (`TachyonBeams.signal_at`: 1 in the middle, 0.9 at
+300 m, 0.5 at 900 m, none past 3 km) ten times a second (`BeamSense`, `Ship.beam`) and sends it, with the way to the
+beam's middle, to that ship's pilot only. Never send clients the beams themselves: fog of war. `BeamCue` (in
+`targeting_hud.tscn`, set on the Starfury's glass by `use_glass`) draws it: a circle straight ahead, an arrow below 90%.
+
 Places are the star catalogue's times 30 km a light year (`StarPlaces`; `documentation/scenarios.md`, Routes).
 
 ## How hyperspace looks (client-only)
