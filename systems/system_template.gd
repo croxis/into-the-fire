@@ -23,6 +23,14 @@ class_name System
 ## Hyperspace leaves none (owner, 2026-12-12): what drops out of detection
 ## there just goes.
 @export var leaves_ghosts := true
+## Whether flight assist can brake a ship here (HelmCapability autobreak). Not
+## in hyperspace (owner, 2026-12-13): a ship there coasts on until its pilot
+## pushes the other way. Read by the server and by prediction replays alike.
+@export var autobreak_works := true
+## Whether HUDs show how the ship moves. Not in hyperspace (owner, 2026-12-13):
+## no velocity bars, and the speed only while a nav point is detected
+## (Ship.knows_speed).
+@export var velocity_shown := true
 ## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
 ## name, capitalised (title()).
 @export var display_name := ""

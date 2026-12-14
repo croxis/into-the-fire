@@ -85,7 +85,7 @@ func update() -> void:
 	if is_instance_valid(_on_glass):
 		_on_glass.visible = glass
 	_on_screen.visible = not glass
-	_flight.visible = not glass and console != null
+	_flight.visible = not glass and console != null and (zone == null or zone.velocity_shown)
 	if _flight.visible:
 		_show_velocity(me.current_ship)
 

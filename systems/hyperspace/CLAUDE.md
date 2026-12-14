@@ -3,6 +3,17 @@
 Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`; the zone itself and zone
 transfer are in `zones/CLAUDE.md`.
 
+## Flying there (slice 2, owner 2026-12-13)
+
+Zone properties on `System`, set in `hyperspace.tscn`, so normal space is untouched
+(`test_hyperspace_flight.gd`):
+
+- `autobreak_works` false: `HelmCapability.assist` skips autobreak and flip and burn, live and in prediction
+  replays (both call it), and the toggle does nothing. The pilot's setting waits and comes back with the ship
+  (`ZoneTransfer`). Autospin works. A ship whose pilot disconnects drifts on.
+- `velocity_shown` false: no velocity bars, no Autobreak line, and the speed only while the ship detects a nav
+  point (`Ship.knows_speed`).
+
 ## How hyperspace looks (client-only)
 
 The zone scene draws nothing of its own (no WorldEnvironment), so a headless server loads no visuals.

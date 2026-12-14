@@ -37,6 +37,6 @@ crew respawn. Crew come through the new ship's crew spawner from `serialize()`, 
 server's `InputChannel` object goes to the new character, so the queue and cushion carry on. Order matters:
 spawn, `leave`, `fog.refresh()`, then `_enter_system` and `occupy` (their RPCs need the client to have the
 nodes). `FogOfWar.objects_in` skips objects freed this frame (despawn, no ghost), and `ShipReconciler` sends
-state only once the pilot's client confirmed the ship. Not carried yet: NPC blackboard objects, helm modes,
-targets. Hyperspace is `systems/hyperspace/` (`Zones.HYPERSPACE`, `Zones.hyperspace()`); `JumpEntrance` moves
+state only once the pilot's client confirmed the ship. Helm modes (autospin, autobreak) are copied; clients
+get them from each helm's own synchronizer. Not carried yet: NPC blackboard objects, targets. Hyperspace is `systems/hyperspace/` (`Zones.HYPERSPACE`, `Zones.hyperspace()`); `JumpEntrance` moves
 ships there after riding in (slice 1c) and out of the entry's blue pair (slice 1b), `ship_systems/CLAUDE.md`.

@@ -8,4 +8,8 @@ var velocity: Vector3:
 
 
 func _process(_delta: float) -> void:
-	velocity = ($"../.." as Ship).relative_velocity()
+	var ship := $"../.." as Ship
+	velocity = ship.relative_velocity()
+	var system := ship.get_current_system()
+	for bar: Control in [$Velocity, $X_Velocity, $Y_Velocity]:
+		bar.visible = system == null or system.velocity_shown  # Not in hyperspace.

@@ -31,7 +31,12 @@ func set_speed(speed, reference := ""):
 
 func _process(_delta: float) -> void:
 	var ship: Ship = $"../.."
-	set_speed(ship.relative_velocity().length(), ship.reference_name())
+	if ship.knows_speed():
+		set_speed(ship.relative_velocity().length(), ship.reference_name())
+	else:
+		$VBoxContainer/Speed.text = "SPEED: ---"
+	# No autobreak in hyperspace: no line about it.
+	$VBoxContainer/AutoBreak.visible = $"../../Consoles/Cockpit/Helm".autobreak_works()
 	set_autospin($"../../Consoles/Cockpit/Helm".autospin)
 	set_autobreak($"../../Consoles/Cockpit/Helm".autobreak)
 	set_acceleration($"../..".acceleraction.length())

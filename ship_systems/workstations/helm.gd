@@ -57,6 +57,7 @@ func input_record() -> Dictionary:
 func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
 		dt: float) -> Array[Vector3]:
 	var linear: Vector3 = input.throttle
+	var brake: bool = input.autobreak and autobreak_works()
 	var input_rotation: Vector3 = input.rotation
 	# Pilot input drives rotation; autospin only takes over idle axes below.
 	var rotation := input_rotation
@@ -78,7 +79,7 @@ func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
 
 	# A ship that can't push against its motion (no reverse thrusters, like the
 	# Hyperion) brakes by turning its main engines into it and burning.
-	if input.autobreak and linear == Vector3.ZERO:
+	if brake and linear == Vector3.ZERO:
 		var flip := flip_and_burn(local_velocity, local_spin)
 		if not flip.is_empty():
 			for i in 3:
@@ -86,7 +87,7 @@ func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
 					rotation[i] = flip.rotation[i]
 			return [flip.linear, rotation]
 
-	if input.autobreak:
+	if brake:
 		if linear.x == 0:
 			linear.x = $PIDS/PID_X._update(0.0 - local_velocity.x, dt)
 			if abs(linear.x) < 0.02:
@@ -139,16 +140,29 @@ func toggle_autospin() -> bool:
 	return autospin
 
 
+## Whether autobreak does anything where the ship is: not in hyperspace
+## (System.autobreak_works). The zone is the same on every machine, so replays
+## agree with the server.
+func autobreak_works() -> bool:
+	var system_here := System.find_for(self)
+	return system_here == null or system_here.autobreak_works
+
+
 ## Flight assist brings the ship to rest: autobreak stops it moving, autospin
-## holds its heading. For a pilot who left.
+## holds its heading. For a pilot who left. Where autobreak doesn't work
+## (hyperspace) the ship drifts on and the pilot's setting is left as it was.
 func bring_to_rest() -> void:
-	autobreak = true
+	if autobreak_works():
+		autobreak = true
 	if not autospin:
 		toggle_autospin()
 
 
+## Switches autobreak over, unless it doesn't work here: the setting then waits,
+## as it was, for a zone where it does.
 func toggle_autobreak() -> bool:
-	autobreak = !autobreak
+	if autobreak_works():
+		autobreak = !autobreak
 	return autobreak
 
 

@@ -48,6 +48,8 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.linear_velocity = velocity
 	moved.angular_velocity = spin
 
+	_copy_helm_modes(ship, moved)
+
 	var seats := _move_crew(ship, moved)
 	ship.leave()
 	var galaxy := moved.galaxy
@@ -61,6 +63,16 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 		_seat(moved, pilot, seats[pilot], galaxy)
 	Log.log(["Moved ", moved.name, " to ", to.name], Log.MessageType.SUCCESS)
 	return moved
+
+
+## The pilot's flight assist settings go on in the new ship. Clients get them
+## from each helm's own synchronizer (helm.tscn), as any change of them.
+static func _copy_helm_modes(from: Ship, to: Ship) -> void:
+	var old := from._helms()
+	var new := to._helms()
+	for i in mini(old.size(), new.size()):  # The same scene: the same helms, in order.
+		new[i].autospin = old[i].autospin
+		new[i].autobreak = old[i].autobreak
 
 
 ## Moves [param from]'s crew to [param to]'s crew spawner. Returns
