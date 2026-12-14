@@ -212,6 +212,8 @@ func start_new_world(host_plays := false) -> bool:
 		return false
 	Log.log(["Building the world from ", scenario_id], Log.MessageType.QUESTION)
 	listen_host = host_plays
+	if state.world_seed == 0:  # A restart keeps it: a client joining meanwhile was sent it.
+		state.world_seed = randi_range(1, 0x7fffffff)
 	_builder = WorldBuilder.new(self)
 	_builder.built.connect(func() -> void:
 			_builder = null

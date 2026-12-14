@@ -18,6 +18,7 @@ func before_each() -> void:
 	normal.name = "Normal"
 	galaxy.zones.add_system(normal)
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)
+	hyperspace.currents_rms = 0.0  # The limit is relative to them: test_hyperspace_currents.gd.
 	galaxy.zones.add_system(hyperspace)
 
 

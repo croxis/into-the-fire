@@ -9,6 +9,10 @@ extends RefCounted
 
 ## The world's name (a server's game name).
 var game_name := "default"
+## What this world's chance comes from where every machine must get the same
+## (hyperspace's currents): set for a new world, kept when it restarts, sent to
+## clients. 0: not set.
+var world_seed := 0
 ## Every faction in this world. Clients hold a copy from the server's snapshot
 ## (WorldReplicator); it is replaced as a whole, never patched from client data.
 var factions := FactionRegistry.new()

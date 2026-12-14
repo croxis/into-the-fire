@@ -683,26 +683,39 @@ func _fly(dt: float, tick := 0) -> void:
 
 
 ## Every force on this ship in state [param s] at [param tick] besides its own
-## [param thrust_force]: open jump vortices, its system's gravity and its
-## system's speed limit. The server's flight and the pilot's prediction replays
+## [param thrust_force]: open jump vortices, its system's gravity, and its
+## medium's current and speed limit. The server's flight and the pilot's prediction replays
 ## (ShipPrediction.reconcile) both add it.
 func outside_force(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick: int) -> Vector3:
 	var force := vortex_force(s, thrust_force, tick) + gravity_force(s, tick)
-	return force + limit_force(s, thrust_force + force)
+	return force + medium_force(s, thrust_force + force, tick)
 
 
-## What holds this ship in state [param s] under [param force] to its zone's
-## speed limit (System.speed_limit): the push that leaves it at the limit after
-## this tick. A force, not a cap in FlightIntegrator, so it goes everywhere
-## outside_force does, the pilot's replays included, and only changes how fast,
-## never which way.
-func limit_force(s: FlightIntegrator.FlightState, force: Vector3) -> Vector3:
+## What the medium does to this ship in state [param s] under [param force] at
+## [param tick]: its zone's current carries it along (System.current_at: as the
+## current changes, so does the ship's velocity, and its motion through the
+## medium stays), and its zone's speed limit holds that motion to the limit
+## (System.speed_limit). A force, not a change of velocity in FlightIntegrator,
+## so it goes everywhere outside_force does, the pilot's replays included. The
+## limit changes only how fast, never which way. Time through seconds_for: the
+## pilot's client must ask for the current of the server's tick, not its own.
+func medium_force(s: FlightIntegrator.FlightState, force: Vector3, tick: int) -> Vector3:
 	var system := get_current_system()
-	if system == null or system.speed_limit <= 0.0 or flight == null or flight.inverse_mass <= 0.0:
+	if system == null or flight == null or flight.inverse_mass <= 0.0 \
+			or (system.speed_limit <= 0.0 and system.currents_rms <= 0.0):
 		return Vector3.ZERO
 	var per_newton := flight.inverse_mass * NetworkTime.ticktime  # Speed gained in a tick.
 	var next := s.linear_velocity + force * per_newton
-	return (next.limit_length(system.speed_limit) - next) / per_newton
+	var seconds := seconds_for(tick)
+	var current := system.current_at(s.transform.origin, seconds)
+	# Where it will be when the next tick asks (to within a millimetre), so
+	# nothing is lost or gained between ticks.
+	var then := system.current_at(s.transform.origin + next * NetworkTime.ticktime,
+			seconds + NetworkTime.ticktime)
+	var through := next - current
+	if system.speed_limit > 0.0:
+		through = through.limit_length(system.speed_limit)
+	return (then + through - next) / per_newton
 
 
 ## Its system's gravity on this ship in state [param s] at [param tick], world

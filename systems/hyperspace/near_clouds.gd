@@ -12,7 +12,8 @@ extends MultiMeshInstance3D
 ## wrap is never seen. Cost: overdraw of soft translucent quads, worst inside
 ## a bank; that is why it is the HIGH preset only (HyperspaceStyle.Quality).
 ##
-## [member drift] moves the clouds through space; currents will set it later.
+## [member drift] moves the clouds through space, with the current where the
+## camera is (System.current_at): a drifting pilot drifts with them.
 
 ## Clouds in the cube.
 @export var count := 160
@@ -21,7 +22,7 @@ extends MultiMeshInstance3D
 ## A cloud's size range (metres).
 @export var min_size := 400.0
 @export var max_size := 1200.0
-## How the medium moves (m/s); later, currents.
+## How they move besides the current (m/s).
 @export var drift_velocity := Vector3(3.0, 0.5, -2.0)
 
 ## Where the medium has moved to (metres).
@@ -63,10 +64,16 @@ func material() -> ShaderMaterial:
 
 
 func _process(delta: float) -> void:
-	drift += drift_velocity * delta
 	var camera := viewing_camera()
 	if camera:
+		carry(camera.global_position, delta, System.seconds_at(Galaxy.shown_tick(self)))
 		follow(camera.global_position)
+
+
+## [param delta] seconds pass for a camera at [param at] at [param seconds].
+func carry(at: Vector3, delta: float, seconds: float) -> void:
+	var system := System.find_for(self)
+	drift += (drift_velocity + (system.current_at(at, seconds) if system else Vector3.ZERO)) * delta
 
 
 ## Follows a camera at [param at]: the node sits on it, the shader gets its

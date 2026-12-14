@@ -33,6 +33,9 @@ class_name System
 ## The fastest a ship flies here, m/s; 0: no limit but the engine's own.
 ## Hyperspace: 2 km/s (owner, 2026-12-13), until fuel or heat limits ships.
 @export var speed_limit := 0.0
+## How fast the medium itself usually moves here, m/s (HyperspaceCurrents); 0:
+## it doesn't. Hyperspace: 60.
+@export var currents_rms := 0.0
 ## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
 ## name, capitalised (title()).
 @export var display_name := ""
@@ -66,6 +69,7 @@ var crew_timer := Timer.new()
 var shots := ShotField.new(self)
 ## Server: the tachyon beams between nav beacons here (hyperspace only; NavBeacons).
 var beams := TachyonBeams.new()
+var _currents: HyperspaceCurrents  # Made when first asked for, or the seed changed.
 
 func _ready():
 	if celestial_system_id != &"":
@@ -104,6 +108,33 @@ func has_hyperspace_point() -> bool:
 ## restart with the server.
 static func seconds_at(tick: float) -> float:
 	return tick * NetworkTime.ticktime
+
+
+## How the medium moves at [param place] at [param seconds] (seconds_at), m/s:
+## zero but in hyperspace, and by a nav beacon there.
+func current_at(place: Vector3, seconds: float) -> Vector3:
+	if currents_rms <= 0.0:
+		return Vector3.ZERO
+	var share := calm_at(place)
+	return _world_currents().at(place, seconds) * share if share > 0.0 else Vector3.ZERO
+
+
+## How much of the current there is at [param place], by the nav beacons this
+## machine knows of here: 0 near one, 1 far from all (HyperspaceCurrents).
+func calm_at(place: Vector3) -> float:
+	var share := 1.0
+	for route: BeaconRoute in get_tree().get_nodes_in_group(BeaconRoute.GROUP):
+		if route.object and route.object.get_viewport() == self:
+			share = minf(share, HyperspaceCurrents.share_at(route.object.global_position.distance_to(place)))
+	return share
+
+
+func _world_currents() -> HyperspaceCurrents:
+	var galaxy := Galaxy.find_for(self)
+	var world_seed := galaxy.state.world_seed if galaxy else 0
+	if _currents == null or _currents.world_seed != world_seed:
+		_currents = HyperspaceCurrents.new(world_seed, currents_rms)
+	return _currents
 
 
 ## After this system's physics step for [param tick] (ZoneStepper): shots

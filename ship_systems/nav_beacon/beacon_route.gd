@@ -11,6 +11,9 @@ extends SpaceObjectComponent
 ## Later (hyperspace design): answer only ships that chose this beacon as their
 ## destination, since halos overlap at small scales.
 
+## Every nav beacon's, on every machine (System.calm_at).
+const GROUP := &"nav_beacon_routes"
+
 ## How close to the beacon a ship comes to have the gate open, metres (owner,
 ## 2026-12-05: 15 km).
 @export var arrival_range := 15000.0
@@ -24,6 +27,7 @@ var _away := {}
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if multiplayer.is_server():
 		NetworkTime.on_tick.connect(_on_tick)
 

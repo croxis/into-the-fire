@@ -12,8 +12,13 @@ Zone properties on `System`, set in `hyperspace.tscn`, so normal space is untouc
   replays (both call it), and the toggle does nothing. The pilot's setting waits and comes back with the ship
   (`ZoneTransfer`). Autospin works. A ship whose pilot disconnects drifts on.
 - `velocity_shown` false: no velocity bars, no Autobreak line, no speed line.
-- `speed_limit` 2 km/s: `Ship.limit_force`, part of `Ship.outside_force`, so replays keep it too; `JumpEntrance`
-  brings faster ships in at it. Thrust across the motion still turns it.
+- `speed_limit` 2 km/s, through the medium (relative to the current): `Ship.medium_force`, part of
+  `Ship.outside_force`, so replays keep it too; `JumpEntrance` brings faster ships in at it. Thrust across the
+  motion still turns it.
+- `currents_rms` 60 m/s: `HyperspaceCurrents`, a pure function of place, server time (`Ship.seconds_for`) and
+  `WorldState.world_seed` (in the world snapshot). `Ship.medium_force` adds each tick's change in it to the ship's
+  velocity, live and in replays. None within 15 km of a beacon, full from 25 km (`System.calm_at`): a client knows only
+  beacons its side detects, so this must stay well inside the 30 km halo. `test_hyperspace_currents.gd`.
 
 Following a beam: the server measures each ship's signal (`TachyonBeams.signal_at`: 1 in the middle, 0.9 at
 300 m, 0.5 at 900 m, none past 3 km) ten times a second (`BeamSense`, `Ship.beam`) and sends it, with the way to the
@@ -51,7 +56,7 @@ falling back to `b5:hyperspace_classic`. Owner 2026-12-05: classic B5 now, a "mo
 - `NearClouds` (HIGH): 160 billboards in a 4 km cube that follows the camera; the shader wraps each into the
   cube using `wrap_offset` (camera minus drift, mod the cube, worked out in doubles), so precision holds far
   from the origin. Not fogged (fog paints them the sky's colour and hides them); they fade by distance
-  themselves, darker than the sky. `drift` is the currents hook. Headless renderers keep no MultiMesh
+  themselves, darker than the sky. They move with the current (`carry`). Headless renderers keep no MultiMesh
   custom data, so the per-cloud data is also in `clouds` for tests.
 - Editor gotcha: saving a scene whose script the editor hasn't rescanned drops its exports (`title`); check
   the `.tscn` after saving.

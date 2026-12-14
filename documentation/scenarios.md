@@ -82,8 +82,13 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   of Ran's gate onto the beam, Sol's beacon shows 315 km away. Drift off it and Sol is gone from the HUD. The
   pilot's HUD shows the signal (`BeamCue`, owner 2026-12-13): a circle straight ahead, dull grey with none,
   dull white up to 50%, bright green from 90%, and below 90% a purple arrow toward the beam's middle. Not
-  yet: currents (to make holding the beam a task), content-chosen beams. Tests in `test_beam_signal.gd` and
+  yet: content-chosen beams. Tests in `test_beam_signal.gd` and
   `tests/unit/test_tachyon_beams.gd`.
+- **Currents** (`HyperspaceCurrents`, `System.currents_rms`, owner 2026-12-13): hyperspace itself moves, usually
+  at about 60 m/s, in patterns 60 to 120 km long that shift over 10 to 20 minutes, different in each world
+  (`WorldState.world_seed`). Ships are carried along, so a Starfury following a beam has to correct every 10
+  to 30 s or so. None within 15 km of a beacon, the full current from 25 km out. The speed limit is relative to
+  the current. Tests in `tests/unit/test_hyperspace_currents.gd`.
 
 A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to
 jump to", `JumpGateControl.refusal_for`): a ship going in would be lost.

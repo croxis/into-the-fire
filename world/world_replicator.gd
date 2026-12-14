@@ -15,7 +15,7 @@ extends Node
 ## HUD reads; players accept and drop through RPCs checked here.
 
 ## Bumped whenever the snapshot's layout changes: a client refuses another one.
-const SNAPSHOT_VERSION := 2
+const SNAPSHOT_VERSION := 3
 
 ## Client: a snapshot arrived and replaced the local world copy.
 signal snapshot_received()
@@ -41,13 +41,15 @@ func _init(galaxy: Galaxy) -> void:
 ## can't be sent). [param factions]: the server's registry; [param zones] its
 ## systems, whose play-testing rules (a scenario's arena_systems,
 ## any_console_systems) clients need too: HUD colours read System.arena, and
-## a client's systems come from the spawner as plain scenes.
-static func snapshot_of(factions: FactionRegistry, zones: Zones = null) -> Dictionary:
+## a client's systems come from the spawner as plain scenes. [param world_seed]:
+## WorldState.world_seed, for what a client works out itself (currents).
+static func snapshot_of(factions: FactionRegistry, zones: Zones = null, world_seed := 0) -> Dictionary:
 	var rules := {}
 	for system in zones.systems() if zones else []:
 		if system.arena or system.players_use_any_console:
 			rules[String(system.name)] = rules_of(system)
-	return {"version": SNAPSHOT_VERSION, "factions": factions.to_data(), "system_rules": rules}
+	return {"version": SNAPSHOT_VERSION, "factions": factions.to_data(), "system_rules": rules,
+			"seed": world_seed}
 
 
 ## A system's play-testing rules, as the snapshot carries them.
@@ -64,7 +66,7 @@ func world_ready() -> bool:
 ## Server: sends [param peer] the world as it is now. Before anything that
 ## spawns ships there: a ship finds its faction in this copy.
 func send_snapshot(peer: int) -> void:
-	_receive_snapshot.rpc_id(peer, snapshot_of(_galaxy.factions, _galaxy.zones))
+	_receive_snapshot.rpc_id(peer, snapshot_of(_galaxy.factions, _galaxy.zones, _galaxy.state.world_seed))
 
 
 ## Server: the world was taken down (Galaxy.end_world): what each client was
@@ -102,6 +104,7 @@ func apply_snapshot(data: Dictionary) -> void:
 		return
 	_galaxy.factions = FactionRegistry.from_data(data.get("factions", {}))
 	_system_rules = data.get("system_rules", {})
+	_galaxy.state.world_seed = data.get("seed", 0)
 	if _galaxy.zones:
 		for system in _galaxy.zones.systems():
 			_apply_rules(system)  # Systems that arrive later: _ready.

@@ -17,6 +17,7 @@ leaves_ghosts = false
 autobreak_works = false
 velocity_shown = false
 speed_limit = 2000.0
+currents_rms = 60.0
 
 [node name="StarField" parent="." index="4" unique_id=780805089]
 visible = false
