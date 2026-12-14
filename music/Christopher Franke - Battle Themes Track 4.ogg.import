@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://d20gsx1bphyyl"
+path="res://.godot/imported/Christopher Franke - Battle Themes Track 4.ogg-3fcda2e1614d7b47a89b196c665e8033.oggvorbisstr"
+
+[deps]
+
+source_file="res://music/Christopher Franke - Battle Themes Track 4.ogg"
+dest_files=["res://.godot/imported/Christopher Franke - Battle Themes Track 4.ogg-3fcda2e1614d7b47a89b196c665e8033.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
