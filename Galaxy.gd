@@ -83,6 +83,8 @@ var waves: WaveDirector
 var replicator := WorldReplicator.new(self)
 ## How the game is going, on every machine: waves, game over (PvE).
 var status := WorldStatus.new(self)
+## Dedicated server: holds the world still while nobody is connected.
+var empty_pause := EmptyPause.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
 ## not a timer, decides when a lost game restarts (start_new_world).
 var listen_host := false
@@ -142,6 +144,7 @@ func _ready():
 	add_child(spawns)
 	add_child(replicator)
 	add_child(status)
+	add_child(empty_pause)
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -170,6 +173,7 @@ func _list_system_scenes() -> void:
 ## on clients when other peers join; they ignore it.)
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
+		empty_pause.resume()  # Before anything is sent: it tells them the tick.
 		replicator.send_snapshot(peer_id)  # First: its ships find their factions in it.
 		status.send_to(peer_id)
 		var player: Player = $Players.find_player_by_netid(peer_id)
@@ -220,6 +224,11 @@ func start_new_world(host_plays := false) -> bool:
 		return false
 	active_galaxy = true
 	return true
+
+
+## Server: a world is built here and not being built or taken down.
+func has_world() -> bool:
+	return active_galaxy and _builder == null and not _ending
 
 
 ## Server: ends this world and builds its scenario again, for every player

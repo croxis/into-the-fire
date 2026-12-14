@@ -22,6 +22,9 @@ var port := DEFAULT_PORT
 ## --max-rewind=MS (server): how far back, in milliseconds, a player's shots are
 ## checked against where they saw their target (favour the shooter). 0 to 1000.
 var max_rewind_ms := 250
+## --pause-when-empty=on|off (dedicated server): the world stands still while
+## no player is connected (EmptyPause). On by default, off for test runs.
+var pause_when_empty := true
 ## --host=ADDRESS: the server a test player joins (IP or hostname). Defaults to
 ## this machine; set it when the test player runs on another device, e.g. a
 ## Steam Deck joining a --testserver on the dev machine.
@@ -145,9 +148,18 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	for test_flag in TEST_FLAGS:
 		if flags.has(test_flag):
 			options.testing = true
+	options.pause_when_empty = not options.testing
+	if flags.has("pause-when-empty"):
+		match flags["pause-when-empty"]:
+			"on", "":
+				options.pause_when_empty = true
+			"off":
+				options.pause_when_empty = false
+			var bad:
+				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty"]:
 			options.unknown.append("--" + key)
 	return options
 

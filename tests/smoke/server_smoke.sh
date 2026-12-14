@@ -17,7 +17,7 @@ known="$here/known_issues.txt"
 . "$here/common.sh"
 
 echo "Smoke: booting dedicated server for $frames frames (log: $log)"
-timeout 600 "$godot" --headless --path "$project" --quit-after "$frames" --server >"$log" 2>&1
+timeout 600 "$godot" --headless --path "$project" --quit-after "$frames" --server --pause-when-empty=off >"$log" 2>&1
 status=$?
 if [ "$status" -ne 0 ]; then
 	echo "FAIL: Godot exited with status $status"

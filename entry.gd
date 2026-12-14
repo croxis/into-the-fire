@@ -140,6 +140,7 @@ func _start_dedicated() -> void:
 	$Galaxy.game_name = options.game_name
 	if options.scenario:
 		$Galaxy.scenario_id = options.scenario
+	$Galaxy.empty_pause.enabled = options.pause_when_empty
 	if not $Galaxy.start_new_world():
 		print("No world to serve: the scenario is missing or invalid (see the log).")
 		get_tree().quit(1)

@@ -82,7 +82,8 @@ error.
 GODOT=$GODOT tests/smoke/server_smoke.sh
 ```
 
-It boots `--server` headless for 1800 frames, then fails if:
+It boots `--server` headless for 1800 frames (with `--pause-when-empty=off`: an empty server's world would
+stand still), then fails if:
 
 - a startup marker is missing from the log ("Server hosted on port", "World built.",
   "Added station", "Added ship EASS Hyperion"), or
@@ -103,6 +104,8 @@ that disagree: a spawn arriving after the packets about it, an RPC to a peer tha
 node, a login the handshake drops. The join test runs a headless dedicated server and a headless
 `--testplayer --faction="Zeta Wing" --launch`, both over ENet on port 2270, and waits for every step
 of a join to appear in the logs:
+
+(The server also pauses while empty and goes on as the client connects: `world/empty_pause.gd`.)
 
 | Server log | Client log |
 | --- | --- |

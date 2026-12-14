@@ -89,7 +89,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 
 ## The launched craft is clear of the bay after a moment.
 static func _finish(tree: SceneTree, new_ship: Ship, pilot: Character) -> void:
-	await tree.create_timer(2.0).timeout
+	await tree.create_timer(2.0, false).timeout  # Stops while the game is paused (EmptyPause).
 	if not is_instance_valid(new_ship):
 		return
 	new_ship.is_spawning = false

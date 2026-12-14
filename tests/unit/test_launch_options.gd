@@ -233,3 +233,23 @@ func test_test_flags_turn_music_off() -> void:
 
 func test_dedicated_server_has_no_music() -> void:
 	assert_false(LaunchOptions.parse(PackedStringArray(["--server"])).wants_music())
+
+
+func test_an_empty_server_pauses_by_default() -> void:
+	assert_true(LaunchOptions.parse(PackedStringArray(["--server"])).pause_when_empty)
+	assert_true(LaunchOptions.parse(PackedStringArray(["--server", "--pause-when-empty"])).pause_when_empty)
+	var off := LaunchOptions.parse(PackedStringArray(["--server", "--pause-when-empty=off"]))
+	assert_false(off.pause_when_empty)
+	assert_eq(off.unknown.size(), 0)
+
+
+func test_test_runs_do_not_pause_unless_told_to() -> void:
+	assert_false(LaunchOptions.parse(PackedStringArray(["--testserver"])).pause_when_empty)
+	assert_false(LaunchOptions.parse(PackedStringArray(["--server", "--frame-log"])).pause_when_empty)
+	assert_true(LaunchOptions.parse(PackedStringArray(["--server", "--frame-log", "--pause-when-empty=on"])).pause_when_empty)
+
+
+func test_a_bad_pause_value_keeps_the_default_and_is_reported() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--pause-when-empty=maybe"]))
+	assert_true(o.pause_when_empty)
+	assert_has(o.unknown, "--pause-when-empty=maybe")

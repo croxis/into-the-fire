@@ -33,7 +33,7 @@ python3 tests/lag/lag_proxy.py $((port + 2)) "$port" "$latency" 0 0 &
 proxy_m=$!
 server='' watcher=''
 trap 'kill $proxy_w $proxy_m $server $watcher 2>/dev/null' EXIT
-timeout -k 5 $((seconds + 10)) "$GODOT" --headless --path . --server --port="$port" --frame-log \
+timeout -k 5 $((seconds + 10)) "$GODOT" --headless --path . --server --pause-when-empty=off --port="$port" --frame-log \
 	> "$logs/server.log" 2>&1 &
 server=$!
 sleep 3

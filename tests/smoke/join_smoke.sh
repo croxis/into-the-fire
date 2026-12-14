@@ -32,7 +32,9 @@ client_log="$logs/client.log"
 # Every step of a healthy join, in the order they happen.
 server_markers=(
 	"Server hosted on port"
+	"Nobody is connected: the world is paused"
 	"Client Test Player authenticated"
+	"A player connected: the world goes on"
 	"Created pilot: Test Player in faction Zeta Wing"
 	"Interest: peer"
 	"Launching Test Player"
@@ -74,16 +76,17 @@ echo "Join: server and test player on port $port (logs: $logs)"
 "$godot" --headless --path "$project" --server --port="$port" >"$server_log" 2>&1 &
 server=$!
 
-# Start the client once the server is listening, however long the boot takes.
+# Start the client once the server has built its world and paused it, as nobody
+# is connected (EmptyPause), however long the boot takes.
 start=$SECONDS
-until grep -qF "Server hosted on port" "$server_log"; do
+until grep -qF "the world is paused" "$server_log"; do
 	if ! alive "$server"; then
 		echo "FAIL: server exited during boot"
 		tail -n 50 "$server_log"
 		exit 1
 	fi
 	if (( SECONDS - start > deadline_s )); then
-		echo "FAIL: server not hosting after $deadline_s s"
+		echo "FAIL: server not hosting and paused after $deadline_s s"
 		exit 1
 	fi
 	sleep 0.5

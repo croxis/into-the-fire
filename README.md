@@ -20,6 +20,7 @@ From source, use `godot --headless --path . --server ...` with the same flags.
 | `--port=N` | `2258` | UDP port to host on (1 to 65535). Forward it on your router. |
 | `--game=NAME` | `default` | Name of the hosted game, shown to players. |
 | `--password=PW` | empty | Password clients must enter to join. Empty means no password. |
+| `--pause-when-empty=on\|off` | `on` | The world stands still while no player is connected, and goes on when one joins. |
 | `--max-rewind=MS` | `250` | How far back, in ms, shots are checked against what the shooter saw (0 to 1000). Lower suits PvP. |
 
 Flags take their value after `=`, so `--port 3000` does not work. Unknown flags are logged at

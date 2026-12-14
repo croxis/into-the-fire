@@ -40,6 +40,7 @@ The soundtrack (`music/music_player.gd`) plays for a player with a screen, start
 | `--max-rewind=MS` | hosting (`--server`, `--testserver`, the menu) | `250` | How far back, in milliseconds, players' shots are checked against where they saw their target (favour the shooter). 0 to 1000; any other value is ignored and logged. Lower suits PvP. |
 | `--game=NAME` | `--server` | `default` | Name of the hosted game. |
 | `--password=PW` | `--server` | (empty) | Password clients must give to join. |
+| `--pause-when-empty=on\|off` | `--server` | `on` (`off` with any test flag) | The world stands still while no player is connected, and goes on from the same moment when one joins (`world/empty_pause.gd`). Use `off` to watch NPCs or waves run by themselves. A game someone hosts and plays in never pauses. |
 | `--host=ADDR` | `--testplayer` | `127.0.0.1` | Server to join, as an IP or hostname. Set this when the test player runs on another device. |
 | `--scenario=ID` | `--server`, `--testserver` | `b5:sandbox` (`--testserver`: `b5:testbox`) | The scenario a new world starts from, by content ID (`documentation/scenarios.md`), e.g. `--scenario=b5:pvp`. |
 | `--faction=NAME` | `--testplayer`, `--testserver` | (empty) | Spawn in this faction (its `name` in the scenario, e.g. `--faction="Zeta Wing"`) as soon as the server's factions arrive (the test server: once its world is built), instead of waiting in the join menu. Used by automated two-process tests. |
