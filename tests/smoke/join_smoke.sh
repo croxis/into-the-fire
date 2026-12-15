@@ -35,7 +35,7 @@ server_markers=(
 	"Nobody is connected: the world is paused"
 	"Client Test Player authenticated"
 	"A player connected: the world goes on"
-	"Created pilot: Test Player in faction Zeta Wing"
+	"Created pilot: Test Player in faction Babylon 5"
 	"Interest: peer"
 	"Launching Test Player"
 	"First input from Test Player applied"
@@ -91,7 +91,7 @@ until grep -qF "the world is paused" "$server_log"; do
 	fi
 	sleep 0.5
 done
-"$godot" --headless --path "$project" --testplayer --faction="Zeta Wing" --launch \
+"$godot" --headless --path "$project" --testplayer --faction="Babylon 5" --launch \
 	--port="$port" >"$client_log" 2>&1 &
 client=$!
 

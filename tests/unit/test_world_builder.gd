@@ -80,15 +80,36 @@ func test_without_respawn_rules_a_scenario_gets_the_default() -> void:
 	assert_eq(galaxy.spawns.rules.mode, RespawnRules.Mode.NEAREST_CARRIER)
 
 
-func test_the_sandbox_is_in_ran_with_its_wings_as_allies() -> void:
-	# Owner, 2026-12-07: in the Sandbox the wings are allies (PvP is the arena).
+func test_the_sandbox_is_in_ran_and_not_an_arena() -> void:
+	# Owner, 2026-12-07: the Sandbox is no arena (PvP is).
 	galaxy.start_new_world()
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
 	assert_not_null(ran)
 	if ran == null:
 		return
-	assert_false(ran.arena, "its wings don't fight each other")
+	assert_false(ran.arena)
 	assert_true(ran.players_use_any_console)
+
+
+func test_the_sandbox_systems_have_places_and_beacons_in_hyperspace() -> void:
+	# Owner, 2026-12-14: Sandbox gets its routes from the star catalogue like
+	# every scenario; this keeps a later change from cutting them.
+	galaxy.start_new_world()
+	var hyperspace := galaxy.zones.hyperspace()
+	assert_not_null(hyperspace)
+	if hyperspace == null:
+		return
+	var beacons := {}
+	for o in hyperspace.get_objects():
+		if o.tachyon_halo_m > 0.0:
+			beacons[String(o.name)] = o.global_position
+	for id in [&"b5:ran", &"b5:sol_system"]:
+		var system := galaxy.zones.system_for_content(id)
+		assert_true(system.has_hyperspace_point(), "%s has a place in hyperspace" % id)
+		var beacon := "%s Beacon" % system.title()
+		assert_has(beacons, beacon)
+		if beacons.has(beacon):
+			assert_almost_eq(beacons[beacon], system.hyperspace_point, Vector3.ONE * 1e-3)
 
 
 func test_a_scenarios_rules_come_from_it_not_from_the_system() -> void:

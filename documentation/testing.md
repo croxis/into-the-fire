@@ -102,14 +102,14 @@ GODOT=$GODOT tests/smoke/join_smoke.sh
 The unit tests run in one process with no real connection, so they can't catch a client and server
 that disagree: a spawn arriving after the packets about it, an RPC to a peer that doesn't have the
 node, a login the handshake drops. The join test runs a headless dedicated server and a headless
-`--testplayer --faction="Zeta Wing" --launch`, both over ENet on port 2270, and waits for every step
+`--testplayer --faction="Babylon 5" --launch`, both over ENet on port 2270, and waits for every step
 of a join to appear in the logs:
 
 (The server also pauses while empty and goes on as the client connects: `world/empty_pause.gd`.)
 
 | Server log | Client log |
 | --- | --- |
-| Server hosted, Test Player authenticated, pilot created in Zeta Wing | Connection succeeded, factions received |
+| Server hosted, Test Player authenticated, pilot created in Babylon 5 | Connection succeeded, factions received |
 | Interest: the peer knows some ships | First snapshot for EASS Hyperion |
 | Launching Test Player, first input applied, spawn complete | Asking to launch, the Starfury spawned |
 

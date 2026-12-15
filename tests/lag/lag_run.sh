@@ -19,7 +19,7 @@ trap 'kill $proxy 2>/dev/null' EXIT
 timeout $((seconds + 5)) "$GODOT" --headless --path . --server --pause-when-empty=off > "$logs/server.log" 2>&1 &
 server=$!
 sleep 3
-timeout "$seconds" "$GODOT" --headless --path . --testplayer --faction="Zeta Wing" --launch \
+timeout "$seconds" "$GODOT" --headless --path . --testplayer --faction="Babylon 5" --launch \
 	--port=2259 "${@:5}" > "$logs/client.log" 2>&1
 wait $server
 

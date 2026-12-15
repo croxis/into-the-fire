@@ -103,6 +103,6 @@ func test_the_sandbox_crew_have_ranks() -> void:
 	var sandbox := load(content.path_of(&"b5:sandbox")) as Scenario
 	assert_eq(ScenarioLoader.validate(sandbox, content), PackedStringArray())
 	var registry := ScenarioLoader.build_factions(sandbox)
-	assert_eq(registry.find_by_name("Zeta Wing").rank_name(0), "Crewman", "players start here")
+	assert_eq(registry.find_by_name("Babylon 5").rank_name(0), "Crewman", "players start here")
 	var commander: ScenarioCrew = sandbox.ships[0].crew[0]
 	assert_eq(commander.rank, "Commander")

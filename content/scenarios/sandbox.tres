@@ -9,6 +9,7 @@
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
 name = "Earth Alliance"
+accept_players = true
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain")
 
 [sub_resource type="Resource" id="Resource_4cmn0"]
@@ -17,48 +18,24 @@ minimum_patrol_fighters = 3
 fighters_per_contact = 2
 retreat_when_hull_percent = 0.25
 
+[sub_resource type="Resource" id="Resource_efrc1"]
+script = ExtResource("1_aa56t")
+name = "Earthforce"
+parent = "Earth Alliance"
+accept_players = true
+ranks = null
+
 [sub_resource type="Resource" id="Resource_dv56f"]
 script = ExtResource("1_aa56t")
 name = "Babylon 5"
-parent = "Earth Alliance"
+parent = "Earthforce"
+accept_players = true
 doctrine = SubResource("Resource_4cmn0")
 ranks = null
 
-[sub_resource type="Resource" id="Resource_oaji0"]
+[sub_resource type="Resource" id="Resource_raid1"]
 script = ExtResource("1_aa56t")
-name = "Alpha Wing"
-parent = "Babylon 5"
-is_wing = true
-accept_players = true
-ranks = null
-
-[sub_resource type="Resource" id="Resource_dfhoc"]
-script = ExtResource("1_aa56t")
-name = "Beta Wing"
-parent = "Babylon 5"
-is_wing = true
-accept_players = true
-ranks = null
-
-[sub_resource type="Resource" id="Resource_63tai"]
-script = ExtResource("1_aa56t")
-name = "Delta Wing"
-parent = "Babylon 5"
-is_wing = true
-accept_players = true
-ranks = null
-
-[sub_resource type="Resource" id="Resource_5o215"]
-script = ExtResource("1_aa56t")
-name = "Zeta Wing"
-parent = "Babylon 5"
-is_wing = true
-accept_players = true
-ranks = null
-
-[sub_resource type="Resource" id="Resource_narn1"]
-script = ExtResource("1_aa56t")
-name = "Narn Regime"
+name = "Raiders"
 ranks = null
 relations = Dictionary[String, int]({
 "Earth Alliance": -10
@@ -78,19 +55,16 @@ rank = "Lieutenant Commander"
 [sub_resource type="Resource" id="Resource_u8g8j"]
 script = ExtResource("5_tgw0d")
 name = "Karren Waffer"
-faction = "Zeta Wing"
 rank = "Lieutenant"
 
 [sub_resource type="Resource" id="Resource_c4p5h"]
 script = ExtResource("5_tgw0d")
 name = "Doe John"
-faction = "Zeta Wing"
 rank = "Lieutenant"
 
 [sub_resource type="Resource" id="Resource_ot0vw"]
 script = ExtResource("5_tgw0d")
 name = "Susan B. Anntonny"
-faction = "Zeta Wing"
 rank = "Lieutenant"
 
 [sub_resource type="Resource" id="Resource_deckb5"]
@@ -128,15 +102,6 @@ faction = "Earth Alliance"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_deckhy"), SubResource("Resource_crewhy")])
 near_body = &"babylon_5"
 
-[sub_resource type="Resource" id="Resource_narn2"]
-script = ExtResource("4_jdg3x")
-content_id = &"b5:hyperion"
-ship_name = "Narn Cruiser (stand-in)"
-system = &"b5:ran"
-position = Vector3(0, 0, 80000)
-faction = "Narn Regime"
-near_body = &"babylon_5"
-
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:jump_gate"
@@ -158,7 +123,7 @@ rails_body = &"jump_gate"
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_oaji0"), SubResource("Resource_dfhoc"), SubResource("Resource_63tai"), SubResource("Resource_5o215"), SubResource("Resource_narn1")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_narn2"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol")])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol")])
 any_console_systems = Array[StringName]([&"b5:ran"])

@@ -174,11 +174,13 @@ func test_a_fighter_out_without_accepting_displaces_nobody() -> void:
 	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK), [])
 
 
-func test_the_babylon_5_commander_posts_a_patrol_from_the_sandbox() -> void:
+func test_the_babylon_5_commander_posts_a_patrol_in_pve() -> void:
 	# The whole chain: the scenario seats Commendar Eclair at StationCommand, its
 	# Command capability runs the commander tree, and the tree posts a patrol of
-	# 3 on Babylon 5's own Inner route.
+	# 3 on Babylon 5's own Inner route. PvE, as the Sandbox has no wings until
+	# carrier air groups (owner, 2026-12-14); its first wave is 30 s away.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	world.scenario_id = &"b5:pve"
 	add_child_autofree(world)
 	assert_true(world.start_new_world())
 	await wait_physics_frames(3)

@@ -137,11 +137,14 @@ func test_a_pilot_flies_its_patrol_round_the_anchor() -> void:
 	assert_almost_eq(seated.ai_pilot.current_target(), first, Vector3.ONE * 0.01, "the route, round the carrier")
 
 
-func test_the_sandbox_launches_three_zeta_pilots_on_patrol() -> void:
+func test_pve_launches_three_wing_pilots_on_patrol() -> void:
 	# The whole first pass, without ticks: Babylon 5's commander posts a patrol
-	# of 3; the three Zeta Wing pilots aboard claim it, launch and take their
-	# fighters' helms with orders; the station's own staff stay aboard.
+	# of 3; three of the wing pilots aboard claim it, launch and take their
+	# fighters' helms with orders; the station's own staff stay aboard. PvE, as
+	# the Sandbox has no wings until carrier air groups (owner, 2026-12-14); its
+	# first wave is 30 s away.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	world.scenario_id = &"b5:pve"
 	add_child_autofree(world)
 	assert_true(world.start_new_world())
 	for i in 20:
@@ -161,12 +164,12 @@ func test_the_sandbox_launches_three_zeta_pilots_on_patrol() -> void:
 		assert_eq(postings[0].state, Objective.State.FILLED)
 	for fighter in fighters:
 		var pilot: Character = fighter.get_crew()[0]
-		assert_eq(pilot.faction.resource_name, "Zeta Wing")
+		assert_true(pilot.faction.is_wing, "%s is a wing pilot" % pilot.name)
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
 	var b5_ship: Ship = world.zones.systems()[0].get_ships().filter(
 			func(s: Ship) -> bool: return s.name == &"Babylon 5")[0]
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 3, "the commander, Lt Commendar Eekvonova and Lt Mara Okafor stay aboard")
+	assert_eq(staff.size(), 7, "the commander, Lt Mara Okafor and five wing pilots stay aboard")
 	var deck := b5_ship.get_node("Consoles/DeckControl") as Console
 	assert_eq(deck.occupant.name if deck.occupant else &"", &"Lt Mara Okafor", "at deck control")
 
@@ -333,8 +336,9 @@ func test_docking_completes_the_order() -> void:
 	assert_eq(galaxy.state.objectives.claimed_by(seated.pilot_id), [])
 
 
-func test_the_sandbox_commander_recalls_when_it_wants_fewer() -> void:
+func test_the_pve_commander_recalls_when_it_wants_fewer() -> void:
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	world.scenario_id = &"b5:pve"
 	add_child_autofree(world)
 	assert_true(world.start_new_world())
 	for i in 20:

@@ -317,9 +317,6 @@ func test_sandbox_scenario_is_valid() -> void:
 	var sandbox := load(registry.path_of(&"b5:sandbox")) as Scenario
 	assert_not_null(sandbox)
 	assert_eq(ScenarioLoader.validate(sandbox, registry), PackedStringArray())
-	# Its enemy is one: the Narn are hostile to the Earth Alliance and all below it.
-	var factions := ScenarioLoader.build_factions(sandbox)
-	assert_true(Hostility.hostile(factions.find_by_name("Zeta Wing"), factions.find_by_name("Narn Regime"), false))
 
 
 func test_world_ids_start_at_one_and_never_repeat() -> void:
@@ -327,39 +324,45 @@ func test_world_ids_start_at_one_and_never_repeat() -> void:
 	assert_eq([ids.next_ship(), ids.next_ship(), ids.next_pilot()], [1, 2, 1])
 
 
-func test_sandbox_has_an_enemy_its_players_cannot_see_at_first() -> void:
-	# Fog of war (netcode N5b3) needs something to hide: a ship of another
-	# top-level faction, out of every Earth Alliance sensor's range at the start.
-	var registry := ContentRegistry.new()
-	registry.load_manifest("res://content/babylon5.cfg")
-	var sandbox := load(registry.path_of(&"b5:sandbox")) as Scenario
-	var tops := {}  # Faction name -> its top-level faction's name.
+func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void:
+	# Owner, 2026-12-14: Babylon 5 sits in the Earth Alliance's military,
+	# Earthforce; players may join any of the three; no wings (they become
+	# carrier air groups later); no Narn for now.
+	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
+	var parents := {}
 	for f in sandbox.factions:
-		tops[f.name] = f.parent
-	var top_of := func(name: String) -> String:
-		while tops.get(name, "") != "":
-			name = tops[name]
-		return name
-	var ours: Array[ScenarioShip] = []
-	var enemies: Array[ScenarioShip] = []
+		parents[f.name] = f.parent
+		assert_false(f.is_wing, "%s is no wing" % f.name)
+	assert_eq_deep(parents, {
+		"Earth Alliance": "", "Earthforce": "Earth Alliance", "Babylon 5": "Earthforce", "Raiders": ""})
+	var factions := ScenarioLoader.build_factions(sandbox)
+	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders"]:
+		var f := factions.find_by_name(faction_name)
+		assert_not_null(f, faction_name)
+		if f:
+			var joinable: bool = faction_name != "Raiders"
+			assert_eq(f.accept_players, joinable, "%s takes players: %s" % [faction_name, joinable])
+
+
+func test_sandbox_raiders_are_hostile_and_have_no_ships_yet() -> void:
+	# Owner, 2026-12-14: a faction now; they prey on poorly defended
+	# transports once the economy has some.
+	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
+	var factions := ScenarioLoader.build_factions(sandbox)
+	assert_true(Hostility.hostile(factions.find_by_name("Babylon 5"), factions.find_by_name("Raiders"), false))
 	for s in sandbox.ships:
-		if registry.get_kind(s.content_id) != &"ship":
-			continue  # A jump gate: no sensors, and not an enemy.
-		if top_of.call(s.faction) == "Earth Alliance":
-			ours.append(s)
-		else:
-			enemies.append(s)
-	assert_false(enemies.is_empty(), "an enemy")
-	# The real ships at their places: every signature, and how big they look.
-	for enemy in enemies:
-		var target: Ship = load(registry.path_of(enemy.content_id)).instantiate()
-		add_child_autofree(target)
-		target.global_position = enemy.position
-		for own in ours:
-			var watcher: Ship = load(registry.path_of(own.content_id)).instantiate()
-			add_child_autofree(watcher)
-			watcher.global_position = own.position
-			assert_false(watcher.sensor_check(target), "%s can't see %s" % [own.content_id, enemy.ship_name])
+		assert_ne(s.faction, "Raiders", s.ship_name)
+		assert_ne(s.faction, "Narn Regime", s.ship_name)
+
+
+func test_sandbox_babylon_5_can_be_destroyed() -> void:
+	# Owner, 2026-12-14: not invulnerable, and losing it doesn't end the game.
+	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
+	var b5: Array = sandbox.ships.filter(func(s: ScenarioShip) -> bool: return s.content_id == &"b5:babylon_5")
+	assert_eq(b5.size(), 1)
+	if b5.size() == 1:
+		assert_false(b5[0].invulnerable)
+		assert_false(b5[0].loses_game)
 
 
 func test_the_hosts_game_types_are_the_contents_scenarios() -> void:

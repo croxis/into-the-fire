@@ -5,7 +5,7 @@
 #
 #   GODOT=/path/to/custom/godot tests/lag/frame_run.sh [LATENCY_MS] [SECONDS] [MOVER FLAGS...]
 #
-# A dedicated server and two test players in Zeta Wing, all with --frame-log
+# A dedicated server and two test players in Babylon 5, all with --frame-log
 # (boot/frame_probe.gd), each player behind its own lag_proxy.py: "Watcher"
 # launches from EASS Hyperion and coasts; "Mover" launches from Babylon 5 with
 # MOVER FLAGS (default --fly --fire). tests/lag/frame_compare.py then lines the
@@ -38,10 +38,10 @@ timeout -k 5 $((seconds + 10)) "$GODOT" --headless --path . --server --pause-whe
 server=$!
 sleep 3
 timeout -k 5 "$seconds" "$GODOT" --headless --path . --testplayer --port=$((port + 1)) --name=Watcher \
-	--faction="Zeta Wing" --spawn-at="EASS Hyperion" --launch --frame-log > "$logs/watcher.log" 2>&1 &
+	--faction="Babylon 5" --spawn-at="EASS Hyperion" --launch --frame-log > "$logs/watcher.log" 2>&1 &
 watcher=$!
 timeout -k 5 "$seconds" "$GODOT" --headless --path . --testplayer --port=$((port + 2)) --name=Mover \
-	--faction="Zeta Wing" --spawn-at="Babylon 5" --launch --frame-log "${mover_flags[@]}" \
+	--faction="Babylon 5" --spawn-at="Babylon 5" --launch --frame-log "${mover_flags[@]}" \
 	> "$logs/mover.log" 2>&1
 wait $watcher $server
 
