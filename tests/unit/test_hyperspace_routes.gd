@@ -290,3 +290,113 @@ func test_a_ship_keeps_its_roll_against_the_vortex_through_a_jump() -> void:
 		return
 	assert_almost_eq(moved.global_basis.y.dot(exit.global_basis.x), 1.0, 0.001, "up along the exit's narrow axis")
 	assert_almost_eq(moved.global_basis.z.dot(-exit.global_basis.z), 1.0, 0.001, "nose out")
+
+
+# --- Waiting at the beacon -----------------------------------------------------
+# A ship that reaches the beacon while the gate can't open hears why by comms
+# (Ship._receive_comms_reply, as a refused request in normal space), and again
+# each WAIT_NOTICE_SECONDS while it waits, not every tick.
+
+## A Starfury with a connected player aboard, playing on this machine (peer 1),
+## 20 km out; [method _arrive] brings it in.
+func _crewed(at := POINT + Vector3(0, 0, 20000)) -> Ship:
+	var ship := _starfury(hyperspace, at)
+	var pilot := ship.spawn_crew(Character.pilot_data("Pilot", 0, 1, galaxy.ids.next_pilot()))
+	pilot._player_pilot_id = 5
+	return ship
+
+
+## Watches [param ship] 20 km out at [param tick], then within range at tick + 1.
+func _arrive(ship: Ship, tick: int, offset := Vector3(0, 0, 14000)) -> void:
+	_tick(tick)
+	ship.place(Transform3D(Basis(), POINT + offset))
+	_tick(tick + 1)
+
+
+func _recharging_from(tick: int) -> void:
+	drive.open(0)
+	drive.close(tick)
+
+
+func test_a_ship_waiting_while_the_gate_recharges_hears_why() -> void:
+	# Before: no refusal reached a ship in hyperspace; it waited, not knowing.
+	_recharging_from(1)
+	var ship := _crewed()
+	_arrive(ship, 2)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "still recharging")
+	assert_string_contains(ship.comms_reply, "recharging")
+	assert_string_contains(ship.comms_reply, "ready in 2:00", "2 min less two ticks, rounded up")
+	assert_true(CommsReplyLabel.shows(ship, ship.comms_reply_usec + 1000))
+
+
+func test_the_clock_counts_in_minutes_and_rounds_up_to_five_seconds() -> void:
+	assert_eq(JumpGateControl.wait_clock(120), "2:00")
+	assert_eq(JumpGateControl.wait_clock(72), "1:15")
+	assert_eq(JumpGateControl.wait_clock(1), "0:05")
+
+
+func test_the_wait_is_told_again_only_after_a_while() -> void:
+	_recharging_from(1)
+	var ship := _crewed()
+	_arrive(ship, 2)
+	var first := ship.comms_reply
+	ship.comms_reply = ""
+	var every := roundi(JumpGateControl.WAIT_NOTICE_SECONDS / NetworkTime.ticktime)
+	_run(4, 2 + every)
+	assert_eq(ship.comms_reply, "", "not every tick")
+	_run(3 + every, 3 + every)
+	assert_ne(ship.comms_reply, "", "again while it still waits, so the HUD line stays up")
+	assert_ne(ship.comms_reply, first, "with the clock gone down")
+	assert_true(every * NetworkTime.ticktime * 1e6 <= CommsReplyLabel.SHOW_USEC,
+			"told again before the HUD line goes")
+
+
+func test_a_ship_waiting_while_the_gate_is_busy_hears_why() -> void:
+	drive.open(0)  # Opening for a ship going in, in its system.
+	var ship := _crewed()
+	_arrive(ship, 1)
+	assert_eq(drive.direction(), JumpVortex.Direction.ENTRY, "not opened for it")
+	assert_string_contains(ship.comms_reply, "busy")
+
+
+func test_a_ship_it_opens_for_hears_nothing() -> void:
+	var ship := _crewed()
+	_arrive(ship, 1)
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+	assert_eq(ship.comms_reply, "", "the vortex opening says it")
+
+
+func test_every_ship_waiting_hears_not_only_the_nearest() -> void:
+	_recharging_from(1)
+	var near := _crewed()
+	var far := _crewed(POINT + Vector3(0, 20000, 0))
+	_tick(2)
+	near.place(Transform3D(Basis(), POINT + Vector3(0, 0, 5000)))
+	far.place(Transform3D(Basis(), POINT + Vector3(0, 14000, 0)))
+	_tick(3)
+	assert_string_contains(near.comms_reply, "recharging")
+	assert_string_contains(far.comms_reply, "recharging")
+
+
+func test_once_recharged_it_opens_and_says_no_more() -> void:
+	_recharging_from(1)
+	var ship := _crewed()
+	_arrive(ship, 2)
+	var ready := 1 + drive.recharge_ticks()
+	ship.comms_reply = ""
+	_run(ready, ready)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "opens as soon as it can")
+	assert_eq(drive.direction(), JumpVortex.Direction.EXIT)
+	assert_eq(ship.comms_reply, "")
+
+
+func test_a_ship_that_turned_away_and_came_back_is_told_at_once() -> void:
+	_recharging_from(1)
+	var ship := _crewed()
+	_arrive(ship, 2)
+	ship.comms_reply = ""
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 20000)))
+	_tick(4)
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	_tick(5)
+	assert_string_contains(ship.comms_reply, "recharging")

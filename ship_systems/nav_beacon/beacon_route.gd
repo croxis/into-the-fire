@@ -6,7 +6,8 @@ extends SpaceObjectComponent
 ## out since it came into hyperspace, is arriving, whatever its side (owner,
 ## 2026-12-13: hostile ships may use any exit). The nearest one is handed to the
 ## beacon's gate (JumpGateControl.arrival), which opens for it at the beacon
-## (auto-open) and stays open while it is still within range.
+## (auto-open) and stays open while it is still within range. Every ship
+## arriving is told if the gate can't open yet (JumpGateControl.tell_waiting).
 ##
 ## Later (hyperspace design): answer only ships that chose this beacon as their
 ## destination, since halos overlap at small scales.
@@ -60,6 +61,7 @@ func server_tick(tick: int) -> void:
 	var point := object.global_position
 	var away := {}
 	var arriving: Ship = null
+	var arrivals: Array[Ship] = []
 	for ship in zone.get_ships():
 		if ship.is_queued_for_deletion():
 			continue
@@ -68,8 +70,10 @@ func server_tick(tick: int) -> void:
 			away[id] = true
 		elif _away.has(id):
 			away[id] = true  # Still arriving until it goes in or turns away.
+			arrivals.append(ship)
 			if arriving == null or ship.global_position.distance_to(point) \
 					< arriving.global_position.distance_to(point):
 				arriving = ship
 	_away = away
 	control.arrival(arriving, point, tick)
+	control.tell_waiting(arrivals, tick)

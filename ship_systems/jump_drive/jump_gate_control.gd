@@ -13,14 +13,22 @@ extends SpaceObjectComponent
 ## 15 km (arrival): the gate opens for one (auto-open, no request), a blue exit
 ## here and a yellow entry at the beacon, its mouth facing the ship (a wide,
 ## level oval, as an upright gate's), and stays
-## open while a ship it opened for is still arriving.
+## open while a ship it opened for is still arriving. Ships that arrive while
+## it can't open (busy, or recharging) are told why by comms, as a refused
+## request is (tell_waiting), and again every WAIT_NOTICE_SECONDS while they wait.
 
 ## How close a ship must be to ask, metres.
 @export var request_range := 50000.0
 ## How long the open vortex waits empty before the gate closes it, seconds.
 @export var idle_close_seconds := 30.0
 
+## How often a ship waiting at the beacon is told again, seconds: no more than
+## the HUD line lasts (CommsReplyLabel.SHOW_USEC), so it stays up while it waits.
+const WAIT_NOTICE_SECONDS := 5.0
+
 var _busy_tick := -1  # The last tick a ship was in its vortex.
+## Ships waiting at the beacon, told why: instance ID -> [reason, tick told].
+var _told := {}
 
 
 func _ready() -> void:
@@ -113,3 +121,57 @@ func arrival(ship: Ship, point: Vector3, tick: int) -> void:
 		facing = -ship.global_basis.z  # On the point itself: the way it faces.
 	if drive.open_from_hyperspace(tick, Transform3D(JumpDrive.upright_mouth(facing), point)):
 		Log.log([object.name, " opens for ", ship.name, ", in hyperspace"], Log.MessageType.INFO)
+
+
+## Server, each tick from its beacon (BeaconRoute), after [method arrival]:
+## tells each of [param ships] (all those arriving) why the gate isn't opening,
+## when it starts waiting, when the reason changes, and every
+## WAIT_NOTICE_SECONDS while it waits; nothing to a ship it is open for.
+## Through Ship.tell_players, so only the players aboard hear (fog of war: no
+## other client learns of it), by an RPC only the server may send.
+func tell_waiting(ships: Array[Ship], tick: int) -> void:
+	var told := {}
+	var reason := _wait_reason(tick)
+	if reason != &"":
+		var every := roundi(WAIT_NOTICE_SECONDS / NetworkTime.ticktime)
+		for ship in ships:
+			var id := ship.get_instance_id()
+			var last: Array = _told.get(id, [&"", -1])
+			if last[0] == reason and tick - last[1] < every:
+				told[id] = last
+				continue
+			told[id] = [reason, tick]
+			ship.tell_players(&"_receive_comms_reply", _wait_text(reason, tick))
+	_told = told  # Ships gone, or no longer waiting, are told afresh next time.
+
+
+## Minutes and seconds for [param seconds], rounded up to 5 s: told every
+## WAIT_NOTICE_SECONDS, the clock shown is never less than the wait left.
+static func wait_clock(seconds: int) -> String:
+	var s := ceili(seconds / 5.0) * 5
+	return "%d:%02d" % [s / 60, s % 60]
+
+
+## Why the gate can't open for a ship at its beacon at [param tick]: &"busy"
+## (open, or still closing, for something else), &"recharging", or &"" (it can,
+## or is open for one arriving: any ship may use that entry).
+func _wait_reason(tick: int) -> StringName:
+	var drive := _drive()
+	if drive == null:
+		return &""
+	if drive.target == TimedEffect.Target.OPEN:
+		return &"" if drive.is_inbound() else &"busy"
+	if drive.recharge_left(tick) > 0:
+		return &"recharging"
+	if drive.jump_point() or drive.exit_point():
+		return &"busy"  # Its last vortex still collapsing.
+	return &""
+
+
+func _wait_text(reason: StringName, tick: int) -> String:
+	var zone := System.find_for(object)
+	var gate_name := "%s gate" % zone.display_name if zone and zone.display_name != "" else String(object.name)
+	if reason == &"recharging":
+		var left := ceili(_drive().recharge_left(tick) * NetworkTime.ticktime)
+		return "%s can't open yet: recharging, ready in %s" % [gate_name, wait_clock(left)]
+	return "%s can't open yet: busy with another ship" % gate_name

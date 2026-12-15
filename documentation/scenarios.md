@@ -62,8 +62,15 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   (`JumpDrive.open_from_hyperspace`), and stays open while that ship is within 15 km. Through the entry,
   the ship rides out of the gate's blue exit in its system (`JumpEntrance.enter`).
 - A ship just out at a gate's point doesn't reopen that gate until it has gone 15 km away and come back.
-  One that waits near the point while the gate is busy (open for something else, or recharging) has it
-  open as soon as it can, with no message (no refusal reaches a ship in hyperspace yet).
+  One that waits near the point while the gate is busy (open for something else, or its last vortex still
+  collapsing) or recharging has it open as soon as it can. Meanwhile its players hear why by comms, on the
+  HUD line a refused request uses (`CommsReplyLabel`), e.g. "Sol gate can't open yet: recharging, ready
+  in 1:15" (`JumpGateControl.tell_waiting`, every ship arriving, not only the nearest). It is told when it
+  arrives, when the reason changes, and again every 5 s while it waits (`WAIT_NOTICE_SECONDS`, the HUD
+  line's lifetime, so the line stays up and its clock, rounded up to 5 s, never shows less than is left);
+  not every tick. Server-sent to the players aboard only (`Ship.tell_players`), so under fog of war no
+  other client hears of it. Nothing is said to a ship the gate is open for. Tests: "Waiting at the
+  beacon" in `test_hyperspace_routes.gd`.
 - The entry faces the nearest such ship; others coming from another side must go round to its mouth
   (its wall destroys, as any vortex's).
 - No destination choice: you fly toward the point you want. A fast ship can reach the point while the
