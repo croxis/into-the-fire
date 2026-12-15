@@ -20,11 +20,15 @@ func _ready() -> void:
 		_mesh_radius = (mesh.mesh as CapsuleMesh).radius
 
 
-## The tick this machine draws the shot at: its own for a shot it predicted,
-## else the moment it shows other ships (Galaxy.shown_tick).
+## The tick this machine draws the shot at: for a shot it predicted, and on the
+## server, the tick its ships are drawn at (they move only when their zone is
+## stepped, a tick at a time: drawn a fraction on, tick_factor, our own bolts
+## jittered ahead of our ship by its speed times that fraction, and sat off the
+## aim line while drifting; owner, 2026-12-14); on a client, other ships' shots
+## at the moment it shows other ships (Galaxy.shown_tick).
 func drawn_tick() -> float:
-	if shot and shot.predicted:
-		return NetworkTime.tick + NetworkTime.tick_factor
+	if (shot and shot.predicted) or not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		return float(NetworkTime.tick)
 	return Galaxy.shown_tick(self)
 
 

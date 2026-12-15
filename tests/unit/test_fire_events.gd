@@ -87,13 +87,32 @@ func test_a_client_does_not_fire_guns_it_only_watches() -> void:
 	assert_eq(system.shots.count(), 0, "the server's fire event brings that shot")
 
 
+## Our own shots are drawn on the tick our ship is drawn at: it moves only when
+## its zone is stepped, a tick at a time (no physics interpolation), so a bolt
+## drawn a fraction of a tick on (tick_factor) was ahead of it by the ship's
+## speed times that fraction, a different amount each frame: the player's own
+## bolts jittered and, drifting, sat off the aim line (owner, 2026-12-14).
 func test_a_predicted_shot_is_drawn_at_this_machines_tick() -> void:
 	var predicted := Shot.new(Vector3.ZERO, Vector3.ZERO, 1, 1.0)
 	predicted.predicted = true
 	var bolt := Bolt.new()
 	add_child_autofree(bolt)
 	bolt.shot = predicted
-	assert_eq(bolt.drawn_tick(), NetworkTime.tick + NetworkTime.tick_factor)
+	for frame in 5:  # Over frames, wherever between ticks they fall.
+		assert_eq(bolt.drawn_tick(), float(NetworkTime.tick))
+		await get_tree().process_frame
+
+
+## The same on a listen host, where the player's ship isn't predicted but is
+## drawn at its last step too, as every ship there is.
+func test_on_the_server_a_shot_is_drawn_at_the_tick() -> void:
+	var shot := Shot.new(Vector3.ZERO, Vector3.ZERO, 1, 1.0)
+	var bolt := Bolt.new()
+	add_child_autofree(bolt)
+	bolt.shot = shot
+	for frame in 5:
+		assert_eq(bolt.drawn_tick(), float(NetworkTime.tick))
+		await get_tree().process_frame
 
 
 func test_a_told_shot_has_its_guns_bolt_size() -> void:
