@@ -92,11 +92,9 @@ func update() -> void:
 
 
 ## As on the window (AuoraStarfuryWindow.gd): the ship's own axes, forward
-## positive, relative to its reference body, named above (star systems step 4).
+## positive, relative to its reference body. Only the numbers show: no "REL" name.
 func _show_velocity(ship: Ship) -> void:
-	var name := ship.reference_name()
-	$OnScreenFlight/Reference.text = "REL " + name if name else ""
-	var v := ship.global_basis.orthonormalized().transposed() * ship.relative_velocity()
+	var v :=ship.global_basis.orthonormalized().transposed() * ship.relative_velocity()
 	$OnScreenFlight/Forward.current_velocity = -int(v.z)
 	$OnScreenFlight/Sideways.current_velocity = int(v.x)
 	$OnScreenFlight/Vertical.current_velocity = int(v.y)

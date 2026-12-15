@@ -172,7 +172,7 @@ columns = 2
 layout_mode = 2
 theme = ExtResource("1_dnqi6")
 theme_override_font_sizes/font_size = 48
-text = "IP"
+text = "Address"
 
 [node name="LineEditIP" type="LineEdit" parent="HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer" unique_id=1389404100]
 layout_mode = 2
