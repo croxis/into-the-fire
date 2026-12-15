@@ -1,10 +1,10 @@
 extends GutTest
-## Hyperspace's speed limit (owner, 2026-12-13: 2 km/s, until fuel or heat limits
+## Hyperspace's speed limit (owner, 2026-12-14: 1.5 km/s, was 2; until fuel or heat limits
 ## ships instead). System.speed_limit, kept by Ship.outside_force, which the
 ## server's flight and the pilot's prediction replays both add: they must agree.
 
 const Ticks := preload("res://tests/unit/ticks.gd")
-const LIMIT := 2000.0
+const LIMIT := 1500.0
 
 var galaxy: Galaxy
 var normal: System

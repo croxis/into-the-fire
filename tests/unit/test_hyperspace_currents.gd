@@ -8,7 +8,7 @@ extends GutTest
 
 const DT := 1.0 / 60.0
 const FAR := Vector3(400000, 50000, -300000)  # No beacon near.
-const LIMIT := 2000.0
+const LIMIT := 1500.0
 
 var galaxy: Galaxy
 var normal: System

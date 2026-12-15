@@ -2,7 +2,7 @@ extends GutTest
 ## Systems' places in hyperspace come from the star catalogue (hyperspace slice
 ## 2, owner 2026-12-13): the star's place (System.star_name) in light years times
 ## Scenario.hyperspace_m_per_ly. 30 km a light year puts Ran and Sol 315 km apart,
-## 3 minutes for a Starfury at the 2 km/s limit. Scenario.hyperspace_points
+## 3 minutes for a Starfury at 2 km/s (the limit is 1.5 km/s since 2026-12-14: about 4). Scenario.hyperspace_points
 ## overrides a system's.
 
 const LY_PER_PARSEC := 3.261563777
