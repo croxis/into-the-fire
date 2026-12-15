@@ -6,7 +6,8 @@ extends RefCounted
 ## claimed it asks to launch, as a player would (launch_for_orders); at a
 ## fighter's helm it flies the patrol (fly_orders).
 ##
-## PATROL and INTERCEPT, for wing pilots; DOCK for anyone in a small craft. A character holds at most one
+## PATROL and INTERCEPT, for wing pilots; DOCK for anyone in a small craft;
+## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
 
@@ -28,6 +29,9 @@ static func can_do(character: Character, objective: Objective) -> bool:
 		Objective.Type.DOCK:
 			var ship := character.current_ship
 			return ship != null and not ship.is_station and not ship.is_capital
+		Objective.Type.TRAVEL:
+			# Assigned only for now: commanders post travel in a later slice.
+			return objective.audience == Objective.Audience.ASSIGNED and NpcTravel.can_travel(character)
 	return false
 
 

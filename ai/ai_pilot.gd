@@ -234,7 +234,11 @@ func _anchor_velocity(ship: Ship) -> Vector3:
 	var anchor: Object = _anchor.get_ref() if _anchor else null
 	var body := anchor as RigidBody3D
 	if body and body.is_inside_tree():
-		return (body as Ship).motion_velocity() if body is Ship else body.linear_velocity
+		if body is Ship:
+			return (body as Ship).motion_velocity()
+		# A gate on rails (NpcTravel's approach point): its rails' velocity, as
+		# Ship.motion_velocity; a kinematic body's own lags a step.
+		return NpcTravel.gate_velocity(body) if body is SpaceObject else body.linear_velocity
 	return ship.reference_velocity() if ship else Vector3.ZERO
 
 

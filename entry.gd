@@ -34,6 +34,7 @@ func _ready():
 	$network.players = $Galaxy/Players
 	jump_commands = JumpCommands.new($Galaxy)
 	jump_commands.register()
+	TravelCommands.new($Galaxy).register()  # npc_travel, for testing NPC travel.
 	WorldCommands.new($Galaxy).register()  # game_over, for playtests.
 	if options.frame_log:
 		add_child(FrameProbe.new($Galaxy))

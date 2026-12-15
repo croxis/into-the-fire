@@ -159,8 +159,11 @@ func test_think_engages_and_breaks_off() -> void:
 func test_the_pilot_tree_fights_before_flying_orders() -> void:
 	var tree: BehaviorTree = load("res://ai/roles/pilot.tres")
 	var act: BTTask = tree.root_task.get_child(1)
-	assert_true(act is BTSelector, "fight, else fly orders")
-	assert_eq(act.get_child(0).get_script(), preload("res://ai/tasks/crew/engage_hostiles.gd"))
+	# Dynamic: it looks for a fight even while travel (a RUNNING branch) goes on.
+	assert_true(act is BTDynamicSelector, "fight, else travel, else fly orders")
+	var fight: BTTask = act.get_child(0)
+	assert_true(fight is BTCooldown, "looked for twice a second, not every tick")
+	assert_eq(fight.get_child(0).get_script(), preload("res://ai/tasks/crew/engage_hostiles.gd"))
 
 
 # Firing ------------------------------------------------------------------------

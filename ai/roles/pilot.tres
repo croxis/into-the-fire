@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://dm088bki4q5ko" path="res://ai/tasks/crew/claim_objective.gd" id="1_claim"]
 [ext_resource type="Script" uid="uid://btt15bxcqyolu" path="res://ai/tasks/crew/fly_objective.gd" id="2_fly"]
 [ext_resource type="Script" uid="uid://cvrvjvhg1tpab" path="res://ai/tasks/crew/engage_hostiles.gd" id="3_engage"]
+[ext_resource type="Script" uid="uid://dm5kbd4vog3mc" path="res://ai/tasks/travel/has_travel_order.gd" id="4_travel"]
+[ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="5_travel_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -11,6 +13,25 @@ custom_name = "Think every 1 s"
 
 [sub_resource type="BTAction" id="BTAction_engage"]
 script = ExtResource("3_engage")
+
+[sub_resource type="BTCooldown" id="BTCooldown_engage"]
+custom_name = "Look for a fight twice a second"
+children = [SubResource("BTAction_engage")]
+duration = 0.5
+trigger_on_failure = true
+
+[sub_resource type="BTCondition" id="BTCondition_travel"]
+script = ExtResource("4_travel")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_u536g"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_travel"]
+blackboard_plan = SubResource("BlackboardPlan_u536g")
+subtree = ExtResource("5_travel_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_travel"]
+custom_name = "Travel"
+children = [SubResource("BTCondition_travel"), SubResource("BTSubtree_travel")]
 
 [sub_resource type="BTAction" id="BTAction_claim"]
 script = ExtResource("1_claim")
@@ -22,13 +43,13 @@ script = ExtResource("2_fly")
 custom_name = "Fly orders"
 children = [SubResource("BTAction_claim"), SubResource("BTAction_fly")]
 
-[sub_resource type="BTSelector" id="BTSelector_act"]
-custom_name = "Fight, else fly orders"
-children = [SubResource("BTAction_engage"), SubResource("BTSequence_orders")]
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
+custom_name = "Fight, else travel, else fly orders"
+children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTSequence_orders")]
 
 [sub_resource type="BTSequence" id="BTSequence_pilot"]
 custom_name = "Pilot"
-children = [SubResource("BTWait_think"), SubResource("BTSelector_act")]
+children = [SubResource("BTWait_think"), SubResource("BTDynamicSelector_act")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_pilot")

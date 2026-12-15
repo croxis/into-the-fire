@@ -56,8 +56,8 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   `UtilityConsideration`s (an input 0..1 through a `Curve`, with a weight); `CrewOrders.can_do` lets only
   wing pilots PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
-- **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then
-  EngageHostiles, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot's faction
+- **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a
+  dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot's faction
   in its player's fog-of-war picture (`FogOfWar.view_of`), within doctrine `intercept_range` of its own ship,
   keeping its current target while that qualifies; none while the hull is under `retreat_when_hull_percent`
   or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,
@@ -67,6 +67,15 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   target's (`AiPilot.line_clear`: each hull near the line tested in its own frame,
   `ShotField.first_hull_along`, since world rays missed hulls in Ran; a bounding-sphere check alone was too
   coarse near Babylon 5 and slowed the server to a third of real time).
+- **Travel** (`npc_travel.gd` `NpcTravel`, `trees/travel.tres`, `tasks/travel/`; owner's 7-slice plan
+  of 2026-12-14, slice 1): a TRAVEL order (assigned only, for now; `npc_travel <ship> <system>` on the
+  host's console) runs `DynamicSequence[HasTravelOrder, BTSubtree travel.tres]` after EngageHostiles, so a traveller
+  still defends itself; the act node is dynamic because a plain selector would resume a RUNNING travel leg
+  without looking for a fight. travel.tres picks the leg from where the ship is, re-checked each tick: a jump
+  makes a new character (`ZoneTransfer`), so nothing may be remembered but plain blackboard data (gate
+  `ship_id`). Destination: complete. Hyperspace: fails (slice 3). Origin: fly to 2 km out on the
+  `VortexMouth`'s +Z (anchored to the gate, which may ride rails), ask (`RequestJump` in RepeatUntilSuccess +
+  2 s Cooldown while recharging), await the open vortex (`NetworkTime.tick`). Entering is slice 2.
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.
