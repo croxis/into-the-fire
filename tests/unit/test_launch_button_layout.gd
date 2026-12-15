@@ -1,0 +1,56 @@
+extends GutTest
+## Where the ready room's Launch button sits (ui/capital/capital_ui.tscn): on
+## screen and clear of the other panels a crew member aboard a capital ship or
+## station sees. Laid out in a 1920x1080 viewport of its own, with the
+## Hyperion's consoles, the longest console list there is.
+
+const SCREEN := Vector2i(1920, 1080)
+
+var galaxy: Galaxy
+var system: System
+var ea: Faction
+var hyperion: Ship
+var hud: HudLayer
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	ea = galaxy.factions.create("Earth Alliance")
+	system = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "epsilon"
+	galaxy.zones.add_system(system)
+	hyperion = Content.instantiate(&"b5:hyperion")
+	hyperion.ship_id = galaxy.ids.next_ship()
+	system.add_ship(hyperion)
+	hyperion.faction_id = ea.faction_id
+	var screen := SubViewport.new()
+	screen.size = SCREEN
+	add_child_autofree(screen)
+	hud = HudLayer.new()
+	screen.add_child(hud)
+
+
+func test_the_launch_button_is_clear_of_the_other_panels() -> void:
+	var me := hyperion.spawn_crew(Character.pilot_data("Ann", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	var room := hyperion.ready_room()
+	hud.show_console(room, room.hud_scene)
+	var consoles := hud.get_node("ConsolePanel") as ConsolePanel
+	consoles.refresh(me)
+	var objectives := hud.get_node("ObjectivesPanel") as ObjectivesPanel
+	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, hyperion, 3, 20000.0)
+	objectives.refresh(galaxy.state.objectives, me, galaxy.factions)
+	await wait_process_frames(2)  # Laid out.
+
+	var button := hud.console_hud.find_child("Launch", true, false) as Button
+	var rect := button.get_global_rect()
+	assert_true(Rect2(Vector2.ZERO, SCREEN).encloses(rect), "on screen: %s" % rect)
+	assert_gt(consoles.get_child_count(), 1, "the console list is up")
+	assert_false(rect.intersects(consoles.get_global_rect()),
+			"clear of the console list: %s, %s" % [rect, consoles.get_global_rect()])
+	assert_gt(objectives.get_child_count(), 0, "the objectives are up")
+	assert_false(rect.intersects(objectives.get_global_rect()),
+			"clear of the objectives: %s, %s" % [rect, objectives.get_global_rect()])
+	# The centred lines and the comms menu hang from the top edge.
+	assert_gt(rect.position.y, SCREEN.y / 2.0, "below the middle")
+	assert_almost_eq(rect.get_center().x, SCREEN.x / 2.0, 1.0, "centred")
