@@ -63,6 +63,7 @@ func use_glass(ship: Ship, console: Console) -> void:
 	_on_glass.get_node("LeadIndicator").surface = surface
 	_on_glass.get_node("VortexCue").surface = surface
 	_on_glass.get_node("BeamCue").surface = surface
+	_on_glass.get_node("ForwardMarker").surface = surface
 	_viewport.add_child(_on_glass)
 
 
@@ -94,7 +95,7 @@ func update() -> void:
 ## As on the window (AuoraStarfuryWindow.gd): the ship's own axes, forward
 ## positive, relative to its reference body. Only the numbers show: no "REL" name.
 func _show_velocity(ship: Ship) -> void:
-	var v :=ship.global_basis.orthonormalized().transposed() * ship.relative_velocity()
+	var v := ship.global_basis.orthonormalized().transposed() * ship.relative_velocity()
 	$OnScreenFlight/Forward.current_velocity = -int(v.z)
 	$OnScreenFlight/Sideways.current_velocity = int(v.x)
 	$OnScreenFlight/Vertical.current_velocity = int(v.y)
