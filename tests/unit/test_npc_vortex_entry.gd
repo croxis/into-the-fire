@@ -1,0 +1,318 @@
+extends GutTest
+## NPC hyperspace travel, slice 2 (owner-approved plan, 2026-12-14): a pilot
+## goes into an open gate vortex's yellow mouth without touching its walls or
+## rim (AiPilot.thread_vortex, guarded by VortexApproach.predict), from wherever
+## it starts; its entry ride then takes it to hyperspace. On a TRAVEL order the
+## travel tree does that after the vortex opens (EnterVortex), and keeps out of
+## a vortex that closes before it is in.
+
+const Ticks := preload("res://tests/unit/ticks.gd")
+
+var galaxy: Galaxy
+var system: System
+var hyperspace: System
+var gate: SpaceObject
+var drive: JumpDrive
+var b5: Faction
+var _saved_tick := 0
+var _lost := []  # Ships destroyed during the test.
+
+
+func before_each() -> void:
+	_saved_tick = NetworkTime._tick
+	_lost.clear()
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	b5 = galaxy.factions.create("Babylon 5")
+	system = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "Origin"
+	galaxy.zones.add_system(system)
+	var elsewhere: System = preload("res://systems/system_template.tscn").instantiate()
+	elsewhere.name = "Elsewhere"
+	galaxy.zones.add_system(elsewhere)
+	hyperspace = Content.instantiate(Zones.HYPERSPACE)
+	galaxy.zones.add_system(hyperspace)
+	gate = Content.instantiate(&"b5:jump_gate")
+	gate.ship_id = galaxy.ids.next_ship()
+	gate.name = "Gate"
+	system.add_object(gate)
+	drive = gate.get_component(JumpDrive)
+
+
+func after_each() -> void:
+	NetworkTime._tick = _saved_tick  # netfox doesn't run in tests: the pilot reads this one.
+
+
+## The vortex mouth's frame: centre at the origin, the cone along -Z.
+func _mouth() -> Transform3D:
+	return (gate.get_node("VortexMouth") as Node3D).global_transform.orthonormalized()
+
+
+## An NPC at the controls of a Starfury at [param local] (the mouth's frame),
+## moving at [param velocity] (also the mouth's frame).
+func _npc(local: Vector3, velocity := Vector3.ZERO) -> Character:
+	var mouth := _mouth()
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.name = "Traveller"
+	fighter.faction_id = b5.faction_id
+	system.add_ship(fighter)
+	fighter.place(Transform3D(mouth.basis, mouth * local))
+	fighter.linear_velocity = mouth.basis * velocity
+	fighter.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Navigator", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_true((fighter.get_node("Consoles/Cockpit") as Console).occupy(pilot), "at the helm")
+	return pilot
+
+
+## Runs [param count] ticks from [param tick], keeping NetworkTime.tick in step.
+func _run(count: int, tick: int, per_frame := 4) -> int:
+	var batch := 20
+	var done := 0
+	while done < count:
+		NetworkTime._tick = tick + done
+		await Ticks.run(batch, tick + done, per_frame)
+		done += batch
+	NetworkTime._tick = tick + done
+	return tick + done
+
+
+func _vortex_open(tick: int) -> bool:
+	var point := drive.jump_point()
+	return point != null and (point.get_component(VortexTimeline) as VortexTimeline).is_open(tick)
+
+
+## Opens the gate at [param tick] and runs until its vortex is fully open.
+func _open_gate(tick: int) -> int:
+	assert_true(drive.open(tick))
+	while not _vortex_open(tick) and tick < 600:
+		tick = await _run(20, tick)
+	assert_true(_vortex_open(tick), "open")
+	return tick
+
+
+## The ship with [param ship_id] in hyperspace, or null.
+func _in_hyperspace(ship_id: int) -> Ship:
+	for s in hyperspace.get_ships():
+		if s.ship_id == ship_id and not s.is_queued_for_deletion():
+			return s
+	return null
+
+
+## Flies [param pilot] into the open vortex by thread_vortex alone, up to
+## [param seconds]; true once its ship arrives in hyperspace.
+func _thread(pilot: Character, tick: int, seconds: float) -> bool:
+	var id := pilot.current_ship.ship_id
+	pilot.ai_pilot.thread_vortex(drive.jump_point())
+	var until := tick + roundi(seconds * 60.0)
+	while tick < until and _in_hyperspace(id) == null and _lost.is_empty():
+		tick = await _run(20, tick)
+	return _in_hyperspace(id) != null
+
+
+## Keeps the gate from closing its unused vortex after 30 s: a long way round
+## takes longer (on a TRAVEL order the pilot waits at the approach point).
+func _hold_open() -> void:
+	(gate.get_component(JumpGateControl) as JumpGateControl).idle_close_seconds = 600.0
+
+
+# Threading the mouth ---------------------------------------------------------
+
+func test_from_the_approach_point_it_goes_straight_in() -> void:
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
+	var tick := await _open_gate(100)
+	assert_true(await _thread(pilot, tick, 40.0), "in hyperspace")
+	assert_eq(_lost, [], "never touched the vortex")
+
+
+func test_from_the_side_in_front_it_lines_up_first() -> void:
+	# Level with the rim and outside it: straight at the mouth's middle would
+	# clip the rim, so it lines up on the axis first.
+	var pilot := _npc(Vector3(2600, -900, 900))
+	_hold_open()
+	var tick := await _open_gate(100)
+	assert_true(await _thread(pilot, tick, 90.0), "in hyperspace")
+	assert_eq(_lost, [])
+
+
+func test_from_beside_the_cone_it_goes_round_to_the_front() -> void:
+	# Behind the mouth's plane, beside the cone: round the rim, not through the wall.
+	var pilot := _npc(Vector3(-3200, 400, -2500))
+	_hold_open()
+	var tick := await _open_gate(100)
+	assert_true(await _thread(pilot, tick, 120.0), "in hyperspace")
+	assert_eq(_lost, [])
+
+
+func test_coming_in_fast_at_the_rim_it_brakes_and_reaims() -> void:
+	# 300 m/s straight at the rim from 6 km out: flown straight on, it dies.
+	var at := Vector3(900, 0, 6000)
+	var velocity := (Vector3(1400, 0, 0) - at).normalized() * 300.0
+	var pilot := _npc(at, velocity)
+	var tick := await _open_gate(100)
+	var hazard := drive.jump_point().get_component(VortexHazard) as VortexHazard
+	var mouth := hazard.frame_at(tick)
+	var ship := pilot.current_ship
+	var straight := VortexApproach.predict(hazard, mouth.affine_inverse() * ship.global_position,
+			mouth.basis.inverse() * ship.linear_velocity, ship.visual_radius(), 60.0)
+	assert_false(straight.safe, "the test's start: flown straight on, it would not make it")
+	assert_true(await _thread(pilot, tick, 120.0), "in hyperspace")
+	assert_eq(_lost, [])
+
+
+# What it wants, case by case (AiPilot.vortex_wanted) -----------------------------
+
+const RADIUS := 10.0
+const BRAKE := 11.0
+
+
+func _hazard() -> VortexHazard:
+	return autofree(VortexHazard.new())  # The gate's vortex, fully open: its defaults.
+
+
+func test_lined_up_it_goes_in_only_while_open() -> void:
+	var h := _hazard()
+	var open := AiPilot.vortex_wanted(h, Vector3(20, 0, AiPilot.STAGE), Vector3.ZERO, RADIUS, BRAKE, true)
+	assert_almost_eq(open.z, -AiPilot.ENTRY_SPEED, 0.01, "in")
+	var shut := AiPilot.vortex_wanted(h, Vector3(20, 0, AiPilot.STAGE), Vector3.ZERO, RADIUS, BRAKE, false)
+	assert_gte(shut.z, 0.0, "waits at STAGE while not fully open")
+	var closing := AiPilot.vortex_wanted(h, Vector3(0, 0, 800), Vector3(0, 0, -150), RADIUS, BRAKE, false)
+	assert_gt(closing.z, 0.0, "on its way in when it stops being open: back out")
+
+
+func test_on_the_axis_just_outside_the_mouth_it_keeps_going_in() -> void:
+	# Within its radius plus the margin of the plane: not sent round the rim.
+	var w := AiPilot.vortex_wanted(_hazard(), Vector3(5, 0, 30), Vector3(0, 0, -150), RADIUS, BRAKE, true)
+	assert_almost_eq(w.z, -AiPilot.ENTRY_SPEED, 0.01)
+	assert_lt(Vector2(w.x, w.y).length(), 5.0, "no swerve")
+
+
+func test_drifting_toward_the_rim_it_does_not_go_in() -> void:
+	# Near the axis and coming in, but drifting so fast it would cross outside the window.
+	var at := Vector3(200, 0, 1200)
+	var velocity := Vector3(140, 0, -40)
+	var look := VortexApproach.predict(_hazard(), at, velocity, RADIUS, 60.0)
+	assert_false(look.safe, "this way misses the window")
+	var w := AiPilot.vortex_wanted(_hazard(), at, velocity, RADIUS, BRAKE, true)
+	assert_gte(w.z, -0.01, "brakes rather than go in")
+	assert_lt(w.x, 0.0, "and re-aims at the axis")
+
+
+func test_behind_the_mouth_it_goes_out_then_forward() -> void:
+	var h := _hazard()
+	var out := AiPilot.vortex_wanted(h, Vector3(1500, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
+	assert_gt(out.x, 0.0, "away from the cone")
+	assert_almost_eq(out.z, 0.0, 0.01, "not forward yet: the rim is in the way")
+	var round := AiPilot.vortex_wanted(h, Vector3(3500, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
+	assert_gt(round.z, 0.0, "clear of the rim: forward")
+	assert_almost_eq(round.x, 0.0, 0.01)
+
+
+# On a TRAVEL order -------------------------------------------------------------
+
+func _travel(pilot: Character) -> Objective:
+	return galaxy.state.objectives.assign(Objective.Type.TRAVEL, 0, pilot.pilot_id, b5.faction_id,
+			{"destination": "Elsewhere"}, "Travel to Elsewhere")
+
+
+func test_the_travel_tree_enters_after_the_vortex_opens() -> void:
+	var tree: BehaviorTree = load("res://ai/trees/travel.tres")
+	var legs: BTTask = tree.root_task
+	var origin: BTTask = legs.get_child(legs.get_child_count() - 1)
+	assert_eq(origin.get_child(origin.get_child_count() - 1).get_script(),
+			load("res://ai/tasks/travel/enter_vortex.gd"), "after AwaitVortex")
+	assert_eq(legs.get_child(0).get_script(), load("res://ai/tasks/travel/ride_in.gd"),
+			"riding in comes first: hands off until hyperspace takes it")
+
+
+func test_an_npc_on_a_travel_order_goes_into_hyperspace() -> void:
+	var pilot := _npc(Vector3(300, 600, 2600))
+	var id := pilot.current_ship.ship_id
+	var order := _travel(pilot)
+	var tick := 100
+	while tick < 100 + 60 * 120 and _in_hyperspace(id) == null and _lost.is_empty():
+		tick = await _run(60, tick)
+	assert_not_null(_in_hyperspace(id), "in hyperspace")
+	assert_eq(_lost, [])
+	assert_eq(order.state, Objective.State.FILLED, "still travelling: the crossing is slice 3")
+
+
+func test_a_vortex_closing_before_it_is_in_leaves_it_outside() -> void:
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
+	var ship := pilot.current_ship
+	_travel(pilot)
+	var tick := 100
+	while tick < 100 + 60 * 60 and not _vortex_open(tick):
+		tick = await _run(20, tick)
+	assert_true(_vortex_open(tick))
+	# On its way in, a kilometre out, the gate closes (its maker destroyed would
+	# collapse it the same way).
+	var mouth := _mouth()
+	while tick < 100 + 60 * 90 and (mouth.affine_inverse() * ship.global_position).z > 1000.0:
+		tick = await _run(4, tick, 4)
+	assert_lt((mouth.affine_inverse() * ship.global_position).z, 1100.0, "on its way in")
+	assert_true(drive.close(tick))
+	tick = await _run(60 * 20, tick)
+	assert_eq(_lost, [], "kept out of the collapse")
+	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "not taken in")
+	assert_lt(ship.global_position.distance_to(NpcTravel.approach_point(gate)), 400.0,
+			"back to the approach point, to ask again once the gate recharges")
+
+
+## Runs until [param ship] is within [param z] of the mouth's plane on its way
+## in, from [param tick]; the tick then.
+func _until_in_front(ship: Ship, z: float, tick: int) -> int:
+	var mouth := _mouth()
+	while tick < 100 + 60 * 90 and (mouth.affine_inverse() * ship.global_position).z > z:
+		tick = await _run(1, tick, 1)
+	return tick
+
+
+func test_a_vortex_closing_just_before_it_is_in_leaves_it_outside() -> void:
+	# 250 m out at 150 m/s: it can't stop before the plane, but the collapse
+	# (0.88 s) is over before it gets there; it must not fly on in meanwhile.
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
+	var ship := pilot.current_ship
+	_travel(pilot)
+	var tick := 100
+	while tick < 100 + 60 * 60 and not _vortex_open(tick):
+		tick = await _run(20, tick)
+	tick = await _until_in_front(ship, 250.0, tick)
+	assert_lt((_mouth().affine_inverse() * ship.global_position).z, 260.0, "on its way in")
+	assert_true(drive.close(tick))
+	tick = await _run(60 * 5, tick)
+	assert_eq(_lost, [], "kept out of the collapse")
+	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "not taken in")
+
+
+func test_a_gate_destroyed_while_it_goes_in_is_survived() -> void:
+	# Its vortex collapses with it; there is no gate to go back to.
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
+	var ship := pilot.current_ship
+	_travel(pilot)
+	var tick := 100
+	while tick < 100 + 60 * 60 and not _vortex_open(tick):
+		tick = await _run(20, tick)
+	tick = await _until_in_front(ship, 700.0, tick)
+	var mouth := _mouth()
+	gate.destroy()
+	tick = await _run(60 * 25, tick)
+	assert_eq(_lost, [], "kept out of the collapse")
+	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "not taken in")
+	assert_lt(ship.linear_velocity.length(), 20.0, "holding, not coasting on")
+	assert_gt((mouth.affine_inverse() * ship.global_position).z, -300.0, "near where it was")
+
+
+func test_an_order_cancelled_while_it_goes_in_stops_it() -> void:
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
+	var ship := pilot.current_ship
+	var order := _travel(pilot)
+	var tick := 100
+	while tick < 100 + 60 * 60 and not _vortex_open(tick):
+		tick = await _run(20, tick)
+	tick = await _until_in_front(ship, 1200.0, tick)
+	galaxy.state.objectives.cancel(order.id)
+	tick = await _run(60 * 15, tick)
+	assert_eq(_lost, [])
+	assert_null(_in_hyperspace(ship.ship_id), "did not go on in")
+	assert_gt((_mouth().affine_inverse() * ship.global_position).z, 500.0, "held outside")

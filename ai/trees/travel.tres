@@ -6,8 +6,13 @@
 [ext_resource type="Script" uid="uid://xtx58m8ixbgy" path="res://ai/tasks/travel/fly_to_gate_approach.gd" id="4_approach"]
 [ext_resource type="Script" uid="uid://ckujwwgid1ik3" path="res://ai/tasks/travel/request_jump.gd" id="5_request"]
 [ext_resource type="Script" uid="uid://bfoyes2epfa63" path="res://ai/tasks/travel/await_vortex.gd" id="6_await"]
+[ext_resource type="Script" uid="uid://cf2y3nmpkvuhs" path="res://ai/tasks/travel/enter_vortex.gd" id="7_enter"]
+[ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="8_ride"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
+
+[sub_resource type="BTAction" id="BTAction_ride"]
+script = ExtResource("8_ride")
 
 [sub_resource type="BTCondition" id="BTCondition_dest"]
 script = ExtResource("1_dest")
@@ -48,13 +53,16 @@ children = [SubResource("BTCooldown_retry")]
 [sub_resource type="BTAction" id="BTAction_await"]
 script = ExtResource("6_await")
 
+[sub_resource type="BTAction" id="BTAction_enter"]
+script = ExtResource("7_enter")
+
 [sub_resource type="BTSequence" id="BTSequence_origin"]
 custom_name = "Leave by the gate"
-children = [SubResource("BTAction_approach"), SubResource("BTRepeatUntilSuccess_request"), SubResource("BTAction_await")]
+children = [SubResource("BTAction_approach"), SubResource("BTRepeatUntilSuccess_request"), SubResource("BTAction_await"), SubResource("BTAction_enter")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_legs"]
 custom_name = "Which leg, from where the ship is"
-children = [SubResource("BTSequence_arrived"), SubResource("BTSequence_crossing"), SubResource("BTSequence_origin")]
+children = [SubResource("BTAction_ride"), SubResource("BTSequence_arrived"), SubResource("BTSequence_crossing"), SubResource("BTSequence_origin")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_travel")

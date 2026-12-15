@@ -75,7 +75,14 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   makes a new character (`ZoneTransfer`), so nothing may be remembered but plain blackboard data (gate
   `ship_id`). Destination: complete. Hyperspace: fails (slice 3). Origin: fly to 2 km out on the
   `VortexMouth`'s +Z (anchored to the gate, which may ride rails), ask (`RequestJump` in RepeatUntilSuccess +
-  2 s Cooldown while recharging), await the open vortex (`NetworkTime.tick`). Entering is slice 2.
+  2 s Cooldown while recharging), await the open vortex (`NetworkTime.tick`), `EnterVortex` (slice 2:
+  `AiPilot.thread_vortex`, until its entry ride starts; fails if the vortex closes or the order changes);
+  `RideIn`, the first leg, is hands off while the vortex has the ship.
+- **Threading a vortex** (`AiPilot.thread_vortex`, `vortex_wanted`): in the vortex's frame, relative to it
+  (gates ride rails). Behind the mouth: out beyond the rim, then forward. In front: onto the axis no nearer
+  than 1.5 km, in at 150 m/s once within 300 m and drifting under 15 m/s, unless `VortexApproach.predict`
+  sees a wall or a crossing outside the safe window (then it brakes back). Waits while not fully open; if
+  the vortex goes, holds at its stage point, moving with the gate. Tests: `test_npc_vortex_entry.gd`.
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.

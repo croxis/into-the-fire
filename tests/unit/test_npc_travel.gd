@@ -136,15 +136,15 @@ func test_the_travel_tree_tries_destination_then_hyperspace_then_origin() -> voi
 	assert_not_null(tree)
 	var legs: BTTask = tree.root_task
 	assert_true(legs is BTDynamicSelector, "re-picks the leg each tick")
-	assert_eq(legs.get_child_count(), 3)
+	assert_eq(legs.get_child_count(), 4, "riding into a vortex (slice 2), then the three legs")
 	var scripts := []
-	for i in legs.get_child_count():
+	for i in range(1, legs.get_child_count()):
 		scripts.append(legs.get_child(i).get_child(0).get_script())
 	assert_eq(scripts[0], preload("res://ai/tasks/travel/at_destination.gd"))
 	assert_eq(scripts[1], preload("res://ai/tasks/travel/in_hyperspace.gd"))
 	assert_eq(scripts[2], preload("res://ai/tasks/travel/fly_to_gate_approach.gd"))
 	# Recharging: asked again, but no more than every 2 s (not every tick).
-	var retry: BTTask = legs.get_child(2).get_child(1)
+	var retry: BTTask = legs.get_child(3).get_child(1)
 	assert_true(retry is BTRepeatUntilSuccess)
 	var cooldown := retry.get_child(0) as BTCooldown
 	assert_not_null(cooldown)
@@ -189,7 +189,7 @@ func test_an_npc_flies_to_the_approach_point_and_the_gate_opens() -> void:
 	assert_true(_vortex_open(tick), "the gate's vortex is open")
 	assert_lt(ship.global_position.distance_to(approach), 300.0, "holding at the approach point")
 	assert_lt(ship.linear_velocity.length(), 15.0, "settled")
-	assert_eq(order.state, Objective.State.FILLED, "still travelling: entering is slice 2")
+	assert_eq(order.state, Objective.State.FILLED, "still travelling: it goes in next (test_npc_vortex_entry.gd)")
 
 
 func test_it_waits_and_asks_again_while_the_gate_recharges() -> void:
