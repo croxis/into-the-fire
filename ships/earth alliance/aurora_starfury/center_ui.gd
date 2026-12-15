@@ -34,6 +34,12 @@ func _process(_delta: float) -> void:
 	set_speed(ship.relative_velocity().length(), ship.reference_name())
 	var system := ship.get_current_system()
 	$VBoxContainer/Speed.visible = system == null or system.velocity_shown  # Not in hyperspace.
+	# In hyperspace the beam's signal takes the speed line's place (owner, 2026-12-14).
+	# Its number comes from the server (BeamSense), like the circle's colour.
+	var galaxy := Galaxy.find_for(system) if system else null
+	$VBoxContainer/Tachyon.visible = galaxy != null and galaxy.zones.hyperspace() == system
+	if $VBoxContainer/Tachyon.visible:
+		$VBoxContainer/Tachyon.text = "TACHYON: %d%%" % roundi(ship.beam.strength * 100.0)
 	# No autobreak in hyperspace: no line about it.
 	$VBoxContainer/AutoBreak.visible = $"../../Consoles/Cockpit/Helm".autobreak_works()
 	set_autospin($"../../Consoles/Cockpit/Helm".autospin)

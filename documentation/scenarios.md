@@ -81,7 +81,8 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   hyperspace doesn't dull it. A ship with any signal detects the beacons at both the beam's ends: coming out
   of Ran's gate onto the beam, Sol's beacon shows 315 km away. Drift off it and Sol is gone from the HUD. The
   pilot's HUD shows the signal (`BeamCue`, owner 2026-12-13): a circle straight ahead, dull grey with none,
-  dull white up to 50%, bright green from 90%, and below 90% a purple arrow toward the beam's middle. Not
+  dull white up to 50%, bright green from 90%, and below 90% a purple arrow toward the beam's middle. The Starfury's
+  cockpit also shows the signal as a percent (owner 2026-12-14). Not
   yet: content-chosen beams. Tests in `test_beam_signal.gd` and
   `tests/unit/test_tachyon_beams.gd`.
 - **Currents** (`HyperspaceCurrents`, `System.currents_rms`, owner 2026-12-13): hyperspace itself moves, usually

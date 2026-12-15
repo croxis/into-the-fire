@@ -136,6 +136,19 @@ func test_the_cockpit_shows_no_speed_line_there_not_even_by_a_beacon() -> void:
 			assert_true(ui.get_node("VBoxContainer/Speed").text.contains("300"))
 
 
+func test_the_cockpit_shows_the_tachyon_signal_only_there() -> void:
+	# Owner, 2026-12-14, after the second playtest: the beam's strength as a percent.
+	for zone: System in [normal, hyperspace]:
+		var ship := _ship(zone)
+		ship.beam.receive(0.874, Vector3.RIGHT)
+		var ui: Control = ship.get_node("SubViewportCenter/center_ui")
+		ui._process(0.0)
+		var line: Label = ui.get_node("VBoxContainer/Tachyon")
+		assert_eq(line.visible, zone == hyperspace, zone.name)
+		if zone == hyperspace:
+			assert_eq(line.text, "TACHYON: 87%")
+
+
 func test_outside_views_show_no_velocity_bars_there() -> void:
 	var was_player := LocalGameManager.player_id
 	var ship := _ship(hyperspace)

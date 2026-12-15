@@ -51,6 +51,13 @@ theme = ExtResource("1_vo86i")
 theme_type_variation = &"HeaderMedium"
 text = "Speed: 0 m/s"
 
+[node name="Tachyon" type="Label" parent="VBoxContainer"]
+visible = false
+layout_mode = 2
+theme = ExtResource("1_vo86i")
+theme_type_variation = &"HeaderMedium"
+text = "Tachyon: 0%"
+
 [node name="Gs" type="Label" parent="VBoxContainer"]
 layout_mode = 2
 theme = ExtResource("1_vo86i")
