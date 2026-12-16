@@ -7,6 +7,9 @@ extends Resource
 @export var faction := ""
 ## Rank name in its faction's ladder (Faction.get_ranks). Empty: the lowest.
 @export var rank := ""
+## The wing of the ship's air group this crew member flies in (a carrier's
+## fighter pilot: AirGroups). Empty: in none.
+@export var wing := ""
 ## Console to sit at, relative to the ship (e.g. Consoles/StationCommand).
 ## Empty leaves the character as a passenger.
 @export var console: NodePath

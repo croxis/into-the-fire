@@ -25,5 +25,8 @@ var ids := WorldIds.new():
 			objectives.ids = value
 ## How orders pass down the chain of command (server).
 var objectives := ObjectiveBoard.new(ids)
+## Server: each carrier's air group, its named wings of pilots (AirGroups).
+## Not sent to clients yet: only the server's orders read it.
+var air_groups := AirGroups.new()
 ## Server: the players this world knows (logins). Empty on clients.
 var players := PlayerRecords.new()

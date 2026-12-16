@@ -56,16 +56,19 @@ rank = "Lieutenant Commander"
 script = ExtResource("5_tgw0d")
 name = "Karren Waffer"
 rank = "Lieutenant"
+wing = "Zeta Wing"
 
 [sub_resource type="Resource" id="Resource_c4p5h"]
 script = ExtResource("5_tgw0d")
 name = "Doe John"
 rank = "Lieutenant"
+wing = "Zeta Wing"
 
 [sub_resource type="Resource" id="Resource_ot0vw"]
 script = ExtResource("5_tgw0d")
 name = "Susan B. Anntonny"
 rank = "Lieutenant"
+wing = "Zeta Wing"
 
 [sub_resource type="Resource" id="Resource_deckb5"]
 script = ExtResource("5_tgw0d")

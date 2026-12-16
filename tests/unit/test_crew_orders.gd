@@ -47,6 +47,40 @@ func test_a_wing_pilot_can_patrol_and_station_staff_cannot() -> void:
 	assert_false(CrewOrders.can_do(_aboard(carrier, "Ivanova", b5), patrol), "not a fighter pilot")
 
 
+func test_a_pilot_of_the_carriers_air_group_can_patrol_round_it() -> void:
+	# Carrier air groups (owner, 2026-12-14): not a wing faction, a wing of the
+	# carrier that posted the patrol. Factions stay political.
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var pilot := _aboard(carrier, "Karren Waffer", b5)
+	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)
+	assert_true(CrewOrders.can_do(pilot, patrol))
+	assert_false(CrewOrders.can_do(_aboard(carrier, "Ivanova", b5), patrol), "staff: in no air group")
+
+
+func test_another_carriers_air_group_doesnt_patrol_round_this_one() -> void:
+	var carrier := _carrier()
+	var other := _carrier(5000)
+	var patrol := _patrol(carrier)
+	var pilot := _aboard(carrier, "Alpha 1", b5)
+	galaxy.state.air_groups.add(other.ship_id, "Alpha Wing", pilot.pilot_id)
+	assert_false(CrewOrders.can_do(pilot, patrol))
+
+
+func test_a_pilot_of_the_carriers_air_group_follows_its_intercept() -> void:
+	var carrier := _carrier()
+	var pilot := _aboard(carrier, "Karren Waffer", b5)
+	var staff := _aboard(carrier, "Ivanova", b5)
+	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)
+	var params := {"position": Vector3(1000, 0, 0), "contact_ship_id": 77,
+			"anchor_ship_id": carrier.ship_id, "system": "epsilon"}
+	var board := galaxy.state.objectives
+	assert_true(CrewOrders.can_do(pilot, board.assign(Objective.Type.INTERCEPT, 99, pilot.pilot_id,
+			b5.faction_id, params, "Intercept")))
+	assert_false(CrewOrders.can_do(staff, board.assign(Objective.Type.INTERCEPT, 99, staff.pilot_id,
+			b5.faction_id, params, "Intercept")), "staff fly no intercepts")
+
+
 func test_utility_prefers_the_nearer_patrol() -> void:
 	var here := _carrier(0)
 	var far := _carrier(40000)
@@ -174,9 +208,52 @@ func test_pve_launches_three_wing_pilots_on_patrol() -> void:
 	assert_eq(deck.occupant.name if deck.occupant else &"", &"Lt Mara Okafor", "at deck control")
 
 
-func _patrol_fighters(world: Galaxy) -> Array:
+func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
+	# The whole chain with an air group: Babylon 5's commander posts a patrol of
+	# 3 and its three fighter pilots (Zeta Wing, in Babylon 5's faction) claim
+	# it, launch and fly it; its other crew stay aboard.
+	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	world.scenario_id = &"b5:sandbox"
+	add_child_autofree(world)
+	assert_true(world.start_new_world())
+	var b5_ship := _ship_named(world, &"Babylon 5")
+	var ran := System.find_for(b5_ship)
+	for i in 20:
+		await wait_physics_frames(30)  # The crew think once a second.
+		if _patrol_fighters(world, ran).size() >= 3:
+			break
+	var fighters := _patrol_fighters(world, ran)
+	assert_eq(fighters.size(), 3, "three fighters out")
+	for i in 6:
+		await wait_physics_frames(30)
+		if fighters.all(func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
+			break
+	var flying: Array[int] = []
+	for fighter in fighters:
+		var pilot: Character = fighter.get_crew()[0]
+		flying.append(pilot.pilot_id)
+		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
+	flying.sort()
+	# By ID: node names can't hold "." (Susan B. Anntonny's reads "Susan B_").
+	var zeta_wing := world.state.air_groups.pilots(b5_ship.ship_id, "Zeta Wing")
+	zeta_wing.sort()
+	assert_eq(zeta_wing.size(), 3, "Karren Waffer, Doe John and Susan B. Anntonny")
+	assert_eq(flying, zeta_wing, "Babylon 5's Zeta Wing is out")
+	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
+	assert_eq(staff.size(), 3, "the commander, Eekvonova and Lt Mara Okafor stay aboard")
+
+
+func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:
+	for system in world.zones.systems():
+		for s in system.get_ships():
+			if s.name == ship_name:
+				return s
+	return null
+
+
+func _patrol_fighters(world: Galaxy, system: System = null) -> Array:
 	var out := []
-	for s in world.zones.systems()[0].get_ships():
+	for s in (system if system else world.zones.systems()[0]).get_ships():
 		if not s.is_station and not s.is_capital and not s.get_crew().is_empty():
 			out.append(s)
 	return out

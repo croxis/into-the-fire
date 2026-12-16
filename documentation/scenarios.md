@@ -23,7 +23,7 @@ setting) is a new scenario file, with no change to Galaxy.
 | `Scenario` | `scenario/scenario.gd` | The resource: `factions`, `systems`, `ships`, play-testing rules by system (`arena_systems`, `any_console_systems`), and `respawn` (a `RespawnRules`, copied to `SpawnService.rules`; empty for the default), and `waves` (a `WaveRules`: enemy waves through a jump gate, sent by a `WaveDirector`, `waves/CLAUDE.md`; empty for none). |
 | `ScenarioFaction` | `scenario/scenario_faction.gd` | Name, parent name, wing and player flags, optional `FactionDoctrine`. |
 | `ScenarioShip` | `scenario/scenario_ship.gd` | Content ID, node name, system, position (or `rails_body`: `star_systems.md`; with `near_body`, an offset from that body, starting with its velocity), faction name, crew, `invulnerable` (shots do no damage, server side: `SpaceObject.invulnerable`), `loses_game` (hull 0 keeps it and ends the game: `WorldStatus`, `waves/CLAUDE.md`). |
-| `ScenarioCrew` | `scenario/scenario_crew.gd` | Name, faction name (empty: the ship's), console to sit at. |
+| `ScenarioCrew` | `scenario/scenario_crew.gd` | Name, faction name (empty: the ship's), rank, `wing` (a wing of the ship's air group: `documentation/factions.md`, Carrier air groups; empty: none), console to sit at. |
 | `ScenarioLoader` | `scenario/scenario_loader.gd` | Checks a scenario and builds the world from it. |
 | `WorldIds` | `world_ids.gd` | Ship and pilot IDs for one world (`Galaxy.ids`). |
 
@@ -110,9 +110,10 @@ carries them to clients, whose HUD colours read `System.arena`); Ran itself stay
 their places and beacons in hyperspace from the star catalogue (`test_world_builder.gd`).
 
 Its factions (owner, 2026-12-14): Earth Alliance > Earthforce (its military) > Babylon 5, and players may
-join any of the three. There are no wings: they will become carrier air groups (a carrier's named wings of
-pilots), not factions; until then Babylon 5's three fighter pilots stay aboard as station crew and it flies
-no patrol (the whole-chain patrol tests use PvE). Babylon 5 can be destroyed, and losing it doesn't end the
+join any of the three. There are no wing factions: Babylon 5's three fighter pilots (Karren Waffer, Doe
+John, Susan B. Anntonny, in Babylon 5's faction) are Zeta Wing of its air group (`ScenarioCrew.wing`;
+`documentation/factions.md`, Carrier air groups), and fly its commander's patrol of 3
+(`test_sandbox_launches_babylon_5s_air_group_on_patrol`). Babylon 5 can be destroyed, and losing it doesn't end the
 game. The Raiders are a faction with no ships yet, hostile to the Earth Alliance by relations (-10,
 `ScenarioFaction.relations`; `documentation/factions.md`, Hostility and relations): they will prey on poorly
 defended transports once the economy has some. No Narn for now. Dedicated servers play the Sandbox, so the

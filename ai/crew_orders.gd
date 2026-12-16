@@ -6,7 +6,8 @@ extends RefCounted
 ## claimed it asks to launch, as a player would (launch_for_orders); at a
 ## fighter's helm it flies the patrol (fly_orders).
 ##
-## PATROL and INTERCEPT, for wing pilots; DOCK for anyone in a small craft;
+## PATROL and INTERCEPT, for the pilots of the posting carrier's air group (or,
+## until every scenario has air groups, of a wing faction); DOCK for anyone in a small craft;
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
@@ -19,9 +20,9 @@ const FAR_KM := 50.0
 static func can_do(character: Character, objective: Objective) -> bool:
 	match objective.type:
 		Objective.Type.PATROL:
-			return character.faction != null and character.faction.is_wing
+			return flies_for(character, objective)
 		Objective.Type.INTERCEPT:
-			if character.faction == null or not character.faction.is_wing:
+			if not flies_for(character, objective):
 				return false
 			# Taken on its own only within the doctrine's intercept_range; an
 			# intercept assigned to this pilot outright is followed wherever.
@@ -33,6 +34,20 @@ static func can_do(character: Character, objective: Objective) -> bool:
 			# Assigned only for now: commanders post travel in a later slice.
 			return objective.audience == Objective.Audience.ASSIGNED and NpcTravel.can_travel(character)
 	return false
+
+
+## Whether [param character] is a fighter pilot of [param objective]'s carrier
+## (its anchor_ship_id): in that carrier's air group (AirGroups, owner
+## 2026-12-14). A pilot of a wing faction flies for any carrier of its side,
+## until PvE, Testbox and PvP move to air groups.
+static func flies_for(character: Character, objective: Objective) -> bool:
+	if character.faction != null and character.faction.is_wing:
+		return true
+	var galaxy := Galaxy.find_for(character)
+	if galaxy == null:
+		return false
+	var carrier_id: int = objective.params.get("anchor_ship_id", 0)
+	return carrier_id != 0 and galaxy.state.air_groups.carrier_of(character.pilot_id) == carrier_id
 
 
 ## The considerations an NPC weighs an objective by: nearer is better, and so

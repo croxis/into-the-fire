@@ -277,6 +277,25 @@ func test_populate_spawns_crew_in_their_factions() -> void:
 	assert_eq(crew[0].pilot_id, 1, "pilot IDs come from the world too")
 
 
+func test_populate_puts_crew_with_a_wing_in_their_carriers_air_group() -> void:
+	# Carrier air groups: a crew member's wing is a wing of the ship they start
+	# aboard (owner, 2026-12-14).
+	var s := _scenario()
+	var station := _ship("Babylon 5", "Babylon 5", &"b5:babylon_5")
+	var pilot := _crew("Karren Waffer")
+	pilot.wing = "Zeta Wing"
+	station.crew.assign([pilot, _crew("Ivanova")])
+	s.ships.assign([station])
+	var groups := AirGroups.new()
+
+	var placed := ScenarioLoader.populate(s, content, ScenarioLoader.build_factions(s),
+			{SYSTEM: _fake_system()}, WorldIds.new(), 1, groups)
+
+	var crew := placed[0].get_crew()
+	assert_eq(groups.pilots(placed[0].ship_id, "Zeta Wing"), [crew[0].pilot_id] as Array[int])
+	assert_eq(groups.carrier_of(crew[1].pilot_id), 0, "no wing: in no air group")
+
+
 func test_populate_seats_crew_at_their_console() -> void:
 	var s := _scenario()
 	var station := _ship("Babylon 5", "Babylon 5", &"b5:babylon_5")
@@ -342,6 +361,21 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		if f:
 			var joinable: bool = faction_name != "Raiders"
 			assert_eq(f.accept_players, joinable, "%s takes players: %s" % [faction_name, joinable])
+
+
+func test_sandbox_babylon_5s_air_group_is_its_three_fighter_pilots() -> void:
+	# Owner, 2026-12-14/15: the former Zeta Wing pilots, now a wing of Babylon
+	# 5's air group, in Babylon 5's faction.
+	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
+	var wings := {}
+	for ship in sandbox.ships:
+		for crew in ship.crew:
+			if crew.wing:
+				wings[crew.name] = [ship.content_id, crew.wing, crew.faction]
+	assert_eq_deep(wings, {
+		"Karren Waffer": [&"b5:babylon_5", "Zeta Wing", ""],
+		"Doe John": [&"b5:babylon_5", "Zeta Wing", ""],
+		"Susan B. Anntonny": [&"b5:babylon_5", "Zeta Wing", ""]})
 
 
 func test_sandbox_raiders_are_hostile_and_have_no_ships_yet() -> void:

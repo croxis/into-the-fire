@@ -1,8 +1,11 @@
 # Factions
 
-Factions are the sides in the game: Earth Alliance, Babylon 5, its fighter wings, and later
-player-created factions. They form a tree. Babylon 5 is a child of Earth Alliance, and Zeta Wing is a
-child of Babylon 5.
+Factions are the sides in the game: Earth Alliance, Babylon 5, and later player-created factions.
+They form a tree. Babylon 5 is a child of Earth Alliance (in the Sandbox, of Earthforce under it).
+
+Fighter wings are moving out of factions (owner, 2026-12-14): factions stay political, and a wing is a
+unit of the carrier that flies it, in that carrier's **air group** (below). PvE, Testbox and PvP still
+declare wing factions (`is_wing`) until they move over, in that order; the Sandbox already has none.
 
 ## Where factions live
 
@@ -111,6 +114,26 @@ owned and detected ships, and `excluded_from_picture` (which wings are covert is
   other; the parent stays neutral to its wings and they to it.
 
 Nothing changes relations during play yet.
+
+## Carrier air groups
+
+`AirGroups` (`air_groups/air_groups.gd`, `Galaxy.state.air_groups`, server) holds each carrier's air
+group: by the carrier's ship ID, its named wings, each a list of pilot IDs. A pilot is in at most one
+wing. IDs, not nodes, because a pilot is a new `Character` node each time they launch or dock, and so
+the record can be saved as it is (`to_data` / `from_data`; nothing saves `WorldState` yet). A world
+restart starts with none. Nothing takes a dead pilot or a destroyed carrier out yet: IDs are never
+reused, so a stale one matches nobody, but count a wing's living pilots, not its IDs.
+
+- **Who flies a carrier's patrols and intercepts**: the pilots of the air group of the carrier that
+  posted them (the objective's `anchor_ship_id`; `CrewOrders.flies_for`). Being in the carrier's
+  faction isn't enough: Babylon 5's staff are in it too. A wing faction's pilot still flies for any
+  carrier of their side, until the other scenarios move over.
+- **How pilots join one**: a scenario names a crew member's `wing` (`ScenarioCrew.wing`), and they join
+  that wing of the ship they start aboard (`ScenarioLoader.spawn_crew`). The Sandbox's Babylon 5 has
+  Zeta Wing: Karren Waffer, Doe John and Susan B. Anntonny, in Babylon 5's faction.
+- **Not yet** (owner, 2026-12-15): Sandbox players are put in a wing of the carrier they spawn aboard;
+  PvE and PvP players pick their wing; in an arena, the wings of one air group fight each other (PvP);
+  the wave director's Raiders; clients don't receive air groups.
 
 ## Fog of war
 

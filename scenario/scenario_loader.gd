@@ -182,9 +182,10 @@ static func choices(content: ContentRegistry) -> Array:
 ## Returns the ships, in scenario order.
 ## [param systems] maps a system content ID to its node in the tree (a System,
 ## or anything with add_ship and add_station). [param peer_id] is the server's
-## peer, which owns the NPCs' inputs.
+## peer, which owns the NPCs' inputs. Crew with a wing join their ship's air
+## group in [param air_groups] (the world's; none: not kept).
 static func populate(scenario: Scenario, content: ContentRegistry, registry: FactionRegistry,
-		systems: Dictionary, ids: WorldIds, peer_id: int) -> Array[Ship]:
+		systems: Dictionary, ids: WorldIds, peer_id: int, air_groups: AirGroups = null) -> Array[Ship]:
 	var placed: Array[Ship] = []
 	for entry in scenario.ships:
 		var system: Node = systems.get(entry.system)
@@ -227,7 +228,7 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 		var ship_faction := registry.find_by_name(entry.faction)
 		ship.faction_id = ship_faction.faction_id if ship_faction else FactionRegistry.NO_FACTION
 		for crew in entry.crew:
-			spawn_crew(ship, crew, ship_faction, registry, ids, peer_id)
+			spawn_crew(ship, crew, ship_faction, registry, ids, peer_id, air_groups)
 		placed.append(ship)
 	return placed
 
@@ -249,9 +250,11 @@ static func _near_body(entry: ScenarioShip, system: Node) -> Dictionary:
 
 ## Spawns [param crew] aboard [param ship] (through its crew spawner, so
 ## clients get it), in its faction or else [param ship_faction], seated at its
-## console if it names one. Also for ships made in play (WaveDirector).
+## console if it names one, and in its wing of [param ship]'s air group if it
+## names one (and [param air_groups] is given). Also for ships made in play
+## (WaveDirector).
 static func spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
-		registry: FactionRegistry, ids: WorldIds, peer_id: int) -> void:
+		registry: FactionRegistry, ids: WorldIds, peer_id: int, air_groups: AirGroups = null) -> void:
 	var faction := registry.find_by_name(crew.faction) if crew.faction else ship_faction
 	var faction_id := faction.faction_id if faction else FactionRegistry.NO_FACTION
 	var rank := maxi(0, faction.get_ranks().find(crew.rank)) if faction and crew.rank else 0
@@ -261,6 +264,8 @@ static func spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
 		return
 	if faction:
 		faction.add_member(pilot)
+	if crew.wing and air_groups:
+		air_groups.add(ship.ship_id, crew.wing, pilot.pilot_id)
 	if not crew.console.is_empty():
 		var console := ship.get_node_or_null(crew.console) as Console
 		if console == null:

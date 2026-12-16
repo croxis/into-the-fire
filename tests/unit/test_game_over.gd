@@ -173,6 +173,7 @@ func test_a_restart_builds_the_same_scenario_afresh() -> void:
 	galaxy.waves.wave = 5
 	galaxy.waves.server_tick(1)
 	b5.health = 0
+	galaxy.state.air_groups.add(b5.ship_id, "Zeta Wing", 999)  # Gone with the old world.
 	var old_ran := galaxy.zones.system_for_content(&"b5:ran")
 	var ran_name := String(old_ran.name)
 	assert_true(galaxy.restart_world())
@@ -194,6 +195,7 @@ func test_a_restart_builds_the_same_scenario_afresh() -> void:
 	if galaxy.waves:
 		assert_eq(galaxy.waves.wave, 0)
 	assert_same(galaxy.state.players, players, "logins kept: players keep their IDs")
+	assert_eq(galaxy.state.air_groups.carrier_of(999), 0, "the old world's air groups go")
 	assert_true(galaxy.hud.get_node("EndScreen").visible == false, "the end screen goes")
 
 

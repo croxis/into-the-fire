@@ -82,7 +82,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_galaxy.zones.add_system(system)
 		systems[id] = system
 	ScenarioLoader.populate(_scenario, Content.registry, _galaxy.factions, systems, _galaxy.ids,
-			_galaxy.multiplayer.get_unique_id())
+			_galaxy.multiplayer.get_unique_id(), _galaxy.state.air_groups)
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.
 	if _scenario.waves:
 		# A copy: play (and tests) never change the scenario resource. Set up

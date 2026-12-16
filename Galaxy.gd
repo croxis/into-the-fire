@@ -336,6 +336,7 @@ func _clear_world() -> void:
 	_pilots.clear()
 	replicator.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
+	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
 	active_galaxy = false
 	_ending = false
 	_forget_world_here()

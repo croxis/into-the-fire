@@ -1,0 +1,65 @@
+extends GutTest
+## Carrier air groups (owner, 2026-12-14): a carrier holds named wings of pilot
+## IDs, kept in the world's record (WorldState.air_groups), not as factions.
+
+var groups: AirGroups
+
+
+func before_each() -> void:
+	groups = AirGroups.new()
+
+
+func test_a_pilot_is_in_one_wing_of_one_carrier() -> void:
+	groups.add(5, "Zeta Wing", 11)
+	groups.add(5, "Zeta Wing", 12)
+	groups.add(5, "Alpha Wing", 13)
+	assert_eq(groups.carrier_of(11), 5)
+	assert_eq(groups.wing_of(13), "Alpha Wing")
+	assert_eq(groups.wings(5), PackedStringArray(["Zeta Wing", "Alpha Wing"]), "in the order first named")
+	assert_eq(groups.pilots(5, "Zeta Wing"), [11, 12] as Array[int])
+
+
+func test_nobody_is_in_an_air_group_until_added() -> void:
+	assert_eq(groups.carrier_of(11), 0)
+	assert_eq(groups.wing_of(11), "")
+	assert_eq(groups.wings(5), PackedStringArray())
+	assert_eq(groups.pilots(5, "Zeta Wing"), [] as Array[int])
+
+
+func test_adding_a_pilot_again_moves_them() -> void:
+	groups.add(5, "Zeta Wing", 11)
+	groups.add(7, "Alpha Wing", 11)
+	assert_eq(groups.carrier_of(11), 7)
+	assert_eq(groups.pilots(5, "Zeta Wing"), [] as Array[int], "out of the old wing")
+	groups.add(7, "Alpha Wing", 11)
+	assert_eq(groups.pilots(7, "Alpha Wing"), [11] as Array[int], "never twice")
+
+
+func test_removing_a_pilot() -> void:
+	groups.add(5, "Zeta Wing", 11)
+	groups.remove(11)
+	assert_eq(groups.carrier_of(11), 0)
+	groups.remove(99)  # Nobody: nothing happens.
+
+
+func test_the_record_round_trips_as_plain_data() -> void:
+	# What a save will keep: dictionaries and arrays, IDs not nodes.
+	groups.add(5, "Zeta Wing", 11)
+	groups.add(5, "Alpha Wing", 12)
+	groups.add(7, "Omega Wing", 13)
+	var copy := AirGroups.from_data(groups.to_data())
+	assert_eq(copy.wings(5), PackedStringArray(["Zeta Wing", "Alpha Wing"]))
+	assert_eq(copy.pilots(7, "Omega Wing"), [13] as Array[int])
+	assert_eq(copy.carrier_of(12), 5)
+
+
+func test_the_record_survives_json() -> void:
+	# JSON has no ints, only floats: from_data turns IDs back into ints.
+	groups.add(5, "Zeta Wing", 11)
+	var copy := AirGroups.from_data(JSON.parse_string(JSON.stringify(groups.to_data())))
+	assert_eq(copy.pilots(5, "Zeta Wing"), [11] as Array[int])
+	assert_eq(copy.carrier_of(11), 5)
+
+
+func test_a_world_starts_with_none() -> void:
+	assert_eq(WorldState.new().air_groups.wings(1), PackedStringArray())
