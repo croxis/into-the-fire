@@ -163,11 +163,22 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String) 
 ## wing (PvE and PvP players will pick one, checked here, in a later slice).
 func join_air_group(carrier: Ship, pilot: Character) -> void:
 	var groups: AirGroups = _galaxy.state.air_groups
-	var wing := groups.smallest_wing(carrier.ship_id)
+	var wing := groups.smallest_wing(carrier.ship_id, _off_duty_pilots())
 	if wing.is_empty():
 		return
 	groups.add(carrier.ship_id, wing, pilot.pilot_id)
 	Log.log([pilot.name, " joined ", wing, " of ", carrier.name], Log.MessageType.INFO)
+
+
+## Server: the pilot IDs of the characters in the world who are off duty
+## (Character.on_duty: disconnected players, for now).
+func _off_duty_pilots() -> Array[int]:
+	var out: Array[int] = []
+	for node in _galaxy.zones.find_children("*", "", true, false):
+		var c := node as Character
+		if c and not c.on_duty and not c.is_queued_for_deletion():
+			out.append(c.pilot_id)
+	return out
 
 
 ## Server: a client's join menu wants [param faction_id]'s spawn points. Only for
@@ -242,6 +253,21 @@ func on_ship_destroyed(ship: Ship) -> void:
 		#TODO: Generalize this to a multicrew craft
 		if carrier == null or carrier.spawn_crew(old_pilot.serialize()) == null:
 			_died(old_pilot)
+	_carrier_lost(ship, system)
+
+
+## Server: [param ship] is destroyed. If it carried an air group, the wings
+## with pilots still living move to the nearest carrier on its side in
+## [param system] (owner, 2026-12-15), and its empty wings go. Called after its
+## crew respawned or died, so those aboard who died count no more.
+func _carrier_lost(ship: Ship, system: System) -> void:
+	var groups: AirGroups = _galaxy.state.air_groups
+	if groups.wings(ship.ship_id).is_empty():
+		return
+	var to := system.nearest_carrier_on_side(ship.faction, ship) if system else null
+	groups.relocate(ship.ship_id, to.ship_id if to else 0)
+	if to:
+		Log.log([ship.name, "'s wings moved to ", to.name], Log.MessageType.INFO)
 
 
 ## Server: [param pilot] is dead (their character goes with their ship). A

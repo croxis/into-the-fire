@@ -231,14 +231,21 @@ func spawn_points_for(faction: Faction) -> Array:
 ## ship respawn. [param destroyed] is still listed here: it is only queued for
 ## freeing.
 func nearest_carrier_for(pilot: Character, destroyed: Ship) -> Ship:
-	if pilot.faction == null:
+	return nearest_carrier_on_side(pilot.faction, destroyed)
+
+
+## Server: the nearest capital ship or station here on [param faction]'s side
+## to [param destroyed], not counting it, or null (nearest_carrier_for). Also
+## where a destroyed carrier's wings go (SpawnService.on_ship_destroyed).
+func nearest_carrier_on_side(faction: Faction, destroyed: Ship) -> Ship:
+	if faction == null:
 		return null
 	var best: Ship = null
 	var best_distance := INF
 	for target in get_ships():
 		if target == destroyed or not (target.is_capital or target.is_station):
 			continue
-		if not _on_side(target, pilot.faction):
+		if not _on_side(target, faction):
 			continue
 		var d := target.global_position.distance_to(destroyed.global_position)
 		if d < best_distance:

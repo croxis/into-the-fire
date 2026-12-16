@@ -154,3 +154,81 @@ func test_a_pilot_whose_carrier_is_full_leaves_their_wing() -> void:
 	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot_id)
 	fighter.destroy()
 	assert_eq(galaxy.state.air_groups.carrier_of(pilot_id), 0)
+
+
+# A destroyed carrier's wings, and off-duty pilots (owner, 2026-12-15).
+
+func test_a_destroyed_carriers_wings_move_to_the_nearest_carrier_on_its_side() -> void:
+	var lost := _carrier_with_wings()
+	var near := _carrier_with_wings()
+	near.position = Vector3(5000, 0, 0)
+	var far := _carrier_with_wings()
+	far.position = Vector3(50000, 0, 0)
+	var narn := galaxy.factions.create("Narn Regime")
+	var enemy := _ship(&"b5:hyperion", narn, 1500)  # Nearer, but not on its side.
+	enemy.is_capital = true
+	enemy.ship_id = galaxy.ids.next_ship()
+	var fighter := _ship(&"b5:aurora_starfury", zeta, 900)
+	var flying := _fighter_pilot(fighter).pilot_id  # Out in a fighter: survives.
+	var groups: AirGroups = galaxy.state.air_groups
+	groups.add(lost.ship_id, "Alpha Wing", flying)
+	groups.add(lost.ship_id, "Delta Wing", 1005)
+	groups.remove(1005)  # Delta Wing's last pilot died.
+	lost.destroy()
+	assert_eq(groups.wings(lost.ship_id), PackedStringArray())
+	assert_eq(groups.carrier_of(flying), near.ship_id)
+	assert_eq(groups.wings(near.ship_id), PackedStringArray(["Alpha Wing"]), "the empty wing is dropped")
+	assert_eq(groups.wings(enemy.ship_id), PackedStringArray())
+
+
+func test_a_destroyed_carriers_crew_who_respawn_keep_their_wing() -> void:
+	var lost := _carrier_with_wings()
+	var near := _carrier_with_wings()
+	near.position = Vector3(5000, 0, 0)
+	var aboard := lost.spawn_crew(Character.pilot_data("Alpha 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	galaxy.state.air_groups.add(lost.ship_id, "Alpha Wing", aboard.pilot_id)
+	var pilot_id := aboard.pilot_id
+	lost.destroy()
+	assert_eq(galaxy.state.air_groups.carrier_of(pilot_id), near.ship_id)
+	assert_true(near.get_crew().any(func(c: Character) -> bool: return c.pilot_id == pilot_id),
+			"aboard the carrier their wing moved to")
+
+
+func test_a_destroyed_carriers_wings_stay_when_no_carrier_is_left() -> void:
+	var lost := _carrier_with_wings()
+	var fighter := _ship(&"b5:aurora_starfury", zeta, 900)
+	var flying := _fighter_pilot(fighter).pilot_id
+	galaxy.state.air_groups.add(lost.ship_id, "Alpha Wing", flying)
+	lost.destroy()
+	assert_eq(galaxy.state.air_groups.carrier_of(flying), lost.ship_id, "kept until a later rule")
+
+
+func test_a_disconnected_player_is_off_duty_until_they_rejoin() -> void:
+	_carrier_with_wings()
+	var player := _spawn_player("Ivanova")
+	assert_true(player.on_duty)
+	player.pilot_disconnected()
+	assert_false(player.on_duty)
+	assert_false(player.serialize().get("on_duty", true), "it goes with them (launch, respawn)")
+	player.pilot_rejoined(multiplayer.get_unique_id())
+	assert_true(player.on_duty)
+
+
+func test_a_disconnected_player_gives_up_their_objectives() -> void:
+	var carrier := _carrier_with_wings()
+	var player := _spawn_player("Ivanova")
+	var board := galaxy.state.objectives
+	var patrol := board.post(Objective.Type.PATROL, 0, b5.faction_id, 2, {"anchor_ship_id": carrier.ship_id}, "Patrol")
+	assert_eq(board.claim(patrol.id, player.pilot_id, player.faction, galaxy.factions), "")
+	player.pilot_disconnected()
+	assert_eq(board.claimed_by(player.pilot_id), [] as Array[Objective])
+
+
+func test_off_duty_pilots_are_not_counted_when_a_player_joins_a_wing() -> void:
+	var carrier := _carrier_with_wings()
+	var away := carrier.spawn_crew(Character.pilot_data("Away", b5.faction_id, 0, galaxy.ids.next_pilot()))
+	away.on_duty = false
+	galaxy.state.air_groups.add(carrier.ship_id, "Alpha Wing", away.pilot_id)
+	galaxy.state.air_groups.add(carrier.ship_id, "Beta Wing", 1001)
+	var player := _spawn_player("Ivanova")
+	assert_eq(galaxy.state.air_groups.wing_of(player.pilot_id), "Alpha Wing", "Away is off duty")

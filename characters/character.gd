@@ -50,6 +50,11 @@ var factions: FactionRegistry:
 ## Server: false while this character's player is disconnected (it stays in the
 ## world, controls neutral, until they log back in).
 var player_connected := true
+## Server: whether this pilot is on duty. A disconnected player is off duty
+## (owner, 2026-12-15) until they rejoin: their wing doesn't count them
+## (AirGroups.smallest_wing) and they hold no objectives. Duty cycles wait for
+## personnel management. Kept in serialize, so it goes with them aboard.
+var on_duty := true
 @export var pilot_id: int
 ## Its rank: an index into its faction's ladder (Faction.get_ranks), 0 the
 ## lowest. Decides which consoles it may take (Console.min_rank). Replicated
@@ -170,9 +175,14 @@ func set_multiplayer_id(id):
 ## Server: this character's player disconnected. The character stays in the
 ## world; its controls go neutral (the server stops holding their last input),
 ## and a one-seat craft they fly brakes to a stop. (A crewed ship is left to its
-## crew; an NPC may take the seat over later.)
+## crew; an NPC may take the seat over later.) They are off duty (on_duty) and
+## give up their objectives.
 func pilot_disconnected() -> void:
 	player_connected = false
+	on_duty = false
+	var galaxy := Galaxy.find_for(self)
+	if galaxy:
+		galaxy.state.objectives.release_all(pilot_id)  # Off duty: their patrol opens again.
 	input_channel = InputChannel.new()
 	var helm := current_console.get_capability(HelmCapability) as HelmCapability if current_console else null
 	var ship := current_ship
@@ -189,6 +199,7 @@ func pilot_rejoined(peer: int) -> void:
 	_skipped_at_last_report = 0
 	_first_remote_input_logged = false
 	player_connected = true
+	on_duty = true
 
 
 func _resolve_seat() -> void:
@@ -419,6 +430,7 @@ func serialize() -> Dictionary:
 	payload["multiplayer_id"] = multiplayer_id
 	payload["pilot_id"] = pilot_id
 	payload["rank"] = rank
+	payload["on_duty"] = on_duty
 	# Objectives are not part of a character: the world's ObjectiveBoard knows
 	# what each pilot has claimed (claimed_by), by pilot ID.
 	
@@ -442,6 +454,7 @@ func restore(payload: Dictionary):
 	multiplayer_id = payload["multiplayer_id"]
 	pilot_id = payload["pilot_id"]
 	rank = payload.get("rank", 0)
+	on_duty = payload.get("on_duty", true)
 
 	#hsm.initialize(self)
 	

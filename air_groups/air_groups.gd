@@ -62,20 +62,44 @@ func pilots(carrier_id: int, wing: String) -> Array[int]:
 	return out
 
 
-## The wing of [param carrier_id]'s air group with the fewest pilots, where a
-## player who spawns aboard joins (SpawnService, owner 2026-12-15); on a tie,
-## the one named first. Empty: the carrier has no air group. Counts are of
-## living pilots, since the dead are taken out (SpawnService.on_ship_destroyed).
-func smallest_wing(carrier_id: int) -> String:
+## The wing of [param carrier_id]'s air group with the fewest pilots on duty,
+## where a player who spawns aboard joins (SpawnService, owner 2026-12-15); on
+## a tie, the one named first. Pilots in [param off_duty] (disconnected
+## players) don't count; the dead are already out (SpawnService
+## on_ship_destroyed). Empty: the carrier has no air group.
+func smallest_wing(carrier_id: int, off_duty: Array[int] = []) -> String:
 	var best := ""
 	var fewest := 0
 	var wings_here: Dictionary = _carriers.get(carrier_id, {})
 	for wing: String in wings_here:
-		var size: int = wings_here[wing].size()
+		var size := 0
+		for id: int in wings_here[wing]:
+			if not id in off_duty:
+				size += 1
 		if best.is_empty() or size < fewest:
 			best = wing
 			fewest = size
 	return best
+
+
+## Carrier [param from_id] is lost: its wings with pilots move to
+## [param to_id]'s air group, merging into a wing of the same name; its empty
+## wings go with it (owner, 2026-12-15). [param to_id] 0 (nowhere to go): the
+## wings with pilots stay under the lost carrier.
+func relocate(from_id: int, to_id: int) -> void:
+	var lost: Dictionary = _carriers.get(from_id, {})
+	for wing: String in lost.keys():
+		if lost[wing].is_empty():
+			lost.erase(wing)
+	if to_id == 0 or to_id == from_id:
+		return
+	_carriers.erase(from_id)
+	if lost.is_empty():
+		return
+	var wings_there: Dictionary = _carriers.get_or_add(to_id, {})
+	for wing: String in lost:
+		var pilots_there: Array = wings_there.get_or_add(wing, [] as Array[int])
+		pilots_there.append_array(lost[wing])
 
 
 ## Plain data for a save: [{carrier_id, wings: [{name, pilots}]}].

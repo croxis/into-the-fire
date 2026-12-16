@@ -124,9 +124,16 @@ the record can be saved as it is (`to_data` / `from_data`; nothing saves `WorldS
 restart starts with none. A pilot who dies leaves their wing, so a wing counts living pilots: a crew
 member who doesn't come back when their ship is destroyed (`SpawnService.on_ship_destroyed`: no
 respawn, no carrier, or a full one). One who respawns keeps their pilot ID, and so their wing, wherever
-they respawn (owner, 2026-12-15). A disconnected player's character stays in the world, and their
-wing. A player who spawns again after dying is a new pilot with a new ID. A destroyed carrier's air
-group stays (its pilots may live on aboard other ships); nothing has decided what becomes of it yet.
+they respawn (owner, 2026-12-15). A player who spawns again after dying is a new pilot with a new ID.
+
+- **A destroyed carrier's wings** (owner, 2026-12-15): those with living pilots move to the nearest
+  carrier on its side in its system (a capital ship or station, as for respawns;
+  `SpawnService._carrier_lost`, `AirGroups.relocate`), merging into a wing of the same name there; its
+  empty wings go with it. With no carrier left there, its wings with pilots stay under its ID.
+- **Off duty** (owner, 2026-12-15): a disconnected player's character stays in the world and in their
+  wing, but off duty (`Character.on_duty`, kept through launches and respawns): a new player's choice
+  of wing doesn't count them, and they give up their objectives. They are on duty again when they log
+  back in. Duty cycles wait for personnel management.
 
 - **Who flies a carrier's patrols and intercepts**: the pilots of the air group of the carrier that
   posted them (the objective's `anchor_ship_id`; `CrewOrders.flies_for`). Being in the carrier's
@@ -138,7 +145,7 @@ group stays (its pilots may live on aboard other ships); nothing has decided wha
   Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's
   wing factions, and Zeta (Karren Waffer, Doe John, Susan B. Anntonny).
 - **Players join one** when they spawn aboard a carrier with an air group: its wing with the fewest
-  living pilots, the first named on a tie (`SpawnService.join_air_group`, `AirGroups.smallest_wing`;
+  living pilots on duty, the first named on a tie (`SpawnService.join_air_group`, `AirGroups.smallest_wing`;
   owner, 2026-12-15). The server picks; clients name no wing.
 - **Not yet** (owner, 2026-12-15): PvE and PvP players pick their wing; in an arena, the wings of one air group fight each other (PvP);
   the wave director's Raiders; clients don't receive air groups.

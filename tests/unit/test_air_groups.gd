@@ -85,3 +85,35 @@ func test_an_emptied_wing_is_the_smallest() -> void:
 
 func test_a_ship_with_no_air_group_has_no_smallest_wing() -> void:
 	assert_eq(groups.smallest_wing(5), "")
+
+
+func test_off_duty_pilots_are_not_counted() -> void:
+	# A disconnected player is off duty (owner, 2026-12-15).
+	groups.add(5, "Zeta Wing", 11)
+	groups.add(5, "Zeta Wing", 12)
+	groups.add(5, "Alpha Wing", 13)
+	assert_eq(groups.smallest_wing(5, [11, 12] as Array[int]), "Zeta Wing", "nobody on duty there")
+
+
+func test_a_lost_carriers_wings_move_to_another() -> void:
+	# Owner, 2026-12-15: survivors go to the nearest carrier group; same names
+	# merge; empty wings go with the carrier.
+	groups.add(5, "Alpha Wing", 11)
+	groups.add(5, "Beta Wing", 12)
+	groups.add(5, "Delta Wing", 13)
+	groups.remove(13)
+	groups.add(7, "Alpha Wing", 21)
+	groups.relocate(5, 7)
+	assert_eq(groups.wings(5), PackedStringArray(), "the lost carrier has none")
+	assert_eq(groups.wings(7), PackedStringArray(["Alpha Wing", "Beta Wing"]), "Delta Wing was empty")
+	assert_eq(groups.pilots(7, "Alpha Wing"), [21, 11] as Array[int], "merged")
+	assert_eq(groups.carrier_of(12), 7)
+
+
+func test_a_lost_carriers_wings_stay_with_nowhere_to_go() -> void:
+	groups.add(5, "Alpha Wing", 11)
+	groups.add(5, "Delta Wing", 13)
+	groups.remove(13)
+	groups.relocate(5, 0)
+	assert_eq(groups.wings(5), PackedStringArray(["Alpha Wing"]), "only the empty wing goes")
+	assert_eq(groups.carrier_of(11), 5)
