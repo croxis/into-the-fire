@@ -6,14 +6,18 @@ extends Node
 ## request_spawn_points. A child of Galaxy on server and clients alike, since an
 ## RPC needs the same node path on both.
 
-## The spawn points request_spawn_points asked for, {system name: [ship name, ...]}.
-signal spawn_points_received(faction_name: String, points: Dictionary)
+## The spawn points request_spawn_points asked for, {system name: [ship name, ...]},
+## and the wings players may pick there (spawn_wings; empty where they don't pick).
+signal spawn_points_received(faction_name: String, points: Dictionary, wings: Dictionary)
 ## Client: the server put this player back in their character (they never left
 ## the world), so they pick no spawn point.
 signal resumed()
 
 ## Server: what happens to a destroyed ship's crew.
 var rules := RespawnRules.new()
+## Server: players pick which wing of their spawn ship's air group they join
+## (Scenario.players_pick_wing; owner, 2026-12-15: PvE). Off: the smallest.
+var players_pick_wing := false
 
 var _galaxy: Galaxy
 
@@ -43,6 +47,16 @@ static func check_spawn_request(registry: FactionRegistry, systems: Node,
 	if system == null or system.get_parent() != systems:
 		return "unknown system %s" % system_name
 	return ""
+
+
+## Why a client's pick of [param wing] aboard carrier [param carrier_id] is
+## refused, or "": it must be one of that carrier's wings (AirGroups.wings),
+## compared as a whole name, never used as a path. No wing named is acceptable:
+## the server picks the smallest.
+static func check_wing(groups: AirGroups, carrier_id: int, wing: String) -> String:
+	if wing.is_empty() or wing in groups.wings(carrier_id):
+		return ""
+	return "no wing %s aboard" % wing
 
 
 ## Why a client's pick of spawn point [param spawner_name] in [param system_name]
@@ -91,15 +105,40 @@ func spawn_points(faction: Faction) -> Dictionary:
 	return points
 
 
+## Server: the wings players may pick aboard [param points] (spawn_points),
+## {system name: {ship name: {wing name: pilots on duty}}}, ships with no air
+## group left out. Empty where players don't pick (players_pick_wing).
+func spawn_wings(points: Dictionary) -> Dictionary:
+	var out := {}
+	if not players_pick_wing:
+		return out
+	var groups: AirGroups = _galaxy.state.air_groups
+	var off_duty := _off_duty_pilots()
+	for system_name: String in points:
+		var ships: Node = _galaxy.zones.get_system(system_name).get_node("ships")
+		for ship_name: String in points[system_name]:
+			var ship := ships.get_node_or_null(NodePath(ship_name)) as Ship
+			if ship == null or groups.wings(ship.ship_id).is_empty():
+				continue
+			var sizes := {}
+			for wing in groups.wings(ship.ship_id):
+				sizes[wing] = groups.pilots(ship.ship_id, wing).filter(
+						func(id: int) -> bool: return not id in off_duty).size()
+			out.get_or_add(system_name, {})[ship_name] = sizes
+	return out
+
+
 # Client requests ------------------------------------------------------------
 
 ## Asks the server to spawn this machine's player for [param faction_name] at
-## [param spawner_name] in [param system_name] (no names: the server picks).
-func request_spawn(faction_name: String, system_name: String, spawner_name: String) -> void:
+## [param spawner_name] in [param system_name], in [param wing] of that ship's
+## air group where players pick (no names: the server picks).
+func request_spawn(faction_name: String, system_name: String, spawner_name: String,
+		wing := "") -> void:
 	var faction := _galaxy.factions.find_by_name(faction_name)
 	if faction == null:
 		return
-	_request_spawn.rpc_id(1, faction.faction_id, system_name, spawner_name)  # The server only (the host: itself).
+	_request_spawn.rpc_id(1, faction.faction_id, system_name, spawner_name, wing)  # The server only (the host: itself).
 
 
 ## Asks the server where [param faction_name]'s players can spawn (a client may
@@ -109,7 +148,8 @@ func request_spawn_points(faction_name: String) -> void:
 	if faction == null:
 		return
 	if multiplayer.is_server():
-		spawn_points_received.emit(faction_name, spawn_points(faction))
+		var points := spawn_points(faction)
+		spawn_points_received.emit(faction_name, points, spawn_wings(points))
 	else:
 		_request_spawn_points.rpc_id(1, faction.faction_id)
 
@@ -117,14 +157,16 @@ func request_spawn_points(faction_name: String) -> void:
 # Server: first spawn --------------------------------------------------------
 
 @rpc("any_peer", "call_local", "reliable")
-func _request_spawn(faction_id: int, system_name: String, spawner_name: String) -> void:
+func _request_spawn(faction_id: int, system_name: String, spawner_name: String, wing: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var remote_id := multiplayer.get_remote_sender_id()
 	# If the host is calling this function, remote id is 0, change to its actual id
 	if remote_id == 0:
 		remote_id = multiplayer.get_unique_id()
-	Log.log(["Spawn request from peer ", remote_id, ": faction ", faction_id, " at ",
+	if not players_pick_wing:
+		wing = ""  # The server picks: a client's wing counts for nothing.
+	Log.log(["Spawn request from peer ", remote_id, ": faction ", faction_id, " wing ", wing, " at ",
 			spawner_name if spawner_name else "(first)", " in ",
 			system_name if system_name else "(first)"], Log.MessageType.QUESTION)
 	var player: Player = _galaxy.get_node("Players").find_player_by_netid(remote_id)
@@ -140,11 +182,13 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String) 
 	if not refusal and at.is_empty():
 		refusal = "no spawn point %s in %s" % [spawner_name if spawner_name else "at all",
 				system_name if system_name else "any system"]
+	# Both names are among the points offered, so this path stays inside the zone.
+	var spawn_ship: Ship = null if refusal else zones.get_system(at[0]).get_node("ships").get_node(at[1])
+	if not refusal:
+		refusal = check_wing(_galaxy.state.air_groups, spawn_ship.ship_id, wing)
 	if refusal:
 		Log.log(["Spawn refused for ", player.name, ": ", refusal], Log.MessageType.WARNING)
 		return
-	# Both names are among the points offered, so this path stays inside the zone.
-	var spawn_ship: Ship = zones.get_system(at[0]).get_node("ships").get_node(at[1])
 	_enter_system.rpc_id(remote_id, at[0])
 	var player_pilot := spawn_ship.spawn_crew(
 			Character.pilot_data(player.name, faction_id, remote_id, _galaxy.ids.next_pilot(),
@@ -153,17 +197,18 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String) 
 		return
 	faction.add_member(player_pilot)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
-	join_air_group(spawn_ship, player_pilot)
+	join_air_group(spawn_ship, player_pilot, wing)
 
 
-## Server: a player who spawned aboard [param carrier] joins the wing of its
-## air group with the fewest living pilots (AirGroups.smallest_wing; owner,
+## Server: a player who spawned aboard [param carrier] joins [param wing] of
+## its air group (picked where players pick, already checked: check_wing), or
+## else the wing with the fewest pilots on duty (AirGroups.smallest_wing; owner,
 ## 2026-12-15), so they can take its patrols and intercepts as its NPC pilots
-## do. A ship with no air group: nothing. The server picks; a client names no
-## wing (PvE and PvP players will pick one, checked here, in a later slice).
-func join_air_group(carrier: Ship, pilot: Character) -> void:
+## do. A ship with no air group: nothing.
+func join_air_group(carrier: Ship, pilot: Character, wing := "") -> void:
 	var groups: AirGroups = _galaxy.state.air_groups
-	var wing := groups.smallest_wing(carrier.ship_id, _off_duty_pilots())
+	if wing.is_empty():
+		wing = groups.smallest_wing(carrier.ship_id, _off_duty_pilots())
 	if wing.is_empty():
 		return
 	groups.add(carrier.ship_id, wing, pilot.pilot_id)
@@ -190,14 +235,15 @@ func _request_spawn_points(faction_id: int) -> void:
 	var faction := _galaxy.factions.get_by_id(faction_id)
 	if faction == null or not faction.accept_players:
 		return
+	var points := spawn_points(faction)
 	_receive_spawn_points.rpc_id(multiplayer.get_remote_sender_id(), faction.resource_name,
-			spawn_points(faction))
+			points, spawn_wings(points))
 
 
 ## Client: the server's answer to _request_spawn_points.
 @rpc("authority", "call_remote", "reliable")
-func _receive_spawn_points(faction_name: String, points: Dictionary) -> void:
-	spawn_points_received.emit(faction_name, points)
+func _receive_spawn_points(faction_name: String, points: Dictionary, wings: Dictionary) -> void:
+	spawn_points_received.emit(faction_name, points, wings)
 
 
 ## Sent by the server to the player who is (again) in [param system_name].

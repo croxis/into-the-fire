@@ -123,7 +123,7 @@ func _spawn_player(player_name: String) -> Character:
 	b5.accept_players = true
 	var players: Players = galaxy.get_node("Players")
 	players.check_player(player_name, "pw", multiplayer.get_unique_id())
-	galaxy.spawns._request_spawn(b5.faction_id, "", "")  # Offline: from this machine, the server.
+	galaxy.spawns._request_spawn(b5.faction_id, "", "", "")  # Offline: from this machine, the server.
 	return galaxy.zones.player_character(players.get_node(player_name).player_id)
 
 

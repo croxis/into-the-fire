@@ -7,7 +7,8 @@ extends RefCounted
 ## fighter's helm it flies the patrol (fly_orders).
 ##
 ## PATROL and INTERCEPT, for the pilots of the posting carrier's air group (or,
-## until every scenario has air groups, of a wing faction); DOCK for anyone in a small craft;
+## until every scenario has air groups, of a wing faction), or for the pilot
+## they were given to outright; DOCK for anyone in a small craft;
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
@@ -20,13 +21,13 @@ const FAR_KM := 50.0
 static func can_do(character: Character, objective: Objective) -> bool:
 	match objective.type:
 		Objective.Type.PATROL:
-			return flies_for(character, objective)
+			return given_to(character, objective) or flies_for(character, objective)
 		Objective.Type.INTERCEPT:
-			if not flies_for(character, objective):
-				return false
-			# Taken on its own only within the doctrine's intercept_range; an
-			# intercept assigned to this pilot outright is followed wherever.
-			return objective.audience == Objective.Audience.ASSIGNED or in_engage_range(character, objective)
+			# Given to this pilot outright, it is followed wherever; taken on its
+			# own only by the carrier's air group, within the doctrine's intercept_range.
+			if given_to(character, objective):
+				return true
+			return flies_for(character, objective) and in_engage_range(character, objective)
 		Objective.Type.DOCK:
 			var ship := character.current_ship
 			return ship != null and not ship.is_station and not ship.is_capital
@@ -34,6 +35,13 @@ static func can_do(character: Character, objective: Objective) -> bool:
 			# Assigned only for now: commanders post travel in a later slice.
 			return objective.audience == Objective.Audience.ASSIGNED and NpcTravel.can_travel(character)
 	return false
+
+
+## Whether [param objective] was given to [param character] outright (by pilot
+## ID). Whoever gave it chose them: it needs no air group (owner, 2026-12-15:
+## the WaveDirector's Raider pilots, ordered at the target, not their carrier).
+static func given_to(character: Character, objective: Objective) -> bool:
+	return objective.audience == Objective.Audience.ASSIGNED and objective.assignee_id == character.pilot_id
 
 
 ## Whether [param character] is a fighter pilot of [param objective]'s carrier

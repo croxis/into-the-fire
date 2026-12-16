@@ -41,6 +41,10 @@ var scenario: StringName = &""
 ## --faction=NAME: a test player (or the test server's host) spawns in this faction as soon as it joins,
 ## instead of waiting in the join menu (for automated two-process tests).
 var faction := ""
+## --wing=NAME: with --faction, the wing of the spawn ship's air group to join,
+## where the scenario lets players pick (PvE); the server checks it. Empty: the
+## server puts them in the smallest.
+var wing := ""
 ## --spawn-at=NAME: with --faction, the spawn point (a ship with launch bays,
 ## e.g. "EASS Hyperion") to spawn at; empty means the first one offered.
 var spawn_at := ""
@@ -77,7 +81,7 @@ var headless := false
 ## any automation flag below): no music, so test runs stay quiet.
 var testing := false
 ## Flags that only the automated tests use; any of them makes [member testing] true.
-const TEST_FLAGS := ["testserver", "testplayer", "faction", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log"]
+const TEST_FLAGS := ["testserver", "testplayer", "faction", "wing", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log"]
 ## Arguments that were not recognised, kept for logging.
 var unknown: PackedStringArray = []
 
@@ -135,6 +139,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	if options.scenario.is_empty() and options.mode == Mode.TEST_SERVER:
 		options.scenario = TEST_SCENARIO
 	options.spawn_at = flags.get("spawn-at", "")
+	options.wing = flags.get("wing", "")
 	if flags.get("name", "") != "":
 		options.player_name = flags["name"]
 	options.launch = flags.has("launch")
@@ -159,7 +164,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty"]:
 			options.unknown.append("--" + key)
 	return options
 

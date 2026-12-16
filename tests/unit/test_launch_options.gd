@@ -76,6 +76,16 @@ func test_unknown_flags_are_reported() -> void:
 	assert_eq(o.mode, Mode.CLIENT)
 
 
+func test_test_player_can_pick_a_wing() -> void:
+	# PvE players pick a wing of the carrier's air group (owner, 2026-12-15);
+	# the server checks it. None: the server puts them in the smallest.
+	var o := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5",
+			"--wing=Beta Wing"]))
+	assert_eq(o.wing, "Beta Wing")
+	assert_eq(o.unknown, PackedStringArray())
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--testplayer"])).wing, "")
+
+
 func test_test_player_can_pick_a_faction() -> void:
 	var o := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing"]))
 	assert_eq(o.faction, "Zeta Wing")

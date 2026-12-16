@@ -1,7 +1,7 @@
 extends GutTest
 ## PvE (`b5:pve`, owner 2026-12-06): Ran only, Babylon 5 by Epsilon III and its
-## gate, the four wings allies defending B5 against waves of Raiders that come
-## out of the gate. B5 can be hurt (the game is lost when its hull reaches 0).
+## gate, its air group's four wings (players among them) defending B5 against
+## waves of Raiders that come out of the gate. B5 can be hurt (the game is lost when its hull reaches 0).
 ## Raider fighters fly their own model (test_raider_fighter.gd); carriers are
 ## tinted Hyperions.
 
@@ -44,7 +44,7 @@ func test_pve_scenario_is_valid() -> void:
 	assert_has(ScenarioLoader.choices(registry), [&"b5:pve", "PvE"], "a game type")
 
 
-func test_the_wings_are_allies_and_raiders_are_everyones_enemy() -> void:
+func test_players_defend_babylon_5_and_raiders_are_everyones_enemy() -> void:
 	var pve := _scenario()
 	assert_not_null(pve)
 	if pve == null:
@@ -53,28 +53,47 @@ func test_the_wings_are_allies_and_raiders_are_everyones_enemy() -> void:
 	var b5 := factions.find_by_name("Babylon 5")
 	var raiders := factions.find_by_name("Raiders")
 	assert_not_null(raiders)
-	if raiders == null:
+	if raiders == null or b5 == null:
 		return
+	assert_true(b5.accept_players, "players join Babylon 5, then pick a wing of its air group")
 	assert_false(raiders.accept_players, "players defend")
 	assert_true(Hostility.hostile(raiders, b5, false), "Raiders attack Babylon 5")
-	for wing in WINGS:
-		var f := factions.find_by_name(wing)
-		assert_not_null(f, wing)
-		if f == null:
-			continue
-		assert_true(f.accept_players, wing)
-		assert_eq(f.parent_faction, b5, wing + " is B5's")
-		assert_true(Hostility.hostile(raiders, f, false), wing + " fights Raiders")
-		assert_false(Hostility.hostile(f, factions.find_by_name("Alpha Wing"), false), wing + " is Alpha's ally")
+	for f: Faction in factions.all():
+		assert_false(f.is_wing, f.resource_name + ": wings are air groups now, not factions")
 	assert_not_null(raiders.get_doctrine(), "Raider carriers launch their fighters")
-	# Owner 2026-12-13: B5's wings engage as far out as the Raiders do, so
+	# Owner 2026-12-13: B5's pilots engage as far out as the Raiders do, so
 	# they meet Raiders attacking the station (the 5 km default left them idle).
 	var defence := b5.get_doctrine()
 	assert_not_null(defence)
 	if defence:
 		assert_eq(defence.intercept_range, raiders.get_doctrine().intercept_range, "B5 engages as far out as the Raiders")
-		for wing in WINGS:
-			assert_eq(factions.find_by_name(wing).get_doctrine(), defence, wing + " uses B5's doctrine")
+
+
+func test_babylon_5s_air_group_has_four_wings_of_two() -> void:
+	# Owner 2026-12-15: PvE's four wings are Babylon 5's air group, its pilots
+	# in Babylon 5's faction.
+	var ran := _build()
+	if ran == null:
+		return
+	var b5 := _named(ran, "Babylon 5") as Ship
+	var groups := galaxy.state.air_groups
+	assert_eq(groups.wings(b5.ship_id), PackedStringArray(WINGS))
+	var b5_faction := galaxy.factions.find_by_name("Babylon 5")
+	for wing in WINGS:
+		var ids := groups.pilots(b5.ship_id, wing)
+		assert_eq(ids.size(), 2, wing)
+		for pilot: Character in b5.get_crew():
+			if pilot.pilot_id in ids:
+				assert_eq(pilot.faction, b5_faction, "%s of %s" % [pilot.name, wing])
+
+
+func test_pve_players_pick_their_wing() -> void:
+	# Owner 2026-12-15: PvE (and later PvP) players pick a wing at join;
+	# Sandbox's are put in the smallest.
+	assert_true(_scenario().players_pick_wing)
+	assert_false((load(Content.path_of(&"b5:sandbox")) as Scenario).players_pick_wing)
+	_build()
+	assert_true(galaxy.spawns.players_pick_wing, "the server's join rules")
 
 
 func test_only_ran_is_loaded_and_it_is_not_an_arena() -> void:

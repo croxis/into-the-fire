@@ -27,11 +27,8 @@ func test_pve_has_waves_of_raiders() -> void:
 	var pve := load(Content.path_of(&"b5:pve")) as Scenario
 	assert_not_null(pve.waves)
 	var factions := ScenarioLoader.build_factions(pve)
-	var wing := factions.find_by_name(pve.waves.pilot_faction)
-	assert_not_null(wing, "Raider pilots' wing")
-	if wing:
-		assert_true(wing.is_wing, "only wing pilots fly patrols and intercepts")
-		assert_eq(wing.parent_faction, factions.find_by_name(pve.waves.faction))
+	assert_not_null(factions.find_by_name(pve.waves.faction), "the Raiders")
+	assert_null(factions.find_by_name("Raider Wing"), "no wing faction: the director orders its own pilots")
 
 
 func test_a_scenario_without_waves_has_no_director() -> void:
@@ -77,15 +74,16 @@ func test_the_first_wave_comes_out_of_the_gates_exit() -> void:
 	if point == null:
 		return
 	assert_true((point.get_component(JumpVortex) as JumpVortex).is_exit(), "a blue exit")
-	var wing := galaxy.factions.find_by_name("Raider Wing")
+	var side := galaxy.factions.find_by_name("Raiders")
 	for ship in raiders:
-		assert_eq(ship.faction, wing, ship.name)
+		assert_eq(ship.faction, side, ship.name)
 		assert_not_null(ship.ride, ship.name + " rides out of the vortex")
 		assert_lt(ship.global_position.distance_to(point.global_position), 12000.0, ship.name + " in it")
 		var pilot := ship.get_node("Consoles/Cockpit").occupant as Character
 		assert_not_null(pilot, ship.name + " has a pilot")
 		if pilot:
-			assert_eq(pilot.faction_id, wing.faction_id)
+			assert_eq(pilot.faction_id, side.faction_id)
+			assert_true(director.is_own_pilot(pilot), pilot.name + ": one the director made")
 
 
 func test_the_next_wave_comes_after_a_break_once_the_last_is_gone() -> void:
@@ -155,6 +153,9 @@ func test_a_carrier_wave_brings_a_crewed_carrier() -> void:
 	assert_not_null(carrier.get_node("Consoles/Bridge").occupant, "a captain, who launches fighters")
 	assert_not_null(carrier.get_node("Consoles/DeckControl").occupant)
 	assert_eq(carrier.get_crew().size(), 2 + director.rules.pilots_per_carrier, "pilots to launch")
+	var pilots := carrier.get_crew().filter(func(c: Character) -> bool: return director.is_own_pilot(c))
+	assert_eq(pilots.size(), director.rules.pilots_per_carrier,
+			"its passengers are the director's pilots; captain and deck officer aren't")
 
 
 func test_a_broad_hull_starts_shallower_clear_of_the_wall() -> void:

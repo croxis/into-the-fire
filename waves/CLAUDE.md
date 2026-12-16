@@ -4,8 +4,8 @@ Loaded when working in `waves/`. Project-wide rules are in the top-level `CLAUDE
 
 Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
 
-- `WaveRules` (resource, `Scenario.waves`; null = no waves): the enemy's faction and its pilots' wing
-  (`pilot_faction`: only wing pilots patrol and intercept, `CrewOrders.can_do`), the hulls, and the curve:
+- `WaveRules` (resource, `Scenario.waves`; null = no waves): the enemy's faction (its ships and crew),
+  the hulls, and the curve:
   wave N = `base_fighters + fighters_per_wave x N` fighters (2 + N), a carrier on wave 3 and every third after
   (`carrier_from_wave`, `carrier_every`) with `pilots_per_carrier` passengers to launch. Timing: first wave
   `first_wave_seconds` after the world starts; the next `break_seconds` (60) after the last enemy is gone or
@@ -30,11 +30,14 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   and passengers. `enemies()`: every ship under `rules.faction`, launched fighters included,
   counted every `COUNT_EVERY` ticks. Fighters ride out on a ring round the axis, `SPACING` apart and clear of
   any carrier. It clears `Galaxy.waves` when it leaves the tree (a restart makes a new one).
-- Attack (sub-slice c, owner 2026-12-06): every `COUNT_EVERY` ticks `order_attack` assigns each enemy wing
-  pilot (fighters' and carriers' passengers, who then launch) an INTERCEPT on `rules.target_name` (Babylon 5),
-  outright so it is followed from the gate 50 km out (beyond the doctrine's `intercept_range`), re-aimed when
+- Attack (sub-slice c, owner 2026-12-06): every `COUNT_EVERY` ticks `order_attack` assigns each of its own
+  pilots aboard an enemy ship (fighters' and carriers' passengers, who then launch; `_pilots`, by pilot ID,
+  kept from carrier to fighter: `is_own_pilot`; not the captain or deck officer) an INTERCEPT on
+  `rules.target_name` (Babylon 5). Given outright, it needs no air group (`CrewOrders.given_to`; owner,
+  2026-12-15: its anchor is the target, not the pilot's carrier, and lone fighters have no carrier) and
+  is followed from the gate 50 km out (beyond the doctrine's `intercept_range`), re-aimed when
   the target moves `FOLLOW_DISTANCE`; dead pilots' orders are cancelled. Within the Raiders' `intercept_range`
-  (20 km) `Engagement` takes over: the nearest hostile, defenders or B5. B5's doctrine (its wings inherit it)
+  (20 km) `Engagement` takes over: the nearest hostile, defenders or B5. B5's doctrine (its air group's pilots are in its faction)
   engages as far out, 20 km (owner, 2026-12-13), so NPC defenders meet Raiders attacking the station. `AiPilot.reach_of`: a fighter keeps
   STANDOFF from a station's or capital's hull (its `visual_radius`), not its middle, and fires within
   FIRE_RANGE of it. Simulated: wave 1 reaches B5 in about 100 s and takes ~70 hull a second off its 20000.

@@ -1,6 +1,6 @@
 class_name JoinFlow
 extends CanvasLayer
-## Client: the faction and spawn picker (JoinGame) a player sees on entering a
+## Client: the faction, spawn and wing picker (JoinGame) a player sees on entering a
 ## world. Only machines with a UI have one (entry.gd); the world itself (Galaxy)
 ## holds no UI, so dedicated servers run headless. Galaxy says when the player
 ## may pick and carries the requests and answers over the network.
@@ -47,8 +47,9 @@ func _try_show() -> void:
 	menu.visible = true
 
 
-func _on_request_spawn(faction_name: String, system_name: String, spawner_name: String) -> void:
-	galaxy.spawns.request_spawn(faction_name, system_name, spawner_name)
+func _on_request_spawn(faction_name: String, system_name: String, spawner_name: String,
+		wing: String) -> void:
+	galaxy.spawns.request_spawn(faction_name, system_name, spawner_name, wing)
 	menu.visible = false
 
 

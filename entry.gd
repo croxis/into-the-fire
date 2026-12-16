@@ -158,7 +158,7 @@ func _start_test_server() -> void:
 		# The host spawns as soon as its world is built, as if picked in the menu;
 		# again in each new one (a restart: Galaxy.restart_world).
 		$Galaxy.ready_to_spawn.connect(func() -> void:
-				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at))
+				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at, options.wing))
 	$Galaxy.game_name = "Test Server"
 	if options.scenario:
 		$Galaxy.scenario_id = options.scenario
@@ -170,7 +170,7 @@ func _start_test_player() -> void:
 		# Spawn as soon as the server's factions arrive, as if picked in the menu;
 		# again in each new world (a restart sends them again).
 		$Galaxy.replicator.snapshot_received.connect(func() -> void:
-				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at))
+				$Galaxy.spawns.request_spawn(options.faction, "", options.spawn_at, options.wing))
 	if options.launch:
 		_launch_when_aboard()
 	elif options.gun:

@@ -4,8 +4,8 @@ Factions are the sides in the game: Earth Alliance, Babylon 5, and later player-
 They form a tree. Babylon 5 is a child of Earth Alliance (in the Sandbox, of Earthforce under it).
 
 Fighter wings are moving out of factions (owner, 2026-12-14): factions stay political, and a wing is a
-unit of the carrier that flies it, in that carrier's **air group** (below). PvE, Testbox and PvP still
-declare wing factions (`is_wing`) until they move over, in that order; the Sandbox already has none.
+unit of the carrier that flies it, in that carrier's **air group** (below). Testbox and PvP still
+declare wing factions (`is_wing`) until they move over, in that order; the Sandbox and PvE have none.
 
 ## Where factions live
 
@@ -138,17 +138,27 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
 - **Who flies a carrier's patrols and intercepts**: the pilots of the air group of the carrier that
   posted them (the objective's `anchor_ship_id`; `CrewOrders.flies_for`). Being in the carrier's
   faction isn't enough: Babylon 5's staff are in it too. A wing faction's pilot still flies for any
-  carrier of their side, until the other scenarios move over.
+  carrier of their side, until the other scenarios move over. An order given to a pilot outright
+  (`CrewOrders.given_to`) needs no air group: whoever gave it chose them (owner, 2026-12-15). PvE's
+  Raiders are flown that way: the `WaveDirector` orders the pilots it made (`is_own_pilot`, in the
+  Raiders' faction) to attack Babylon 5, an intercept anchored on the target, not on their carrier.
 - **How pilots join one**: a scenario names a crew member's `wing` (`ScenarioCrew.wing`), and they join
   that wing of the ship they start aboard (`ScenarioLoader.spawn_crew`). The Sandbox's Babylon 5 has
   four wings (owner, 2026-12-15), all in Babylon 5's faction: Alpha (Lt Rhys Calder, Lt Anya Petrova),
-  Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's
-  wing factions, and Zeta (Karren Waffer, Doe John, Susan B. Anntonny).
+  Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's,
+  and Zeta (Karren Waffer, Doe John, Susan B. Anntonny). PvE's Babylon 5 has the same four wings of two
+  (Zeta: Lt Iris Novak, Lt Dev Kapoor), all in Babylon 5's faction.
 - **Players join one** when they spawn aboard a carrier with an air group: its wing with the fewest
   living pilots on duty, the first named on a tie (`SpawnService.join_air_group`, `AirGroups.smallest_wing`;
-  owner, 2026-12-15). The server picks; clients name no wing.
-- **Not yet** (owner, 2026-12-15): PvE and PvP players pick their wing; in an arena, the wings of one air group fight each other (PvP);
-  the wave director's Raiders; clients don't receive air groups.
+  owner, 2026-12-15). The server picks, unless the scenario lets players pick.
+- **Players pick one** where the scenario says so (`Scenario.players_pick_wing` ->
+  `SpawnService.players_pick_wing`; owner, 2026-12-15: PvE, later PvP). The join picker lists each
+  spawn ship's wings under it with their pilots on duty (`spawn_wings`, sent with the spawn points), and
+  the spawn request names the wing picked (`--wing=NAME` for test players). The name comes from a
+  client, so the server checks it is one of that carrier's wings (`check_wing`) and refuses the spawn
+  otherwise; no wing named: the smallest. Where players don't pick, a named wing is ignored.
+- **Not yet** (owner, 2026-12-15): PvP players pick their wing; in an arena, the wings of one air group
+  fight each other (PvP); clients don't receive air groups.
 
 ## Fog of war
 

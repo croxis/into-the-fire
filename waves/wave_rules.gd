@@ -10,11 +10,9 @@ extends Resource
 ## last enemy of the current one is gone, or max_wave_seconds after it arrived,
 ## whichever is first.
 
-## The enemy ships' faction (by name in the scenario).
+## The enemy's faction (by name in the scenario): its ships and their crew.
+## Its pilots are the WaveDirector's own, ordered by name (no air group).
 @export var faction := "Raiders"
-## Their pilots' faction: a wing, since only wing pilots fly patrols and
-## intercepts (CrewOrders.can_do). Its fighters fly under it too.
-@export var pilot_faction := "Raider Wing"
 @export var fighter_id: StringName = &"b5:raider_fighter"
 @export var carrier_id: StringName = &"b5:raider_carrier"
 @export var base_fighters := 2

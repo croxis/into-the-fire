@@ -77,8 +77,28 @@ func test_a_pilot_of_the_carriers_air_group_follows_its_intercept() -> void:
 	var board := galaxy.state.objectives
 	assert_true(CrewOrders.can_do(pilot, board.assign(Objective.Type.INTERCEPT, 99, pilot.pilot_id,
 			b5.faction_id, params, "Intercept")))
-	assert_false(CrewOrders.can_do(staff, board.assign(Objective.Type.INTERCEPT, 99, staff.pilot_id,
-			b5.faction_id, params, "Intercept")), "staff fly no intercepts")
+	assert_false(CrewOrders.can_do(staff, board.post(Objective.Type.INTERCEPT, 99, b5.faction_id, 1,
+			params, "Intercept")), "staff take no posted intercepts")
+
+
+func test_an_order_given_outright_is_followed_by_a_pilot_in_no_air_group() -> void:
+	# PvE's Raiders (owner, 2026-12-15): the WaveDirector orders the pilots it
+	# made by name, with the target as the anchor, not their own carrier. An
+	# order given outright counts whatever their air group; posted ones don't.
+	var carrier := _carrier()
+	var raider := _aboard(carrier, "Raider Pilot 1-1", b5)
+	var params := {"position": Vector3(1000, 0, 0), "contact_ship_id": 77,
+			"anchor_ship_id": 77, "system": "epsilon"}
+	var board := galaxy.state.objectives
+	assert_true(CrewOrders.can_do(raider, board.assign(Objective.Type.INTERCEPT, 0, raider.pilot_id,
+			b5.faction_id, params, "Attack")), "an intercept given to them")
+	assert_true(CrewOrders.can_do(raider, board.assign(Objective.Type.PATROL, 0, raider.pilot_id,
+			b5.faction_id, {"anchor_ship_id": 77, "route": []}, "Patrol")), "a patrol given to them")
+	assert_false(CrewOrders.can_do(raider, board.post(Objective.Type.INTERCEPT, 0, b5.faction_id, 1,
+			params, "Intercept")), "a posted one is for the anchor's air group")
+	var other := _aboard(carrier, "Ivanova", b5)
+	assert_false(CrewOrders.can_do(other, board.assign(Objective.Type.INTERCEPT, 0, raider.pilot_id,
+			b5.faction_id, params, "Attack")), "given to someone else")
 
 
 func test_utility_prefers_the_nearer_patrol() -> void:
@@ -171,12 +191,11 @@ func test_a_pilot_flies_its_patrol_round_the_anchor() -> void:
 	assert_almost_eq(seated.ai_pilot.current_target(), first, Vector3.ONE * 0.01, "the route, round the carrier")
 
 
-func test_pve_launches_three_wing_pilots_on_patrol() -> void:
+func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 	# The whole first pass, without ticks: Babylon 5's commander posts a patrol
-	# of 3; three of the wing pilots aboard claim it, launch and take their
-	# fighters' helms with orders; the station's own staff stay aboard. PvE, as
-	# the Sandbox has no wings until carrier air groups (owner, 2026-12-14); its
-	# first wave is 30 s away.
+	# of 3; three pilots of its air group (PvE's four wings, owner 2026-12-15)
+	# claim it, launch and take their fighters' helms with orders; the station's
+	# own staff stay aboard. Its first wave is 30 s away.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	world.scenario_id = &"b5:pve"
 	add_child_autofree(world)
@@ -196,9 +215,12 @@ func test_pve_launches_three_wing_pilots_on_patrol() -> void:
 	assert_eq(postings.size(), 1)
 	if postings.size() == 1:
 		assert_eq(postings[0].state, Objective.State.FILLED)
+	var b5_id: int = _ship_named(world, &"Babylon 5").ship_id
 	for fighter in fighters:
 		var pilot: Character = fighter.get_crew()[0]
-		assert_true(pilot.faction.is_wing, "%s is a wing pilot" % pilot.name)
+		assert_eq(world.state.air_groups.carrier_of(pilot.pilot_id), b5_id,
+				"%s is in Babylon 5's air group" % pilot.name)
+		assert_eq(pilot.faction.resource_name, "Babylon 5", "%s: no wing faction" % pilot.name)
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
 	var b5_ship: Ship = world.zones.systems()[0].get_ships().filter(
 			func(s: Ship) -> bool: return s.name == &"Babylon 5")[0]

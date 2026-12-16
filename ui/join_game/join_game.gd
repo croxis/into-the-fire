@@ -1,6 +1,7 @@
 extends VBoxContainer
 
-signal request_spawn(faction_name: String, system_name: String, spawner_name: String)
+## [param wing]: the wing of the spawn ship's air group picked, or empty.
+signal request_spawn(faction_name: String, system_name: String, spawner_name: String, wing: String)
 signal request_faction(faction_name: String)
 
 @onready var faction_tree := $HBoxContainer/FactionVBoxContainer/FactionTree
@@ -28,12 +29,16 @@ func build_faction_tree(parent_node, faction):
 			
 
 ## Lists [param faction_name]'s spawn points, {system name: [ship name, ...]}
-## from the server, if that faction is still the one picked.
-func show_spawn(faction_name: String, spawn_points: Dictionary) -> void:
+## from the server, if that faction is still the one picked. A ship with wings
+## to pick in [param wings] ({system: {ship: {wing: pilots}}}, PvE) lists them
+## under it, and a wing is picked rather than the ship. Each pickable row keeps
+## what it stands for as metadata [system, ship, wing].
+func show_spawn(faction_name: String, spawn_points: Dictionary, wings := {}) -> void:
 	var picked: TreeItem = faction_tree.get_selected()
 	if picked and picked.get_text(0) != faction_name:
 		return  # An answer for a faction picked before.
 	spawn_tree.clear()
+	$JoinFactionButton.disabled = true
 	var root = spawn_tree.create_item()
 	spawn_tree.set_column_title(0, "test")
 	root.set_text(0, "ROOT")
@@ -44,6 +49,16 @@ func show_spawn(faction_name: String, spawn_points: Dictionary) -> void:
 		for point in spawn_points[system]:
 			var spawn_child = spawn_tree.create_item(system_child)
 			spawn_child.set_text(0, point)
+			spawn_child.set_metadata(0, [system, point, ""])
+			var ship_wings: Dictionary = wings.get(system, {}).get(point, {})
+			if ship_wings.is_empty():
+				continue
+			spawn_child.set_selectable(0, false)
+			spawn_child.set_metadata(0, null)  # A wing is picked, not the ship.
+			for wing in ship_wings:
+				var wing_child = spawn_tree.create_item(spawn_child)
+				wing_child.set_text(0, "%s (%d)" % [wing, ship_wings[wing]])
+				wing_child.set_metadata(0, [system, point, wing])
 	visible = true
 	queue_sort()
 
@@ -55,13 +70,12 @@ func _on_faction_tree_item_selected() -> void:
 
 
 func _on_join_faction_button_pressed() -> void:
-	var selected = spawn_tree.get_selected()
-	var spawn_name = selected.get_text(0)
-	var system_name = selected.get_parent().get_text(0)
-	
-	selected = faction_tree.get_selected()
-	var faction_name = selected.get_text(0)
-	emit_signal("request_spawn", faction_name, system_name, spawn_name)
+	var selected: TreeItem = spawn_tree.get_selected()
+	var faction_item: TreeItem = faction_tree.get_selected()
+	if selected == null or faction_item == null or selected.get_metadata(0) == null:
+		return
+	var at: Array = selected.get_metadata(0)
+	request_spawn.emit(faction_item.get_text(0), at[0], at[1], at[2])
 
 
 func _on_spawn_tree_item_selected() -> void:

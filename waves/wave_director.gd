@@ -41,6 +41,12 @@ var _cleared_tick := -1
 var _gate: JumpDrive
 ## Attack orders given, by pilot ID -> objective ID.
 var _orders := {}
+## The pilots it made (fighters' and carriers' passengers), by pilot ID: the
+## ones it orders to attack (owner, 2026-12-15: its own pilots, in no air
+## group). A pilot keeps their ID from carrier to fighter (and when respawned
+## aboard a carrier), so they stay its own; never pruned, as IDs are never
+## reused and a world restart makes a new director.
+var _pilots := {}
 var _galaxy: Galaxy
 ## Its ships' scenes, kept loaded so a wave's arrival doesn't read files.
 var _scenes: Array[PackedScene] = []
@@ -128,10 +134,11 @@ func enemies() -> Array[Ship]:
 	return out
 
 
-## Server: sends every enemy pilot (a wing pilot aboard an enemy ship, its
+## Server: sends every enemy pilot (one it made, aboard an enemy ship, its
 ## carriers' passengers among them, who then launch) to attack the target:
 ## an INTERCEPT assigned outright, so it is followed from the gate 50 km out,
-## beyond the doctrine's intercept_range (CrewOrders.can_do); near it they
+## beyond the doctrine's intercept_range, and needs no air group
+## (CrewOrders.given_to): its anchor is the target, not the pilot's carrier. Near it they
 ## fight whatever hostile is nearest (Engagement), defenders or the target.
 ## Re-aimed as the target moves; orders of pilots no longer in the world are
 ## cancelled.
@@ -141,7 +148,7 @@ func order_attack() -> void:
 	var seen := {}
 	for ship in enemies():
 		for pilot: Character in ship.get_crew():
-			if pilot.faction == null or not pilot.faction.is_wing:
+			if not is_own_pilot(pilot):
 				continue
 			seen[pilot.pilot_id] = true
 			if target == null:
@@ -161,6 +168,11 @@ func order_attack() -> void:
 		if not seen.has(pilot_id):
 			board.cancel(_orders[pilot_id])
 			_orders.erase(pilot_id)
+
+
+## Whether [param character] is one of the pilots it made, whom it orders.
+func is_own_pilot(character: Character) -> bool:
+	return _pilots.has(character.pilot_id)
 
 
 ## The ship waves attack (rules.target_name), or null.
@@ -241,7 +253,7 @@ func _make_wave(point: SpaceObject, tick: int) -> int:
 		var angle := TAU * i / maxi(1, fighters)
 		var ring := maxf(maxf(120.0, SPACING * fighters / TAU), broadest + SPACING if broadest > 0.0 else 0.0)
 		var offset := Vector2(cos(angle), sin(angle)) * ring
-		var fighter := _make_ship(rules.fighter_id, "Raider %d-%d" % [wave, i + 1], rules.pilot_faction,
+		var fighter := _make_ship(rules.fighter_id, "Raider %d-%d" % [wave, i + 1], rules.faction,
 				system, point, hazard, offset, tick, ride_ticks)
 		if fighter:
 			made += 1
@@ -285,15 +297,18 @@ static func clear_depth(hazard: VortexHazard, offset: Vector2, radius: float) ->
 	return maxf(depth, 0.0)
 
 
-## Seats a new NPC aboard [param ship]: a pilot (rules.pilot_faction) or of
-## the enemy's own faction, at [param console] (empty: a passenger).
+## Seats a new NPC of the enemy's faction aboard [param ship], at
+## [param console] (empty: a passenger); a [param pilot] is one of its own,
+## whom it orders to attack (order_attack).
 func _crew(ship: Ship, crew_name: String, pilot: bool, console: String) -> void:
 	var crew := ScenarioCrew.new()
 	crew.name = crew_name
-	crew.faction = rules.pilot_faction if pilot else rules.faction
+	crew.faction = rules.faction
 	crew.console = NodePath(console)
-	ScenarioLoader.spawn_crew(ship, crew, ship.faction, _galaxy.factions, _galaxy.ids,
+	var made := ScenarioLoader.spawn_crew(ship, crew, ship.faction, _galaxy.factions, _galaxy.ids,
 			multiplayer.get_unique_id())
+	if pilot and made:
+		_pilots[made.pilot_id] = true
 
 
 func _ticks(seconds: float) -> int:
