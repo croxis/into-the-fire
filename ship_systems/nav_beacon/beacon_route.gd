@@ -7,7 +7,13 @@ extends SpaceObjectComponent
 ## 2026-12-13: hostile ships may use any exit). The nearest one is handed to the
 ## beacon's gate (JumpGateControl.arrival), which opens for it at the beacon
 ## (auto-open) and stays open while it is still within range. Every ship
-## arriving is told if the gate can't open yet (JumpGateControl.tell_waiting).
+## arriving is told if the gate can't open yet (JumpGateControl.tell_waiting),
+## and keeps arriving while it waits, so the gate opens for it once it can.
+##
+## A ship already within range that was never further out (it came out of this
+## gate's exit, which is near the beacon) doesn't make the gate open; one that
+## wants to go there anyway asks (ask_for_exit: an NPC travelling there, NPC
+## travel slice 3, owner 2026-12-14) and is then arriving like the others.
 ##
 ## Later (hyperspace design): answer only ships that chose this beacon as their
 ## destination, since halos overlap at small scales.
@@ -48,6 +54,15 @@ func gate() -> SpaceObject:
 				_gate = o
 				break
 	return _gate
+
+
+## Server: [param ship] wants this beacon's exit. From the next tick it is
+## arriving (the gate opens for it, or once it can), until it goes in or leaves
+## arrival_range, even if it was never further out. Never from a client: an NPC's
+## pilot, on the server.
+func ask_for_exit(ship: Ship) -> void:
+	if ship and multiplayer.is_server():
+		_away[ship.get_instance_id()] = true
 
 
 ## Server, each tick: hands the gate the nearest ship arriving, or null.

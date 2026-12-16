@@ -8,6 +8,9 @@
 [ext_resource type="Script" uid="uid://bfoyes2epfa63" path="res://ai/tasks/travel/await_vortex.gd" id="6_await"]
 [ext_resource type="Script" uid="uid://cf2y3nmpkvuhs" path="res://ai/tasks/travel/enter_vortex.gd" id="7_enter"]
 [ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="8_ride"]
+[ext_resource type="Script" uid="uid://c4aexd55keq5m" path="res://ai/tasks/travel/follow_beam.gd" id="9_beam"]
+[ext_resource type="Script" uid="uid://w5biv0e18p5p" path="res://ai/tasks/travel/hold_near_beacon.gd" id="10_hold"]
+[ext_resource type="Script" uid="uid://bwe64bl1ds1uh" path="res://ai/tasks/travel/await_exit_vortex.gd" id="11_await_exit"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
 
@@ -27,12 +30,22 @@ children = [SubResource("BTCondition_dest"), SubResource("BTAction_done")]
 [sub_resource type="BTCondition" id="BTCondition_hyper"]
 script = ExtResource("3_hyper")
 
-[sub_resource type="BTFail" id="BTFail_crossing"]
-custom_name = "Cross hyperspace (slice 3)"
+[sub_resource type="BTAction" id="BTAction_beam"]
+script = ExtResource("9_beam")
+
+[sub_resource type="BTAction" id="BTAction_hold"]
+script = ExtResource("10_hold")
+
+[sub_resource type="BTAction" id="BTAction_await_exit"]
+script = ExtResource("11_await_exit")
+
+[sub_resource type="BTAction" id="BTAction_enter_exit"]
+script = ExtResource("7_enter")
+exit = true
 
 [sub_resource type="BTSequence" id="BTSequence_crossing"]
-custom_name = "Crossing"
-children = [SubResource("BTCondition_hyper"), SubResource("BTFail_crossing")]
+custom_name = "Cross hyperspace by the beam"
+children = [SubResource("BTCondition_hyper"), SubResource("BTAction_beam"), SubResource("BTAction_hold"), SubResource("BTAction_await_exit"), SubResource("BTAction_enter_exit")]
 
 [sub_resource type="BTAction" id="BTAction_approach"]
 script = ExtResource("4_approach")

@@ -172,6 +172,28 @@ func test_a_ship_that_came_out_at_the_point_does_not_reopen_the_gate() -> void:
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "it has not been away yet")
 
 
+func test_a_ship_inside_range_that_asks_gets_the_exit() -> void:
+	# NPC travel slice 3 (owner, 2026-12-14): a ship already within range that
+	# was never further out (it came out here, then was sent back) asks.
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 2000))
+	_run(1, 10)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+	route.ask_for_exit(ship)
+	_run(11, 12)
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+
+
+func test_a_ship_that_asks_while_the_gate_recharges_gets_it_once_ready() -> void:
+	_recharging_from(1)
+	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 2000))
+	route.ask_for_exit(ship)
+	_run(2, 10)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "still recharging")
+	var ready := 1 + drive.recharge_ticks()
+	_run(ready - 2, ready + 1)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "kept asking: open once ready")
+
+
 func test_coming_back_to_the_point_opens_it() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 2000))
 	_tick(1)

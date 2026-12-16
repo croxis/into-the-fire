@@ -1,0 +1,266 @@
+extends GutTest
+## NPC hyperspace travel, slice 3 (owner-approved plan, 2026-12-14): an NPC on a
+## TRAVEL order that is in hyperspace follows the tachyon beam to its
+## destination's beacon (AiPilot.follow_beam: toward the beacon's catalogue
+## place, pushed back toward the beam's middle by what the server measures for
+## its own ship, Ship.beam), while the currents push it off. It slows to hold in
+## the calm zone near the beacon, waits there for the exit (a yellow entry at the
+## beacon, which BeaconRoute opens), flies in, and completes the order in the
+## destination system.
+
+const Ticks := preload("res://tests/unit/ticks.gd")
+
+## The two systems' places in hyperspace, 50 km apart, the way between them
+## not along an axis.
+const ORIGIN_POINT := Vector3(10000, 2000, -5000)
+const DESTINATION_POINT := ORIGIN_POINT + Vector3(30000, 0, 40000)
+
+var galaxy: Galaxy
+var origin: System
+var destination: System
+var hyperspace: System
+var gate: SpaceObject  # The destination's.
+var drive: JumpDrive
+var b5: Faction
+var _saved_tick := 0
+var _lost := []  # Ships destroyed during the test.
+
+
+func before_each() -> void:
+	_saved_tick = NetworkTime._tick
+	_lost.clear()
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	galaxy.state.world_seed = 1234
+	b5 = galaxy.factions.create("Babylon 5")
+	origin = _system("Origin", ORIGIN_POINT)
+	destination = _system("Destination", DESTINATION_POINT)
+	hyperspace = Content.instantiate(Zones.HYPERSPACE)
+	galaxy.zones.add_system(hyperspace)
+	assert_gt(hyperspace.currents_rms, 0.0, "currents on")
+	gate = destination.get_objects().filter(func(o: SpaceObject) -> bool: return o.name == "Gate")[0]
+	drive = gate.get_component(JumpDrive)
+	NavBeacons.place_all(galaxy)
+
+
+func after_each() -> void:
+	NetworkTime._tick = _saved_tick  # netfox doesn't run in tests: the tasks read this one.
+
+
+func _system(title: String, point: Vector3) -> System:
+	var s: System = preload("res://systems/system_template.tscn").instantiate()
+	s.name = title
+	s.hyperspace_point = point
+	galaxy.zones.add_system(s)
+	var g: SpaceObject = Content.instantiate(&"b5:jump_gate")
+	g.ship_id = galaxy.ids.next_ship()
+	g.name = "Gate"
+	s.add_object(g)
+	return s
+
+
+## The way from the origin's beacon to the destination's.
+func _way() -> Vector3:
+	return (DESTINATION_POINT - ORIGIN_POINT).normalized()
+
+
+## An NPC at the controls of a Starfury in hyperspace at [param at], moving at
+## [param velocity].
+func _npc(at: Vector3, velocity := Vector3.ZERO) -> Character:
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.name = "Traveller"
+	fighter.faction_id = b5.faction_id
+	hyperspace.add_ship(fighter)
+	fighter.place(Transform3D(Basis.looking_at(_way()), at))
+	fighter.linear_velocity = velocity
+	fighter.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Navigator", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_true((fighter.get_node("Consoles/Cockpit") as Console).occupy(pilot), "at the helm")
+	return pilot
+
+
+## One just out of the origin's gate: 6 km along the beam and 1 km off it,
+## riding out at 800 m/s, as the exit leaves ships.
+func _just_arrived() -> Character:
+	var off := _way().cross(Vector3.UP).normalized() * 1000.0
+	return _npc(ORIGIN_POINT + _way() * 6000.0 + off, _way() * 800.0)
+
+
+func _travel(pilot: Character) -> Objective:
+	return galaxy.state.objectives.assign(Objective.Type.TRAVEL, 0, pilot.pilot_id, b5.faction_id,
+			{"destination": "Destination"}, "Travel to Destination")
+
+
+## Runs [param count] ticks from [param tick], keeping NetworkTime.tick in step.
+func _run(count: int, tick: int, per_frame := 4) -> int:
+	var batch := 20
+	var done := 0
+	while done < count:
+		NetworkTime._tick = tick + done
+		await Ticks.run(batch, tick + done, per_frame)
+		done += batch
+	NetworkTime._tick = tick + done
+	return tick + done
+
+
+## The ship with [param ship_id] in [param zone], or null.
+func _ship_in(zone: System, ship_id: int) -> Ship:
+	for s in zone.get_ships():
+		if s.ship_id == ship_id and not s.is_queued_for_deletion():
+			return s
+	return null
+
+
+## How far [param at] is from the beam's middle (the line between the beacons).
+func _off_beam(at: Vector3) -> float:
+	return at.distance_to(Geometry3D.get_closest_point_to_segment(at, ORIGIN_POINT, DESTINATION_POINT))
+
+
+# Steering (AiPilot.beam_wanted) ----------------------------------------------
+
+const BRAKE := 11.0
+const LIMIT := 1500.0
+
+
+func test_on_the_beam_it_flies_straight_for_the_beacon_under_the_limit() -> void:
+	var w := AiPilot.beam_wanted(Vector3(0, 0, -200000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
+	assert_almost_eq(w.normalized(), Vector3.FORWARD, Vector3.ONE * 1e-6)
+	assert_lt(w.length(), LIMIT, "room under the limit to correct")
+	assert_gt(w.length(), LIMIT * 0.8, "near the limit")
+
+
+func test_off_the_beam_it_is_pushed_back_sideways() -> void:
+	var to_beacon := Vector3(0, 0, -200000)
+	var half := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3.RIGHT)
+	var faint := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.1, Vector3.RIGHT)
+	assert_gt(half.x, 0.0, "toward the beam's middle")
+	assert_gt(faint.x, half.x, "harder the weaker the signal")
+	var slanted := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3(1, 0, -1).normalized())
+	var straight := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3.ZERO)
+	assert_almost_eq(slanted.z, straight.z, 0.01, "sideways only: the speed along the way is the beacon's")
+
+
+func test_it_slows_to_stop_short_of_the_beacon() -> void:
+	var near := AiPilot.beam_wanted(Vector3(0, 0, -5000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
+	assert_lt(near.length(), sqrt(2.0 * BRAKE * 2000.0) + 0.01, "it can still stop 3 km short")
+	var there := AiPilot.beam_wanted(Vector3(0, 0, -2900), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
+	assert_almost_eq(there.length(), 0.0, 0.01)
+
+
+# The travel tree --------------------------------------------------------------
+
+func test_the_crossing_leg_follows_the_beam_waits_and_goes_out() -> void:
+	var tree: BehaviorTree = load("res://ai/trees/travel.tres")
+	var legs: BTTask = tree.root_task
+	var crossing: BTTask = legs.get_child(2)
+	var scripts := []
+	for i in crossing.get_child_count():
+		scripts.append(crossing.get_child(i).get_script())
+	assert_eq(scripts, [load("res://ai/tasks/travel/in_hyperspace.gd"), load("res://ai/tasks/travel/follow_beam.gd"),
+			load("res://ai/tasks/travel/hold_near_beacon.gd"), load("res://ai/tasks/travel/await_exit_vortex.gd"),
+			load("res://ai/tasks/travel/enter_vortex.gd")])
+	assert_true(crossing.get_child(4).get("exit"), "the exit's entry, not the origin gate's")
+
+
+# Crossing ---------------------------------------------------------------------
+
+func test_an_npc_crosses_to_its_destination() -> void:
+	var pilot := _just_arrived()
+	var id := pilot.current_ship.ship_id
+	var order := _travel(pilot)
+	var tick := 100
+	var worst := 0.0  # Farthest off the beam's middle on the way.
+	var pushed := 0.0  # Largest current met.
+	var at_calm := INF  # How far off the beam's middle it reached the calm zone.
+	while tick < 100 + 60 * 300 and _ship_in(destination, id) == null and _lost.is_empty():
+		tick = await _run(60, tick)
+		var ship := _ship_in(hyperspace, id)
+		if ship and ship.entry_ride == null:
+			worst = maxf(worst, _off_beam(ship.global_position))
+			pushed = maxf(pushed, hyperspace.current_at(ship.global_position, ship.seconds_for(tick)).length())
+			if at_calm == INF and ship.global_position.distance_to(DESTINATION_POINT) < HyperspaceCurrents.CALM_WITHIN:
+				at_calm = _off_beam(ship.global_position)
+	gut.p("Crossed in %.0f s, at most %.0f m off the beam (%.0f m at the calm zone), currents up to %.0f m/s"
+			% [(tick - 100) / 60.0, worst, at_calm, pushed])
+	assert_eq(_lost, [], "never touched a vortex")
+	assert_not_null(_ship_in(destination, id), "in the destination system")
+	assert_gt(pushed, 20.0, "the currents pushed it")
+	assert_lt(worst, 3000.0, "never lost the beam's signal")
+	assert_lt(at_calm, 150.0, "brought back from 1 km off to the beam's middle")
+	tick = await _run(60 * 5, tick)
+	assert_eq(order.state, Objective.State.COMPLETED, "the order is done")
+
+
+func test_with_the_exit_gate_recharging_it_holds_then_goes_through() -> void:
+	# The destination's gate closed just before: it is ready again only after
+	# the NPC has reached the calm zone.
+	assert_true(drive.open(0))
+	assert_true(drive.close(30))
+	var pilot := _just_arrived()
+	var id := pilot.current_ship.ship_id
+	_travel(pilot)
+	var tick := 100
+	var held := false  # Seen slow in the calm zone while the gate was recharging.
+	while tick < 100 + 60 * 400 and _ship_in(destination, id) == null and _lost.is_empty():
+		tick = await _run(60, tick)
+		var ship := _ship_in(hyperspace, id)
+		if ship and drive.recharge_left(tick) > 0 \
+				and ship.global_position.distance_to(DESTINATION_POINT) < HyperspaceCurrents.CALM_WITHIN \
+				and ship.linear_velocity.length() < 20.0:
+			held = true
+	assert_true(held, "held near the beacon while the gate recharged")
+	assert_eq(_lost, [])
+	assert_not_null(_ship_in(destination, id), "went through once it opened")
+
+
+func test_an_order_cancelled_mid_crossing_stops_it_in_hyperspace() -> void:
+	var pilot := _just_arrived()
+	var ship := pilot.current_ship
+	var order := _travel(pilot)
+	var tick := 100
+	while tick < 100 + 60 * 120 and ship.global_position.distance_to(ORIGIN_POINT) < 15000.0:
+		tick = await _run(20, tick)
+	assert_gt(ship.linear_velocity.length(), 200.0, "under way")
+	var cancelled_at := ship.global_position
+	galaxy.state.objectives.cancel(order.id)
+	tick = await _run(60 * 40, tick)
+	assert_eq(_lost, [])
+	assert_true(is_instance_valid(ship) and _ship_in(hyperspace, ship.ship_id) == ship, "still in hyperspace")
+	assert_lt(ship.linear_velocity.length(), 5.0, "stopped, not drifting on (no autobreak here)")
+	assert_lt(ship.global_position.distance_to(cancelled_at), 16000.0, "braking hard, not planning a long stop")
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "short of the beacon's range: no exit")
+
+
+func test_a_ship_flying_up_without_asking_still_gets_the_exit() -> void:
+	# A player's ship, as before this slice: coming in from beyond 15 km is
+	# enough. No one aboard: nothing flies it but its own momentum.
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	hyperspace.add_ship(ship)
+	ship.place(Transform3D(Basis.looking_at(_way()), DESTINATION_POINT - _way() * 16000.0))
+	ship.linear_velocity = _way() * 300.0
+	var tick := 100
+	while tick < 100 + 60 * 30 and drive.target != TimedEffect.Target.OPEN:
+		tick = await _run(20, tick)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "opened for it")
+	assert_true(drive.is_inbound())
+
+
+# Threading the exit's entry ---------------------------------------------------
+
+func test_stopping_short_of_the_exit_holds_where_it_is() -> void:
+	# The exit's entry was made by a gate in another system: no holding at a
+	# point beside that gate.
+	var pilot := _npc(DESTINATION_POINT - _way() * 4000.0)
+	var route := NpcTravel.beacon_route(galaxy, "Destination")
+	route.ask_for_exit(pilot.current_ship)
+	var tick := 100
+	while tick < 100 + 60 * 20 and NpcTravel.exit_vortex(galaxy, "Destination") == null:
+		tick = await _run(20, tick)
+	var entry := NpcTravel.exit_vortex(galaxy, "Destination")
+	assert_not_null(entry, "the exit's entry opened")
+	pilot.ai_pilot.thread_vortex(entry)
+	pilot.ai_pilot.stop_threading(pilot.current_ship)
+	assert_lt(pilot.ai_pilot.current_target().distance_to(pilot.current_ship.global_position), 1.0,
+			"holds where it is")

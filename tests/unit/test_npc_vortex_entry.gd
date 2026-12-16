@@ -234,7 +234,7 @@ func test_an_npc_on_a_travel_order_goes_into_hyperspace() -> void:
 		tick = await _run(60, tick)
 	assert_not_null(_in_hyperspace(id), "in hyperspace")
 	assert_eq(_lost, [])
-	assert_eq(order.state, Objective.State.FILLED, "still travelling: the crossing is slice 3")
+	assert_eq(order.state, Objective.State.FILLED, "still travelling: it has yet to cross")
 
 
 func test_a_vortex_closing_before_it_is_in_leaves_it_outside() -> void:

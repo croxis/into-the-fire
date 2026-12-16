@@ -10,9 +10,12 @@ extends RefCounted
 ## (a gate's ship_id, never the gate). The order itself is on the board by
 ## pilot ID, which survives the jump.
 ##
-## Slice 1: the origin leg. Fly to a point APPROACH_DISTANCE outside the gate's
-## vortex mouth, ask the gate to open (again while it recharges), wait for the
-## vortex. Entering it, crossing hyperspace and leaving are later slices.
+## Origin leg (slices 1, 2): fly to a point APPROACH_DISTANCE outside the
+## gate's vortex mouth, ask the gate to open (again while it recharges), wait
+## for the vortex, go in. Hyperspace leg (slice 3): follow the beam to the
+## destination's beacon (AiPilot.follow_beam), hold EXIT_HOLD_DISTANCE short of
+## it in the calm zone, wait for the exit (asking the beacon's BeaconRoute), go
+## in. In the destination system the order is done.
 
 ## Which part of the trip the ship is on.
 enum Leg { ORIGIN, HYPERSPACE, DESTINATION }
@@ -23,6 +26,11 @@ const APPROACH_DISTANCE := 2000.0
 ## How slow, relative to the gate, a pilot at the approach point must be to
 ## count as settled there, m/s.
 const SETTLED_SPEED := 10.0
+## How far short of the destination's beacon a pilot in hyperspace holds while
+## its exit opens, m: well inside the calm zone (HyperspaceCurrents.CALM_WITHIN,
+## 15 km), and twice AiPilot.STAGE out from the mouth, which opens at the
+## beacon facing it, so it goes in from where it waits.
+const EXIT_HOLD_DISTANCE := 3000.0
 
 
 ## Whether [param character] can fly a TRAVEL order: at a helm of a ship that
@@ -170,3 +178,46 @@ static func vortex_open(gate: SpaceObject, tick: int) -> Variant:
 static func complete(character: Character, galaxy: Galaxy, objective: Objective) -> void:
 	galaxy.state.objectives.complete(objective.id)
 	Log.log([character.name, " arrived: ", objective.description], Log.MessageType.INFO)
+
+
+## The destination's beacon in hyperspace's watch (BeaconRoute: its gate opens
+## for ships arriving there), or null (no such system, or it has no beacon).
+## Server: a route knows its system only there.
+static func beacon_route(galaxy: Galaxy, destination: String) -> BeaconRoute:
+	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
+	if hyperspace == null:
+		return null
+	for route: BeaconRoute in galaxy.get_tree().get_nodes_in_group(BeaconRoute.GROUP):
+		if route.object and route.object.get_viewport() == hyperspace and is_instance_valid(route.system) \
+				and String(route.system.name) == destination and not route.object.is_queued_for_deletion():
+			return route
+	return null
+
+
+## Where the destination's beacon is in hyperspace: its system's place from the
+## star catalogue (public: any pilot may know it), or System.NO_HYPERSPACE_POINT.
+static func beacon_place(galaxy: Galaxy, destination: String) -> Vector3:
+	var system := galaxy.zones.get_system(destination) if galaxy else null
+	return system.hyperspace_point if system else System.NO_HYPERSPACE_POINT
+
+
+## The exit to [param destination] in hyperspace: the yellow entry at its
+## beacon, made by its gate opening for a ship there (JumpDrive.is_inbound),
+## until it has gone (it may be opening, open or closing: point_open), or null.
+## Whoever it opened for, any ship may use it (owner, 2026-12-13).
+static func exit_vortex(galaxy: Galaxy, destination: String) -> SpaceObject:
+	var route := beacon_route(galaxy, destination)
+	var gate := route.gate() if route else null
+	var drive := gate.get_component(JumpDrive) as JumpDrive if gate else null
+	if drive == null or not drive.is_inbound():
+		return null
+	return drive.exit_point()
+
+
+## Whether the vortex at jump point [param point] is fully open at
+## [param tick]; null when it is not opening at all (gone, or closing).
+static func point_open(point: SpaceObject, tick: int) -> Variant:
+	var timeline := point.get_component(VortexTimeline) as VortexTimeline if point else null
+	if timeline == null or timeline.target != TimedEffect.Target.OPEN:
+		return null
+	return timeline.is_open(tick)

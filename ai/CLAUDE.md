@@ -73,7 +73,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   still defends itself; the act node is dynamic because a plain selector would resume a RUNNING travel leg
   without looking for a fight. travel.tres picks the leg from where the ship is, re-checked each tick: a jump
   makes a new character (`ZoneTransfer`), so nothing may be remembered but plain blackboard data (gate
-  `ship_id`). Destination: complete. Hyperspace: fails (slice 3). Origin: fly to 2 km out on the
+  `ship_id`). Destination: complete. Hyperspace (slice 3): `FollowBeam`, `HoldNearBeacon` (3 km short, calm
+  zone), `AwaitExitVortex` (asks `BeaconRoute.ask_for_exit`, waits while the gate recharges), `EnterVortex`
+  with `exit` (the yellow entry at the beacon; its maker gate is in the other system). Origin: fly to 2 km out on the
   `VortexMouth`'s +Z (anchored to the gate, which may ride rails), ask (`RequestJump` in RepeatUntilSuccess +
   2 s Cooldown while recharging), await the open vortex (`NetworkTime.tick`), `EnterVortex` (slice 2:
   `AiPilot.thread_vortex`, until its entry ride starts; fails if the vortex closes or the order changes);
@@ -83,6 +85,11 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   than 1.5 km, in at 150 m/s once within 300 m and drifting under 15 m/s, unless `VortexApproach.predict`
   sees a wall or a crossing outside the safe window (then it brakes back). Waits while not fully open; if
   the vortex goes, holds at its stage point, moving with the gate. Tests: `test_npc_vortex_entry.gd`.
+- **Following a beam** (`AiPilot.follow_beam(beacon, short)`, `beam_wanted`): straight for the beacon's catalogue
+  place at 0.9 of the speed limit, braking in time to stop `short` of it, pushed sideways toward the beam by
+  `Ship.beam.toward * 200 * (1 - strength)` (its own ship's signal only, fog of war); currents are undone by that
+  feedback, no forecast. Left early, `halt()` turns to brake on its main engines and holds (no autobreak in hyperspace).
+  Tests: `test_npc_crossing.gd` (two systems 50 km apart, currents on).
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.
