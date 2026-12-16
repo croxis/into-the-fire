@@ -153,6 +153,21 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String) 
 		return
 	faction.add_member(player_pilot)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
+	join_air_group(spawn_ship, player_pilot)
+
+
+## Server: a player who spawned aboard [param carrier] joins the wing of its
+## air group with the fewest living pilots (AirGroups.smallest_wing; owner,
+## 2026-12-15), so they can take its patrols and intercepts as its NPC pilots
+## do. A ship with no air group: nothing. The server picks; a client names no
+## wing (PvE and PvP players will pick one, checked here, in a later slice).
+func join_air_group(carrier: Ship, pilot: Character) -> void:
+	var groups: AirGroups = _galaxy.state.air_groups
+	var wing := groups.smallest_wing(carrier.ship_id)
+	if wing.is_empty():
+		return
+	groups.add(carrier.ship_id, wing, pilot.pilot_id)
+	Log.log([pilot.name, " joined ", wing, " of ", carrier.name], Log.MessageType.INFO)
 
 
 ## Server: a client's join menu wants [param faction_id]'s spawn points. Only for
@@ -215,15 +230,21 @@ func _resumed() -> void:
 # Server: respawn ------------------------------------------------------------
 
 ## Server: [param ship] is being destroyed (Ship.destroyed); its crew go where
-## the rules say. The ship itself is handled elsewhere.
+## the rules say. The ship itself is handled elsewhere. Whoever does not come
+## back dies, and leaves their wing, so wings count living pilots. One who
+## respawns keeps their pilot ID (Character.serialize), and so their wing,
+## wherever they respawn (owner, 2026-12-15).
 func on_ship_destroyed(ship: Ship) -> void:
 	var system: System = ship.get_current_system()
-	if system == null:
-		return
 	for old_pilot: Character in ship.get_crew():
-		if not rules.respawns(old_pilot):
-			continue
-		var carrier := system.nearest_carrier_for(old_pilot, ship)
-		if carrier:
-			#TODO: Generalize this to a multicrew craft
-			carrier.spawn_crew(old_pilot.serialize())
+		var carrier := system.nearest_carrier_for(old_pilot, ship) \
+				if system and rules.respawns(old_pilot) else null
+		#TODO: Generalize this to a multicrew craft
+		if carrier == null or carrier.spawn_crew(old_pilot.serialize()) == null:
+			_died(old_pilot)
+
+
+## Server: [param pilot] is dead (their character goes with their ship). A
+## player spawns again as a new pilot, with a new pilot ID.
+func _died(pilot: Character) -> void:
+	_galaxy.state.air_groups.remove(pilot.pilot_id)

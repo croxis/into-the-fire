@@ -63,3 +63,25 @@ func test_the_record_survives_json() -> void:
 
 func test_a_world_starts_with_none() -> void:
 	assert_eq(WorldState.new().air_groups.wings(1), PackedStringArray())
+
+
+func test_the_smallest_wing_has_the_fewest_pilots() -> void:
+	# Where a Sandbox player who spawns aboard is put (owner, 2026-12-15).
+	groups.add(5, "Zeta Wing", 11)
+	groups.add(5, "Zeta Wing", 12)
+	groups.add(5, "Alpha Wing", 13)
+	assert_eq(groups.smallest_wing(5), "Alpha Wing")
+	groups.add(5, "Alpha Wing", 14)
+	assert_eq(groups.smallest_wing(5), "Zeta Wing", "a tie: the wing named first")
+
+
+func test_an_emptied_wing_is_the_smallest() -> void:
+	groups.add(5, "Zeta Wing", 11)
+	groups.add(5, "Alpha Wing", 12)
+	groups.add(5, "Alpha Wing", 13)
+	groups.remove(11)  # Zeta Wing's only pilot died.
+	assert_eq(groups.smallest_wing(5), "Zeta Wing")
+
+
+func test_a_ship_with_no_air_group_has_no_smallest_wing() -> void:
+	assert_eq(groups.smallest_wing(5), "")

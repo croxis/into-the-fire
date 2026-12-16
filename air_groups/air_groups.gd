@@ -62,6 +62,22 @@ func pilots(carrier_id: int, wing: String) -> Array[int]:
 	return out
 
 
+## The wing of [param carrier_id]'s air group with the fewest pilots, where a
+## player who spawns aboard joins (SpawnService, owner 2026-12-15); on a tie,
+## the one named first. Empty: the carrier has no air group. Counts are of
+## living pilots, since the dead are taken out (SpawnService.on_ship_destroyed).
+func smallest_wing(carrier_id: int) -> String:
+	var best := ""
+	var fewest := 0
+	var wings_here: Dictionary = _carriers.get(carrier_id, {})
+	for wing: String in wings_here:
+		var size: int = wings_here[wing].size()
+		if best.is_empty() or size < fewest:
+			best = wing
+			fewest = size
+	return best
+
+
 ## Plain data for a save: [{carrier_id, wings: [{name, pilots}]}].
 func to_data() -> Array:
 	var out := []

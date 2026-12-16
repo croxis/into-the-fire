@@ -121,8 +121,12 @@ Nothing changes relations during play yet.
 group: by the carrier's ship ID, its named wings, each a list of pilot IDs. A pilot is in at most one
 wing. IDs, not nodes, because a pilot is a new `Character` node each time they launch or dock, and so
 the record can be saved as it is (`to_data` / `from_data`; nothing saves `WorldState` yet). A world
-restart starts with none. Nothing takes a dead pilot or a destroyed carrier out yet: IDs are never
-reused, so a stale one matches nobody, but count a wing's living pilots, not its IDs.
+restart starts with none. A pilot who dies leaves their wing, so a wing counts living pilots: a crew
+member who doesn't come back when their ship is destroyed (`SpawnService.on_ship_destroyed`: no
+respawn, no carrier, or a full one). One who respawns keeps their pilot ID, and so their wing, wherever
+they respawn (owner, 2026-12-15). A disconnected player's character stays in the world, and their
+wing. A player who spawns again after dying is a new pilot with a new ID. A destroyed carrier's air
+group stays (its pilots may live on aboard other ships); nothing has decided what becomes of it yet.
 
 - **Who flies a carrier's patrols and intercepts**: the pilots of the air group of the carrier that
   posted them (the objective's `anchor_ship_id`; `CrewOrders.flies_for`). Being in the carrier's
@@ -133,8 +137,10 @@ reused, so a stale one matches nobody, but count a wing's living pilots, not its
   four wings (owner, 2026-12-15), all in Babylon 5's faction: Alpha (Lt Rhys Calder, Lt Anya Petrova),
   Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's
   wing factions, and Zeta (Karren Waffer, Doe John, Susan B. Anntonny).
-- **Not yet** (owner, 2026-12-15): Sandbox players are put in a wing of the carrier they spawn aboard;
-  PvE and PvP players pick their wing; in an arena, the wings of one air group fight each other (PvP);
+- **Players join one** when they spawn aboard a carrier with an air group: its wing with the fewest
+  living pilots, the first named on a tie (`SpawnService.join_air_group`, `AirGroups.smallest_wing`;
+  owner, 2026-12-15). The server picks; clients name no wing.
+- **Not yet** (owner, 2026-12-15): PvE and PvP players pick their wing; in an arena, the wings of one air group fight each other (PvP);
   the wave director's Raiders; clients don't receive air groups.
 
 ## Fog of war
