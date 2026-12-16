@@ -130,7 +130,9 @@ reused, so a stale one matches nobody, but count a wing's living pilots, not its
   carrier of their side, until the other scenarios move over.
 - **How pilots join one**: a scenario names a crew member's `wing` (`ScenarioCrew.wing`), and they join
   that wing of the ship they start aboard (`ScenarioLoader.spawn_crew`). The Sandbox's Babylon 5 has
-  Zeta Wing: Karren Waffer, Doe John and Susan B. Anntonny, in Babylon 5's faction.
+  four wings (owner, 2026-12-15), all in Babylon 5's faction: Alpha (Lt Rhys Calder, Lt Anya Petrova),
+  Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's
+  wing factions, and Zeta (Karren Waffer, Doe John, Susan B. Anntonny).
 - **Not yet** (owner, 2026-12-15): Sandbox players are put in a wing of the carrier they spawn aboard;
   PvE and PvP players pick their wing; in an arena, the wings of one air group fight each other (PvP);
   the wave director's Raiders; clients don't receive air groups.

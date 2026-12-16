@@ -52,6 +52,42 @@ script = ExtResource("5_tgw0d")
 name = "Lt Commendar Eekvonova"
 rank = "Lieutenant Commander"
 
+[sub_resource type="Resource" id="Resource_pilotA1"]
+script = ExtResource("5_tgw0d")
+name = "Lt Rhys Calder"
+rank = "Lieutenant"
+wing = "Alpha Wing"
+
+[sub_resource type="Resource" id="Resource_pilotA2"]
+script = ExtResource("5_tgw0d")
+name = "Lt Anya Petrova"
+rank = "Lieutenant"
+wing = "Alpha Wing"
+
+[sub_resource type="Resource" id="Resource_pilotB1"]
+script = ExtResource("5_tgw0d")
+name = "Lt Kwame Osei"
+rank = "Lieutenant"
+wing = "Beta Wing"
+
+[sub_resource type="Resource" id="Resource_pilotB2"]
+script = ExtResource("5_tgw0d")
+name = "Lt Lena Marsh"
+rank = "Lieutenant"
+wing = "Beta Wing"
+
+[sub_resource type="Resource" id="Resource_pilotD1"]
+script = ExtResource("5_tgw0d")
+name = "Lt Tomas Reyes"
+rank = "Lieutenant"
+wing = "Delta Wing"
+
+[sub_resource type="Resource" id="Resource_pilotD2"]
+script = ExtResource("5_tgw0d")
+name = "Lt Hana Sato"
+rank = "Lieutenant"
+wing = "Delta Wing"
+
 [sub_resource type="Resource" id="Resource_u8g8j"]
 script = ExtResource("5_tgw0d")
 name = "Karren Waffer"
@@ -81,7 +117,7 @@ script = ExtResource("4_jdg3x")
 content_id = &"b5:babylon_5"
 system = &"b5:ran"
 faction = "Babylon 5"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5")])
 rails_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_deckhy"]

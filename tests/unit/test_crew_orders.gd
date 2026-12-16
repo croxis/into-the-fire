@@ -210,8 +210,8 @@ func test_pve_launches_three_wing_pilots_on_patrol() -> void:
 
 func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	# The whole chain with an air group: Babylon 5's commander posts a patrol of
-	# 3 and its three fighter pilots (Zeta Wing, in Babylon 5's faction) claim
-	# it, launch and fly it; its other crew stay aboard.
+	# 3 and three pilots of its four wings (in Babylon 5's faction) claim it,
+	# launch and fly it; the rest stay aboard.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	world.scenario_id = &"b5:sandbox"
 	add_child_autofree(world)
@@ -228,19 +228,17 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 		await wait_physics_frames(30)
 		if fighters.all(func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
 			break
-	var flying: Array[int] = []
+	var groups := world.state.air_groups
+	assert_eq(groups.wings(b5_ship.ship_id),
+			PackedStringArray(["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]))
 	for fighter in fighters:
 		var pilot: Character = fighter.get_crew()[0]
-		flying.append(pilot.pilot_id)
+		# By ID: node names can't hold "." (Susan B. Anntonny's reads "Susan B_").
+		assert_eq(groups.carrier_of(pilot.pilot_id), b5_ship.ship_id,
+				"%s is in Babylon 5's air group" % pilot.name)
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
-	flying.sort()
-	# By ID: node names can't hold "." (Susan B. Anntonny's reads "Susan B_").
-	var zeta_wing := world.state.air_groups.pilots(b5_ship.ship_id, "Zeta Wing")
-	zeta_wing.sort()
-	assert_eq(zeta_wing.size(), 3, "Karren Waffer, Doe John and Susan B. Anntonny")
-	assert_eq(flying, zeta_wing, "Babylon 5's Zeta Wing is out")
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 3, "the commander, Eekvonova and Lt Mara Okafor stay aboard")
+	assert_eq(staff.size(), 9, "its other 6 pilots, the commander, Eekvonova and Lt Mara Okafor stay aboard")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:

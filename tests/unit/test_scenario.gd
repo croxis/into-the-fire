@@ -363,19 +363,23 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 			assert_eq(f.accept_players, joinable, "%s takes players: %s" % [faction_name, joinable])
 
 
-func test_sandbox_babylon_5s_air_group_is_its_three_fighter_pilots() -> void:
-	# Owner, 2026-12-14/15: the former Zeta Wing pilots, now a wing of Babylon
-	# 5's air group, in Babylon 5's faction.
+func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
+	# Owner, 2026-12-15: Alpha, Beta, Delta and Zeta Wing, all aboard Babylon 5
+	# in its faction. Zeta is the three former Zeta Wing pilots; the others
+	# have PvE's two pilots each.
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var wings := {}
 	for ship in sandbox.ships:
 		for crew in ship.crew:
 			if crew.wing:
-				wings[crew.name] = [ship.content_id, crew.wing, crew.faction]
+				assert_eq(ship.content_id, &"b5:babylon_5", "%s is aboard Babylon 5" % crew.name)
+				assert_eq(crew.faction, "", "%s is in the ship's faction" % crew.name)
+				wings.get_or_add(crew.wing, []).append(crew.name)
 	assert_eq_deep(wings, {
-		"Karren Waffer": [&"b5:babylon_5", "Zeta Wing", ""],
-		"Doe John": [&"b5:babylon_5", "Zeta Wing", ""],
-		"Susan B. Anntonny": [&"b5:babylon_5", "Zeta Wing", ""]})
+		"Alpha Wing": ["Lt Rhys Calder", "Lt Anya Petrova"],
+		"Beta Wing": ["Lt Kwame Osei", "Lt Lena Marsh"],
+		"Delta Wing": ["Lt Tomas Reyes", "Lt Hana Sato"],
+		"Zeta Wing": ["Karren Waffer", "Doe John", "Susan B. Anntonny"]})
 
 
 func test_sandbox_raiders_are_hostile_and_have_no_ships_yet() -> void:

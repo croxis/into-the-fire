@@ -111,9 +111,9 @@ carries them to clients, whose HUD colours read `System.arena`); Ran itself stay
 their places and beacons in hyperspace from the star catalogue (`test_world_builder.gd`).
 
 Its factions (owner, 2026-12-14): Earth Alliance > Earthforce (its military) > Babylon 5, and players may
-join any of the three. There are no wing factions: Babylon 5's three fighter pilots (Karren Waffer, Doe
-John, Susan B. Anntonny, in Babylon 5's faction) are Zeta Wing of its air group (`ScenarioCrew.wing`;
-`documentation/factions.md`, Carrier air groups), and fly its commander's patrol of 3
+join any of the three. There are no wing factions: Babylon 5's air group has Alpha, Beta, Delta and Zeta
+Wing (owner, 2026-12-15), nine NPC pilots in Babylon 5's faction (`ScenarioCrew.wing`;
+`documentation/factions.md`, Carrier air groups), and three of them fly its commander's patrol of 3
 (`test_sandbox_launches_babylon_5s_air_group_on_patrol`). Babylon 5 can be destroyed, and losing it doesn't end the
 game. The Raiders are a faction with no ships yet, hostile to the Earth Alliance by relations (-10,
 `ScenarioFaction.relations`; `documentation/factions.md`, Hostility and relations): they will prey on poorly
