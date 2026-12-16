@@ -232,8 +232,8 @@ func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 
 func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	# The whole chain with an air group: Babylon 5's commander posts a patrol of
-	# 3 and three pilots of its four wings (in Babylon 5's faction) claim it,
-	# launch and fly it; the rest stay aboard.
+	# 3 and a hyperspace patrol of 2 (slice 5), and five pilots of its four wings
+	# (in Babylon 5's faction) claim them, launch and fly them; the rest stay aboard.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	world.scenario_id = &"b5:sandbox"
 	add_child_autofree(world)
@@ -242,10 +242,14 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	var ran := System.find_for(b5_ship)
 	for i in 20:
 		await wait_physics_frames(30)  # The crew think once a second.
-		if _patrol_fighters(world, ran).size() >= 3:
+		if _patrol_fighters(world, ran).size() >= 5:
 			break
 	var fighters := _patrol_fighters(world, ran)
-	assert_eq(fighters.size(), 3, "three fighters out")
+	assert_eq(fighters.size(), 5, "five fighters out")
+	var kinds := fighters.map(func(f: Ship) -> Objective.Type:
+			return world.state.objectives.claimed_by(f.get_crew()[0].pilot_id)[0].type)
+	assert_eq(kinds.count(Objective.Type.PATROL), 3, "three on patrol")
+	assert_eq(kinds.count(Objective.Type.HYPERSPACE_PATROL), 2, "a pair for hyperspace")
 	for i in 6:
 		await wait_physics_frames(30)
 		if fighters.all(func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
@@ -260,7 +264,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 				"%s is in Babylon 5's air group" % pilot.name)
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 9, "its other 6 pilots, the commander, Eekvonova and Lt Mara Okafor stay aboard")
+	assert_eq(staff.size(), 7, "its other 4 pilots, the commander, Eekvonova and Lt Mara Okafor stay aboard")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:

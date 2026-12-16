@@ -15,7 +15,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   (doctrine), `PostPatrolObjective`, `PostInterceptObjectives` (`CommanderIntercept`: one INTERCEPT per
   remembered contact in its system within `patrol_radius`, `fighters_per_contact` slots, at the last known
   position, never the real one; follows moves over 250 m; forgotten: claimants rejoin the patrol if it has
-  room, else are recalled; posting cancelled). Doctrine `intercept_range` (owner, 2026-11-29) is how far
+  room, else are recalled; posting cancelled), `PostHyperspacePatrol` (doctrine `hyperspace_patrol`, below). Doctrine `intercept_range` (owner, 2026-11-29) is how far
   NPCs engage on their own, from their own ship: a posted intercept beyond it is left to players, one
   assigned outright is followed anyway. Wings use their parent's doctrine (`Faction.get_doctrine`).
   In the arena B5 is neutral to its wings, so its commander sees no threat there (owner, 2026-11-29).
@@ -58,7 +58,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   pilot an order was given to outright (`given_to`: the WaveDirector's Raiders), PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
 - **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a
-  dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot's faction
+  dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Hyperspace patrol, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot's faction
   in its player's fog-of-war picture (`FogOfWar.view_of`), within doctrine `intercept_range` of its own ship,
   keeping its current target while that qualifies; none while the hull is under `retreat_when_hull_percent`
   or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,
@@ -68,31 +68,13 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   target's (`AiPilot.line_clear`: each hull near the line tested in its own frame,
   `ShotField.first_hull_along`, since world rays missed hulls in Ran; a bounding-sphere check alone was too
   coarse near Babylon 5 and slowed the server to a third of real time).
-- **Travel** (`npc_travel.gd` `NpcTravel`, `trees/travel.tres`, `tasks/travel/`; owner's 7-slice plan
-  of 2026-12-14, slice 1): a TRAVEL order (assigned only, for now; `npc_travel <ship> <system>` on the
-  host's console) runs `DynamicSequence[HasTravelOrder, BTSubtree travel.tres]` after EngageHostiles, so a traveller
-  still defends itself; the act node is dynamic because a plain selector would resume a RUNNING travel leg
-  without looking for a fight. travel.tres picks the leg from where the ship is, re-checked each tick: a jump
-  makes a new character (`ZoneTransfer`), so nothing may be remembered but plain blackboard data (gate
-  `ship_id`). Destination: complete. Hyperspace (slice 3): `FollowBeam`, `HoldNearBeacon` (3 km short, calm
-  zone), `AwaitExitVortex` (asks `BeaconRoute.ask_for_exit`, waits while the gate recharges), `EnterVortex`
-  with `exit` (the yellow entry at the beacon; its maker gate is in the other system). Origin: fly to 2 km out on the
-  `VortexMouth`'s +Z (anchored to the gate, which may ride rails), ask (`RequestJump` in RepeatUntilSuccess +
-  2 s Cooldown while recharging), await the open vortex (`NetworkTime.tick`), `EnterVortex` (slice 2:
-  `AiPilot.thread_vortex`, until its entry ride starts; fails if the vortex closes or the order changes);
-  `RideIn`, the first leg, is hands off while the vortex has the ship. Whole trip (slice 4, headless, 2026-12-15):
-  a Starfury 8.5 km from Ran's gate to Sol in 395 s sim, 91 s of it in Ran, 303 s across ~305 km of hyperspace.
-- **Threading a vortex** (`AiPilot.thread_vortex`, `vortex_wanted`): in the vortex's frame, relative to it
-  (gates ride rails). Behind the mouth: out beyond the rim, then forward. In front: onto the axis no nearer
-  than 1.5 km, in once within 300 m of it and drifting under 15 m/s (at 150 m/s from 1.5 km; further out, as fast
-  as it can slow to that by 1.5 km: a hyperspace exit opens when it is 15 km off), unless `VortexApproach.predict`
-  sees a wall or a crossing outside the safe window (then it brakes back). Waits while not fully open; if
-  the vortex goes, holds at its stage point, moving with the gate. Tests: `test_npc_vortex_entry.gd`.
-- **Following a beam** (`AiPilot.follow_beam(beacon, short)`, `beam_wanted`): straight for the beacon's catalogue
-  place at 0.9 of the speed limit, braking in time to stop `short` of it, pushed sideways toward the beam by
-  `Ship.beam.toward * 200 * (1 - strength)` (its own ship's signal only, fog of war); currents are undone by that
-  feedback, no forecast. Left early, `halt()` turns to brake on its main engines and holds (no autobreak in hyperspace).
-  Tests: `test_npc_crossing.gd` (two systems 50 km apart, currents on).
+- **Travel and hyperspace patrol** (`npc_travel.gd`, `hyperspace_patrol.gd`, `trees/`, `tasks/travel/`,
+  `tasks/hyperspace_patrol/`; `documentation/npc_travel.md` has the detail): a TRAVEL order or a claimed
+  HYPERSPACE_PATROL each runs a `DynamicSequence[condition, BTSubtree]` after EngageHostiles (dynamic, so a fight
+  still interrupts). Their trees pick the leg from where the ship is each tick: a jump makes a new character
+  (`ZoneTransfer`), so only plain blackboard data survives. AI pilot primitives: `thread_vortex` (tests
+  `test_npc_vortex_entry.gd`), `follow_beam` (braking planned on the main engines, `beam_brake`; tests
+  `test_npc_crossing.gd`), `halt`.
 - **BT agents**: a console's BTPlayer sits inside the brain HSM, so tasks find their character with
   `CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
   cached copy of a tree over the file when it saves a scene using it: rescan after editing one.

@@ -148,6 +148,12 @@ func following_beam() -> bool:
 	return _active and _beam_to.is_finite()
 
 
+## Whether it is following a beam to [param point] (follow_beam), not to
+## somewhere else: a patrol's last turn leaves it holding on the beam there.
+func following_beam_to(point: Vector3) -> bool:
+	return following_beam() and _beam_to.distance_to(point) < 1.0
+
+
 ## Fly into [param carrier]'s bay [param lane] (the one its clearance names;
 ## null: the nearest to [param from]): to its approach point, then in slowly,
 ## matching the carrier's velocity; DockingPolicy takes the ship in once it is
@@ -515,16 +521,24 @@ func _hold_after_vortex(ship: Ship) -> void:
 ## and turn toward it as for a route.
 func _steer_beam(ship: Ship) -> Array[Vector3]:
 	var a := accelerations(ship)
-	var reverse: float = a.reverse if a.reverse >= a.forward * HelmCapability.FLIP_SHARE \
-			else a.forward * FLIP_BRAKE_SHARE
 	var system := System.find_for(ship)
 	var limit := system.speed_limit if system and system.speed_limit > 0.0 else CRUISE_SPEED
 	var to_beacon := _beam_to - ship.global_position
-	var wanted := beam_wanted(to_beacon, _beam_short, limit, reverse * BRAKE_MARGIN, ship.beam.strength,
+	var wanted := beam_wanted(to_beacon, _beam_short, limit, beam_brake(a), ship.beam.strength,
 			ship.beam.toward)
 	var change := wanted + ship.reference_velocity() - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	return [_throttle(to_local * change, a, RESPONSE), _turn(ship, to_local, change, to_beacon)]
+
+
+## The deceleration a ship with accelerations [param a] (accelerations())
+## plans its braking with following a beam (owner, 2026-12-16, #22): turned
+## tail-first on its main engines, FLIP_BRAKE_SHARE of them (room for the turn;
+## _turn points the nose along the change wanted, so it flips when it brakes),
+## or BRAKE_MARGIN of its reverse thrust if that is more. On reverse thrust
+## alone a Starfury began braking from 1350 m/s 85 km out; on this, 49 km.
+static func beam_brake(a: Dictionary) -> float:
+	return maxf(a.reverse * BRAKE_MARGIN, a.forward * FLIP_BRAKE_SHARE)
 
 
 ## The velocity a ship [param to_beacon] from a beacon wants, following the

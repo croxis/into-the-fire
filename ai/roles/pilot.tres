@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://cvrvjvhg1tpab" path="res://ai/tasks/crew/engage_hostiles.gd" id="3_engage"]
 [ext_resource type="Script" uid="uid://dm5kbd4vog3mc" path="res://ai/tasks/travel/has_travel_order.gd" id="4_travel"]
 [ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="5_travel_tree"]
+[ext_resource type="Script" uid="uid://buftqkajvvpd7" path="res://ai/tasks/hyperspace_patrol/has_hyperspace_patrol.gd" id="6_hs_patrol"]
+[ext_resource type="BehaviorTree" path="res://ai/trees/hyperspace_patrol.tres" id="7_hs_patrol_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -33,6 +35,19 @@ subtree = ExtResource("5_travel_tree")
 custom_name = "Travel"
 children = [SubResource("BTCondition_travel"), SubResource("BTSubtree_travel")]
 
+[sub_resource type="BTCondition" id="BTCondition_hs_patrol"]
+script = ExtResource("6_hs_patrol")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_hs_patrol"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_hs_patrol"]
+blackboard_plan = SubResource("BlackboardPlan_hs_patrol")
+subtree = ExtResource("7_hs_patrol_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_hs_patrol"]
+custom_name = "Patrol hyperspace"
+children = [SubResource("BTCondition_hs_patrol"), SubResource("BTSubtree_hs_patrol")]
+
 [sub_resource type="BTAction" id="BTAction_claim"]
 script = ExtResource("1_claim")
 
@@ -44,8 +59,8 @@ custom_name = "Fly orders"
 children = [SubResource("BTAction_claim"), SubResource("BTAction_fly")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
-custom_name = "Fight, else travel, else fly orders"
-children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTSequence_orders")]
+custom_name = "Fight, else travel, else patrol hyperspace, else fly orders"
+children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTSequence_orders")]
 
 [sub_resource type="BTSequence" id="BTSequence_pilot"]
 custom_name = "Pilot"

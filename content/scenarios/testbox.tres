@@ -14,6 +14,7 @@ ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "L
 [sub_resource type="Resource" id="Resource_4cmn0"]
 script = ExtResource("2_4xcc8")
 minimum_patrol_fighters = 3
+hyperspace_patrol = 2
 fighters_per_contact = 2
 retreat_when_hull_percent = 0.25
 

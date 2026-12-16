@@ -5,6 +5,9 @@ class_name FactionDoctrine
 
 ## Fighters a commander wants out on patrol at no threat (CommanderPatrol).
 @export var minimum_patrol_fighters: int = 0
+## Fighters a commander keeps on patrol in hyperspace, out along each tachyon
+## beam from its system's beacon and back (HyperspacePatrol); 0 for none.
+@export var hyperspace_patrol: int = 0
 ## Extra fighters wanted per unit of threat (ThreatAssessment).
 @export var fighters_per_threat: int = 0
 ## How far from their ship a commander's patrol flies, and fighters within it

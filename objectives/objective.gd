@@ -8,7 +8,7 @@ extends RefCounted
 ## General objectives (capture a system, maximise trade) and specific ones (buy
 ## 50 food here, fly this route) are the same record; what differs is the type
 ## and whether any NPC has behaviour for it. NPCs carry out PATROL, INTERCEPT,
-## DOCK (CrewOrders) and TRAVEL (NpcTravel) so far.
+## DOCK (CrewOrders), TRAVEL (NpcTravel) and HYPERSPACE_PATROL (HyperspacePatrol) so far.
 
 enum Type {
 	CAPTURE,
@@ -29,6 +29,7 @@ enum Type {
 	INTERCEPT,  # Not in order: types are sent as numbers, so new ones go at the end.
 	MAN_CONSOLE,
 	TRAVEL,
+	HYPERSPACE_PATROL,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -61,7 +62,9 @@ var claims: Array[int] = []
 ## "ship_id" and "console" (its path from that ship); a standing order until
 ## cancelled (CrewConsoles). TRAVEL (assigned for now): "destination" (a
 ## system's name) and optionally "via_gate_id" (the gate to leave by; else the
-## nearest); NpcTravel.
+## nearest); NpcTravel. HYPERSPACE_PATROL (a commander's posting) has
+## "anchor_ship_id" (its carrier) and "system" (home, the carrier's system):
+## out along each tachyon beam from that system's beacon and back; HyperspacePatrol.
 var params := {}
 var state := State.OPEN
 ## The server tick it expires at; 0 for never.

@@ -1,0 +1,123 @@
+# NPC travel through hyperspace
+
+How NPC pilots go from one star system to another, and patrol hyperspace. The code is in `ai/`
+(`ai/CLAUDE.md` has the rest of the NPC AI). The owner approved a 7-slice plan on 2026-12-14:
+
+1. the TRAVEL order and leaving by the gate;
+2. going into the vortex;
+3. crossing hyperspace;
+4. the whole trip;
+5. hyperspace patrol;
+6. reinforcing another system (not built);
+7. escort and ferry (not built).
+
+Everything here runs on the server.
+
+## Travel
+
+Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/travel/`.
+
+- **The order.** A TRAVEL order is assigned to one pilot. A host can give one with
+  `npc_travel <ship> <system>` on its console. Patrols also give one, to send a pilot home.
+- **Where it sits in the pilot tree.** The order runs `DynamicSequence[HasTravelOrder, BTSubtree travel.tres]`,
+  after EngageHostiles, so a traveller still defends itself.
+  - The act node is dynamic. A plain selector would resume a RUNNING travel leg without first looking for a
+    fight.
+- **Picking the leg.** travel.tres picks the leg from where the ship is, and checks again each tick.
+  - A jump makes a new character (`ZoneTransfer`). So nothing may be remembered except plain blackboard data,
+    such as a gate's `ship_id`.
+- **Destination.** The order is complete.
+- **Hyperspace** (slice 3), in order:
+  - `FollowBeam`;
+  - `HoldNearBeacon`, 3 km short of the beacon, in the calm zone;
+  - `AwaitExitVortex`, which asks `BeaconRoute.ask_for_exit` and waits while the gate recharges;
+  - `EnterVortex` with `exit`, into the yellow entry at the beacon. The gate that made it is in the other
+    system.
+- **Origin** (slices 1 and 2), in order:
+  - fly to 2 km out on the `VortexMouth`'s +Z. The point is anchored to the gate, which may ride rails.
+  - ask the gate to open: `RequestJump` in a RepeatUntilSuccess with a 2 s Cooldown, so a recharging gate is
+    asked again;
+  - wait for the vortex to be fully open (`NetworkTime.tick`);
+  - `EnterVortex` (`AiPilot.thread_vortex`), until the entry ride starts. It fails if the vortex closes or the
+    order changes.
+- **Riding in.** `RideIn` is the first leg: hands off while the vortex has the ship.
+- **Measured** (slice 4, headless, 2026-12-15): a Starfury starting 8.5 km from Ran's gate reached Sol in 395 s
+  of simulated time. That was 91 s in Ran and 303 s across about 305 km of hyperspace, before beam braking moved
+  to the main engines (below).
+  - The hyperspace leg takes longer than the 3.5 minutes the speed limit allows. The pilot speeds up from the
+    exit, cruises at 0.9 of the limit, and brakes early.
+
+## Threading a vortex
+
+Code: `AiPilot.thread_vortex`, `vortex_wanted`. Everything is worked in the vortex's frame and relative to it,
+because gates ride rails.
+
+- **Behind the mouth:** out beyond the rim, then forward.
+- **In front:** onto the axis, no nearer than 1.5 km. It goes in once it is within 300 m of the axis and
+  drifting less than 15 m/s.
+  - From 1.5 km in, at 150 m/s.
+  - Further out, as fast as it can still slow to 150 m/s by 1.5 km. A hyperspace exit opens when the ship is
+    15 km off, already lined up.
+- **Safety:** it doesn't go in if `VortexApproach.predict` sees a wall, or a crossing outside the safe window.
+  Then it brakes back.
+- **Waiting:** it waits while the vortex is not fully open. If the vortex goes, it holds at its stage point,
+  moving with the gate.
+- Tests: `test_npc_vortex_entry.gd`.
+
+## Following a beam
+
+Code: `AiPilot.follow_beam(point, short)`, `beam_wanted`.
+
+- **Speed and braking.** It flies straight for the point at 0.9 of the speed limit and brakes in time to stop
+  `short` of it.
+  - Braking is planned with `beam_brake`: half of the main engines' acceleration, turned tail-first, or 80% of
+    reverse thrust if that is more (owner, 2026-12-16, #22).
+  - On reverse thrust a Starfury began braking from 1,350 m/s 85 km out. Now it begins about 49 km out.
+- **Staying on the beam.** It is pushed sideways toward the beam by `Ship.beam.toward * 200 * (1 - strength)`.
+  It reads only its own ship's signal, because of fog of war. Currents are undone by that push alone; there is
+  no forecast.
+- **Stopping early.** If the order goes before it arrives, `halt()` turns it to brake on its main engines and it
+  holds there. There is no autobreak in hyperspace.
+- Tests: `test_npc_crossing.gd`, two systems 50 km apart, with currents on.
+
+## Hyperspace patrol (slice 5)
+
+Code: `ai/hyperspace_patrol.gd` (`HyperspacePatrol`), `ai/trees/hyperspace_patrol.tres`,
+`ai/tasks/hyperspace_patrol/`. Owner, 2026-12-14 and 2026-12-16.
+
+- **Posting.** A commander's `PostHyperspacePatrol` keeps one HYPERSPACE_PATROL posting round its ship.
+  - It has doctrine's `hyperspace_patrol` slots: 0 by default, 2 for Babylon 5 in Sandbox and Testbox.
+  - Nothing is posted where the system's beacon has no beam.
+  - With 0 wanted, the patrol is stood down and its pilots are sent home. A pilot that claimed it but has not
+    launched only lets go, so no orders are left waiting for its next launch.
+  - With fewer wanted, the posting never shrinks below those who took it. The surplus finish their circuit, and
+    their slots are not filled again.
+  - A pilot whose circuit is gone, because its beacon or beams went, is sent home.
+  - It is a type of its own, not a PATROL: `CommanderPatrol.posting_of` finds the in-system patrol by type and
+    anchor.
+- **Taking it.** The carrier's air group claims and launches for it as for a patrol (`CrewOrders`).
+- **In the pilot tree.** At the helm it runs `DynamicSequence[HasHyperspacePatrol, BTSubtree
+  hyperspace_patrol.tres]`, after Travel and before the other orders.
+  - The patrol tree rides in, flies the circuit in hyperspace, and anywhere else leaves by the gate.
+  - The gate leg is a copy of travel.tres's "Leave by the gate", using the same tasks and blackboard
+    variables.
+- **The circuit** (`HyperspacePatrol.circuit`), for each beam from the home beacon:
+  - out to the turn, 20 km along the beam;
+  - out to 50 km along it (on a short beam, 5 km outside the far beacon's 15 km);
+  - back to the turn.
+- **Why it turns 20 km out.** A ship coming back within 15 km of a beacon after being further out opens that
+  beacon's gate (`BeaconRoute`). Turning at the beacon itself would cycle the home gate on every beam.
+- **Flying it.** `FlyBeamCircuit` follows the beam to each point in turn. The leg number is kept on the
+  blackboard, so a fight in between resumes the circuit.
+- **Coming home.** `HyperspacePatrol.send_home` releases the claim, which opens the slot again. It assigns TRAVEL
+  home and DOCK on the carrier: the travel tree takes the pilot out through the exit, then it lands. Docked, it
+  can claim the slot and launch again.
+- **Measured** (Sandbox, headless, 2026-12-16). Ran's beacon has one beam, to Sol, so the circuit is three legs.
+  The two pilots launched from Babylon 5 at once and went through one opening of the Ran gate.
+  - In hyperspace by 215 s. Most of that is the 50 km from Babylon 5 to the gate, flown at 250 m/s.
+  - Circuit flown by 365 s, home through the exit by 430 s.
+  - Landed at 662 s and 719 s. Babylon 5's deck queue took one at a time, and one clearance lapsed.
+  - The two reopened slots were taken by the next pair as soon as the first pair was sent home, so two
+    fighters stay on the circuit.
+- **Testbox** has no NPC pilots aboard Babylon 5, so its posting waits for none.
+- Tests: `test_hyperspace_patrol.gd`.

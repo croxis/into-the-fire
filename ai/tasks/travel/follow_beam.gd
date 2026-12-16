@@ -26,7 +26,7 @@ func _tick(_delta: float) -> Status:
 		return FAILURE
 	if ship.global_position.distance_to(beacon) <= route.arrival_range:
 		return SUCCESS
-	if not character.ai_pilot.following_beam():
+	if not character.ai_pilot.following_beam_to(beacon):  # Not one to elsewhere (a patrol's last turn).
 		character.ai_pilot.follow_beam(beacon, NpcTravel.EXIT_HOLD_DISTANCE)
 		Log.log([character.name, " following the beam to ", destination], Log.MessageType.INFO)
 	return RUNNING

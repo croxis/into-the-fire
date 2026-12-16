@@ -157,7 +157,7 @@ func test_the_pilot_tree_fights_then_travels_then_flies_orders() -> void:
 	var tree: BehaviorTree = load("res://ai/roles/pilot.tres")
 	var act: BTTask = tree.root_task.get_child(1)
 	assert_true(act is BTDynamicSelector, "a fight still interrupts travel")
-	assert_eq(act.get_child_count(), 3)
+	assert_eq(act.get_child_count(), 4, "fight, travel, hyperspace patrol, orders")
 	var travel: BTTask = act.get_child(1)
 	assert_eq(travel.get_child(0).get_script(), preload("res://ai/tasks/travel/has_travel_order.gd"))
 	assert_true(travel.get_child(1) is BTSubtree)
