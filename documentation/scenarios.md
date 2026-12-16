@@ -43,7 +43,9 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 
 - **Distances**: the star's place in the star catalogue (`System.star_name`, Sol at the origin) times
   `Scenario.hyperspace_m_per_ly`, 30,000 by default: Ran and Sol, 10.5 light years apart, are 315 km apart
-  there, 3 minutes for a Starfury. Change it in a scenario to make every trip longer or shorter. 0: no
+  there, about 3.5 minutes for a Starfury at the speed limit. An NPC on a TRAVEL order took 6.6 minutes
+  from near Ran's gate to Sol, 5 of them in hyperspace: it speeds up, cruises at 0.9 of the limit and
+  brakes early (`ai/CLAUDE.md`). Change it in a scenario to make every trip longer or shorter. 0: no
   places, so no way out of hyperspace.
 - **By hand**: `Scenario.hyperspace_points` (system content ID -> metres) puts a system somewhere else.
 - The catalogue loads on a worker thread; the world builder waits for it (`StarCatalogs.require`) before it

@@ -55,7 +55,7 @@ func test_actions_press_one_of_each_pair() -> void:
 func test_across_hyperspace_it_flies_at_the_beacon_at_the_limit() -> void:
 	# 315 km at 300 m/s would take 17 minutes.
 	var want := JumpRunPilot.crossing_velocity(Vector3(0, 900, 0), Vector3(0, 900, -300000))
-	assert_almost_eq(want, Vector3(0, 0, -2000), Vector3.ONE * 1e-3)
+	assert_almost_eq(want, Vector3(0, 0, -1500), Vector3.ONE * 1e-3, "hyperspace's 1.5 km/s")
 
 
 func test_it_thrusts_against_sideways_drift_while_crossing() -> void:

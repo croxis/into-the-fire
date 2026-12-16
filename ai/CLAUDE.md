@@ -79,10 +79,12 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   `VortexMouth`'s +Z (anchored to the gate, which may ride rails), ask (`RequestJump` in RepeatUntilSuccess +
   2 s Cooldown while recharging), await the open vortex (`NetworkTime.tick`), `EnterVortex` (slice 2:
   `AiPilot.thread_vortex`, until its entry ride starts; fails if the vortex closes or the order changes);
-  `RideIn`, the first leg, is hands off while the vortex has the ship.
+  `RideIn`, the first leg, is hands off while the vortex has the ship. Whole trip (slice 4, headless, 2026-12-15):
+  a Starfury 8.5 km from Ran's gate to Sol in 395 s sim, 91 s of it in Ran, 303 s across ~305 km of hyperspace.
 - **Threading a vortex** (`AiPilot.thread_vortex`, `vortex_wanted`): in the vortex's frame, relative to it
   (gates ride rails). Behind the mouth: out beyond the rim, then forward. In front: onto the axis no nearer
-  than 1.5 km, in at 150 m/s once within 300 m and drifting under 15 m/s, unless `VortexApproach.predict`
+  than 1.5 km, in once within 300 m of it and drifting under 15 m/s (at 150 m/s from 1.5 km; further out, as fast
+  as it can slow to that by 1.5 km: a hyperspace exit opens when it is 15 km off), unless `VortexApproach.predict`
   sees a wall or a crossing outside the safe window (then it brakes back). Waits while not fully open; if
   the vortex goes, holds at its stage point, moving with the gate. Tests: `test_npc_vortex_entry.gd`.
 - **Following a beam** (`AiPilot.follow_beam(beacon, short)`, `beam_wanted`): straight for the beacon's catalogue

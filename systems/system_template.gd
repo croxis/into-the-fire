@@ -31,7 +31,7 @@ class_name System
 ## no velocity bars and no speed.
 @export var velocity_shown := true
 ## The fastest a ship flies here, m/s; 0: no limit but the engine's own.
-## Hyperspace: 2 km/s (owner, 2026-12-13), until fuel or heat limits ships.
+## Hyperspace: 1.5 km/s (owner, 2026-12-14; was 2), until fuel or heat limits ships.
 @export var speed_limit := 0.0
 ## How fast the medium itself usually moves here, m/s (HyperspaceCurrents); 0:
 ## it doesn't. Hyperspace: 60.

@@ -14,7 +14,7 @@ extends RefCounted
 ## and water-like, with no places where ships would gather.
 
 const WAVES := 8
-## Each wave's length, metres. Shorter ones average out under a ship at 2 km/s.
+## Each wave's length, metres. Shorter ones average out under a ship at 1.5 km/s.
 const SHORTEST := 60000.0
 const LONGEST := 120000.0
 ## How long each takes to pass a place, seconds.
@@ -23,7 +23,7 @@ const SLOWEST := 1200.0
 ## No current within CALM_WITHIN of a nav beacon, all of it from FULL_FROM on.
 ## Keep FULL_FROM well inside a beacon's tachyon halo (30 km): a client works
 ## the calm out from the beacons it has been told of, and a ship always detects
-## one whose halo it is in. With 5 km to spare, 2.5 s at 2 km/s, the beacon is
+## one whose halo it is in. With 5 km to spare, 3.3 s at 1.5 km/s, the beacon is
 ## there in time, and the server need not tell clients of far ones.
 const CALM_WITHIN := 15000.0
 const FULL_FROM := 25000.0

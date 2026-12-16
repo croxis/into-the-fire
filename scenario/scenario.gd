@@ -24,7 +24,7 @@ extends Resource
 @export var arena_systems: Array[StringName] = []
 @export var any_console_systems: Array[StringName] = []
 ## Metres of hyperspace per light year between stars (owner, 2026-12-13: 30 km,
-## so Ran and Sol are 315 km apart, 3 minutes at hyperspace's 2 km/s). Each
+## so Ran and Sol are 315 km apart, 3.5 minutes at hyperspace's 1.5 km/s). Each
 ## system is at its star's place (System.star_name, StarPlaces): its gate's ships
 ## come out there, and one flying up to it opens the gate (BeaconRoute). 0: no
 ## places but hyperspace_points'.

@@ -9,7 +9,7 @@ extends RefCounted
 ## war: a client is never told what its sensors don't pick up). A strength and
 ## a direction say no more than the pilot's HUD shows (BeamCue).
 
-## Ticks between measurements: 10 a second. At the zone's 2 km/s a signal
+## Ticks between measurements: 10 a second. At the zone's 1.5 km/s a signal
 ## changes over hundreds of metres, and the HUD turns the arrow with the view
 ## every frame by itself.
 const INTERVAL_TICKS := 6

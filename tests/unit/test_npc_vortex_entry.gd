@@ -180,6 +180,23 @@ func test_lined_up_it_goes_in_only_while_open() -> void:
 	assert_gt(closing.z, 0.0, "on its way in when it stops being open: back out")
 
 
+func test_lined_up_far_out_it_closes_fast_and_slows_to_entry_speed_by_stage() -> void:
+	# Slice 4's real trip: Sol's exit opened as the ship came within 15 km of the
+	# beacon, lined up 13 km out, and it crawled in at ENTRY_SPEED for 85 s.
+	var far := 12000.0
+	var w := AiPilot.vortex_wanted(_hazard(), Vector3(0, 0, far), Vector3(0, 0, -400), RADIUS, BRAKE, true)
+	var can_brake := sqrt(AiPilot.ENTRY_SPEED ** 2 + 2.0 * BRAKE * (far - AiPilot.STAGE))
+	assert_almost_eq(w.z, -can_brake, 0.5, "as fast in as it can still slow to ENTRY_SPEED by STAGE")
+	var near := AiPilot.vortex_wanted(_hazard(), Vector3(0, 0, AiPilot.STAGE - 200.0), Vector3(0, 0, -150),
+			RADIUS, BRAKE, true)
+	assert_almost_eq(near.z, -AiPilot.ENTRY_SPEED, 0.01, "inside STAGE: ENTRY_SPEED")
+	# Drifting across faster than the slack allows: not lined up, so no fast run
+	# in; it closes on STAGE at no more than cruise and steers back to the axis.
+	var drifting := AiPilot.vortex_wanted(_hazard(), Vector3(250, 0, far), Vector3(60, 0, -400), RADIUS, BRAKE, true)
+	assert_gte(drifting.z, -AiPilot.CRUISE_SPEED - 0.01, "no faster in than cruise")
+	assert_lt(drifting.x, 0.0, "back toward the axis")
+
+
 func test_on_the_axis_just_outside_the_mouth_it_keeps_going_in() -> void:
 	# Within its radius plus the margin of the plane: not sent round the rim.
 	var w := AiPilot.vortex_wanted(_hazard(), Vector3(5, 0, 30), Vector3(0, 0, -150), RADIUS, BRAKE, true)

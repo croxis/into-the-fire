@@ -36,7 +36,7 @@ const FLASH_MATERIAL := preload("res://ships/jump_gates/four_pylon/jump_flash.tr
 @export var smooth_seconds := 0.5
 ## The fastest a ship comes out of hyperspace, m/s from its exit; 0 for no cap
 ## (owner, 2026-12-13: Ran's gate points ships at Babylon 5, 50 km away, and a
-## Starfury needs 53 km to stop from 2 km/s).
+## Starfury needs 30 km to stop from hyperspace's 1.5 km/s).
 @export var leaving_speed := 1000.0
 
 var _exit: WeakRef  # The blue pair in hyperspace, if any.

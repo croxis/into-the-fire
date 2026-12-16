@@ -17,7 +17,7 @@ extends RefCounted
 const MAX_SPEED := 300.0
 const ENTRY_SPEED := 300.0
 ## Its speed across hyperspace, m/s: the zone's limit (System.speed_limit).
-const CROSSING_SPEED := 2000.0
+const CROSSING_SPEED := 1500.0
 ## The deceleration it plans to stop with, m/s^2 (a Starfury slides at about 8).
 const BRAKING := 5.0
 ## Speed errors smaller than this get no thrust on that axis, m/s.

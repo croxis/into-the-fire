@@ -72,7 +72,8 @@ const AIM_INTEGRAL_MAX := 0.25
 ## Threading a jump vortex's mouth (thread_vortex), in the vortex's frame
 ## (mouth at its origin, the cone along -Z), relative to the vortex. It goes in
 ## at ENTRY_SPEED once within LINED_UP of the axis and drifting off it slower
-## than LINED_UP_DRIFT; until then it closes on the axis no nearer the mouth's
+## than LINED_UP_DRIFT (from further out than STAGE, faster, slowing to
+## ENTRY_SPEED by STAGE); until then it closes on the axis no nearer the mouth's
 ## plane than STAGE (it holds there if it gets that close first). Behind the
 ## plane it first moves out to ROUND_CLEARANCE beyond the rim, then forward.
 ## The safe window (VortexApproach.window) is about 1.2 km across a Starfury,
@@ -607,7 +608,12 @@ static func vortex_wanted(hazard: VortexHazard, local: Vector3, relative: Vector
 		lined_up = off < LINED_UP * 1.5 and drift < LINED_UP_DRIFT * 2.0
 	var bad_way: bool = look.wall < INF or (look.crosses < INF and not look.safe)
 	if open and lined_up and not bad_way:
-		return Vector3(lateral.x, lateral.y, -ENTRY_SPEED)
+		# In at ENTRY_SPEED from STAGE; further out (a hyperspace exit opens as a
+		# ship comes within 15 km of its beacon) as fast as it can still slow to
+		# that by STAGE, rather than crawl the whole way (above CRUISE_SPEED there:
+		# the zone's speed limit still holds).
+		var entry := sqrt(ENTRY_SPEED * ENTRY_SPEED + 2.0 * brake * maxf(local.z - STAGE, 0.0))
+		return Vector3(lateral.x, lateral.y, -entry)
 	# Not going in (yet): no nearer the mouth than STAGE, stopping there in time.
 	var inward := -_closing_speed(local.z - STAGE, brake)
 	return Vector3(lateral.x, lateral.y, inward)
