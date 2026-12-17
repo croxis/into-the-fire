@@ -1,0 +1,5 @@
+Controller silhouettes (xbox_series.svg, playstation5.svg, switch_pro.svg)
+come from Kenney's "Input Prompts" pack, version 1.5A.
+Created/distributed by Kenney (www.kenney.nl), licence CC0 1.0:
+http://creativecommons.org/publicdomain/zero/1.0/
+Source: https://kenney.nl/assets/input-prompts

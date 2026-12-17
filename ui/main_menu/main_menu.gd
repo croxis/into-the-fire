@@ -12,6 +12,8 @@ signal set_taa(status: bool)
 signal set_msaa(status: int)
 signal set_ssaa(status: bool)
 
+var _keybindings_screen: Control
+
 
 func _ready():
 	var player_name := ""
@@ -53,6 +55,47 @@ func _ready():
 	_fill_vortex_styles()
 	_fill_hyperspace_options()
 	_fill_game_types()
+	$"HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/Set Keybindings".pressed.connect(
+			_on_set_keybindings_pressed)
+
+
+## Shows the keybinding screen over the menu. Built on first use and kept, so the
+## page and layout choice survive closing it.
+func _on_set_keybindings_pressed() -> void:
+	if _keybindings_screen == null:
+		_keybindings_screen = _make_keybindings_screen()
+		add_child(_keybindings_screen)
+	_keybindings_screen.visible = true
+
+
+func _make_keybindings_screen() -> Control:
+	var screen := Control.new()
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.04, 0.06, 0.985)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.add_child(dim)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 40)
+	screen.add_child(margin)
+	var column := VBoxContainer.new()
+	margin.add_child(column)
+	var bindings := DeviceBindingsMenu.new()
+	bindings.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(bindings)
+	var back := Button.new()
+	back.text = "Back"
+	back.pressed.connect(screen.hide)
+	column.add_child(back)
+	return screen
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _keybindings_screen and _keybindings_screen.visible and event.is_action_pressed(&"ui_cancel"):
+		_keybindings_screen.hide()
+		get_viewport().set_input_as_handled()
 
 
 func close_all() -> void:
