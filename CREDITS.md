@@ -20,7 +20,7 @@ Some logging and netcode from Liblast (MIT) https://libla.st/
 
 Turret Code from https://github.com/nealholt/TurretGodot
 
-Crosshair textures by Kenney.nl CC0
+Crosshair and input textures by Kenney.nl CC0
 
 Reticle tutorial by Legion Games: https://www.youtube.com/watch?v=EKVYfF8oG0s
 
@@ -30,3 +30,5 @@ Star Data from: https://codeberg.org/astronexus/athyg/src/branch/main/
 Jump point vortex textures and material design by C@rtman (freeware, not for sale). Ported to blender by A2597. Updated to blender 5.3 and godot by claude.
 
 Four-pylon jumpgate by Yuri A. Parovin (freeware, non-commercial; credit Foundation Imaging, Netter Digital, Warner Bros. and the author)
+
+Jupiter texture by https://www.solarsystemscope.com
