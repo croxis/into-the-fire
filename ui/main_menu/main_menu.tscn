@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" uid="uid://iewuun72p7uj" path="res://ui/menu_theme.tres" id="1_dnqi6"]
 [ext_resource type="Script" uid="uid://krw3crs67se" path="res://ui/main_menu/main_menu.gd" id="1_xocpo"]
-[ext_resource type="PackedScene" uid="uid://cl8hi12xu0mih" path="res://ui/options/scenes/menus/options_menu/input/input_options_menu.tscn" id="3_omy8q"]
+[ext_resource type="PackedScene" uid="uid://1e3vf4u3brfm" path="res://ui/options/scenes/menus/options_menu/input/input_options_menu.tscn" id="3_omy8q"]
 
 [node name="MainMenu" type="Control" unique_id=2042601707]
 process_priority = 1
