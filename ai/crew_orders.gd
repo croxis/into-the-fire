@@ -48,7 +48,7 @@ static func given_to(character: Character, objective: Objective) -> bool:
 ## Whether [param character] is a fighter pilot of [param objective]'s carrier
 ## (its anchor_ship_id): in that carrier's air group (AirGroups, owner
 ## 2026-12-14). A pilot of a wing faction flies for any carrier of its side,
-## until PvE, Testbox and PvP move to air groups.
+## until PvP moves to air groups.
 static func flies_for(character: Character, objective: Objective) -> bool:
 	if character.faction != null and character.faction.is_wing:
 		return true

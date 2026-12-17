@@ -6,6 +6,7 @@ extends GutTest
 ## (test_star_distances.gd, test_hyperspace_routes.gd).
 
 const ZONES: Array[StringName] = [&"b5:ran", &"b5:hyperspace", &"b5:sol_system"]
+const WINGS: Array[String] = ["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]
 
 var galaxy: Galaxy
 
@@ -22,6 +23,13 @@ func _scenario() -> Scenario:
 func _build() -> void:
 	galaxy.scenario_id = &"b5:testbox"
 	assert_true(galaxy.start_new_world())
+
+
+func _named(system: System, object_name: String) -> SpaceObject:
+	for o in system.get_objects() if system else []:
+		if o.name == object_name:
+			return o
+	return null
 
 
 func _gate_in(system: System) -> SpaceObject:
@@ -82,25 +90,49 @@ func test_ran_and_sol_have_places_in_hyperspace() -> void:
 	assert_false(galaxy.zones.hyperspace().has_hyperspace_point(), "hyperspace itself has none")
 
 
-func test_the_wings_are_allies_and_take_players() -> void:
+func test_players_join_babylon_5_and_it_has_no_wing_factions() -> void:
+	# Carrier air groups slice 3 (owner, 2026-12-16): wings are Babylon 5's air
+	# group, not factions.
 	var factions := ScenarioLoader.build_factions(_scenario())
-	for wing in ["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]:
-		var f := factions.find_by_name(wing)
-		assert_not_null(f, wing)
-		if f:
-			assert_true(f.accept_players, wing)
-	assert_false(Hostility.hostile(factions.find_by_name("Alpha Wing"), factions.find_by_name("Zeta Wing"),
-			false))
+	var b5 := factions.find_by_name("Babylon 5")
+	assert_not_null(b5)
+	if b5:
+		assert_true(b5.accept_players, "players join Babylon 5, then pick a wing of its air group")
+	for f: Faction in factions.all():
+		assert_false(f.is_wing, f.resource_name + ": wings are air groups now, not factions")
 	assert_true(_scenario().arena_systems.is_empty(), "no arena")
+
+
+func test_babylon_5s_air_group_is_four_empty_wings_players_pick_from() -> void:
+	# Owner, 2026-12-16: no NPC pilots (the wings are for players, as before),
+	# and players pick their wing at join, as in PvE.
+	assert_true(_scenario().players_pick_wing)
+	_build()
+	assert_true(galaxy.spawns.players_pick_wing, "the server's join rules")
+	var b5 := _named(galaxy.zones.system_for_content(&"b5:ran"), "Babylon 5")
+	assert_not_null(b5)
+	if b5 == null:
+		return
+	assert_eq(galaxy.state.air_groups.wings(b5.ship_id), PackedStringArray(WINGS))
+	for wing in WINGS:
+		assert_eq(galaxy.state.air_groups.pilots(b5.ship_id, wing), [] as Array[int], wing)
+
+
+func test_a_player_spawns_aboard_babylon_5_in_the_wing_they_picked() -> void:
+	_build()
+	var players: Players = galaxy.get_node("Players")
+	players.check_player("Ivanova", "pw", multiplayer.get_unique_id())
+	galaxy.spawns._request_spawn(galaxy.factions.find_by_name("Babylon 5").faction_id, "", "", "Zeta Wing")
+	var player := galaxy.zones.player_character(players.get_node("Ivanova").player_id)
+	assert_not_null(player, "spawned")
+	if player:
+		assert_eq(galaxy.state.air_groups.wing_of(player.pilot_id), "Zeta Wing")
 
 
 func test_babylon_5_has_launch_bays_crewed_for_players_to_launch() -> void:
 	_build()
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
-	var b5: SpaceObject = null
-	for o in ran.get_objects():
-		if o.name == "Babylon 5":
-			b5 = o
+	var b5 := _named(ran, "Babylon 5")
 	assert_not_null(b5)
 	if b5 == null:
 		return

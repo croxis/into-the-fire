@@ -117,3 +117,23 @@ func test_a_lost_carriers_wings_stay_with_nowhere_to_go() -> void:
 	groups.relocate(5, 0)
 	assert_eq(groups.wings(5), PackedStringArray(["Alpha Wing"]), "only the empty wing goes")
 	assert_eq(groups.carrier_of(11), 5)
+
+
+func test_a_wing_can_be_named_before_it_has_pilots() -> void:
+	# Testbox (owner, 2026-12-16): Babylon 5's wings start empty, for players.
+	groups.add_wing(5, "Alpha Wing")
+	groups.add_wing(5, "Zeta Wing")
+	assert_eq(groups.wings(5), PackedStringArray(["Alpha Wing", "Zeta Wing"]), "in the order named")
+	assert_eq(groups.pilots(5, "Alpha Wing"), [] as Array[int])
+	assert_eq(groups.smallest_wing(5), "Alpha Wing")
+
+
+func test_naming_a_wing_again_keeps_its_pilots() -> void:
+	groups.add(5, "Zeta Wing", 11)
+	groups.add_wing(5, "Zeta Wing")
+	assert_eq(groups.pilots(5, "Zeta Wing"), [11] as Array[int])
+
+
+func test_an_empty_wing_survives_a_save() -> void:
+	groups.add_wing(5, "Zeta Wing")
+	assert_eq(AirGroups.from_data(groups.to_data()).wings(5), PackedStringArray(["Zeta Wing"]))

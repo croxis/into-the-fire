@@ -33,7 +33,8 @@ extends Resource
 ## metres (they must be in systems).
 @export var hyperspace_points: Dictionary[StringName, Vector3] = {}
 ## Players pick which wing of their carrier's air group they join, in the join
-## picker (SpawnService.players_pick_wing; owner, 2026-12-15: PvE, later PvP).
+## picker (SpawnService.players_pick_wing; owner, 2026-12-15: PvE, later PvP;
+## 2026-12-16: Testbox).
 ## Off: the server puts them in the smallest (the Sandbox).
 @export var players_pick_wing := false
 ## What happens to a destroyed ship's crew (SpawnService.rules); empty for

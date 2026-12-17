@@ -112,6 +112,18 @@ func test_crew_only_on_ships() -> void:
 	assert_string_contains(errors[0], "takes no crew")
 
 
+func test_wings_only_on_ships() -> void:
+	# A jump gate carries no air group.
+	content.register(&"t:gate", &"object", "res://ships/jump_gates/four_pylon/jump_gate.tscn")
+	var s := _scenario()
+	var gate := _ship("Gate", "Earth Alliance", &"t:gate")
+	gate.wings = PackedStringArray(["Zeta Wing"])
+	s.ships.assign([gate])
+	var errors := ScenarioLoader.validate(s, content)
+	assert_eq(errors.size(), 1)
+	assert_string_contains(errors[0], "has no air group")
+
+
 func test_ship_in_a_system_not_listed() -> void:
 	var s := _scenario()
 	var ship := _ship("Lost", "Earth Alliance")
@@ -294,6 +306,25 @@ func test_populate_puts_crew_with_a_wing_in_their_carriers_air_group() -> void:
 	var crew := placed[0].get_crew()
 	assert_eq(groups.pilots(placed[0].ship_id, "Zeta Wing"), [crew[0].pilot_id] as Array[int])
 	assert_eq(groups.carrier_of(crew[1].pilot_id), 0, "no wing: in no air group")
+
+
+func test_populate_names_a_ships_empty_wings_first() -> void:
+	# Testbox (owner, 2026-12-16): wings with no NPC pilot yet, for players,
+	# named before any crew's wing.
+	var s := _scenario()
+	var station := _ship("Babylon 5", "Babylon 5", &"b5:babylon_5")
+	station.wings = PackedStringArray(["Alpha Wing", "Zeta Wing"])
+	var pilot := _crew("Karren Waffer")
+	pilot.wing = "Delta Wing"
+	station.crew.assign([pilot])
+	s.ships.assign([station])
+	var groups := AirGroups.new()
+
+	var placed := ScenarioLoader.populate(s, content, ScenarioLoader.build_factions(s),
+			{SYSTEM: _fake_system()}, WorldIds.new(), 1, groups)
+
+	assert_eq(groups.wings(placed[0].ship_id), PackedStringArray(["Alpha Wing", "Zeta Wing", "Delta Wing"]))
+	assert_eq(groups.pilots(placed[0].ship_id, "Zeta Wing"), [] as Array[int])
 
 
 func test_populate_seats_crew_at_their_console() -> void:

@@ -54,7 +54,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   (claim, then fly it). Both think once a second (wait first). One claim per pilot, kept on the board by
   pilot ID, so it survives the move from carrier to fighter. Choice: `UtilityScorer` multiplies
   `UtilityConsideration`s (an input 0..1 through a `Curve`, with a weight); `CrewOrders.can_do` lets only
-  the posting carrier's air group (`flies_for`; wing-faction pilots until Testbox and PvP move), or the
+  the posting carrier's air group (`flies_for`; wing-faction pilots until PvP moves), or the
   pilot an order was given to outright (`given_to`: the WaveDirector's Raiders), PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
 - **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a

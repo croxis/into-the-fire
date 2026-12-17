@@ -16,6 +16,10 @@ extends Resource
 ## Owning faction's name, or empty for no faction.
 @export var faction := ""
 @export var crew: Array[ScenarioCrew] = []
+## Wings of its air group named before any crew's (ScenarioCrew.wing), so they
+## exist with no NPC pilot yet, for players to join (Testbox, owner 2026-12-16).
+## Only ships carry an air group.
+@export var wings := PackedStringArray()
 ## Kept out of its side's shared picture (see Ship).
 @export var excluded_from_picture := false
 ## Shots do it no damage (SpaceObject.invulnerable): Babylon 5 in PvP.

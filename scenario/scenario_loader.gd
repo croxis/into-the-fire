@@ -76,6 +76,9 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			# Only ships have consoles; a gate is never crewed (owner, 2026-12-04).
 			errors.append("ship '%s': '%s' is of kind '%s' and takes no crew (only ships do)" % [
 					label, ship.content_id, kind])
+		elif kind != &"ship" and not ship.wings.is_empty():
+			errors.append("ship '%s': '%s' is of kind '%s' and has no air group (only ships do)" % [
+					label, ship.content_id, kind])
 		if ship.system not in scenario.systems:
 			errors.append("ship '%s': system '%s' is not in the scenario's systems" % [label, ship.system])
 		if ship.near_body != &"" and ship.rails_body != &"":
@@ -181,8 +184,8 @@ static func choices(content: ContentRegistry) -> Array:
 ## Returns the ships, in scenario order.
 ## [param systems] maps a system content ID to its node in the tree (a System,
 ## or anything with add_ship and add_station). [param peer_id] is the server's
-## peer, which owns the NPCs' inputs. Crew with a wing join their ship's air
-## group in [param air_groups] (the world's; none: not kept).
+## peer, which owns the NPCs' inputs. A ship's wings, then crew with a wing,
+## go into its air group in [param air_groups] (the world's; none: not kept).
 static func populate(scenario: Scenario, content: ContentRegistry, registry: FactionRegistry,
 		systems: Dictionary, ids: WorldIds, peer_id: int, air_groups: AirGroups = null) -> Array[Ship]:
 	var placed: Array[Ship] = []
@@ -226,6 +229,8 @@ static func populate(scenario: Scenario, content: ContentRegistry, registry: Fac
 		# Set after adding to the system: ships find the registry through Galaxy.
 		var ship_faction := registry.find_by_name(entry.faction)
 		ship.faction_id = ship_faction.faction_id if ship_faction else FactionRegistry.NO_FACTION
+		for wing in entry.wings if air_groups else PackedStringArray():
+			air_groups.add_wing(ship.ship_id, wing)
 		for crew in entry.crew:
 			spawn_crew(ship, crew, ship_faction, registry, ids, peer_id, air_groups)
 		placed.append(ship)

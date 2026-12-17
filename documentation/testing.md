@@ -243,7 +243,7 @@ registry directly:
 ```gdscript
 var pilot: Character = autofree(CharacterScene.instantiate())
 pilot.faction_registry = registry
-registry.create("Zeta Wing", true, true).add_member(pilot)
+registry.create("Babylon 5", false, true).add_member(pilot)
 ```
 
 Without a registry, `pilot.faction` is null (faction ID 0 means no faction).

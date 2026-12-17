@@ -4,8 +4,8 @@ Factions are the sides in the game: Earth Alliance, Babylon 5, and later player-
 They form a tree. Babylon 5 is a child of Earth Alliance (in the Sandbox, of Earthforce under it).
 
 Fighter wings are moving out of factions (owner, 2026-12-14): factions stay political, and a wing is a
-unit of the carrier that flies it, in that carrier's **air group** (below). Testbox and PvP still
-declare wing factions (`is_wing`) until they move over, in that order; the Sandbox and PvE have none.
+unit of the carrier that flies it, in that carrier's **air group** (below). PvP still declares wing
+factions (`is_wing`) until it moves over; the Sandbox, PvE and Testbox have none.
 
 ## Where factions live
 
@@ -36,7 +36,7 @@ Every faction has an integer `faction_id`, assigned by the registry when it is c
 # Server only: create factions (playtest setup does this in Galaxy).
 var ea := galaxy.factions.create("Earth Alliance")
 var b5 := galaxy.factions.create("Babylon 5", false, false, false, ea)
-var zeta := galaxy.factions.create("Zeta Wing", true, true, false, b5)  # wing, accepts players
+var zeta := galaxy.factions.create("Zeta Wing", true, true, false, b5)  # wing, accepts players (PvP only now)
 
 # Look up
 galaxy.factions.get_by_id(id)            # null for 0 or an unknown ID
@@ -148,11 +148,15 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's,
   and Zeta (Karren Waffer, Doe John, Susan B. Anntonny). PvE's Babylon 5 has the same four wings of two
   (Zeta: Lt Iris Novak, Lt Dev Kapoor), all in Babylon 5's faction.
+- **Wings with no pilots yet**: a scenario may name a ship's wings outright (`ScenarioShip.wings`,
+  `AirGroups.add_wing`), named before any crew's, so they exist empty for players to join. Testbox's
+  Babylon 5 has Alpha, Beta, Delta and Zeta Wing that way, with no NPC pilots (owner, 2026-12-16: it
+  plays as before, so its commander's patrol stays unfilled).
 - **Players join one** when they spawn aboard a carrier with an air group: its wing with the fewest
   living pilots on duty, the first named on a tie (`SpawnService.join_air_group`, `AirGroups.smallest_wing`;
   owner, 2026-12-15). The server picks, unless the scenario lets players pick.
 - **Players pick one** where the scenario says so (`Scenario.players_pick_wing` ->
-  `SpawnService.players_pick_wing`; owner, 2026-12-15: PvE, later PvP). The join picker lists each
+  `SpawnService.players_pick_wing`; owner, 2026-12-15: PvE, later PvP; 2026-12-16: Testbox). The join picker lists each
   spawn ship's wings under it with their pilots on duty (`spawn_wings`, sent with the spawn points), and
   the spawn request names the wing picked (`--wing=NAME` for test players). The name comes from a
   client, so the server checks it is one of that carrier's wings (`check_wing`) and refuses the spawn

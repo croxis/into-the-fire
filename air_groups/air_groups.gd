@@ -24,6 +24,13 @@ func add(carrier_id: int, wing: String, pilot_id: int) -> void:
 	pilots.append(pilot_id)
 
 
+## Names [param wing] in [param carrier_id]'s air group with no pilots yet
+## (ScenarioShip.wings: Testbox's, for players); one it has keeps its pilots.
+func add_wing(carrier_id: int, wing: String) -> void:
+	var wings: Dictionary = _carriers.get_or_add(carrier_id, {})
+	wings.get_or_add(wing, [] as Array[int])
+
+
 ## Takes [param pilot_id] out of their wing, if they are in one. An emptied
 ## wing keeps its name: the carrier still has it.
 func remove(pilot_id: int) -> void:

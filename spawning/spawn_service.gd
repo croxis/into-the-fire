@@ -16,7 +16,7 @@ signal resumed()
 ## Server: what happens to a destroyed ship's crew.
 var rules := RespawnRules.new()
 ## Server: players pick which wing of their spawn ship's air group they join
-## (Scenario.players_pick_wing; owner, 2026-12-15: PvE). Off: the smallest.
+## (Scenario.players_pick_wing; owner, 2026-12-15: PvE; 2026-12-16: Testbox). Off: the smallest.
 var players_pick_wing := false
 
 var _galaxy: Galaxy
