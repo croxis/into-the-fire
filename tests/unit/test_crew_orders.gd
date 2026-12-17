@@ -2,20 +2,19 @@ extends GutTest
 ## Crew taking orders (server): an idle NPC scores the open objectives it can
 ## carry out and claims the best (utility); aboard a carrier with a patrol
 ## claimed it asks to launch, as a player would; at a fighter's helm it flies
-## its patrol with its AI pilot. First pass: PATROL, for wing pilots.
+## its patrol with its AI pilot. First pass: PATROL, for the pilots of the
+## carrier's air group.
 
 var galaxy: Galaxy
 var system: System
 var b5: Faction
-var zeta: Faction
 
 
 func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
@@ -34,22 +33,22 @@ func _aboard(ship: Ship, pilot_name: String, faction: Faction) -> Character:
 	return ship.spawn_crew(Character.pilot_data(pilot_name, faction.faction_id, 0, galaxy.ids.next_pilot()))
 
 
+## A Babylon 5 pilot aboard [param carrier], in its air group's Alpha Wing.
+func _pilot(carrier: Ship) -> Character:
+	var pilot := _aboard(carrier, "Alpha 1", b5)
+	galaxy.state.air_groups.add(carrier.ship_id, "Alpha Wing", pilot.pilot_id)
+	return pilot
+
+
 func _patrol(anchor: Ship, slots := 3) -> Objective:
 	return CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, anchor, slots, 20000.0)
 
 
 # Choosing ------------------------------------------------------------------
 
-func test_a_wing_pilot_can_patrol_and_station_staff_cannot() -> void:
-	var carrier := _carrier()
-	var patrol := _patrol(carrier)
-	assert_true(CrewOrders.can_do(_aboard(carrier, "Alpha 1", zeta), patrol))
-	assert_false(CrewOrders.can_do(_aboard(carrier, "Ivanova", b5), patrol), "not a fighter pilot")
-
-
 func test_a_pilot_of_the_carriers_air_group_can_patrol_round_it() -> void:
-	# Carrier air groups (owner, 2026-12-14): not a wing faction, a wing of the
-	# carrier that posted the patrol. Factions stay political.
+	# Carrier air groups (owner, 2026-12-14): a wing of the carrier that posted
+	# the patrol. Factions stay political.
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
 	var pilot := _aboard(carrier, "Karren Waffer", b5)
@@ -102,11 +101,15 @@ func test_an_order_given_outright_is_followed_by_a_pilot_in_no_air_group() -> vo
 
 
 func test_utility_prefers_the_nearer_patrol() -> void:
+	# Patrols given outright, so both carriers' count for this pilot.
 	var here := _carrier(0)
 	var far := _carrier(40000)
-	var near_patrol := _patrol(here)
-	var far_patrol := _patrol(far)
-	var pilot := _aboard(here, "Alpha 1", zeta)
+	var pilot := _aboard(here, "Alpha 1", b5)
+	var board := galaxy.state.objectives
+	var near_patrol := board.assign(Objective.Type.PATROL, 99, pilot.pilot_id, b5.faction_id,
+			{"anchor_ship_id": here.ship_id, "system": "epsilon", "route": []}, "Patrol")
+	var far_patrol := board.assign(Objective.Type.PATROL, 99, pilot.pilot_id, b5.faction_id,
+			{"anchor_ship_id": far.ship_id, "system": "epsilon", "route": []}, "Patrol")
 	assert_gt(CrewOrders.score(pilot, near_patrol, galaxy), CrewOrders.score(pilot, far_patrol, galaxy))
 	assert_eq(CrewOrders.claim_best(pilot, galaxy), near_patrol)
 	assert_has(near_patrol.claims, pilot.pilot_id)
@@ -115,7 +118,7 @@ func test_utility_prefers_the_nearer_patrol() -> void:
 func test_a_pilot_holds_one_claim_at_a_time() -> void:
 	var carrier := _carrier()
 	var first := _patrol(carrier)
-	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	var pilot := _pilot(carrier)
 	assert_eq(CrewOrders.claim_best(pilot, galaxy), first)
 	assert_eq(CrewOrders.claim_best(pilot, galaxy), first, "keeps what it has")
 	assert_eq(first.claims.size(), 1)
@@ -146,7 +149,7 @@ func test_utility_scores_from_curves() -> void:
 
 func test_an_npc_launches_like_a_player() -> void:
 	var carrier := _carrier()
-	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	var pilot := _pilot(carrier)
 	var staff := _aboard(carrier, "Ivanova", b5)
 	var pilot_id := pilot.pilot_id
 	assert_eq(ShipLaunch.launch(carrier, pilot, galaxy.ids), "")
@@ -162,7 +165,7 @@ func test_an_npc_launches_like_a_player() -> void:
 func test_a_claimed_patrol_launches_the_pilot() -> void:
 	var carrier := _carrier()
 	_patrol(carrier)
-	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	var pilot := _pilot(carrier)
 	CrewOrders.claim_best(pilot, galaxy)
 	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
 	assert_eq(system.get_ships().size(), 2, "a fighter is out")
@@ -170,7 +173,7 @@ func test_a_claimed_patrol_launches_the_pilot() -> void:
 
 func test_no_launch_without_orders() -> void:
 	var carrier := _carrier()
-	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	var pilot := _pilot(carrier)
 	assert_ne(CrewOrders.launch_for_orders(pilot, galaxy), "")
 	assert_eq(system.get_ships().size(), 1)
 
@@ -180,7 +183,7 @@ func test_no_launch_without_orders() -> void:
 func test_a_pilot_flies_its_patrol_round_the_anchor() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	var pilot := _pilot(carrier)
 	CrewOrders.claim_best(pilot, galaxy)
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
@@ -294,7 +297,7 @@ func _commander_id(world: Galaxy) -> int:
 # Going home ----------------------------------------------------------------
 
 func _recalled_fighter(carrier: Ship) -> Character:
-	var pilot := _aboard(carrier, "Alpha 1", zeta)
+	var pilot := _pilot(carrier)
 	_patrol(carrier)
 	CrewOrders.claim_best(pilot, galaxy)
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
@@ -329,7 +332,7 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	while true:  # Every bay held (the one it launched from is busy too).
 		var other: Ship = Content.instantiate(&"b5:aurora_starfury")
 		system.add_ship(other)
-		other.faction_id = zeta.faction_id
+		other.faction_id = b5.faction_id
 		if carrier.deck.request_dock(other) == null:
 			carrier.deck.release(other)
 			break
@@ -358,7 +361,7 @@ func test_waiting_pilots_hold_apart_and_off_the_way_in() -> void:
 	for i in bays + 10:
 		var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
 		system.add_ship(ship)
-		ship.faction_id = zeta.faction_id
+		ship.faction_id = b5.faction_id
 		carrier.deck.request_dock(ship)
 		ships.append(ship)
 	var from := Vector3(3000, 0, 0)
@@ -392,7 +395,7 @@ func test_a_bay_is_not_held_for_a_far_ship_while_a_near_one_waits() -> void:
 	for i in deck.lanes().size() + 3:  # The last three wait, in this order.
 		var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
 		system.add_ship(ship)
-		ship.faction_id = zeta.faction_id
+		ship.faction_id = b5.faction_id
 		ship.place(Transform3D(Basis(), carrier.global_position + Vector3(0, 2000.0 + 100.0 * i, 0)))
 		deck.request_dock(ship)
 		holders.append(ship)

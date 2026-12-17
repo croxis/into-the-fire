@@ -7,7 +7,7 @@ const DEFAULT := "res://ui/hud/targeting_hud.tscn"
 
 var galaxy: Galaxy
 var system: System
-var zeta: Faction
+var aircrew: Faction
 var _was_player: int
 
 
@@ -15,7 +15,7 @@ func before_each() -> void:
 	_was_player = LocalGameManager.player_id
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false)
+	aircrew = galaxy.factions.create("Aircrew", true, false)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 
@@ -28,13 +28,13 @@ func _ship(id: StringName) -> Ship:
 	var s: Ship = Content.instantiate(id)
 	s.ship_id = galaxy.ids.next_ship()
 	system.add_ship(s)
-	s.faction_id = zeta.faction_id
+	s.faction_id = aircrew.faction_id
 	return s
 
 
 ## The local player aboard [param ship].
 func _player(ship: Ship) -> Character:
-	var c := ship.spawn_crew(Character.pilot_data("Pilot", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var c := ship.spawn_crew(Character.pilot_data("Pilot", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	c._player_pilot_id = 5
 	LocalGameManager.player_id = 5
 	return c

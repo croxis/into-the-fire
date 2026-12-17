@@ -109,7 +109,8 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 
 
 ## The ship [param c] (at [param t]) should fire on: the nearest ship hostile
-## to its faction in its fog-of-war picture, within RANGE of the turret (and
+## to them (Hostility.hostile_to: to their faction, or in an arena another wing
+## of their air group) in their fog-of-war picture, within RANGE of the turret (and
 ## its doctrine's intercept_range, if any) and inside the turret's reach.
 static func pick_target(c: Character, t: Turret) -> Ship:
 	var galaxy := Galaxy.find_for(t)
@@ -123,7 +124,7 @@ static func pick_target(c: Character, t: Turret) -> Ship:
 	var best: Ship = null
 	var best_d := INF
 	for s in Engagement.seen_by_side(c, galaxy):
-		if not Hostility.hostile(c.faction, s.faction, system.arena) or System.find_for(s) != system:
+		if not Hostility.hostile_to(c, s, system.arena) or System.find_for(s) != system:
 			continue
 		var d := t.global_position.distance_to(s.global_position)
 		if d <= reach and d < best_d and t.can_reach(s.global_position):

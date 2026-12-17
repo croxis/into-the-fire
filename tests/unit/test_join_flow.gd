@@ -12,7 +12,7 @@ var flow: JoinFlow
 func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	galaxy.factions = FactionRegistry.new()
-	galaxy.factions.create("Earth Alliance", false, true)
+	galaxy.factions.create("Earth Alliance", true)
 	add_child_autofree(galaxy)
 	flow = JoinFlow.new(galaxy)
 	add_child_autofree(flow)

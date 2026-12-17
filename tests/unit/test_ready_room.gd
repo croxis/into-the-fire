@@ -6,7 +6,7 @@ extends GutTest
 
 var galaxy: Galaxy
 var ea: Faction
-var zeta: Faction
+var aircrew: Faction
 var system: System
 
 
@@ -16,7 +16,7 @@ func before_each() -> void:
 	ea = galaxy.factions.create("Earth Alliance")
 	ea.ranks = PackedStringArray(["Crewman", "Petty Officer", "Ensign", "Lieutenant",
 			"Lieutenant Commander", "Commander", "Captain"])
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
@@ -34,7 +34,7 @@ func _player(carrier: Ship, player_name: String) -> Character:
 	var players: Players = galaxy.get_node("Players")
 	players.check_player(player_name, "pw", multiplayer.get_unique_id())
 	var player: Player = players.get_node(player_name)
-	return carrier.spawn_crew(Character.pilot_data(player_name, zeta.faction_id,
+	return carrier.spawn_crew(Character.pilot_data(player_name, aircrew.faction_id,
 			multiplayer.get_unique_id(), galaxy.ids.next_pilot(), player.player_id))
 
 
@@ -76,7 +76,8 @@ func test_a_player_launches_from_the_ready_room_and_the_others_stay() -> void:
 func test_an_npc_pilot_launches_from_the_ready_room() -> void:
 	var carrier := _carrier()
 	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, carrier, 1, 20000.0)
-	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 1", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
+	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)  # Flies for this carrier.
 	CrewConsoles.order_to(galaxy.state.objectives, 99, pilot, carrier.ready_room())
 	CrewConsoles.fill(carrier, galaxy.state.objectives)
 	assert_eq(pilot.current_console, carrier.ready_room(), "ordered to wait there")
@@ -101,5 +102,5 @@ func test_the_hangar_launches_whoever_sits_there() -> void:
 	var me := _player(carrier, "Ann")
 	var hangar := carrier.ready_room().get_capability(HangarCapability) as HangarCapability
 	assert_eq(hangar.launch(me, galaxy.ids), "")
-	var stranger := carrier.spawn_crew(Character.pilot_data("Passenger", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var stranger := carrier.spawn_crew(Character.pilot_data("Passenger", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	assert_ne(hangar.launch(stranger, galaxy.ids), "", "not seated in the hangar")

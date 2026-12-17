@@ -10,15 +10,15 @@ func _world() -> Dictionary:
 	var system: System = load("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 	var ea := galaxy.factions.create("Earth Alliance")
-	var zeta := galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	var aircrew := galaxy.factions.create("Aircrew", true, false, ea)
 	var narn := galaxy.factions.create("Narn Regime")
 	var carrier: Ship = Content.instantiate(&"b5:hyperion")  # Sensitivity 10 (EM).
 	system.add_ship(carrier)
 	carrier.faction_id = ea.faction_id
 	var player := carrier.get_node("CrewMultiplayerSpawner").spawn(
-			Character.pilot_data("Player", zeta.faction_id, 1, 1, 3)) as Character
+			Character.pilot_data("Player", aircrew.faction_id, 1, 1, 3)) as Character
 	return {"galaxy": galaxy, "system": system, "carrier": carrier, "player": player,
-		"ea": ea, "zeta": zeta, "narn": narn}
+		"ea": ea, "aircrew": aircrew, "narn": narn}
 
 
 ## A stationary object that isn't a ship, with the synchronizer every networked
@@ -128,7 +128,7 @@ func test_the_hud_lists_and_names_it() -> void:
 	var contacts := ContactBrackets.contacts_in(w.system, w.carrier)
 	assert_has(contacts, beacon)
 	assert_eq(ContactBrackets.label_of(beacon), "Beacon")
-	assert_eq(ContactBrackets.side_of(beacon, (w.zeta as Faction)), ContactBrackets.Side.OTHER)
+	assert_eq(ContactBrackets.side_of(beacon, (w.aircrew as Faction)), ContactBrackets.Side.OTHER)
 
 
 func test_it_can_be_targeted() -> void:

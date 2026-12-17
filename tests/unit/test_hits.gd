@@ -121,7 +121,7 @@ func test_a_client_drops_the_shot_that_hit() -> void:
 
 
 func test_test_players_can_hold_the_trigger() -> void:
-	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--fire"]))
+	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--fire"]))
 	assert_true(options.fire)
 	assert_false("--fire" in options.unknown)
 

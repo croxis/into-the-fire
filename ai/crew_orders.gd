@@ -6,9 +6,8 @@ extends RefCounted
 ## claimed it asks to launch, as a player would (launch_for_orders); at a
 ## fighter's helm it flies the patrol (fly_orders).
 ##
-## PATROL and INTERCEPT, for the pilots of the posting carrier's air group (or,
-## until every scenario has air groups, of a wing faction), or for the pilot
-## they were given to outright; DOCK for anyone in a small craft;
+## PATROL and INTERCEPT, for the pilots of the posting carrier's air group, or
+## for the pilot they were given to outright; DOCK for anyone in a small craft;
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel);
 ## HYPERSPACE_PATROL as PATROL, flown by its own tree (HyperspacePatrol). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
@@ -47,11 +46,8 @@ static func given_to(character: Character, objective: Objective) -> bool:
 
 ## Whether [param character] is a fighter pilot of [param objective]'s carrier
 ## (its anchor_ship_id): in that carrier's air group (AirGroups, owner
-## 2026-12-14). A pilot of a wing faction flies for any carrier of its side,
-## until PvP moves to air groups.
+## 2026-12-14).
 static func flies_for(character: Character, objective: Objective) -> bool:
-	if character.faction != null and character.faction.is_wing:
-		return true
 	var galaxy := Galaxy.find_for(character)
 	if galaxy == null:
 		return false

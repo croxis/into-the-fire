@@ -15,11 +15,10 @@ func before_each() -> void:
 	content.register(&"b5:babylon_5", &"ship", "res://ships/earth alliance/babylon 5/babylon_5.tscn")
 
 
-func _faction(faction_name: String, parent := "", wing := false, players := false) -> ScenarioFaction:
+func _faction(faction_name: String, parent := "", players := false) -> ScenarioFaction:
 	var f := ScenarioFaction.new()
 	f.name = faction_name
 	f.parent = parent
-	f.is_wing = wing
 	f.accept_players = players
 	return f
 
@@ -44,7 +43,7 @@ func _crew(crew_name: String, faction := "", console := NodePath()) -> ScenarioC
 func _scenario() -> Scenario:
 	var s := Scenario.new()
 	s.factions.assign([_faction("Earth Alliance"), _faction("Babylon 5", "Earth Alliance"),
-			_faction("Zeta Wing", "Babylon 5", true, true)])
+			_faction("Aircrew", "Babylon 5", true)])
 	s.systems.assign([SYSTEM])
 	return s
 
@@ -76,7 +75,7 @@ func test_unknown_parent_faction() -> void:
 
 func test_duplicate_faction_names() -> void:
 	var s := _scenario()
-	s.factions.append(_faction("Zeta Wing"))
+	s.factions.append(_faction("Aircrew"))
 	assert_eq(ScenarioLoader.validate(s, content).size(), 1)
 
 
@@ -167,24 +166,23 @@ func test_build_factions_keeps_tree_and_flags() -> void:
 	var registry := ScenarioLoader.build_factions(s)
 
 	assert_eq(registry.size(), 3)
-	var zeta := registry.find_by_name("Zeta Wing")
-	assert_true(zeta.is_wing)
-	assert_true(zeta.accept_players)
-	assert_eq(zeta.parent_faction, registry.find_by_name("Babylon 5"))
+	var aircrew := registry.find_by_name("Aircrew")
+	assert_true(aircrew.accept_players)
+	assert_eq(aircrew.parent_faction, registry.find_by_name("Babylon 5"))
 	assert_eq(registry.find_by_name("Babylon 5").doctrine.minimum_patrol_fighters, 2)
 	assert_ne(registry.find_by_name("Babylon 5").doctrine, s.factions[1].doctrine,
 			"a copy: the world must not change the scenario resource")
 
 
 func test_exclusions_from_the_shared_picture_are_loaded() -> void:
-	# Fog of war: covert wings and ships, set in the scenario.
+	# Fog of war: covert factions and ships, set in the scenario.
 	var s := _scenario()
-	s.factions[2].excluded_from_picture = true  # Zeta Wing.
-	var covert := _ship("Black Omega", "Zeta Wing")
+	s.factions[2].excluded_from_picture = true  # Aircrew.
+	var covert := _ship("Black Omega", "Aircrew")
 	covert.excluded_from_picture = true
-	s.ships.assign([_ship("Picket", "Zeta Wing"), covert])
+	s.ships.assign([_ship("Picket", "Aircrew"), covert])
 	var registry := ScenarioLoader.build_factions(s)
-	assert_true(registry.find_by_name("Zeta Wing").excluded_from_picture)
+	assert_true(registry.find_by_name("Aircrew").excluded_from_picture)
 	assert_false(registry.find_by_name("Babylon 5").excluded_from_picture)
 	var ships := ScenarioLoader.populate(s, content, registry, {SYSTEM: _fake_system()}, WorldIds.new(), 1)
 	assert_false(ships[0].excluded_from_picture)
@@ -209,22 +207,22 @@ func test_bad_relations_are_reported() -> void:
 
 
 func test_no_relations_along_one_line_of_command() -> void:
-	# A parent and its wings never fight: neither way, nor across generations.
+	# A parent and its children never fight: neither way, nor across generations.
 	var s := _scenario()
-	s.factions[0].relations = {"Zeta Wing": -5}  # Earth Alliance toward its grand-child.
-	s.factions[2].relations = {"Babylon 5": -5}  # Zeta Wing toward its parent.
+	s.factions[0].relations = {"Aircrew": -5}  # Earth Alliance toward its grand-child.
+	s.factions[2].relations = {"Babylon 5": -5}  # Aircrew toward its parent.
 	assert_eq(ScenarioLoader.validate(s, content).size(), 2)
 	var siblings := _scenario()
-	siblings.factions.append(_faction("Alpha Wing", "Babylon 5", true))
-	siblings.factions[3].relations = {"Zeta Wing": -3}  # Rival wings: allowed.
+	siblings.factions.append(_faction("Ops", "Babylon 5"))
+	siblings.factions[3].relations = {"Aircrew": -3}  # Siblings: allowed.
 	assert_eq(ScenarioLoader.validate(siblings, content), PackedStringArray())
 
 
 func test_parent_may_be_listed_after_child() -> void:
 	var s := Scenario.new()
-	s.factions.assign([_faction("Zeta Wing", "Babylon 5", true), _faction("Babylon 5")])
+	s.factions.assign([_faction("Aircrew", "Babylon 5"), _faction("Babylon 5")])
 	var registry := ScenarioLoader.build_factions(s)
-	assert_eq(registry.find_by_name("Zeta Wing").parent_faction, registry.find_by_name("Babylon 5"))
+	assert_eq(registry.find_by_name("Aircrew").parent_faction, registry.find_by_name("Babylon 5"))
 
 
 ## populate
@@ -233,7 +231,7 @@ func test_populate_skips_ships_whose_system_did_not_load() -> void:
 	# The world builder leaves out a system whose scene failed to load (it logs
 	# that); its ships must not crash the rest of the world.
 	var s := _scenario()
-	s.ships.assign([_ship("Picket", "Zeta Wing")])
+	s.ships.assign([_ship("Picket", "Aircrew")])
 	var ships := ScenarioLoader.populate(s, content, ScenarioLoader.build_factions(s), {},
 			WorldIds.new(), 1)
 	assert_eq(ships.size(), 0)
@@ -243,7 +241,7 @@ func test_populate_places_ships_with_ids_and_factions() -> void:
 	var s := _scenario()
 	var hyperion := _ship("EASS Hyperion", "Earth Alliance")
 	hyperion.position = Vector3(5800, 0, 0)
-	s.ships.assign([_ship("Picket", "Zeta Wing"), hyperion])
+	s.ships.assign([_ship("Picket", "Aircrew"), hyperion])
 	var registry := ScenarioLoader.build_factions(s)
 	var system := _fake_system()
 	var ids := WorldIds.new()
@@ -263,7 +261,7 @@ func test_populate_makes_a_ship_invulnerable() -> void:
 	var s := _scenario()
 	var b5 := _ship("Babylon 5", "Babylon 5")
 	b5.invulnerable = true
-	s.ships.assign([b5, _ship("Picket", "Zeta Wing")])
+	s.ships.assign([b5, _ship("Picket", "Aircrew")])
 	var ships := ScenarioLoader.populate(s, content, ScenarioLoader.build_factions(s),
 			{SYSTEM: _fake_system()}, WorldIds.new(), 1)
 	assert_true(ships[0].invulnerable)
@@ -272,7 +270,7 @@ func test_populate_makes_a_ship_invulnerable() -> void:
 
 func test_populate_spawns_crew_in_their_factions() -> void:
 	var s := _scenario()
-	var ship := _ship("Picket", "Zeta Wing")
+	var ship := _ship("Picket", "Aircrew")
 	ship.crew.assign([_crew("Karren Waffer")])
 	s.ships.assign([ship])
 	var registry := ScenarioLoader.build_factions(s)
@@ -283,9 +281,9 @@ func test_populate_spawns_crew_in_their_factions() -> void:
 	var crew := placed[0].get_crew()
 	assert_eq(crew.size(), 1)
 	assert_eq(String(crew[0].name), "Karren Waffer")
-	var zeta := registry.find_by_name("Zeta Wing")
-	assert_eq(crew[0].faction_id, zeta.faction_id, "no crew faction: the ship's")
-	assert_has(zeta.member_ids, crew[0].pilot_id)
+	var aircrew := registry.find_by_name("Aircrew")
+	assert_eq(crew[0].faction_id, aircrew.faction_id, "no crew faction: the ship's")
+	assert_has(aircrew.member_ids, crew[0].pilot_id)
 	assert_eq(crew[0].pilot_id, 1, "pilot IDs come from the world too")
 
 
@@ -384,7 +382,6 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 	var parents := {}
 	for f in sandbox.factions:
 		parents[f.name] = f.parent
-		assert_false(f.is_wing, "%s is no wing" % f.name)
 	assert_eq_deep(parents, {
 		"Earth Alliance": "", "Earthforce": "Earth Alliance", "Babylon 5": "Earthforce", "Raiders": ""})
 	var factions := ScenarioLoader.build_factions(sandbox)
@@ -420,7 +417,7 @@ func test_sandbox_raiders_are_hostile_and_have_no_ships_yet() -> void:
 	# transports once the economy has some.
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var factions := ScenarioLoader.build_factions(sandbox)
-	assert_true(Hostility.hostile(factions.find_by_name("Babylon 5"), factions.find_by_name("Raiders"), false))
+	assert_true(Hostility.hostile(factions.find_by_name("Babylon 5"), factions.find_by_name("Raiders")))
 	for s in sandbox.ships:
 		assert_ne(s.faction, "Raiders", s.ship_name)
 		assert_ne(s.faction, "Narn Regime", s.ship_name)

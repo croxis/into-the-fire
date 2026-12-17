@@ -87,15 +87,15 @@ func test_test_player_can_pick_a_wing() -> void:
 
 
 func test_test_player_can_pick_a_faction() -> void:
-	var o := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing"]))
-	assert_eq(o.faction, "Zeta Wing")
+	var o := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5"]))
+	assert_eq(o.faction, "Babylon 5")
 	assert_eq(o.unknown.size(), 0)
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--testplayer"])).faction, "",
 			"no faction: wait in the join menu")
 
 
 func test_test_player_can_pick_a_spawn_point() -> void:
-	var o := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing",
+	var o := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5",
 			"--spawn-at=EASS Hyperion"]))
 	assert_eq(o.spawn_at, "EASS Hyperion")
 	assert_eq(o.unknown.size(), 0)
@@ -161,7 +161,7 @@ func test_entry_does_not_need_discord_to_compile() -> void:
 
 func test_launch_flag_for_automated_flight_tests() -> void:
 	# --testplayer --faction=X --launch: board, then launch, with no menu clicks.
-	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch"]))
+	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch"]))
 	assert_true(options.launch)
 	assert_false("--launch" in options.unknown)
 	assert_false(LaunchOptions.parse(PackedStringArray(["--testplayer"])).launch)
@@ -181,19 +181,19 @@ func test_window_title_without_a_player_name() -> void:
 
 
 func test_test_players_can_fly_a_pattern() -> void:
-	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--fly"]))
+	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--fly"]))
 	assert_true(options.fly)
 	assert_false("--fly" in options.unknown)
-	var gunner := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--gun"]))
+	var gunner := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--gun"]))
 	assert_true(gunner.gun)
 	assert_false("--gun" in gunner.unknown)
-	var docker := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--dock"]))
+	var docker := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--dock"]))
 	assert_true(docker.dock)
 	assert_false("--dock" in docker.unknown)
-	var jumper := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--jump"]))
+	var jumper := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--jump"]))
 	assert_true(jumper.jump)
 	assert_false("--jump" in jumper.unknown)
-	var runner := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Zeta Wing", "--launch", "--fly-out"]))
+	var runner := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--fly-out"]))
 	assert_true(runner.fly_out)
 	assert_false("--fly-out" in runner.unknown)
 
@@ -234,7 +234,7 @@ func test_music_plays_for_a_player_with_a_screen() -> void:
 
 
 func test_test_flags_turn_music_off() -> void:
-	for args in [["--testserver"], ["--testplayer"], ["--testplayer", "--faction=Zeta Wing"],
+	for args in [["--testserver"], ["--testplayer"], ["--testplayer", "--faction=Babylon 5"],
 			["--testplayer", "--launch", "--fire"], ["--testserver", "--frame-log"]]:
 		var o := LaunchOptions.parse(PackedStringArray(args))
 		assert_true(o.testing, "%s is a test run" % str(args))

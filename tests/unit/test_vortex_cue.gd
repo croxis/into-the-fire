@@ -4,7 +4,7 @@ extends GutTest
 
 var galaxy: Galaxy
 var system: System
-var zeta: Faction
+var aircrew: Faction
 var point: SpaceObject
 var timeline: VortexTimeline
 
@@ -12,7 +12,7 @@ var timeline: VortexTimeline
 func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false)
+	aircrew = galaxy.factions.create("Aircrew", true, false)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 	point = Content.instantiate(&"b5:jump_point")
@@ -24,7 +24,7 @@ func _ship(at: Vector3, velocity := Vector3.ZERO) -> Ship:
 	var s: Ship = Content.instantiate(&"b5:aurora_starfury")
 	s.ship_id = galaxy.ids.next_ship()
 	system.add_ship(s)
-	s.faction_id = zeta.faction_id
+	s.faction_id = aircrew.faction_id
 	s.place(Transform3D(Basis(), at))
 	s.linear_velocity = velocity
 	return s
@@ -32,7 +32,7 @@ func _ship(at: Vector3, velocity := Vector3.ZERO) -> Ship:
 
 func test_only_whoever_flies_the_ship_gets_the_cue() -> void:
 	var fighter := _ship(Vector3(0, 0, 3000))
-	var pilot := fighter.spawn_crew(Character.pilot_data("Pilot", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Pilot", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
 	cockpit.occupy(pilot)
 	assert_eq(VortexCue.flown_by(pilot), fighter)

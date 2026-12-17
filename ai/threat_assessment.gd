@@ -7,8 +7,10 @@ extends RefCounted
 ## detects now (the top faction's ships share one sensor picture) that is
 ## hostile to the commander's own faction is remembered on that faction
 ## (Faction.contact_memory) with where it was seen. Each faction keeps its own
-## memory because hostility is its own: in an arena two wings of one side are
-## hostile to each other, so what one remembers is the other's friend.
+## memory because hostility is its own: relations can differ within a side.
+## Hostility here is by faction (Hostility.hostile), not by pilot: the
+## commander is staff of a carrier or station, never in a wing, so an arena's
+## rival wings (Hostility.hostile_to) are no threat to it.
 ## threat_to() sums those memories, each weighted down as it ages, until
 ## MEMORY_SECONDS have passed. Weighting by class and distance is a later step.
 
@@ -22,8 +24,6 @@ static func observe(commander_ship: Ship, now: float) -> void:
 	var side := commander_ship.faction
 	if side == null:
 		return
-	var system := System.find_for(commander_ship)
-	var arena := system != null and system.arena
 	# Untyped loops: a freed ship can still be listed in both (owned_ships until
 	# its faction lets go, detected_ships until the next sensor scan).
 	for owned in side.top_faction.owned_ships:
@@ -33,7 +33,7 @@ static func observe(commander_ship: Ship, now: float) -> void:
 			if not is_instance_valid(seen) or seen.is_queued_for_deletion() or seen.faction == null \
 					or not seen is Ship:  # A jump point is no threat.
 				continue
-			if Hostility.hostile(side, seen.faction, arena):
+			if Hostility.hostile(side, seen.faction):
 				var where := System.find_for(seen)
 				side.contact_memory[seen.ship_id] = {"seen": now, "position": seen.global_position,
 						"system": String(where.name) if where else ""}

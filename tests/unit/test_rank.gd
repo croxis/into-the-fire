@@ -1,13 +1,13 @@
 extends GutTest
 ## Ranks (consoles slice 1): each faction has a ladder of named ranks, lowest
-## first, and wings use their parent's; a character's rank is an index into
+## first, and child factions use their parent's; a character's rank is an index into
 ## its faction's ladder. It travels with the character (spawn data, launch,
 ## respawn) and to clients with the factions. Scenarios name ranks.
 
 var galaxy: Galaxy
 var ea: Faction
 var b5: Faction
-var zeta: Faction
+var aircrew: Faction
 
 const LADDER := ["Crewman", "Ensign", "Lieutenant", "Commander", "Captain"]
 
@@ -17,23 +17,23 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance")
 	ea.ranks = PackedStringArray(LADDER)
-	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, b5)
 
 
-func test_wings_use_the_nearest_ladder_above() -> void:
-	assert_eq(zeta.get_ranks(), PackedStringArray(LADDER))
-	assert_eq(zeta.rank_name(2), "Lieutenant")
-	assert_eq(zeta.rank_name(9), "", "off the ladder")
+func test_child_factions_use_the_nearest_ladder_above() -> void:
+	assert_eq(aircrew.get_ranks(), PackedStringArray(LADDER))
+	assert_eq(aircrew.rank_name(2), "Lieutenant")
+	assert_eq(aircrew.rank_name(9), "", "off the ladder")
 	b5.ranks = PackedStringArray(["Tech", "Chief"])
-	assert_eq(zeta.rank_name(1), "Chief", "the nearest ladder wins")
+	assert_eq(aircrew.rank_name(1), "Chief", "the nearest ladder wins")
 	var narn := galaxy.factions.create("Narn Regime")
 	assert_eq(narn.get_ranks(), PackedStringArray(), "no ladder anywhere above")
 
 
 func test_ladders_reach_clients() -> void:
 	var copy := FactionRegistry.from_data(galaxy.factions.to_data())
-	assert_eq(copy.find_by_name("Zeta Wing").rank_name(3), "Commander")
+	assert_eq(copy.find_by_name("Aircrew").rank_name(3), "Commander")
 
 
 func test_a_pilot_keeps_its_rank_when_it_launches() -> void:
@@ -44,7 +44,7 @@ func test_a_pilot_keeps_its_rank_when_it_launches() -> void:
 	carrier.ship_id = galaxy.ids.next_ship()
 	system.add_ship(carrier)
 	carrier.faction_id = b5.faction_id
-	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 1", zeta.faction_id, 0,
+	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 1", aircrew.faction_id, 0,
 			galaxy.ids.next_pilot(), 0, 2))
 	assert_eq(pilot.rank, 2)
 	assert_eq(pilot.rank_name(), "Lieutenant")
@@ -68,11 +68,10 @@ func _scenario() -> Scenario:
 	var top := ScenarioFaction.new()
 	top.name = "Earth Alliance"
 	top.ranks = PackedStringArray(LADDER)
-	var wing := ScenarioFaction.new()
-	wing.name = "Zeta Wing"
-	wing.parent = "Earth Alliance"
-	wing.is_wing = true
-	s.factions.assign([top, wing])
+	var aircrew := ScenarioFaction.new()
+	aircrew.name = "Aircrew"
+	aircrew.parent = "Earth Alliance"
+	s.factions.assign([top, aircrew])
 	return s
 
 
@@ -86,8 +85,8 @@ func test_scenarios_load_ladders_and_name_crew_ranks() -> void:
 	ship.faction = "Earth Alliance"
 	var crew := ScenarioCrew.new()
 	crew.name = "Ivanova"
-	crew.faction = "Zeta Wing"
-	crew.rank = "Commander"  # From the ladder above its wing.
+	crew.faction = "Aircrew"
+	crew.rank = "Commander"  # From the ladder above its faction.
 	ship.crew.assign([crew])
 	s.ships.assign([ship])
 	var errors := ScenarioLoader.validate(s, content)

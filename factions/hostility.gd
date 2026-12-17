@@ -9,23 +9,20 @@ extends RefCounted
 ##   overriding them: within one faction's lookup the most specific entry wins.
 ##   Across the two, any negative wins: a friendly standing can't cancel the
 ##   other side's hostility. Scenarios can't set relations along one line of
-##   the tree (ScenarioLoader.validate): a parent and its wings never fight.
+##   the tree (ScenarioLoader.validate): a parent and its children never fight.
 ## - Arena (System.arena: Ran in PvP; owner, 2026-12-16): the wings of one
 ##   carrier's air group are hostile to each other, NPC or player alike
 ##   (hostile_to: by pilot, as wings are no factions). The carrier and its staff
-##   are in no wing: neutral to all of them. The older form, for wing factions
-##   (is_wing): the wings under one parent are hostile to each other, the parent
-##   neutral to them; no scenario has wing factions any more.
+##   are in no wing: neutral to all of them. Factions alone never meet the
+##   arena rule: hostile() is relations only.
 
 
-## Whether [param a] and [param b] are hostile in a system that is or isn't an
-## [param arena]. Nothing is hostile to itself or to "no faction".
-static func hostile(a: Faction, b: Faction, arena: bool) -> bool:
+## Whether factions [param a] and [param b] are hostile, by their relations.
+## Nothing is hostile to itself or to "no faction". The arena rule is by pilot
+## (hostile_to), not here.
+static func hostile(a: Faction, b: Faction) -> bool:
 	if a == null or b == null or a == b:
 		return false
-	if arena and a.is_wing and b.is_wing and a.parent_faction != null \
-			and a.parent_faction == b.parent_faction:
-		return true
 	return standing(a, b) < 0 or standing(b, a) < 0
 
 
@@ -50,7 +47,7 @@ static func standing(a: Faction, b: Faction) -> int:
 static func hostile_to(pilot: Character, ship: SpaceObject, arena: bool) -> bool:
 	if pilot == null or ship == null:
 		return false
-	if hostile(pilot.faction, ship.faction, arena):
+	if hostile(pilot.faction, ship.faction):
 		return true
 	if not arena or pilot.wing_carrier_id == 0:
 		return false

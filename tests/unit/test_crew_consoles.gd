@@ -148,7 +148,7 @@ func test_a_new_order_replaces_the_old() -> void:
 
 func test_an_npc_on_console_duty_takes_no_posting() -> void:
 	var helm := _console("Helm", 5)
-	var pilot := ship.spawn_crew(Character.pilot_data("Zeta 1", wing().faction_id, 0, galaxy.ids.next_pilot()))
+	var pilot := ship.spawn_crew(Character.pilot_data("Zeta 1", aircrew().faction_id, 0, galaxy.ids.next_pilot()))
 	CrewConsoles.order_to(board, 99, pilot, helm)
 	CommanderPatrol.keep_patrol_posted(board, 99, ship, 1, 20000.0)
 	assert_null(CrewOrders.claim_best(pilot, galaxy), "on duty at the helm")
@@ -159,10 +159,10 @@ func test_players_get_no_console_orders_yet() -> void:
 	assert_null(CrewConsoles.order_to(board, 99, _player("Ann", CREWMAN), helm))
 
 
-## A wing under the ship's faction (wing pilots may patrol).
-func wing() -> Faction:
-	var w := galaxy.factions.find_by_name("Zeta Wing")
-	return w if w else galaxy.factions.create("Zeta Wing", true, true, false, ea)
+## A faction under the ship's, for its pilots.
+func aircrew() -> Faction:
+	var f := galaxy.factions.find_by_name("Aircrew")
+	return f if f else galaxy.factions.create("Aircrew", true, false, ea)
 
 
 func test_the_system_fills_its_ships_consoles() -> void:

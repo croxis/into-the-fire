@@ -14,8 +14,8 @@ world's and is the only thing that changes them on the server.
   the board checks the claim; one claim per player, as for NPCs. A filled posting isn't sent to anyone
   who didn't claim it, so in the playtest (3 NPCs fill the patrol at once) players see none.
 
-- **Posted or assigned.** A posting has `slots` any character on its faction's side, or a side below it
-  (its wings), may claim; never a side above the issuer's. It is FILLED once every slot is claimed and opens
+- **Posted or assigned.** A posting has `slots` any character on its faction's side, or a faction below it,
+  may claim; never a side above the issuer's. It is FILLED once every slot is claimed and opens
   again when a claim is released. An assignment is for one pilot (`assignee_id`). Same record either way, so
   an issuer's choice between them can change without changing the data.
 - **IDs only.** Pilots by pilot ID, factions by faction ID, issuer 0 for the world itself. Objective IDs come

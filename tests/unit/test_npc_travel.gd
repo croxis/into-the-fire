@@ -231,21 +231,23 @@ func test_a_fight_interrupts_travel_and_travel_resumes() -> void:
 	# look for a fight, and it goes back to the gate afterwards.
 	b5.doctrine = FactionDoctrine.new()
 	b5.doctrine.intercept_range = 5000.0
-	var alpha := galaxy.factions.create("Alpha Wing", true, true, false, b5)
-	var zeta := galaxy.factions.create("Zeta Wing", true, true, false, b5)
-	system.arena = true  # Wings fight each other here, known without sensors.
+	system.arena = true  # Wings of one air group fight here, known without sensors.
 	var approach := NpcTravel.approach_point(gate)
 	var pilot := _npc(approach + Vector3(0, 0, 4000))
-	pilot.current_ship.faction_id = zeta.faction_id
-	pilot.faction_id = zeta.faction_id
+	var groups: AirGroups = galaxy.state.air_groups
+	groups.add(7, "Zeta Wing", pilot.pilot_id)
+	groups.tag(pilot)
 	_travel(pilot, "Elsewhere")
 	var tick := await _run(480, 100)
 	assert_false(pilot.ai_pilot.is_engaging(), "nobody to fight yet: travelling")
 	assert_true(pilot.ai_pilot.has_orders(), "on its way to the gate")
 	var enemy: Ship = Content.instantiate(&"b5:aurora_starfury")
 	enemy.ship_id = galaxy.ids.next_ship()
-	enemy.faction_id = alpha.faction_id
+	enemy.faction_id = b5.faction_id
 	system.add_ship(enemy)
+	var rival := enemy.spawn_crew(Character.pilot_data("Alpha 1", b5.faction_id, 0, galaxy.ids.next_pilot()))
+	groups.add(7, "Alpha Wing", rival.pilot_id)
+	groups.tag(rival)
 	enemy.place(Transform3D(Basis(), pilot.current_ship.global_position + Vector3(0, 0, -1500)))
 	var looked_until := tick + 1200  # Its fight check waits on a 0.5 s (real-time) Cooldown.
 	while tick < looked_until and pilot.ai_pilot.engaged_target() != enemy:

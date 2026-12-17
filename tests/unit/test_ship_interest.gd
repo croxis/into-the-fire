@@ -148,7 +148,7 @@ func _world() -> Dictionary:
 	var system: System = load("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 	var ea := galaxy.factions.create("Earth Alliance")
-	var zeta := galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	var aircrew := galaxy.factions.create("Aircrew", true, false, ea)
 	var narn := galaxy.factions.create("Narn Regime")
 	var carrier: Ship = Content.instantiate(&"b5:hyperion")  # Sensitivity 10 (EM).
 	system.add_ship(carrier)
@@ -158,7 +158,7 @@ func _world() -> Dictionary:
 	raider.faction_id = narn.faction_id
 	raider.position = Vector3(50000, 0, 0)  # 50 km: far out of sensor range.
 	var player := carrier.get_node("CrewMultiplayerSpawner").spawn(
-			Character.pilot_data("Player", zeta.faction_id, 1, 1, 3)) as Character
+			Character.pilot_data("Player", aircrew.faction_id, 1, 1, 3)) as Character
 	return {"galaxy": galaxy, "system": system, "carrier": carrier, "raider": raider, "player": player}
 
 
@@ -167,7 +167,7 @@ func test_a_player_knows_their_own_sides_ships_and_not_an_unseen_enemy() -> void
 	var seen: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.player)
 	assert_eq(seen["system"], w.system)
 	assert_eq(seen["aboard"], w.carrier)
-	assert_true((seen["picture"] as Dictionary).has(w.carrier), "Earth Alliance's own: a wing sees its parents'")
+	assert_true((seen["picture"] as Dictionary).has(w.carrier), "Earth Alliance's own: a child faction sees its parents'")
 	assert_false((seen["picture"] as Dictionary).has(w.raider), "the Narn, unseen")
 
 
@@ -248,14 +248,14 @@ func test_a_ghost_marker_is_placed_beside_its_body_where_that_is_drawn() -> void
 	assert_almost_eq(marker.alpha(), 1.0, 1e-9, "faded by the server tick, not the shown one")
 
 
-## Exclusions: a ship, wing or station kept out of its side's shared picture,
-## withholding its position and what it detects. One-way: an excluded wing
+## Exclusions: a ship, faction or station kept out of its side's shared picture,
+## withholding its position and what it detects. One-way: an excluded faction
 ## still sees the shared picture.
 
 func _covert(w: Dictionary) -> Dictionary:
 	var g: Galaxy = w.galaxy
 	var ea := g.factions.find_by_name("Earth Alliance")
-	var covert := g.factions.create("Covert Wing", true, true, false, ea)
+	var covert := g.factions.create("Black Omega", true, false, ea)
 	covert.excluded_from_picture = true
 	var black: Ship = Content.instantiate(&"b5:aurora_starfury")
 	(w.system as System).add_ship(black)
@@ -269,14 +269,14 @@ func _covert(w: Dictionary) -> Dictionary:
 	return w
 
 
-func test_an_excluded_wings_ships_are_not_in_the_shared_picture() -> void:
+func test_an_excluded_factions_ships_are_not_in_the_shared_picture() -> void:
 	var w := _covert(_world())
-	var seen: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.player)  # A Zeta Wing pilot.
+	var seen: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.player)  # An Aircrew pilot.
 	assert_false((seen["picture"] as Dictionary).has(w.black), "the covert ship is withheld")
 	assert_true((seen["picture"] as Dictionary).has(w.carrier), "the rest of the side is shared")
 
 
-func test_an_excluded_wing_still_sees_the_shared_picture() -> void:
+func test_an_excluded_faction_still_sees_the_shared_picture() -> void:
 	var w := _covert(_world())
 	var seen: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.spook)
 	assert_true((seen["picture"] as Dictionary).has(w.carrier), "one-way: it gets the fleet's picture")
@@ -287,8 +287,8 @@ func test_what_an_excluded_ship_detects_is_withheld_too() -> void:
 	var w := _covert(_world())
 	(w.raider as Ship).position = (w.black as Ship).position + Vector3(300, 0, 0)  # Next to the covert ship.
 	(w.system as System).ship_scanner_check()
-	var zeta: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.player)
-	assert_false((zeta["picture"] as Dictionary).has(w.raider), "only the covert ship saw it")
+	var aircrew: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.player)
+	assert_false((aircrew["picture"] as Dictionary).has(w.raider), "only the covert ship saw it")
 	var spook: Dictionary = (w.galaxy as Galaxy).fog.view_of(w.spook)
 	assert_true((spook["picture"] as Dictionary).has(w.raider))
 
@@ -298,12 +298,12 @@ func test_a_single_excluded_ship_is_seen_only_by_its_own_crew() -> void:
 	var carrier: Ship = w.carrier
 	carrier.excluded_from_picture = true
 	var g: Galaxy = w.galaxy
-	var zeta := g.factions.find_by_name("Zeta Wing")
+	var aircrew := g.factions.find_by_name("Aircrew")
 	var other: Ship = Content.instantiate(&"b5:aurora_starfury")
 	(w.system as System).add_ship(other)
-	other.faction_id = zeta.faction_id
+	other.faction_id = aircrew.faction_id
 	var outsider := other.get_node("CrewMultiplayerSpawner").spawn(
-			Character.pilot_data("Outsider", zeta.faction_id, 1, 5, 6)) as Character
+			Character.pilot_data("Outsider", aircrew.faction_id, 1, 5, 6)) as Character
 	assert_false((g.fog.view_of(outsider)["picture"] as Dictionary).has(carrier), "withheld from the side")
 	assert_true(g.fog.view_of(w.player)["aboard"] == carrier, "its own crew are aboard, so they know it")
 
@@ -315,21 +315,21 @@ func test_only_leaders_above_may_change_an_exclusion() -> void:
 	var w := _covert(_world())
 	var g: Galaxy = w.galaxy
 	var ea := g.factions.find_by_name("Earth Alliance")
-	var player: Character = w.player  # pilot_id 1, Zeta Wing.
+	var player: Character = w.player  # pilot_id 1, Aircrew.
 	assert_ne(FogOfWar.check_exclusion_change(player, w.black), "", "not a leader")
 	ea.leader_id = player.pilot_id
 	assert_eq(FogOfWar.check_exclusion_change(player, w.black), "", "leads a faction above it")
-	assert_eq(FogOfWar.check_exclusion_change(player, w.covert), "", "and above the wing")
+	assert_eq(FogOfWar.check_exclusion_change(player, w.covert), "", "and above the faction")
 	var narn := g.factions.find_by_name("Narn Regime")
 	assert_ne(FogOfWar.check_exclusion_change(player, w.raider), "", "not over another side's ships")
 	narn.leader_id = 99
 	(w.spook as Character).faction.leader_id = (w.spook as Character).pilot_id
-	assert_eq(FogOfWar.check_exclusion_change(w.spook, w.covert), "", "a wing's own leader")
+	assert_eq(FogOfWar.check_exclusion_change(w.spook, w.covert), "", "a faction's own leader")
 	assert_ne(FogOfWar.check_exclusion_change(w.spook, w.carrier), "", "but not the rest of the fleet")
 
 
 func test_exclusions_are_not_sent_to_clients() -> void:
-	# Which wings are covert is the server's to know.
+	# Which factions are covert is the server's to know.
 	var w := _covert(_world())
 	var data: Dictionary = (w.galaxy as Galaxy).factions.to_data()
 	for entry: Dictionary in data["factions"]:

@@ -17,8 +17,9 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   position, never the real one; follows moves over 250 m; forgotten: claimants rejoin the patrol if it has
   room, else are recalled; posting cancelled), `PostHyperspacePatrol` (doctrine `hyperspace_patrol`, below). Doctrine `intercept_range` (owner, 2026-11-29) is how far
   NPCs engage on their own, from their own ship: a posted intercept beyond it is left to players, one
-  assigned outright is followed anyway. Wings use their parent's doctrine (`Faction.get_doctrine`).
-  In the arena B5 is neutral to its wings, so its commander sees no threat there (owner, 2026-11-29).
+  assigned outright is followed anyway. Child factions use their parent's doctrine (`Faction.get_doctrine`).
+  In the arena B5 and its staff are in no wing, neutral to all of them, so its commander sees no threat
+  there (owner, 2026-11-29; `ThreatAssessment` stays on faction hostility for this reason).
   The logic is in `CommanderPatrol` (no nodes; the tasks are thin), tested in `test_commander_patrol.gd`.
 - **Counting and recall**: only pilots who accepted the patrol count (a player flying nearby displaces
   nobody, owner 2026-11-29). When fewer are wanted than have accepted, the commander releases the surplus's
@@ -54,7 +55,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   (claim, then fly it). Both think once a second (wait first). One claim per pilot, kept on the board by
   pilot ID, so it survives the move from carrier to fighter. Choice: `UtilityScorer` multiplies
   `UtilityConsideration`s (an input 0..1 through a `Curve`, with a weight); `CrewOrders.can_do` lets only
-  the posting carrier's air group (`flies_for`; wing-faction pilots until PvP moves), or the
+  the posting carrier's air group (`flies_for`), or the
   pilot an order was given to outright (`given_to`: the WaveDirector's Raiders), PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
 - **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a

@@ -345,7 +345,7 @@ func test_it_opens_for_its_owners_enemies_too() -> void:
 	b5.relations[narn.faction_id] = -5
 	gate.faction_id = b5.faction_id
 	var fighter := _fighter(Vector3(0, 0, 20000), narn)
-	assert_true(Hostility.hostile(b5, narn, false), "the test's sides are hostile")
+	assert_true(Hostility.hostile(b5, narn), "the test's sides are hostile")
 	assert_eq(_control().refusal_for(fighter), "")
 
 

@@ -18,11 +18,10 @@ var _next_id := 1
 
 
 ## Creates a faction with the next free ID.
-func create(faction_name: String, is_wing := false, accept_players := false,
-		accept_children := false, parent: Faction = null) -> Faction:
+func create(faction_name: String, accept_players := false, accept_children := false,
+		parent: Faction = null) -> Faction:
 	var f := Faction.new()
 	f.resource_name = faction_name
-	f.is_wing = is_wing
 	f.accept_players = accept_players
 	f.accept_children = accept_children
 	f.parent_faction = parent
@@ -77,7 +76,7 @@ func children_of(parent: Faction) -> Array[Faction]:
 ##
 ## Doctrine is left out: it is AI configuration that only the server uses.
 ## Server-only runtime lists (owned and detected ships) are left out too, and
-## so is excluded_from_picture: which wings are covert is the server's to know.
+## so is excluded_from_picture: which factions are covert is the server's to know.
 func to_data() -> Dictionary:
 	var list: Array[Dictionary] = []
 	for f in all():
@@ -85,7 +84,6 @@ func to_data() -> Dictionary:
 			"id": f.faction_id,
 			"name": f.resource_name,
 			"parent_id": f.parent_faction.faction_id if f.parent_faction else NO_FACTION,
-			"is_wing": f.is_wing,
 			"accept_players": f.accept_players,
 			"accept_children": f.accept_children,
 			"active": f.active,
@@ -98,6 +96,9 @@ func to_data() -> Dictionary:
 
 
 ## Builds a registry from [method to_data] output. IDs are kept as they were.
+## Keys it doesn't know are skipped: an older record's "is_wing" (wing
+## factions, replaced by carrier air groups in 2026-12) loads as a plain child
+## faction.
 static func from_data(data: Dictionary) -> FactionRegistry:
 	var registry := FactionRegistry.new()
 	var list: Array = data.get("factions", [])
@@ -105,7 +106,6 @@ static func from_data(data: Dictionary) -> FactionRegistry:
 	for entry: Dictionary in list:
 		var f := Faction.new()
 		f.resource_name = entry.get("name", "")
-		f.is_wing = entry.get("is_wing", false)
 		f.accept_players = entry.get("accept_players", false)
 		f.accept_children = entry.get("accept_children", false)
 		f.active = entry.get("active", true)

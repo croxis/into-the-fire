@@ -10,9 +10,9 @@ func before_each() -> void:
 
 func _playtest_tree() -> Dictionary:
 	var ea := registry.create("Earth Alliance")
-	var b5 := registry.create("Babylon 5", false, false, false, ea)
-	var zeta := registry.create("Zeta Wing", true, true, false, b5)
-	return {"ea": ea, "b5": b5, "zeta": zeta}
+	var b5 := registry.create("Babylon 5", false, false, ea)
+	var aircrew := registry.create("Aircrew", true, false, b5)
+	return {"ea": ea, "b5": b5, "aircrew": aircrew}
 
 
 func test_ids_start_at_one() -> void:
@@ -30,16 +30,16 @@ func test_no_faction_id_finds_nothing() -> void:
 
 func test_find_by_name() -> void:
 	var t := _playtest_tree()
-	assert_eq(registry.find_by_name("Zeta Wing"), t.zeta)
+	assert_eq(registry.find_by_name("Aircrew"), t.aircrew)
 	assert_null(registry.find_by_name("Psi Corps"))
 
 
 func test_tree_queries() -> void:
 	var t := _playtest_tree()
-	var beta := registry.create("Beta Wing", true, true, false, t.b5)
+	var ops := registry.create("Ops", false, false, t.b5)
 	assert_eq(registry.top_level(), [t.ea] as Array[Faction])
-	assert_eq(registry.children_of(t.b5), [t.zeta, beta] as Array[Faction])
-	assert_eq(t.b5.get_wings(), [t.zeta, beta] as Array[Faction], "Faction asks its registry")
+	assert_eq(registry.children_of(t.b5), [t.aircrew, ops] as Array[Faction])
+	assert_eq(t.b5.get_children(), [t.aircrew, ops] as Array[Faction], "Faction asks its registry")
 
 
 func test_registries_are_independent() -> void:
@@ -56,20 +56,19 @@ func test_faction_outside_a_registry_has_no_children() -> void:
 
 func test_data_round_trip_keeps_ids_and_tree() -> void:
 	var t := _playtest_tree()
-	t.zeta.member_ids.assign([3, 5])
-	t.zeta.leader_id = 3
+	t.aircrew.member_ids.assign([3, 5])
+	t.aircrew.leader_id = 3
 
 	var copy := FactionRegistry.from_data(registry.to_data())
 
 	assert_eq(copy.size(), 3)
-	var zeta := copy.get_by_id(t.zeta.faction_id)
-	assert_eq(zeta.resource_name, "Zeta Wing")
-	assert_true(zeta.is_wing)
-	assert_true(zeta.accept_players)
-	assert_eq(zeta.parent_faction, copy.get_by_id(t.b5.faction_id), "parents point into the copy")
-	assert_true(zeta.is_a_parent(copy.find_by_name("Earth Alliance")))
-	assert_eq(zeta.member_ids, [3, 5] as Array[int])
-	assert_eq(zeta.leader_id, 3)
+	var aircrew := copy.get_by_id(t.aircrew.faction_id)
+	assert_eq(aircrew.resource_name, "Aircrew")
+	assert_true(aircrew.accept_players)
+	assert_eq(aircrew.parent_faction, copy.get_by_id(t.b5.faction_id), "parents point into the copy")
+	assert_true(aircrew.is_a_parent(copy.find_by_name("Earth Alliance")))
+	assert_eq(aircrew.member_ids, [3, 5] as Array[int])
+	assert_eq(aircrew.leader_id, 3)
 
 
 func test_copy_continues_numbering() -> void:
@@ -88,11 +87,26 @@ func test_copy_never_reuses_an_id() -> void:
 
 func test_parent_listed_after_child_still_links() -> void:
 	var data := {"factions": [
-		{"id": 2, "name": "Zeta Wing", "parent_id": 1, "is_wing": true},
+		{"id": 2, "name": "Aircrew", "parent_id": 1},
 		{"id": 1, "name": "Babylon 5"},
 	]}
 	var copy := FactionRegistry.from_data(data)
 	assert_eq(copy.get_by_id(2).parent_faction, copy.get_by_id(1))
+
+
+func test_an_old_record_of_a_wing_faction_loads_as_a_plain_child() -> void:
+	# Wing factions gave way to carrier air groups (2026-12): older data may
+	# still say "is_wing"; it is skipped, and nothing writes it any more.
+	var data := {"factions": [
+		{"id": 1, "name": "Babylon 5"},
+		{"id": 2, "name": "Zeta Wing", "parent_id": 1, "is_wing": true, "accept_players": true},
+	]}
+	var copy := FactionRegistry.from_data(data)
+	var zeta := copy.get_by_id(2)
+	assert_eq(zeta.parent_faction, copy.get_by_id(1))
+	assert_true(zeta.accept_players, "the rest of the record still counts")
+	for entry: Dictionary in copy.to_data().factions:
+		assert_false(entry.has("is_wing"), entry.name)
 
 
 func test_data_has_no_objects() -> void:
@@ -110,8 +124,8 @@ func test_character_faction_comes_from_its_registry() -> void:
 	var t := _playtest_tree()
 	var pilot: Character = autofree(preload("res://characters/character.tscn").instantiate())
 	pilot.faction_registry = registry
-	t.zeta.add_member(pilot)
-	assert_eq(pilot.faction, t.zeta)
+	t.aircrew.add_member(pilot)
+	assert_eq(pilot.faction, t.aircrew)
 
 
 func test_character_without_registry_has_no_faction() -> void:
@@ -145,7 +159,7 @@ func _systems() -> Node:
 
 func test_spawn_request_accepted() -> void:
 	var t := _playtest_tree()
-	assert_eq(SpawnService.check_spawn_request(registry, _systems(), t.zeta.faction_id, "ran"), "")
+	assert_eq(SpawnService.check_spawn_request(registry, _systems(), t.aircrew.faction_id, "ran"), "")
 
 
 func test_spawn_request_unknown_faction_refused() -> void:
@@ -156,14 +170,14 @@ func test_spawn_request_unknown_faction_refused() -> void:
 func test_spawn_request_closed_faction_refused() -> void:
 	var t := _playtest_tree()
 	assert_ne(SpawnService.check_spawn_request(registry, _systems(), t.b5.faction_id, "ran"), "",
-			"Babylon 5 itself doesn't accept players, only its wings")
+			"Babylon 5 itself doesn't accept players, only the faction below it")
 
 
 func test_spawn_request_unknown_system_refused() -> void:
 	var t := _playtest_tree()
 	var systems := _systems()
-	assert_ne(SpawnService.check_spawn_request(registry, systems, t.zeta.faction_id, "Narn"), "")
-	assert_ne(SpawnService.check_spawn_request(registry, systems, t.zeta.faction_id, ".."), "",
+	assert_ne(SpawnService.check_spawn_request(registry, systems, t.aircrew.faction_id, "Narn"), "")
+	assert_ne(SpawnService.check_spawn_request(registry, systems, t.aircrew.faction_id, ".."), "",
 			"a path out of Systems is not a system")
 
 

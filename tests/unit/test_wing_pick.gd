@@ -15,7 +15,7 @@ var carrier: Ship
 func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
-	b5 = galaxy.factions.create("Babylon 5", false, true)
+	b5 = galaxy.factions.create("Babylon 5", true)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "ran"
 	galaxy.zones.add_system(system)

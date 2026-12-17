@@ -15,14 +15,14 @@ const FAR := Vector3(158307547400.6, 0, -600)
 var galaxy: Galaxy
 var system: System
 var ea: Faction
-var zeta: Faction
+var aircrew: Faction
 
 
 func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance")
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
 	system = Content.instantiate(&"b5:ran") as System
 	galaxy.zones.add_system(system)
 
@@ -50,8 +50,8 @@ func _fighter(at: Vector3, velocity := Vector3.ZERO) -> Ship:
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
 	fighter.ship_id = galaxy.ids.next_ship()
 	system.add_ship(fighter)
-	fighter.faction_id = zeta.faction_id
-	fighter.spawn_crew(Character.pilot_data("Alpha %d" % fighter.ship_id, zeta.faction_id, 0,
+	fighter.faction_id = aircrew.faction_id
+	fighter.spawn_crew(Character.pilot_data("Alpha %d" % fighter.ship_id, aircrew.faction_id, 0,
 			galaxy.ids.next_pilot()))
 	fighter.place(Transform3D(Basis(), at))
 	fighter.linear_velocity = velocity

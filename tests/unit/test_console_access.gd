@@ -212,13 +212,13 @@ func test_no_reaching_another_ships_console_or_leaving_from_elsewhere() -> void:
 	assert_not_null(me.current_console, "leaving is asked of its own ship")
 
 
-func test_a_wing_with_its_own_ladder_is_measured_by_rank_name() -> void:
-	var wing := galaxy.factions.create("Zeta Wing", true, true, false, ea)
-	wing.ranks = PackedStringArray(["Pilot", "Lieutenant", "Commander"])  # Its own ladder.
+func test_a_child_faction_with_its_own_ladder_is_measured_by_rank_name() -> void:
+	var aircrew := galaxy.factions.create("Aircrew", true, false, ea)
+	aircrew.ranks = PackedStringArray(["Pilot", "Lieutenant", "Commander"])  # Its own ladder.
 	var helm := _console("Helm", LIEUTENANT)  # Index 2 on the ship's (EA) ladder.
-	var lt := _npc("Wing Lt", 1, wing)  # "Lieutenant" on the wing's ladder.
+	var lt := _npc("Aircrew Lt", 1, aircrew)  # "Lieutenant" on its own ladder.
 	assert_eq(helm.refusal(lt), "", "a Lieutenant either way")
-	var pilot := _npc("Wing Pilot", 0, wing)  # "Pilot": not on the ship's ladder at all.
+	var pilot := _npc("Aircrew Pilot", 0, aircrew)  # "Pilot": not on the ship's ladder at all.
 	assert_eq(helm.refusal(pilot), "needs rank Lieutenant")
 
 

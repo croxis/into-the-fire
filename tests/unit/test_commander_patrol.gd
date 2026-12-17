@@ -8,7 +8,7 @@ extends GutTest
 var galaxy: Galaxy
 var system: System
 var b5: Faction
-var zeta: Faction
+var aircrew: Faction
 var narn: Faction
 
 
@@ -16,8 +16,8 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, b5)
 	narn = galaxy.factions.create("Narn Regime")
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
@@ -56,9 +56,9 @@ func test_no_threat_without_hostile_contacts() -> void:
 func test_fighters_out_are_own_side_crewed_fighters_in_the_radius() -> void:
 	var anchor := _ship(&"b5:hyperion", b5)
 	anchor.is_capital = true
-	var near := _ship(&"b5:aurora_starfury", zeta, 5000, "Alpha 1")
-	_ship(&"b5:aurora_starfury", zeta, 25000, "Alpha 2")  # Too far out.
-	_ship(&"b5:aurora_starfury", zeta, 3000)  # Nobody aboard.
+	var near := _ship(&"b5:aurora_starfury", aircrew, 5000, "Alpha 1")
+	_ship(&"b5:aurora_starfury", aircrew, 25000, "Alpha 2")  # Too far out.
+	_ship(&"b5:aurora_starfury", aircrew, 3000)  # Nobody aboard.
 	_ship(&"b5:aurora_starfury", narn, 4000, "Narn 1")  # Not our side.
 	var other_capital := _ship(&"b5:hyperion", b5, 6000)
 	other_capital.is_capital = true
@@ -68,19 +68,19 @@ func test_fighters_out_are_own_side_crewed_fighters_in_the_radius() -> void:
 func test_a_patrol_is_posted_for_the_fighters_missing() -> void:
 	var anchor := _ship(&"b5:hyperion", b5)
 	anchor.is_capital = true
-	_ship(&"b5:aurora_starfury", zeta, 5000, "Alpha 1")
+	_ship(&"b5:aurora_starfury", aircrew, 5000, "Alpha 1")
 	var board := galaxy.state.objectives
 	var posting := CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
 	assert_not_null(posting)
 	assert_eq(posting.type, Objective.Type.PATROL)
 	assert_eq(posting.audience, Objective.Audience.POSTED)
-	assert_eq(posting.faction_id, b5.faction_id, "for the station's side and its wings")
+	assert_eq(posting.faction_id, b5.faction_id, "for the station's side, below it too")
 	assert_eq(posting.issuer_id, 7)
 	assert_eq(posting.slots, 3, "3 wanted: a fighter out without accepting the patrol doesn't count (owner)")
 	assert_eq(posting.params.anchor_ship_id, anchor.ship_id)
 	assert_eq(posting.params.system, "epsilon")
 	assert_eq(posting.params.route, PatrolRoute.pick(anchor, 20000.0), "the Hyperion's own route")
-	assert_has(board.open_for(zeta, galaxy.factions), posting)
+	assert_has(board.open_for(aircrew, galaxy.factions), posting)
 
 
 func test_the_commander_keeps_one_posting() -> void:
@@ -97,10 +97,10 @@ func test_claimed_slots_count_whether_or_not_their_fighters_are_out_yet() -> voi
 	var board := galaxy.state.objectives
 	var posting := CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
 	var pilot_id := galaxy.ids.next_pilot()
-	board.claim(posting.id, pilot_id, zeta, galaxy.factions)
+	board.claim(posting.id, pilot_id, aircrew, galaxy.factions)
 	# The claimant has launched and is out: still one of the three, not a fourth.
-	var out := _ship(&"b5:aurora_starfury", zeta, 5000)
-	out.spawn_crew(Character.pilot_data("Alpha 1", zeta.faction_id, 0, pilot_id))
+	var out := _ship(&"b5:aurora_starfury", aircrew, 5000)
+	out.spawn_crew(Character.pilot_data("Alpha 1", aircrew.faction_id, 0, pilot_id))
 	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
 	assert_eq(posting.slots, 3)
 
@@ -119,9 +119,9 @@ func _patrol_of_three(anchor: Ship) -> Dictionary:
 	var posting := CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
 	var pilots: Array[Character] = []
 	for i in 3:
-		var fighter := _ship(&"b5:aurora_starfury", zeta, 3000 + i * 1000, "Alpha %d" % (i + 1))
+		var fighter := _ship(&"b5:aurora_starfury", aircrew, 3000 + i * 1000, "Alpha %d" % (i + 1))
 		var pilot: Character = fighter.get_crew()[0]
-		board.claim(posting.id, pilot.pilot_id, zeta, galaxy.factions)
+		board.claim(posting.id, pilot.pilot_id, aircrew, galaxy.factions)
 		pilots.append(pilot)
 	return {"posting": posting, "pilots": pilots}
 
@@ -168,7 +168,7 @@ func test_a_fighter_out_without_accepting_displaces_nobody() -> void:
 	var anchor := _ship(&"b5:hyperion", b5)
 	var board := galaxy.state.objectives
 	var patrol := _patrol_of_three(anchor)
-	_ship(&"b5:aurora_starfury", zeta, 4000, "Player out flying")
+	_ship(&"b5:aurora_starfury", aircrew, 4000, "Player out flying")
 	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 3, 20000.0)
 	assert_eq((patrol.posting as Objective).claims.size(), 3, "nobody recalled")
 	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK), [])

@@ -162,8 +162,8 @@ func test_a_launched_craft_is_shown_to_clients_once_it_is_in_the_bay() -> void:
 	galaxy.zones.add_system(system)
 	var carrier := _carrier(system)
 	carrier.position = Vector3(5800, 0, 0)
-	var wing := galaxy.factions.create("Zeta Wing", true, true)
-	carrier.spawn_crew(Character.pilot_data("Player 3", wing.faction_id, 1, 3, 3))
+	var aircrew := galaxy.factions.create("Aircrew", true)
+	carrier.spawn_crew(Character.pilot_data("Player 3", aircrew.faction_id, 1, 3, 3))
 	var launched_at: Array[Vector3] = []
 	var launched_sides: Array[int] = []
 	var player_in_world: Array[bool] = []

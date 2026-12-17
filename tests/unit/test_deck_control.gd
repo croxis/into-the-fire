@@ -9,14 +9,14 @@ const Ticks := preload("res://tests/unit/ticks.gd")
 var galaxy: Galaxy
 var system: System
 var ea: Faction
-var zeta: Faction
+var aircrew: Faction
 
 
 func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance")
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
@@ -34,8 +34,8 @@ func _fighter(at := Vector3(0, 0, 3000)) -> Ship:
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
 	fighter.ship_id = galaxy.ids.next_ship()
 	system.add_ship(fighter)
-	fighter.faction_id = zeta.faction_id
-	fighter.spawn_crew(Character.pilot_data("Alpha %d" % fighter.ship_id, zeta.faction_id, 0,
+	fighter.faction_id = aircrew.faction_id
+	fighter.spawn_crew(Character.pilot_data("Alpha %d" % fighter.ship_id, aircrew.faction_id, 0,
 			galaxy.ids.next_pilot()))
 	fighter.place(Transform3D(Basis(), at))
 	return fighter
@@ -150,7 +150,7 @@ func test_a_player_waits_for_a_bay_and_launches_when_one_frees() -> void:
 	for i in 3:
 		held.append(_fighter())
 		hyperion.deck.request_dock(held[i])
-	var player := hyperion.spawn_crew(Character.pilot_data("Test Player", zeta.faction_id, 0,
+	var player := hyperion.spawn_crew(Character.pilot_data("Test Player", aircrew.faction_id, 0,
 			galaxy.ids.next_pilot(), 7))
 	assert_true(player.is_player())
 	assert_eq(ShipLaunch.launch_player(hyperion, 7, galaxy.ids), "", "not refused: waiting")
@@ -200,7 +200,7 @@ func test_waiting_players_launch_one_bay_at_a_time() -> void:
 	for f in held:
 		hyperion.deck.request_dock(f)
 	for i in 2:
-		hyperion.spawn_crew(Character.pilot_data("Player %d" % i, zeta.faction_id, 0, galaxy.ids.next_pilot(), 10 + i))
+		hyperion.spawn_crew(Character.pilot_data("Player %d" % i, aircrew.faction_id, 0, galaxy.ids.next_pilot(), 10 + i))
 		ShipLaunch.launch_player(hyperion, 10 + i, galaxy.ids)
 	assert_eq(hyperion.deck.launches_waiting(), 2)
 	hyperion.deck.release(held[0])
@@ -214,7 +214,7 @@ func test_a_disconnected_player_stops_waiting() -> void:
 	var hyperion := _hyperion()
 	for i in 3:
 		hyperion.deck.request_dock(_fighter())
-	var player := hyperion.spawn_crew(Character.pilot_data("Gone", zeta.faction_id, 0, galaxy.ids.next_pilot(), 9))
+	var player := hyperion.spawn_crew(Character.pilot_data("Gone", aircrew.faction_id, 0, galaxy.ids.next_pilot(), 9))
 	ShipLaunch.launch_player(hyperion, 9, galaxy.ids)
 	player.player_connected = false
 	hyperion.deck.update(5)
@@ -225,7 +225,7 @@ func test_a_disconnected_player_stops_waiting() -> void:
 # Controller (slice 2, owner 2026-11-30) ----------------------------------------
 
 func _controller(hyperion: Ship, player := true) -> Character:
-	var c := hyperion.spawn_crew(Character.pilot_data("Controller", zeta.faction_id, 0, galaxy.ids.next_pilot(),
+	var c := hyperion.spawn_crew(Character.pilot_data("Controller", aircrew.faction_id, 0, galaxy.ids.next_pilot(),
 			20 if player else 0, 5))
 	if c.current_console:
 		c.current_console.vacate(c)
@@ -300,7 +300,7 @@ func test_launches_wait_for_approval_only_while_ships_wait_to_dock() -> void:
 	var waiting := _fighter()
 	hyperion.deck.request_dock(waiting)
 	assert_true(hyperion.deck.launch_needs_approval())
-	var pilot := hyperion.spawn_crew(Character.pilot_data("Launcher", zeta.faction_id, 0, galaxy.ids.next_pilot(), 30))
+	var pilot := hyperion.spawn_crew(Character.pilot_data("Launcher", aircrew.faction_id, 0, galaxy.ids.next_pilot(), 30))
 	assert_eq(ShipLaunch.launch_player(hyperion, 30, galaxy.ids), "")
 	hyperion.deck.update(5)
 	assert_eq(hyperion.deck.launches_waiting(), 1, "held for the controller")
@@ -354,7 +354,7 @@ func test_a_denied_launch_is_not_asked_again_at_once() -> void:
 	var hyperion := _hyperion()
 	_controller(hyperion)
 	hyperion.deck.request_dock(_fighter())  # Launches need approval now.
-	var npc := hyperion.spawn_crew(Character.pilot_data("Npc", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var npc := hyperion.spawn_crew(Character.pilot_data("Npc", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	assert_true(hyperion.deck.queue_launch(npc))
 	hyperion.deck.deny_launch(npc.pilot_id)
 	assert_false(hyperion.deck.queue_launch(npc), "refused for a while")

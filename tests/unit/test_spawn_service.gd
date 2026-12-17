@@ -6,7 +6,7 @@ extends GutTest
 
 var galaxy: Galaxy
 var system: System
-var zeta: Faction
+var aircrew: Faction
 var b5: Faction
 
 
@@ -14,8 +14,8 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, b5)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
@@ -35,7 +35,7 @@ func _crew_of(ship: Ship) -> Array:
 
 func test_spawn_points_list_each_system_with_any() -> void:
 	_ship(&"b5:hyperion", b5).has_spawn_points = true
-	var points: Dictionary = galaxy.spawns.spawn_points(zeta)
+	var points: Dictionary = galaxy.spawns.spawn_points(aircrew)
 	assert_eq(points.keys(), ["epsilon"])
 
 
@@ -52,9 +52,9 @@ func test_no_system_named_means_the_first_with_spawn_points() -> void:
 func test_a_destroyed_ships_crew_respawn_on_the_nearest_carrier() -> void:
 	var carrier := _ship(&"b5:hyperion", b5, 1000)
 	carrier.is_capital = true
-	var fighter := _ship(&"b5:aurora_starfury", zeta)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew)
 	var before := _crew_of(carrier).size()
-	fighter.spawn_crew(Character.pilot_data("Alpha 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	fighter.spawn_crew(Character.pilot_data("Alpha 1", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	fighter.destroy()
 	assert_eq(_crew_of(carrier).size(), before + 1, "the pilot is aboard the carrier again")
 
@@ -64,9 +64,9 @@ func test_with_no_respawn_the_crew_stay_dead() -> void:
 	galaxy.spawns.rules.mode = RespawnRules.Mode.NONE
 	var carrier := _ship(&"b5:hyperion", b5, 1000)
 	carrier.is_capital = true
-	var fighter := _ship(&"b5:aurora_starfury", zeta)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew)
 	var before := _crew_of(carrier).size()
-	fighter.spawn_crew(Character.pilot_data("Alpha 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	fighter.spawn_crew(Character.pilot_data("Alpha 1", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	fighter.destroy()
 	assert_eq(_crew_of(carrier).size(), before)
 
@@ -83,14 +83,14 @@ func _carrier_with_wings() -> Ship:
 
 
 func _fighter_pilot(fighter: Ship) -> Character:
-	return fighter.spawn_crew(Character.pilot_data("Alpha 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	return fighter.spawn_crew(Character.pilot_data("Alpha 1", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 
 
 func test_a_pilot_who_dies_with_their_ship_leaves_their_wing() -> void:
 	galaxy.spawns.rules = RespawnRules.new()
 	galaxy.spawns.rules.mode = RespawnRules.Mode.NONE
 	var carrier := _carrier_with_wings()
-	var fighter := _ship(&"b5:aurora_starfury", zeta)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew)
 	var pilot_id := _fighter_pilot(fighter).pilot_id
 	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot_id)
 	fighter.destroy()
@@ -100,7 +100,7 @@ func test_a_pilot_who_dies_with_their_ship_leaves_their_wing() -> void:
 
 
 func test_a_pilot_with_no_carrier_to_respawn_aboard_leaves_their_wing() -> void:
-	var fighter := _ship(&"b5:aurora_starfury", zeta)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew)
 	var pilot_id := _fighter_pilot(fighter).pilot_id
 	galaxy.state.air_groups.add(99, "Zeta Wing", pilot_id)  # Their carrier is in another system.
 	fighter.destroy()
@@ -111,7 +111,7 @@ func test_a_pilot_who_respawns_keeps_their_wing() -> void:
 	# Same pilot ID aboard the carrier (Character.serialize); the owner: the
 	# wing is theirs wherever they respawn.
 	var carrier := _carrier_with_wings()
-	var fighter := _ship(&"b5:aurora_starfury", zeta)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew)
 	var pilot_id := _fighter_pilot(fighter).pilot_id
 	galaxy.state.air_groups.add(77, "Zeta Wing", pilot_id)  # Not this carrier's.
 	fighter.destroy()
@@ -151,7 +151,7 @@ func test_a_player_spawning_aboard_a_ship_with_no_air_group_joins_none() -> void
 func test_a_pilot_whose_carrier_is_full_leaves_their_wing() -> void:
 	var carrier := _carrier_with_wings()
 	carrier.get_node("Crew").max_crew = carrier.get_node("Crew").get_child_count()  # No room aboard.
-	var fighter := _ship(&"b5:aurora_starfury", zeta)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew)
 	var pilot_id := _fighter_pilot(fighter).pilot_id
 	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot_id)
 	fighter.destroy()
@@ -170,7 +170,7 @@ func test_a_destroyed_carriers_wings_move_to_the_nearest_carrier_on_its_side() -
 	var enemy := _ship(&"b5:hyperion", narn, 1500)  # Nearer, but not on its side.
 	enemy.is_capital = true
 	enemy.ship_id = galaxy.ids.next_ship()
-	var fighter := _ship(&"b5:aurora_starfury", zeta, 900)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, 900)
 	var flying := _fighter_pilot(fighter).pilot_id  # Out in a fighter: survives.
 	var groups: AirGroups = galaxy.state.air_groups
 	groups.add(lost.ship_id, "Alpha Wing", flying)
@@ -190,7 +190,7 @@ func test_a_destroyed_carriers_crew_who_respawn_keep_their_wing() -> void:
 	var lost := _carrier_with_wings()
 	var near := _carrier_with_wings()
 	near.position = Vector3(5000, 0, 0)
-	var aboard := lost.spawn_crew(Character.pilot_data("Alpha 1", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	var aboard := lost.spawn_crew(Character.pilot_data("Alpha 1", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 	galaxy.state.air_groups.add(lost.ship_id, "Alpha Wing", aboard.pilot_id)
 	var pilot_id := aboard.pilot_id
 	lost.destroy()
@@ -201,7 +201,7 @@ func test_a_destroyed_carriers_crew_who_respawn_keep_their_wing() -> void:
 
 func test_a_destroyed_carriers_wings_stay_when_no_carrier_is_left() -> void:
 	var lost := _carrier_with_wings()
-	var fighter := _ship(&"b5:aurora_starfury", zeta, 900)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, 900)
 	var flying := _fighter_pilot(fighter).pilot_id
 	galaxy.state.air_groups.add(lost.ship_id, "Alpha Wing", flying)
 	lost.destroy()

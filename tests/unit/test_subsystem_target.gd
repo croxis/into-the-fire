@@ -5,7 +5,7 @@ extends GutTest
 
 var galaxy: Galaxy
 var system: System
-var zeta: Faction
+var aircrew: Faction
 var narn: Faction
 
 
@@ -13,7 +13,7 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
 	narn = galaxy.factions.create("Narn Regime")
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
@@ -30,7 +30,7 @@ func _ship(id: StringName, faction: Faction, at: Vector3) -> Ship:
 
 
 func test_the_pip_is_for_the_target_and_the_priority_only() -> void:
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var a := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -800))
 	var b := _ship(&"b5:aurora_starfury", narn, Vector3(100, 0, -800))
 	assert_eq(LeadIndicator.lead_targets(own, null, null), [] as Array[SpaceObject], "neither: no pip")
@@ -75,7 +75,7 @@ func test_the_selector_keeps_a_subsystem_of_its_target_only() -> void:
 
 
 func test_the_pip_leads_the_subsystem() -> void:
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var enemy := _ship(&"b5:hyperion", narn, Vector3(0, 0, -1500))
 	var thruster := enemy.get_node("Engines").get_child(0) as Node3D
 	var h := SystemHealth.of(thruster)

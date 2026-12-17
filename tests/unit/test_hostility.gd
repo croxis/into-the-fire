@@ -14,7 +14,7 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	b5 = galaxy.factions.create("Babylon 5", false, true, false, ea)
+	b5 = galaxy.factions.create("Babylon 5", true, false, ea)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 

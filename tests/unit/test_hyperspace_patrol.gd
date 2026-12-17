@@ -18,7 +18,7 @@ var galaxy: Galaxy
 var home: System
 var hyperspace: System
 var b5: Faction
-var zeta: Faction
+var aircrew: Faction
 var carrier: Ship
 var _saved_tick := 0
 
@@ -29,8 +29,8 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	galaxy.state.world_seed = 1234
 	var ea := galaxy.factions.create("Earth Alliance")
-	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
+	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, b5)
 	home = _system("Home", HOME_POINT)
 	_system("North", NORTH_POINT)
 	_system("East", EAST_POINT)
@@ -68,15 +68,17 @@ func _doctrine(count: int) -> FactionDoctrine:
 	return d
 
 
-## A Zeta Wing NPC at a Starfury's helm in [param zone] at [param at].
+## An NPC of the carrier's air group (Zeta Wing) at a Starfury's helm in
+## [param zone] at [param at].
 func _npc(zone: System, at: Vector3) -> Character:
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
 	fighter.ship_id = galaxy.ids.next_ship()
 	fighter.name = "Patroller"
-	fighter.faction_id = zeta.faction_id
+	fighter.faction_id = aircrew.faction_id
 	zone.add_ship(fighter)
 	fighter.place(Transform3D(Basis(), at))
-	var pilot := fighter.spawn_crew(Character.pilot_data("Zeta 1", zeta.faction_id, 1, galaxy.ids.next_pilot()))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Zeta 1", aircrew.faction_id, 1, galaxy.ids.next_pilot()))
+	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)
 	assert_true((fighter.get_node("Consoles/Cockpit") as Console).occupy(pilot), "at the helm")
 	return pilot
 
@@ -170,7 +172,7 @@ func test_babylon_5_keeps_a_pair_out_in_sandbox_and_testbox() -> void:
 func test_its_carriers_pilots_take_it_and_launch_for_it() -> void:
 	var posting := _post(2)
 	var pilot := _npc(home, Vector3(0, 0, 25000))
-	assert_true(CrewOrders.can_do(pilot, posting), "a wing pilot flies for its side's carrier")
+	assert_true(CrewOrders.can_do(pilot, posting), "a pilot of its air group flies for the carrier")
 	galaxy.state.objectives.claim(posting.id, pilot.pilot_id, pilot.faction, galaxy.factions)
 	assert_eq(HyperspacePatrol.order_for(pilot, galaxy), posting)
 	assert_ne(CrewOrders.launch_for_orders(pilot, galaxy), "nothing to fly out for")
@@ -259,7 +261,8 @@ func test_stood_down_before_launching_a_pilot_just_lets_go() -> void:
 	# Claimed aboard the carrier, not launched yet: no TRAVEL or DOCK, which
 	# would sit assigned and pull it home the next time it launches.
 	var posting := _post(2)
-	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 2", zeta.faction_id, 1, galaxy.ids.next_pilot()))
+	var pilot := carrier.spawn_crew(Character.pilot_data("Zeta 2", aircrew.faction_id, 1, galaxy.ids.next_pilot()))
+	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)
 	galaxy.state.objectives.claim(posting.id, pilot.pilot_id, pilot.faction, galaxy.factions)
 	_post(0)
 	assert_false(pilot.pilot_id in posting.claims)

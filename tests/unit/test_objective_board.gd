@@ -8,7 +8,7 @@ extends GutTest
 var registry: FactionRegistry
 var board: ObjectiveBoard
 var b5: Faction
-var zeta: Faction
+var aircrew: Faction
 var narn: Faction
 
 const COMMANDER := 1  # Pilot IDs.
@@ -21,8 +21,8 @@ const NARN_PILOT := 21
 func before_each() -> void:
 	registry = FactionRegistry.new()
 	var ea := registry.create("Earth Alliance")
-	b5 = registry.create("Babylon 5", false, false, false, ea)
-	zeta = registry.create("Zeta Wing", true, true, false, b5)
+	b5 = registry.create("Babylon 5", false, false, ea)
+	aircrew = registry.create("Aircrew", true, false, b5)
 	narn = registry.create("Narn Regime")
 	board = ObjectiveBoard.new(WorldIds.new())
 
@@ -32,10 +32,10 @@ func _patrol(slots := 2) -> Objective:
 			{"route": [Vector3(1000, 0, 0), Vector3(0, 0, 1000)]}, "Patrol near Babylon 5")
 
 
-func test_a_posting_is_open_to_its_side_and_the_wings_below_it() -> void:
+func test_a_posting_is_open_to_its_side_and_the_factions_below_it() -> void:
 	var patrol := _patrol()
 	assert_eq(patrol.state, Objective.State.OPEN)
-	assert_has(board.open_for(zeta, registry), patrol, "a wing under Babylon 5")
+	assert_has(board.open_for(aircrew, registry), patrol, "a faction under Babylon 5")
 	assert_has(board.open_for(b5, registry), patrol)
 	assert_does_not_have(board.open_for(narn, registry), patrol, "another side")
 	assert_does_not_have(board.open_for(registry.find_by_name("Earth Alliance"), registry), patrol,
@@ -44,12 +44,12 @@ func test_a_posting_is_open_to_its_side_and_the_wings_below_it() -> void:
 
 func test_claims_fill_a_posting_and_releases_reopen_it() -> void:
 	var patrol := _patrol(2)
-	assert_eq(board.claim(patrol.id, ALPHA_1, zeta, registry), "")
+	assert_eq(board.claim(patrol.id, ALPHA_1, aircrew, registry), "")
 	assert_eq(patrol.state, Objective.State.OPEN, "one slot left")
-	assert_eq(board.claim(patrol.id, ALPHA_2, zeta, registry), "")
+	assert_eq(board.claim(patrol.id, ALPHA_2, aircrew, registry), "")
 	assert_eq(patrol.state, Objective.State.FILLED)
-	assert_does_not_have(board.open_for(zeta, registry), patrol, "nothing left to claim")
-	assert_ne(board.claim(patrol.id, ALPHA_3, zeta, registry), "", "no slot for a third")
+	assert_does_not_have(board.open_for(aircrew, registry), patrol, "nothing left to claim")
+	assert_ne(board.claim(patrol.id, ALPHA_3, aircrew, registry), "", "no slot for a third")
 	board.release(patrol.id, ALPHA_1)
 	assert_eq(patrol.state, Objective.State.OPEN, "a slot again")
 	assert_eq(patrol.claims, [ALPHA_2])
@@ -58,26 +58,26 @@ func test_claims_fill_a_posting_and_releases_reopen_it() -> void:
 func test_claims_are_checked() -> void:
 	var patrol := _patrol()
 	assert_ne(board.claim(patrol.id, NARN_PILOT, narn, registry), "", "not their side")
-	assert_eq(board.claim(patrol.id, ALPHA_1, zeta, registry), "")
-	assert_ne(board.claim(patrol.id, ALPHA_1, zeta, registry), "", "already claimed")
-	assert_ne(board.claim(9999, ALPHA_1, zeta, registry), "", "no such objective")
+	assert_eq(board.claim(patrol.id, ALPHA_1, aircrew, registry), "")
+	assert_ne(board.claim(patrol.id, ALPHA_1, aircrew, registry), "", "already claimed")
+	assert_ne(board.claim(9999, ALPHA_1, aircrew, registry), "", "no such objective")
 
 
 func test_an_assignment_is_for_its_assignee_only() -> void:
 	var order := board.assign(Objective.Type.PATROL, COMMANDER, ALPHA_3, b5.faction_id,
 			{"route": [Vector3.ZERO]}, "Fly this route")
 	assert_eq(board.assigned_to(ALPHA_3), [order])
-	assert_does_not_have(board.open_for(zeta, registry), order, "not a posting")
-	assert_ne(board.claim(order.id, ALPHA_1, zeta, registry), "", "someone else")
-	assert_eq(board.claim(order.id, ALPHA_3, zeta, registry), "")
+	assert_does_not_have(board.open_for(aircrew, registry), order, "not a posting")
+	assert_ne(board.claim(order.id, ALPHA_1, aircrew, registry), "", "someone else")
+	assert_eq(board.claim(order.id, ALPHA_3, aircrew, registry), "")
 	assert_eq(order.state, Objective.State.FILLED)
 
 
 func test_what_a_pilot_has_claimed() -> void:
 	var first := _patrol(3)
 	var second := _patrol(3)
-	board.claim(first.id, ALPHA_1, zeta, registry)
-	board.claim(second.id, ALPHA_1, zeta, registry)
+	board.claim(first.id, ALPHA_1, aircrew, registry)
+	board.claim(second.id, ALPHA_1, aircrew, registry)
 	assert_eq(board.claimed_by(ALPHA_1), [first, second])
 	board.release_all(ALPHA_1)  # E.g. the pilot died.
 	assert_eq(board.claimed_by(ALPHA_1), [])
@@ -91,8 +91,8 @@ func test_completed_and_cancelled_objectives_take_no_claims() -> void:
 	board.cancel(dropped.id)
 	assert_eq(dropped.state, Objective.State.CANCELLED)
 	for o in [done, dropped]:
-		assert_ne(board.claim(o.id, ALPHA_1, zeta, registry), "")
-		assert_does_not_have(board.open_for(zeta, registry), o)
+		assert_ne(board.claim(o.id, ALPHA_1, aircrew, registry), "")
+		assert_does_not_have(board.open_for(aircrew, registry), o)
 
 
 func test_objectives_expire() -> void:
@@ -138,7 +138,7 @@ func test_changes_are_announced() -> void:
 	watch_signals(board)
 	var patrol := _patrol()
 	assert_signal_emitted_with_parameters(board, "changed", [patrol])
-	board.claim(patrol.id, ALPHA_1, zeta, registry)
+	board.claim(patrol.id, ALPHA_1, aircrew, registry)
 	assert_signal_emit_count(board, "changed", 2)
 
 

@@ -180,3 +180,21 @@ func test_npc_gunners_leave_friends_and_neutrals_alone() -> void:
 	var neutral := _ship(&"b5:aurora_starfury", galaxy.factions.create("Drazi"), _in_front_of(cap.turret(), Vector3(0, 300, 1500)))
 	hyperion.detected_ships.append_array([friend, neutral])
 	assert_null(TurretCapability.pick_target(gunner, cap.turret()))
+
+
+func test_in_an_arena_a_wing_pilot_at_a_turret_fires_on_the_other_wings() -> void:
+	# The arena rule (Hostility.hostile_to) is by pilot, as wings are no
+	# factions: a pilot of carrier 7's Zeta Wing gunning on its own side's
+	# capital ship fights its Alpha Wing, as they would from their own fighter.
+	var cap := _turret()
+	var gunner := hyperion.spawn_crew(Character.pilot_data("Gunner", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	gunner.wing_carrier_id = 7
+	gunner.wing = "Zeta Wing"
+	(cap.get_parent() as Console).take(gunner)
+	var rival := _ship(&"b5:aurora_starfury", ea, _in_front_of(cap.turret()))
+	var rival_pilot := rival.spawn_crew(Character.pilot_data("Rival", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	rival_pilot.wing_carrier_id = 7
+	rival_pilot.wing = "Alpha Wing"
+	assert_null(TurretCapability.pick_target(gunner, cap.turret()), "outside an arena, one side")
+	system.arena = true
+	assert_eq(TurretCapability.pick_target(gunner, cap.turret()), rival, "in an arena, another wing")

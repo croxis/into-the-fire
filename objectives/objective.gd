@@ -45,7 +45,7 @@ var description := ""
 ## Pilot ID of the issuer; 0 when the world itself issues it (a scenario).
 var issuer_id := 0
 ## The side it belongs to. A posting is open to this faction and the factions
-## below it (its wings), never to the sides above it.
+## below it, never to the sides above it.
 var faction_id := FactionRegistry.NO_FACTION
 var audience := Audience.POSTED
 ## ASSIGNED: the one pilot it is for.

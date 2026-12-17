@@ -3,9 +3,10 @@
 Factions are the sides in the game: Earth Alliance, Babylon 5, and later player-created factions.
 They form a tree. Babylon 5 is a child of Earth Alliance (in the Sandbox, of Earthforce under it).
 
-Fighter wings are moving out of factions (owner, 2026-12-14): factions stay political, and a wing is a
-unit of the carrier that flies it, in that carrier's **air group** (below). No scenario declares wing
-factions any more (PvP moved last, 2026-12-16); `is_wing` and its rules go next.
+Factions are political (owner, 2026-12-14). A fighter wing is no faction: it is a unit of the carrier
+that flies it, in that carrier's **air group** (below). Wing factions (`is_wing`) were removed on
+2026-12-16, once every scenario flew air groups; an older faction record that still says `is_wing`
+loads as a plain child faction (`FactionRegistry.from_data` skips keys it doesn't know).
 
 ## Where factions live
 
@@ -35,19 +36,19 @@ Every faction has an integer `faction_id`, assigned by the registry when it is c
 ```gdscript
 # Server only: create factions (playtest setup does this in Galaxy).
 var ea := galaxy.factions.create("Earth Alliance")
-var b5 := galaxy.factions.create("Babylon 5", false, false, false, ea)
-var zeta := galaxy.factions.create("Zeta Wing", true, true, false, b5)  # wing, accepts players (PvP only now)
+var b5 := galaxy.factions.create("Babylon 5", false, false, ea)  # name, accept_players, accept_children, parent
+var ops := galaxy.factions.create("Ops", true, false, b5)       # accepts players
 
 # Look up
 galaxy.factions.get_by_id(id)            # null for 0 or an unknown ID
-galaxy.factions.find_by_name("Zeta Wing")
+galaxy.factions.find_by_name("Ops")
 galaxy.factions.top_level()              # factions without a parent
-b5.get_wings()                           # direct children that are wings
-zeta.is_a_parent(ea)                     # true: any ancestor counts
+b5.get_children()                        # direct children
+ops.is_a_parent(ea)                      # true: any ancestor counts
 
 # Membership
-zeta.add_member(pilot)                   # also removes the pilot from its old faction
-zeta.remove_member(pilot)                # pilot is left with no faction (ID 0)
+ops.add_member(pilot)                    # also removes the pilot from its old faction
+ops.remove_member(pilot)                 # pilot is left with no faction (ID 0)
 ship.faction_id = b5.faction_id          # ship ownership
 ```
 
@@ -93,14 +94,15 @@ Why it is built this way:
   `".."` would resolve to a node outside the systems.)
 
 Not sent to clients: the AI doctrine (only the server's AI uses it), the server-only lists of
-owned and detected ships, and `excluded_from_picture` (which wings are covert is the server's to know).
+owned and detected ships, and `excluded_from_picture` (which factions are covert is the server's to know).
 
 ## Hostility and relations
 
-`Hostility.hostile(a, b, arena)` (`factions/hostility.gd`) decides who fights whom: NPC pilots
-(`ai/engagement.gd`), commanders' threat memory (`ai/threat_assessment.gd`) and the HUD's red marks
-(`ContactBrackets`) all ask it; pilots and the HUD through `Hostility.hostile_to`, which adds the arena's
-air-group rule. Two rules:
+`factions/hostility.gd` decides who fights whom. `Hostility.hostile(a, b)` is factions alone, by
+relations; `Hostility.hostile_to(pilot, ship, arena)` adds the arena's air-group rule, by pilot. NPC
+pilots (`ai/engagement.gd`), turret gunners (`TurretCapability.pick_target`) and the HUD's red marks
+(`ContactBrackets`) ask `hostile_to`; commanders' threat memory (`ai/threat_assessment.gd`) asks
+`hostile`, because a commander is carrier or station staff, in no wing. Two rules:
 
 - **Relations.** `Faction.relations` maps faction IDs to a standing from -10 to 10. Two factions are
   hostile when either one's standing toward the other is below 0, so a side that is attacked counts
@@ -113,8 +115,7 @@ air-group rule. Two rules:
   they reach clients with the rest of the faction data.
 - **Arena.** In a system marked `arena` (by a scenario, as Ran in PvP), the wings of one carrier's air
   group are hostile to each other (`Hostility.hostile_to`, by pilot, since wings are no factions; below);
-  the carrier and its staff stay neutral to them. The older form, for wing factions, still in
-  `Hostility.hostile` until `is_wing` goes: the wings under one parent are hostile to each other.
+  the carrier and its staff stay neutral to them. A wing pilot at a turret fights the other wings too.
 
 Nothing changes relations during play yet.
 
@@ -140,8 +141,7 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
 
 - **Who flies a carrier's patrols and intercepts**: the pilots of the air group of the carrier that
   posted them (the objective's `anchor_ship_id`; `CrewOrders.flies_for`). Being in the carrier's
-  faction isn't enough: Babylon 5's staff are in it too. A wing faction's pilot still flies for any
-  carrier of their side, a rule left for tests until `is_wing` goes. An order given to a pilot outright
+  faction isn't enough: Babylon 5's staff are in it too. An order given to a pilot outright
   (`CrewOrders.given_to`) needs no air group: whoever gave it chose them (owner, 2026-12-15). PvE's
   Raiders are flown that way: the `WaveDirector` orders the pilots it made (`is_own_pilot`, in the
   Raiders' faction) to attack Babylon 5, an intercept anchored on the target, not on their carrier.
@@ -165,8 +165,8 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   client, so the server checks it is one of that carrier's wings (`check_wing`) and refuses the spawn
   otherwise; no wing named: the smallest. Where players don't pick, a named wing is ignored.
 - **In an arena** (`System.arena`: Ran in PvP; owner, 2026-12-16), the wings of one carrier's air group
-  fight each other, NPC pilots and players alike (`Hostility.hostile_to`: NPC engagement and the HUD's
-  colours). PvP's Babylon 5 has Alpha, Beta, Delta and Zeta Wing, empty, for players. A ship's wing is
+  fight each other, NPC pilots and players alike (`Hostility.hostile_to`: NPC engagement, turrets and the
+  HUD's colours). PvP's Babylon 5 has Alpha, Beta, Delta and Zeta Wing, empty, for players. A ship's wing is
   its fighter pilot's; a carrier or station is no wing's, whoever is docked aboard, so Babylon 5 and its
   staff are neutral to every wing. The wings share their side's sensor picture, as before.
 - **Clients know pilots' wings, not air groups**: the server copies each living pilot's carrier ID and
@@ -182,7 +182,7 @@ owns or detects (`FogOfWar.view_of`, see the netcode notes in `CLAUDE.md`). A fa
 kept out of it (`excluded_from_picture`, in the scenario or changed in play once a leader is allowed:
 `FogOfWar.check_exclusion_change`, only the leader of the owning faction or one above it):
 
-- **An excluded faction** (a covert wing): its ships, and what they detect, are seen by it and the
+- **An excluded faction** (a covert unit): its ships, and what they detect, are seen by it and the
   factions below it, not by the rest of the side. One-way: it still sees the shared picture.
 - **An excluded ship**: only its own crew know where it is and what it detects.
 

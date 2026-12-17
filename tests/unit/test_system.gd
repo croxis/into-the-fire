@@ -64,9 +64,9 @@ func test_a_gun_puts_its_shot_in_the_system() -> void:
 
 func _playtest_tree(registry: FactionRegistry) -> Dictionary:
 	var ea := registry.create("Earth Alliance")
-	var b5 := registry.create("Babylon 5", false, false, false, ea)
-	var zeta := registry.create("Zeta Wing", true, true, false, b5)
-	return {"ea": ea, "b5": b5, "zeta": zeta}
+	var b5 := registry.create("Babylon 5", false, false, ea)
+	var aircrew := registry.create("Aircrew", true, false, b5)
+	return {"ea": ea, "b5": b5, "aircrew": aircrew}
 
 
 func _ship_in(system: System, registry: FactionRegistry, faction: Faction, ship_name := "",
@@ -96,9 +96,9 @@ func test_spawn_points_are_on_the_players_own_side() -> void:
 	_ship_in(system, registry, t.b5, "Babylon5").has_spawn_points = true
 	_ship_in(system, registry, t.ea, "Hyperion").has_spawn_points = true
 	_ship_in(system, registry, narn, "Gquan").has_spawn_points = true
-	_ship_in(system, registry, t.zeta, "Starfury")
-	assert_eq(system.spawn_points_for(t.zeta), ["Babylon5", "Hyperion"],
-			"own side (the wing's parents too), with launch bays; nothing about the Narn")
+	_ship_in(system, registry, t.aircrew, "Starfury")
+	assert_eq(system.spawn_points_for(t.aircrew), ["Babylon5", "Hyperion"],
+			"own side (the faction's parents too), with launch bays; nothing about the Narn")
 	assert_eq(system.spawn_points_for(narn), ["Gquan"])
 
 
@@ -117,7 +117,7 @@ func test_galaxy_spawn_points_list_each_system_with_any() -> void:
 	_ship_in(by_name.sol, galaxy.factions, t.ea, "Hyperion").has_spawn_points = true
 	_ship_in(by_name.narn, galaxy.factions, narn, "KhaRi").has_spawn_points = true
 	assert_eq(galaxy.zones.systems().size(), 3)
-	assert_eq(galaxy.spawns.spawn_points(t.zeta), {"epsilon": ["Babylon5"], "sol": ["Hyperion"]},
+	assert_eq(galaxy.spawns.spawn_points(t.aircrew), {"epsilon": ["Babylon5"], "sol": ["Hyperion"]},
 			"no entry for a system with nowhere to spawn")
 
 
@@ -129,7 +129,7 @@ func test_respawn_skips_the_destroyed_ship() -> void:
 	dying.is_capital = true
 	var hyperion := _ship_in(system, registry, t.ea, "", 5800)
 	hyperion.is_capital = true
-	assert_eq(system.nearest_carrier_for(_pilot(registry, t.zeta), dying), hyperion,
+	assert_eq(system.nearest_carrier_for(_pilot(registry, t.aircrew), dying), hyperion,
 			"the destroyed ship is still listed until it is freed")
 
 
@@ -138,11 +138,11 @@ func test_respawn_picks_nearest_own_side_capital() -> void:
 	var t := _playtest_tree(registry)
 	var narn := registry.create("Narn Regime")
 	var system := _system()
-	var dying := _ship_in(system, registry, t.zeta, "", 0)
-	var pilot := _pilot(registry, t.zeta)
+	var dying := _ship_in(system, registry, t.aircrew, "", 0)
+	var pilot := _pilot(registry, t.aircrew)
 	assert_null(system.nearest_carrier_for(pilot, dying), "no capital ship here")
 	_ship_in(system, registry, narn, "", 10).is_capital = true
-	_ship_in(system, registry, t.zeta, "", 5)  # A fighter.
+	_ship_in(system, registry, t.aircrew, "", 5)  # A fighter.
 	assert_null(system.nearest_carrier_for(pilot, dying), "only a hostile capital and a fighter")
 	_ship_in(system, registry, t.ea, "", 9000).is_capital = true
 	var near := _ship_in(system, registry, t.b5, "", 1000)

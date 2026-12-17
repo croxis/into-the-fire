@@ -5,7 +5,7 @@ extends GutTest
 
 var galaxy: Galaxy
 var system: System
-var zeta: Faction
+var aircrew: Faction
 var narn: Faction
 
 
@@ -13,7 +13,7 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
 	narn = galaxy.factions.create("Narn Regime")
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
@@ -30,11 +30,11 @@ func _ship(id: StringName, faction: Faction, at: Vector3) -> Ship:
 
 
 func _pilot(ship: Ship) -> Character:
-	return ship.spawn_crew(Character.pilot_data("Pilot", zeta.faction_id, 0, galaxy.ids.next_pilot()))
+	return ship.spawn_crew(Character.pilot_data("Pilot", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
 
 
 func test_a_bolt_fired_along_the_lead_meets_the_target() -> void:
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var enemy := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -1000))
 	own.linear_velocity = Vector3(0, 40, 0)
 	enemy.linear_velocity = Vector3(100, 0, 0)
@@ -48,7 +48,7 @@ func test_a_bolt_fired_along_the_lead_meets_the_target() -> void:
 
 
 func test_the_cross_is_where_the_guns_point_at_the_pips_range() -> void:
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var enemy := _ship(&"b5:aurora_starfury", narn, Vector3(300, 0, -1000))
 	var aim := LeadIndicator.aim_at(own, enemy)
 	assert_almost_eq(aim.cross.distance_to(aim.muzzle), aim.pip.distance_to(aim.muzzle), 0.01)
@@ -57,7 +57,7 @@ func test_the_cross_is_where_the_guns_point_at_the_pips_range() -> void:
 
 func test_a_client_leads_by_the_velocity_the_ship_is_drawn_with() -> void:
 	# On a client another ship is kinematic and its linear_velocity reads zero.
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var enemy := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -1000))
 	assert_eq(enemy.snapshots.velocity(), Vector3.ZERO)
 	var s := FlightIntegrator.FlightState.new()
@@ -78,7 +78,7 @@ func test_a_ship_flown_here_gives_its_own_velocity() -> void:
 
 
 func test_no_lead_on_a_ship_no_bolt_can_reach() -> void:
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var enemy := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -1000))
 	enemy.linear_velocity = Vector3(0, 0, -2000)
 	assert_true(LeadIndicator.aim_at(own, enemy).is_empty(), "outruns the bolts")
@@ -88,7 +88,7 @@ func test_no_lead_on_a_ship_no_bolt_can_reach() -> void:
 
 
 func test_only_whoever_fires_a_gun_has_one() -> void:
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var pilot := _pilot(fighter)
 	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
 	cockpit.occupy(pilot)
@@ -99,7 +99,7 @@ func test_only_whoever_fires_a_gun_has_one() -> void:
 
 
 func test_a_turret_gunner_gets_a_lead_along_the_turret() -> void:
-	var hyperion := _ship(&"b5:hyperion", zeta, Vector3(5000, 0, 0))
+	var hyperion := _ship(&"b5:hyperion", aircrew, Vector3(5000, 0, 0))
 	var gunner := _pilot(hyperion)
 	var checked := 0
 	for console in hyperion.get_node("Consoles").get_children():
@@ -120,7 +120,7 @@ func test_a_turret_gunner_gets_a_lead_along_the_turret() -> void:
 
 func test_a_wingmate_gets_a_lead_too() -> void:
 	# The lead is drawn for any ship the guns reach, friend or foe: aim_at takes no side.
-	var own := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
-	var wingmate := _ship(&"b5:aurora_starfury", zeta, Vector3(0, 0, -1000))
+	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
+	var wingmate := _ship(&"b5:aurora_starfury", aircrew, Vector3(0, 0, -1000))
 	wingmate.linear_velocity = Vector3(100, 0, 0)
 	assert_false(LeadIndicator.aim_at(own, wingmate).is_empty())

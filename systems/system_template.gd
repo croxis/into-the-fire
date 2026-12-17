@@ -4,7 +4,8 @@ class_name System
 ## physics space, audio); ships, bolts and spawners sit directly under it. It is
 ## never shown itself: ZoneView draws the viewed zone in the main window.
 
-## An arena: its wings fight each other (Hostility). Set by a scenario
+## An arena: the wings of a carrier's air group fight each other
+## (Hostility.hostile_to). Set by a scenario
 ## (Scenario.arena_systems: Ran in PvP).
 @export var arena := false
 ## Play-testing: players may take any console aboard the ship they're on,

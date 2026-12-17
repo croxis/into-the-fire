@@ -39,7 +39,7 @@ func test_a_client_waits_for_the_snapshot() -> void:
 
 func test_a_snapshot_replaces_the_clients_factions() -> void:
 	var server_factions := FactionRegistry.new()
-	server_factions.create("Earth Alliance", false, true)
+	server_factions.create("Earth Alliance", true)
 	server_factions.create("Narn Regime")
 	var snapshot := WorldReplicator.snapshot_of(server_factions)
 	_make_client()

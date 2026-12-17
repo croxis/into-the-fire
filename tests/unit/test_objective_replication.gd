@@ -8,7 +8,7 @@ extends GutTest
 var galaxy: Galaxy
 var system: System
 var b5: Faction
-var zeta: Faction
+var aircrew: Faction
 var narn: Faction
 
 
@@ -16,9 +16,9 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
-	b5 = galaxy.factions.create("Babylon 5", false, false, false, ea)
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, b5)
-	narn = galaxy.factions.create("Narn Regime", false, true)
+	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, b5)
+	narn = galaxy.factions.create("Narn Regime", true)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
@@ -74,23 +74,23 @@ func test_a_mirror_takes_and_forgets_objectives() -> void:
 func test_what_concerns_a_player() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var me := _player(carrier, "Ivanova", zeta, 5)
+	var me := _player(carrier, "Ivanova", aircrew, 5)
 	var narn_player := _player(carrier, "GKar", narn, 6)
 	var order := galaxy.state.objectives.assign(Objective.Type.PATROL, 99, me.pilot_id, b5.faction_id, {}, "Just you")
 	var mine := galaxy.replicator.relevant_for(me)
 	assert_has(mine, patrol, "open for my side")
 	assert_has(mine, order, "assigned to me")
 	assert_does_not_have(galaxy.replicator.relevant_for(narn_player), patrol, "not their side")
-	galaxy.state.objectives.claim(patrol.id, 77, zeta, galaxy.factions)
-	galaxy.state.objectives.claim(patrol.id, 78, zeta, galaxy.factions)
-	galaxy.state.objectives.claim(patrol.id, me.pilot_id, zeta, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, 77, aircrew, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, 78, aircrew, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, me.pilot_id, aircrew, galaxy.factions)
 	assert_has(galaxy.replicator.relevant_for(me), patrol, "filled, but mine")
 
 
 func test_a_player_claims_through_their_connection() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var me := _player(carrier, "Ivanova", zeta, 5)
+	var me := _player(carrier, "Ivanova", aircrew, 5)
 	assert_eq(galaxy.replicator.claim_for_peer(5, patrol.id), "")
 	assert_has(patrol.claims, me.pilot_id, "their own pilot, from the peer")
 	assert_ne(galaxy.replicator.claim_for_peer(5, patrol.id), "", "already claimed")
@@ -109,12 +109,12 @@ func test_another_side_cannot_claim() -> void:
 func test_changes_are_sent_once_and_withdrawals_forgotten() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var me := _player(carrier, "Ivanova", zeta, 5)
+	var me := _player(carrier, "Ivanova", aircrew, 5)
 	var sent := galaxy.replicator.objective_updates_for(5, me)
 	assert_eq(sent.send.map(func(d: Dictionary) -> int: return d.id), [patrol.id], "new: sent")
 	assert_eq(sent.forget, [])
 	assert_eq(galaxy.replicator.objective_updates_for(5, me).send, [], "unchanged: not again")
-	galaxy.state.objectives.claim(patrol.id, 77, zeta, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, 77, aircrew, galaxy.factions)
 	assert_eq(galaxy.replicator.objective_updates_for(5, me).send.size(), 1, "changed: again")
 	galaxy.state.objectives.cancel(patrol.id)
 	assert_eq(galaxy.replicator.objective_updates_for(5, me).forget, [patrol.id], "over: forgotten")
@@ -123,7 +123,7 @@ func test_changes_are_sent_once_and_withdrawals_forgotten() -> void:
 func test_the_hud_lists_postings_and_accepts() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var me := _player(carrier, "Ivanova", zeta, 5)
+	var me := _player(carrier, "Ivanova", aircrew, 5)
 	var panel := ObjectivesPanel.new()
 	add_child_autofree(panel)
 	var requested := []
@@ -133,7 +133,7 @@ func test_the_hud_lists_postings_and_accepts() -> void:
 	assert_not_null(accept, "an Accept button for the posting")
 	accept.pressed.emit()
 	assert_eq(requested, [patrol.id])
-	galaxy.state.objectives.claim(patrol.id, me.pilot_id, zeta, galaxy.factions)
+	galaxy.state.objectives.claim(patrol.id, me.pilot_id, aircrew, galaxy.factions)
 	panel.refresh(galaxy.state.objectives, me, galaxy.factions)
 	assert_not_null(panel.find_child("Drop%d" % patrol.id, true, false), "now mine: Drop")
 	assert_null(panel.find_child("Accept%d" % patrol.id, true, false))
@@ -146,7 +146,7 @@ func test_accept_can_be_clicked_with_the_passenger_hud_up() -> void:
 	# (A click can't be simulated here: GUT's own window is above the game's.)
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var me := _player(carrier, "Ivanova", zeta, 5)
+	var me := _player(carrier, "Ivanova", aircrew, 5)
 	var hud := galaxy.hud
 	hud.show_passenger(carrier, func() -> void: pass)
 	var panel := hud.get_node("ObjectivesPanel") as ObjectivesPanel

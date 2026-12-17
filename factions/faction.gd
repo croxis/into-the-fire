@@ -5,7 +5,6 @@ class_name Faction
 @export var relations := {} # These are $Factions: +-10 scale
 @export var accept_players := false
 @export var accept_children := false
-@export var is_wing := false
 @export var faction_id: int
 @export var member_ids: Array[int] = []
 @export var leader_id: int
@@ -23,7 +22,7 @@ var top_faction: Faction:
 ## Its rank ladder, lowest first: a character's rank is an index into its
 ## faction's ladder (Character.rank), and consoles name a minimum
 ## (Console.min_rank). Empty: it uses the nearest ladder above it (get_ranks),
-## so wings share their parent's. Sent to clients.
+## so child factions share their parent's. Sent to clients.
 @export var ranks := PackedStringArray()
 ## Kept out of its top-level faction's shared picture (fog of war): its ships
 ## and what they detect are seen by this faction and those below it, not by the
@@ -49,7 +48,7 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 ## Server only: the ships hostile to this faction its side last saw
 ## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "position":
 ## Vector3, "system": name}. This faction's own, not the top faction's:
-## hostility differs within a side (arena wings).
+## relations can differ within a side.
 var contact_memory := {}
 
 var owned_ships: Array[SpaceObject] = []:
@@ -89,8 +88,8 @@ func get_inherited_standings() -> Dictionary:
 	return inherited
 
 
-## This faction's doctrine, or the nearest one above it (a wing follows its
-## parent's), or null.
+## This faction's doctrine, or the nearest one above it (a child faction
+## follows its parent's), or null.
 func get_doctrine() -> FactionDoctrine:
 	var f := self
 	while f:
@@ -116,14 +115,6 @@ func get_ranks() -> PackedStringArray:
 func rank_name(index: int) -> String:
 	var ladder := get_ranks()
 	return ladder[index] if index >= 0 and index < ladder.size() else ""
-
-
-func get_wings() -> Array[Faction]:
-	var f: Array[Faction] = []
-	for child in get_children():
-		if child.is_wing:
-			f.append(child)
-	return f
 
 
 func add_member(pilot: Character) -> void:

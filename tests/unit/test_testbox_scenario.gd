@@ -99,7 +99,7 @@ func test_players_join_babylon_5_and_it_has_no_wing_factions() -> void:
 	if b5:
 		assert_true(b5.accept_players, "players join Babylon 5, then pick a wing of its air group")
 	for f: Faction in factions.all():
-		assert_false(f.is_wing, f.resource_name + ": wings are air groups now, not factions")
+		assert_false(f.resource_name.ends_with(" Wing"), f.resource_name + ": wings are air groups now, not factions")
 	assert_true(_scenario().arena_systems.is_empty(), "no arena")
 
 

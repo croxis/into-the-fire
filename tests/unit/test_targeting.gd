@@ -7,7 +7,7 @@ extends GutTest
 var galaxy: Galaxy
 var system: System
 var ea: Faction
-var zeta: Faction
+var aircrew: Faction
 var narn: Faction
 
 
@@ -15,7 +15,7 @@ func before_each() -> void:
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance")
-	zeta = galaxy.factions.create("Zeta Wing", true, true, false, ea)
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
 	narn = galaxy.factions.create("Narn Regime")
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
@@ -35,14 +35,14 @@ func _ship(id: StringName, faction: Faction, at: Vector3) -> Ship:
 ## player spawned straight onto a fighter wants its camera, which a test ship
 ## has none of.
 func _pilot(ship: Ship) -> Character:
-	var c := ship.spawn_crew(Character.pilot_data("Pilot", zeta.faction_id, 1, galaxy.ids.next_pilot()))  # Peer 1: this machine.
+	var c := ship.spawn_crew(Character.pilot_data("Pilot", aircrew.faction_id, 1, galaxy.ids.next_pilot()))  # Peer 1: this machine.
 	c._player_pilot_id = 5
 	return c
 
 
 func test_targets_go_nearest_first_and_round() -> void:
-	var near := _ship(&"b5:aurora_starfury", zeta, Vector3(100, 0, 0))
-	var far := _ship(&"b5:aurora_starfury", zeta, Vector3(900, 0, 0))
+	var near := _ship(&"b5:aurora_starfury", aircrew, Vector3(100, 0, 0))
+	var far := _ship(&"b5:aurora_starfury", aircrew, Vector3(900, 0, 0))
 	var mid := _ship(&"b5:aurora_starfury", narn, Vector3(400, 0, 0))
 	var list := TargetSelector.ordered([far, near, mid] as Array[SpaceObject], Vector3.ZERO)
 	assert_eq(list, [near, mid, far] as Array[SpaceObject])
@@ -65,7 +65,7 @@ func test_the_hud_has_targeting_comms_and_status() -> void:
 
 func test_comms_offers_docking_with_an_own_side_carrier() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var me := _pilot(fighter)
 	var options := CommsMenu.options_for(me, hyperion)
 	assert_eq(options.size(), 1)
@@ -74,14 +74,14 @@ func test_comms_offers_docking_with_an_own_side_carrier() -> void:
 	assert_eq(CommsMenu.options_for(me, hyperion)[0].action, "cancel_docking", "once asked")
 	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
 	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "", "nothing to say to the Narn yet")
-	assert_eq(CommsMenu.options_for(me, _ship(&"b5:aurora_starfury", zeta, Vector3(50, 0, 0)))[0].action, "",
+	assert_eq(CommsMenu.options_for(me, _ship(&"b5:aurora_starfury", aircrew, Vector3(50, 0, 0)))[0].action, "",
 			"a fighter takes no ships")
 	assert_eq(CommsMenu.options_for(me, null)[0].action, "")
 
 
 func test_the_server_turns_away_requests_it_cannot_take() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
-	assert_eq(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)), "")
+	assert_eq(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)), "")
 	assert_ne(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", narn, Vector3.ZERO)), "",
 			"another side")
 	assert_ne(DockingPolicy.request_refusal(hyperion, _ship(&"b5:hyperion", ea, Vector3(0, 0, 9000))), "",
@@ -91,7 +91,7 @@ func test_the_server_turns_away_requests_it_cannot_take() -> void:
 
 func test_the_pilot_is_told_where_they_stand() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	_pilot(fighter)
 	assert_eq(hyperion.deck.status_of(fighter).state, "none")
 	hyperion.deck.request_dock(fighter)
@@ -120,7 +120,7 @@ func test_status_lines() -> void:
 
 func test_the_cleared_bay_is_marked() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	assert_eq(ContactBrackets.cleared_bay_position(galaxy, fighter), Vector3.INF, "nothing to mark")
 	fighter.dock_status = {"state": "cleared", "carrier": hyperion.ship_id, "bay": "Spawner/Bay2", "seconds": 60}
 	var middle := (hyperion.get_node("Spawner/Bay2").get_child(0) as Node3D).global_position
@@ -131,7 +131,7 @@ func test_a_ship_that_did_not_ask_is_refused_at_the_bay() -> void:
 	# Until comms, a player's ship was cleared on entering a free bay; now it must ask.
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
 	var bay: Area3D = hyperion.deck.lanes()[0]
-	var fighter := _ship(&"b5:aurora_starfury", zeta, (bay.get_child(0) as Node3D).global_position)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, (bay.get_child(0) as Node3D).global_position)
 	_pilot(fighter)
 	fighter.linear_velocity = hyperion.linear_velocity
 	assert_eq(DockingPolicy.try_dock(hyperion, fighter, bay), "no clearance")
@@ -142,7 +142,7 @@ func test_a_ship_that_did_not_ask_is_refused_at_the_bay() -> void:
 
 func test_only_the_pilot_asks_for_their_ship() -> void:
 	# A passenger or gunner aboard could ask the carrier to dock their ship.
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var pilot := _pilot(fighter)
 	var cockpit := fighter.get_node("Consoles/Cockpit") as Console
 	cockpit.vacate()
@@ -155,7 +155,7 @@ func test_only_the_pilot_asks_for_their_ship() -> void:
 
 
 func test_a_refusal_fades_and_another_carriers_none_keeps_a_clearance() -> void:
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	fighter._receive_dock_status({"state": "refused", "carrier": 3, "reason": "x"})
 	assert_true(DockStatusLabel.shows(fighter, fighter.dock_status_usec + 1000))
 	assert_false(DockStatusLabel.shows(fighter, fighter.dock_status_usec + DockStatusLabel.REFUSED_USEC + 1),
@@ -169,7 +169,7 @@ func test_a_refusal_fades_and_another_carriers_none_keeps_a_clearance() -> void:
 
 func test_a_pilot_who_rejoins_is_told_their_docking_again() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	_pilot(fighter)
 	hyperion.deck.request_dock(fighter)
 	hyperion.deck.update(10)
@@ -192,7 +192,7 @@ func test_comms_key_with_a_modifier_does_not_open_comms() -> void:
 
 func test_open_comms_follows_a_new_target() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
-	var fighter := _ship(&"b5:aurora_starfury", zeta, Vector3.ZERO)
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
 	var me := _pilot(fighter)
 	var hud: HudLayer = galaxy.hud

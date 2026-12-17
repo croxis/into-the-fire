@@ -46,7 +46,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			elif other == f.name:
 				errors.append("faction '%s' has a relation with itself" % f.name)
 			elif in_line.call(other, f.name) or in_line.call(f.name, other):
-				# A parent and its wings are one chain of command (Hostility).
+				# A parent and its children are one chain of command: a child
+				# inherits its parent's standings (Hostility).
 				errors.append("faction '%s' has a relation with '%s', above or below it" % [f.name, other])
 			elif absi(f.relations[other]) > 10:
 				errors.append("faction '%s': relation with '%s' is %d, outside -10..10" % [
@@ -153,8 +154,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 				parent = registry.find_by_name(f.parent)
 				if parent == null:
 					continue
-			var faction := registry.create(f.name, f.is_wing, f.accept_players,
-					f.accept_children, parent)
+			var faction := registry.create(f.name, f.accept_players, f.accept_children, parent)
 			if f.doctrine:
 				faction.doctrine = f.doctrine.duplicate()
 			faction.excluded_from_picture = f.excluded_from_picture
