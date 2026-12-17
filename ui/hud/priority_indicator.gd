@@ -41,7 +41,7 @@ func _draw() -> void:
 	if target == null:
 		return
 	var system := System.find_for(own)
-	var side := ContactBrackets.side_of(target, me.faction, system.arena)
+	var side := ContactBrackets.side_of(target, me.faction, system.arena, me)
 	var mark := surface.mark(target.global_position)
 	if not mark.on_screen:
 		return

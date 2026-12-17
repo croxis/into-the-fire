@@ -27,6 +27,12 @@ properties/4/replication_mode = 2
 properties/5/path = NodePath(".:rank")
 properties/5/spawn = true
 properties/5/replication_mode = 2
+properties/6/path = NodePath(".:wing_carrier_id")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:wing")
+properties/7/spawn = true
+properties/7/replication_mode = 2
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_hiqvf"]
 properties/0/path = NodePath(".:throttle")

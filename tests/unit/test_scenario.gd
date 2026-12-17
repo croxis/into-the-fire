@@ -306,6 +306,8 @@ func test_populate_puts_crew_with_a_wing_in_their_carriers_air_group() -> void:
 	var crew := placed[0].get_crew()
 	assert_eq(groups.pilots(placed[0].ship_id, "Zeta Wing"), [crew[0].pilot_id] as Array[int])
 	assert_eq(groups.carrier_of(crew[1].pilot_id), 0, "no wing: in no air group")
+	assert_eq(crew[0].wing, "Zeta Wing", "on their character too, for clients (arena HUD)")
+	assert_eq(crew[0].wing_carrier_id, placed[0].ship_id)
 
 
 func test_populate_names_a_ships_empty_wings_first() -> void:

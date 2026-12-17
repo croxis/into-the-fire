@@ -270,6 +270,7 @@ static func spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
 		faction.add_member(pilot)
 	if crew.wing and air_groups:
 		air_groups.add(ship.ship_id, crew.wing, pilot.pilot_id)
+		air_groups.tag(pilot)
 	if not crew.console.is_empty():
 		var console := ship.get_node_or_null(crew.console) as Console
 		if console == null:

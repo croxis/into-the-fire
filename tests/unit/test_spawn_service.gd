@@ -136,6 +136,8 @@ func test_a_player_spawning_aboard_a_carrier_joins_its_smallest_wing() -> void:
 	assert_not_null(player, "spawned")
 	assert_eq(galaxy.state.air_groups.carrier_of(player.pilot_id), carrier.ship_id)
 	assert_eq(galaxy.state.air_groups.wing_of(player.pilot_id), "Zeta Wing")
+	assert_eq(player.wing_carrier_id, carrier.ship_id, "on their character, for clients (arena HUD)")
+	assert_eq(player.wing, "Zeta Wing")
 
 
 func test_a_player_spawning_aboard_a_ship_with_no_air_group_joins_none() -> void:
@@ -179,6 +181,9 @@ func test_a_destroyed_carriers_wings_move_to_the_nearest_carrier_on_its_side() -
 	assert_eq(groups.carrier_of(flying), near.ship_id)
 	assert_eq(groups.wings(near.ship_id), PackedStringArray(["Alpha Wing"]), "the empty wing is dropped")
 	assert_eq(groups.wings(enemy.ship_id), PackedStringArray())
+	var pilot := galaxy.zones.character_by_pilot_id(flying)
+	assert_eq(pilot.wing_carrier_id, near.ship_id, "their character follows (arena HUD)")
+	assert_eq(pilot.wing, "Alpha Wing")
 
 
 func test_a_destroyed_carriers_crew_who_respawn_keep_their_wing() -> void:

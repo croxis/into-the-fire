@@ -137,3 +137,50 @@ func test_naming_a_wing_again_keeps_its_pilots() -> void:
 func test_an_empty_wing_survives_a_save() -> void:
 	groups.add_wing(5, "Zeta Wing")
 	assert_eq(AirGroups.from_data(groups.to_data()).wings(5), PackedStringArray(["Zeta Wing"]))
+
+
+# A pilot's wing on their character (PvP arena, owner 2026-12-16) ------------
+# Air groups live on the server, but clients colour contacts by wing in an
+# arena, so the server copies each pilot's wing onto their Character, which
+# replicates it (CharacterSync) like faction_id.
+
+func _pilot(pilot_id: int) -> Character:
+	var c: Character = preload("res://characters/character.tscn").instantiate()
+	c.pilot_id = pilot_id
+	add_child_autofree(c)  # serialize() reads its state machine, set up in the tree.
+	return c
+
+
+func test_tag_copies_a_pilots_wing_onto_their_character() -> void:
+	groups.add(5, "Zeta Wing", 11)
+	var pilot := _pilot(11)
+	groups.tag(pilot)
+	assert_eq(pilot.wing_carrier_id, 5)
+	assert_eq(pilot.wing, "Zeta Wing")
+	groups.remove(11)
+	groups.tag(pilot)
+	assert_eq(pilot.wing_carrier_id, 0, "out of every wing")
+	assert_eq(pilot.wing, "")
+
+
+func test_a_characters_wing_travels_with_it() -> void:
+	# Launching, docking and respawning make a new Character from serialize().
+	var pilot := _pilot(11)
+	pilot.wing_carrier_id = 5
+	pilot.wing = "Zeta Wing"
+	var copy := _pilot(0)
+	copy.restore(pilot.serialize())
+	assert_eq(copy.wing_carrier_id, 5)
+	assert_eq(copy.wing, "Zeta Wing")
+
+
+func test_a_characters_wing_replicates_to_clients() -> void:
+	var c: Character = preload("res://characters/character.tscn").instantiate()
+	autofree(c)
+	var config: SceneReplicationConfig = (c.get_node("CharacterSync") as MultiplayerSynchronizer).replication_config
+	for property in [NodePath(".:wing_carrier_id"), NodePath(".:wing")]:
+		assert_true(config.has_property(property), str(property))
+		if config.has_property(property):
+			assert_true(config.property_get_spawn(property), "%s: sent at spawn" % property)
+			assert_eq(config.property_get_replication_mode(property),
+					SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE, "%s: and when it changes" % property)

@@ -9,7 +9,8 @@ extends RefCounted
 ## Only what its side sees counts: the picture its player would be given
 ## (FogOfWar.view_of: the side's shared picture, its covert wing's if it is in
 ## one, its own ship's detections; never what a covert wing alone sees). Only
-## ships hostile to the pilot's own faction (Hostility). Nothing while its hull
+## ships hostile to the pilot (Hostility.hostile_to: their faction, or in an
+## arena another wing of their air group). Nothing while its hull
 ## is below the doctrine's retreat_when_hull_percent (survival above orders),
 ## nor while it holds a DOCK order (a recall brings it home). Fighters only for
 ## now: capital ships and stations have turrets to come.
@@ -32,7 +33,7 @@ static func pick_target(character: Character, current: Ship = null) -> Ship:
 	var best: Ship = null
 	var best_distance := INF
 	for seen in seen_by_side(character, galaxy):
-		if not Hostility.hostile(faction, seen.faction, system.arena) or System.find_for(seen) != system:
+		if not Hostility.hostile_to(character, seen, system.arena) or System.find_for(seen) != system:
 			continue
 		var d := ship.global_position.distance_to(seen.global_position)
 		if d > doctrine.intercept_range:

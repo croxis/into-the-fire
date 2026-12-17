@@ -56,6 +56,13 @@ var player_connected := true
 ## personnel management. Kept in serialize, so it goes with them aboard.
 var on_duty := true
 @export var pilot_id: int
+## Its wing: the ship ID of the carrier whose air group it flies in (0: none)
+## and the wing's name. The server copies these from AirGroups (AirGroups.tag),
+## the record that decides; they are here so clients have them too (replicated
+## by CharacterSync), for the arena rule (Hostility.hostile_to: PvP's wings
+## fight each other; owner, 2026-12-16). Kept in serialize.
+@export var wing_carrier_id: int
+@export var wing: String
 ## Its rank: an index into its faction's ladder (Faction.get_ranks), 0 the
 ## lowest. Decides which consoles it may take (Console.min_rank). Replicated
 ## (CharacterSync), so a player's console list knows what it may use.
@@ -431,6 +438,8 @@ func serialize() -> Dictionary:
 	payload["pilot_id"] = pilot_id
 	payload["rank"] = rank
 	payload["on_duty"] = on_duty
+	payload["wing_carrier_id"] = wing_carrier_id
+	payload["wing"] = wing
 	# Objectives are not part of a character: the world's ObjectiveBoard knows
 	# what each pilot has claimed (claimed_by), by pilot ID.
 	
@@ -455,6 +464,8 @@ func restore(payload: Dictionary):
 	pilot_id = payload["pilot_id"]
 	rank = payload.get("rank", 0)
 	on_duty = payload.get("on_duty", true)
+	wing_carrier_id = payload.get("wing_carrier_id", 0)
+	wing = payload.get("wing", "")
 
 	#hsm.initialize(self)
 	

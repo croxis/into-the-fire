@@ -3,10 +3,10 @@ extends Control
 ## Client: a bracket on the HUD for every other ship in the zone the player is
 ## viewing, with its name and distance, visible however far away it is (a
 ## Starfury 10 km out is smaller than a pixel). A ship off screen gets an arrow
-## at the edge pointing to it. Red for ships hostile to the player's faction
-## (Hostility: in an arena, the other wings, though they share the side), green
-## for the rest of the player's side (the same top-level faction), amber for
-## anyone else. Colour isn't enough for red/green colourblind players, so the
+## at the edge pointing to it. Red for ships hostile to the player (Hostility:
+## in an arena, the other wings of the player's air group, though they share the
+## side), green for the rest of the player's side (the same top-level faction),
+## amber for anyone else. Colour isn't enough for red/green colourblind players, so the
 ## mark's shape says it too: a square reticle (crosshair042) for hostile ships,
 ## a diamond (crosshair043) for the rest, tinted with those colours; off screen,
 ## a filled arrow for hostile ships and a hollow one for the rest.
@@ -74,7 +74,7 @@ func _draw() -> void:
 	var priority := PriorityIndicator.named_ship(own)
 	var taken: Array[Rect2] = []  # The names drawn so far, on the canvas.
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
-		var side := side_of(ship, mine, arena)
+		var side := side_of(ship, mine, arena, me)
 		var color: Color = COLORS[side]
 		var mark := surface.mark(ship.global_position)
 		draw_set_transform_matrix(mark.frame)  # Its middle is the origin.
@@ -258,11 +258,13 @@ static func contacts_in(zone: Node, own: Ship) -> Array[SpaceObject]:
 
 ## How [param ship] stands to [param mine] (the player's faction; null: none)
 ## in a system that is or isn't an [param arena]: hostile first, then side.
-static func side_of(ship: SpaceObject, mine: Faction, arena := false) -> int:
+## With the player's character [param me], an arena's rival wings of their air
+## group count as hostile too (Hostility.hostile_to).
+static func side_of(ship: SpaceObject, mine: Faction, arena := false, me: Character = null) -> int:
 	var theirs := ship.faction
 	if mine == null or theirs == null:
 		return Side.OTHER
-	if Hostility.hostile(mine, theirs, arena):
+	if Hostility.hostile_to(me, ship, arena) if me else Hostility.hostile(mine, theirs, arena):
 		return Side.HOSTILE
 	return Side.OWN if theirs.top_faction == mine.top_faction else Side.OTHER
 

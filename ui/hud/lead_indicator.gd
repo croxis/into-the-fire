@@ -68,7 +68,7 @@ func _draw() -> void:
 		var pip := surface.mark(aim.pip)
 		if pip.on_screen:
 			draw_set_transform_matrix(pip.frame)
-			var color: Color = ContactBrackets.COLORS[ContactBrackets.side_of(target, me.faction, system.arena)]
+			var color: Color = ContactBrackets.COLORS[ContactBrackets.side_of(target, me.faction, system.arena, me)]
 			draw_arc(Vector2.ZERO, PIP_RADIUS, 0.0, TAU, 24, color, 2.0, true)
 			draw_circle(Vector2.ZERO, PIP_DOT, color)
 	if not cross_at.is_finite():

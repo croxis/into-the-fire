@@ -58,7 +58,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   pilot an order was given to outright (`given_to`: the WaveDirector's Raiders), PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
 - **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a
-  dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Hyperspace patrol, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot's faction
+  dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Hyperspace patrol, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot (`Hostility.hostile_to`: their faction, or in an arena another wing of their air group)
   in its player's fog-of-war picture (`FogOfWar.view_of`), within doctrine `intercept_range` of its own ship,
   keeping its current target while that qualifies; none while the hull is under `retreat_when_hull_percent`
   or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,

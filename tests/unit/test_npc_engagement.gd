@@ -104,6 +104,24 @@ func test_arena_enemies_are_known_without_sensors_but_only_fought_in_range() -> 
 	assert_null(Engagement.pick_target(me), "past 5 km")
 
 
+func test_in_an_arena_npcs_fight_the_other_wings_of_their_air_group() -> void:
+	# PvP (owner, 2026-12-16): wings are a carrier's air group, all in Babylon
+	# 5's faction, and the arena rule holds for NPC pilots too.
+	var me := _npc_fighter(Vector3.ZERO)
+	me.faction_id = b5.faction_id
+	galaxy.state.air_groups.add(7, "Alpha Wing", me.pilot_id)
+	galaxy.state.air_groups.tag(me)
+	var rival := _ship(&"b5:aurora_starfury", b5, Vector3(0, 0, -3000))
+	var wingmate := _ship(&"b5:aurora_starfury", b5, Vector3(0, 0, -1000))
+	for pair in [[rival, "Beta Wing"], [wingmate, "Alpha Wing"]]:
+		var pilot: Character = pair[0].spawn_crew(Character.pilot_data("P", b5.faction_id, 0, galaxy.ids.next_pilot()))
+		galaxy.state.air_groups.add(7, pair[1], pilot.pilot_id)
+		galaxy.state.air_groups.tag(pilot)
+	assert_eq(Engagement.pick_target(me), rival, "Beta Wing, not my wingmate nearer")
+	system.arena = false
+	assert_null(Engagement.pick_target(me), "outside an arena, one side")
+
+
 func test_out_of_range_friendly_and_neutral_ships_are_not() -> void:
 	var me := _npc_fighter(Vector3.ZERO)
 	var far := _ship(&"b5:aurora_starfury", alpha, Vector3(0, 0, -6000))  # Past 5 km.

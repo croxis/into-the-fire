@@ -114,6 +114,27 @@ func test_in_an_arena_the_other_wings_are_hostile() -> void:
 			"on a client's copy too")
 
 
+func test_in_an_arena_the_other_wings_of_my_air_group_are_hostile() -> void:
+	# PvP (owner, 2026-12-16): the wings are Babylon 5's air group, all in its
+	# faction; the server copies each pilot's wing onto their Character, which
+	# clients receive, so the HUD can tell rivals from wingmates.
+	var w := _world()
+	var me := _ship(w, w.b5, "Alpha 1").get_crew()[0]
+	me.wing_carrier_id = 7
+	me.wing = "Alpha Wing"
+	var rival := _ship(w, w.b5, "Beta 1")
+	rival.get_crew()[0].wing_carrier_id = 7
+	rival.get_crew()[0].wing = "Beta Wing"
+	var wingmate := _ship(w, w.b5, "Alpha 2")
+	wingmate.get_crew()[0].wing_carrier_id = 7
+	wingmate.get_crew()[0].wing = "Alpha Wing"
+	assert_eq(ContactBrackets.side_of(rival, me.faction, true, me), ContactBrackets.Side.HOSTILE,
+			"another wing of my air group")
+	assert_eq(ContactBrackets.side_of(wingmate, me.faction, true, me), ContactBrackets.Side.OWN, "my wing")
+	assert_eq(ContactBrackets.side_of(rival, me.faction, false, me), ContactBrackets.Side.OWN,
+			"outside an arena, one side")
+
+
 func test_every_other_ship_in_the_zone_is_a_contact() -> void:
 	var w := _world()
 	var mine := _ship(w, w.zeta)

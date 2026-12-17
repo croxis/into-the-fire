@@ -212,6 +212,7 @@ func join_air_group(carrier: Ship, pilot: Character, wing := "") -> void:
 	if wing.is_empty():
 		return
 	groups.add(carrier.ship_id, wing, pilot.pilot_id)
+	groups.tag(pilot)  # Clients see their wing (the arena rule).
 	Log.log([pilot.name, " joined ", wing, " of ", carrier.name], Log.MessageType.INFO)
 
 
@@ -313,6 +314,10 @@ func _carrier_lost(ship: Ship, system: System) -> void:
 	var to := system.nearest_carrier_on_side(ship.faction, ship) if system else null
 	groups.relocate(ship.ship_id, to.ship_id if to else 0)
 	if to:
+		for node in _galaxy.zones.find_children("*", "", true, false):  # Their characters follow.
+			var c := node as Character
+			if c and groups.carrier_of(c.pilot_id) == to.ship_id:
+				groups.tag(c)
 		Log.log([ship.name, "'s wings moved to ", to.name], Log.MessageType.INFO)
 
 

@@ -48,6 +48,17 @@ func carrier_of(pilot_id: int) -> int:
 	return 0
 
 
+## Copies [param pilot]'s place in the air groups onto their character
+## (Character.wing_carrier_id, wing), which replicates it to clients: only the
+## server has this record, and clients need wings for the arena rule
+## (Hostility.hostile_to). Call it after a living pilot's wing changes
+## (joining, a lost carrier's wings moving); a new character node made from
+## serialize() already carries it.
+func tag(pilot: Character) -> void:
+	pilot.wing_carrier_id = carrier_of(pilot.pilot_id)
+	pilot.wing = wing_of(pilot.pilot_id)
+
+
 ## The name of [param pilot_id]'s wing; empty: none.
 func wing_of(pilot_id: int) -> String:
 	for wings: Dictionary in _carriers.values():

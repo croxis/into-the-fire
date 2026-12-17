@@ -4,8 +4,8 @@ Factions are the sides in the game: Earth Alliance, Babylon 5, and later player-
 They form a tree. Babylon 5 is a child of Earth Alliance (in the Sandbox, of Earthforce under it).
 
 Fighter wings are moving out of factions (owner, 2026-12-14): factions stay political, and a wing is a
-unit of the carrier that flies it, in that carrier's **air group** (below). PvP still declares wing
-factions (`is_wing`) until it moves over; the Sandbox, PvE and Testbox have none.
+unit of the carrier that flies it, in that carrier's **air group** (below). No scenario declares wing
+factions any more (PvP moved last, 2026-12-16); `is_wing` and its rules go next.
 
 ## Where factions live
 
@@ -99,7 +99,8 @@ owned and detected ships, and `excluded_from_picture` (which wings are covert is
 
 `Hostility.hostile(a, b, arena)` (`factions/hostility.gd`) decides who fights whom: NPC pilots
 (`ai/engagement.gd`), commanders' threat memory (`ai/threat_assessment.gd`) and the HUD's red marks
-(`ContactBrackets`) all ask it. Two rules:
+(`ContactBrackets`) all ask it; pilots and the HUD through `Hostility.hostile_to`, which adds the arena's
+air-group rule. Two rules:
 
 - **Relations.** `Faction.relations` maps faction IDs to a standing from -10 to 10. Two factions are
   hostile when either one's standing toward the other is below 0, so a side that is attacked counts
@@ -110,8 +111,10 @@ owned and detected ships, and `excluded_from_picture` (which wings are covert is
   a relation between a faction and one above or below it. Scenarios set them by faction name
   (`ScenarioFaction.relations`; the Sandbox's and PvE's Raiders are -10 toward the Earth Alliance), and
   they reach clients with the rest of the faction data.
-- **Arena.** In a system marked `arena` (by a scenario, as Ran in PvP), the wings under one parent are hostile to each
-  other; the parent stays neutral to its wings and they to it.
+- **Arena.** In a system marked `arena` (by a scenario, as Ran in PvP), the wings of one carrier's air
+  group are hostile to each other (`Hostility.hostile_to`, by pilot, since wings are no factions; below);
+  the carrier and its staff stay neutral to them. The older form, for wing factions, still in
+  `Hostility.hostile` until `is_wing` goes: the wings under one parent are hostile to each other.
 
 Nothing changes relations during play yet.
 
@@ -138,7 +141,7 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
 - **Who flies a carrier's patrols and intercepts**: the pilots of the air group of the carrier that
   posted them (the objective's `anchor_ship_id`; `CrewOrders.flies_for`). Being in the carrier's
   faction isn't enough: Babylon 5's staff are in it too. A wing faction's pilot still flies for any
-  carrier of their side, until the other scenarios move over. An order given to a pilot outright
+  carrier of their side, a rule left for tests until `is_wing` goes. An order given to a pilot outright
   (`CrewOrders.given_to`) needs no air group: whoever gave it chose them (owner, 2026-12-15). PvE's
   Raiders are flown that way: the `WaveDirector` orders the pilots it made (`is_own_pilot`, in the
   Raiders' faction) to attack Babylon 5, an intercept anchored on the target, not on their carrier.
@@ -156,13 +159,21 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   living pilots on duty, the first named on a tie (`SpawnService.join_air_group`, `AirGroups.smallest_wing`;
   owner, 2026-12-15). The server picks, unless the scenario lets players pick.
 - **Players pick one** where the scenario says so (`Scenario.players_pick_wing` ->
-  `SpawnService.players_pick_wing`; owner, 2026-12-15: PvE, later PvP; 2026-12-16: Testbox). The join picker lists each
+  `SpawnService.players_pick_wing`; owner, 2026-12-15: PvE; 2026-12-16: Testbox, PvP). The join picker lists each
   spawn ship's wings under it with their pilots on duty (`spawn_wings`, sent with the spawn points), and
   the spawn request names the wing picked (`--wing=NAME` for test players). The name comes from a
   client, so the server checks it is one of that carrier's wings (`check_wing`) and refuses the spawn
   otherwise; no wing named: the smallest. Where players don't pick, a named wing is ignored.
-- **Not yet** (owner, 2026-12-15): PvP players pick their wing; in an arena, the wings of one air group
-  fight each other (PvP); clients don't receive air groups.
+- **In an arena** (`System.arena`: Ran in PvP; owner, 2026-12-16), the wings of one carrier's air group
+  fight each other, NPC pilots and players alike (`Hostility.hostile_to`: NPC engagement and the HUD's
+  colours). PvP's Babylon 5 has Alpha, Beta, Delta and Zeta Wing, empty, for players. A ship's wing is
+  its fighter pilot's; a carrier or station is no wing's, whoever is docked aboard, so Babylon 5 and its
+  staff are neutral to every wing. The wings share their side's sensor picture, as before.
+- **Clients know pilots' wings, not air groups**: the server copies each living pilot's carrier ID and
+  wing onto their `Character` (`wing_carrier_id`, `wing`; `AirGroups.tag`, called on joining a wing and
+  when a lost carrier's wings move), which `CharacterSync` replicates like `faction_id` and
+  `serialize` carries into the new character of a launch, docking or respawn. `AirGroups` stays the
+  record that decides; the copy is for the arena rule on clients.
 
 ## Fog of war
 
