@@ -12,6 +12,8 @@ signal abandoned()
 
 var _galaxy: Galaxy
 var _scenario: Scenario
+## The save it continues, or null: a new world.
+var _saved: WorldSave.Saved
 ## The world was left while its scenes loaded (Galaxy.leave_world): build nothing.
 var _cancelled := false
 ## Keeps the loaded scenes in Godot's cache until its records have been built
@@ -26,15 +28,33 @@ func _init(galaxy: Galaxy) -> void:
 ## Starts building from [param scenario]. [param load_scenes] loads paths and
 ## then calls back with an object holding them in [code]scenes[/code] (path ->
 ## PackedScene): the loading screen, or load_now. Returns false, building
-## nothing, when the scenario is invalid.
-func start_scenario(scenario: Scenario, load_scenes: Callable) -> bool:
+## nothing, when the scenario is invalid. [param saved]: the save this world
+## continues (Galaxy.continue_world, which restored its records): its factions
+## stand in for the scenario's, and no ID it handed out is handed out again.
+func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.Saved = null) -> bool:
 	var errors := ScenarioLoader.validate(scenario, Content.registry)
 	if not errors.is_empty():
 		Log.log(["Scenario ", scenario.resource_path, " is invalid: ", "; ".join(errors)],
 				Log.MessageType.ERROR)
 		return false
 	_scenario = scenario
-	_galaxy.factions = ScenarioLoader.build_factions(scenario)
+	_saved = saved
+	var scenario_factions := ScenarioLoader.build_factions(scenario)
+	if saved:
+		_galaxy.factions = saved.factions
+		# Doctrine is AI configuration, not saved: the scenario's, by name.
+		# Members and leaders are pilot IDs: until saves keep objects (#39) the
+		# crews are the scenario's again, who join as they spawn.
+		for f in saved.factions.all():
+			var theirs := scenario_factions.find_by_name(f.resource_name)
+			f.member_ids.clear()
+			f.leader_id = theirs.leader_id if theirs else 0
+			if theirs and theirs.doctrine:
+				f.doctrine = theirs.doctrine
+	else:
+		_galaxy.factions = scenario_factions
+	# The scenario's objects take IDs from 1, as in a new world (they are not
+	# saved yet, #39); the save's counters are raised to once they're placed.
 	_galaxy.ids = WorldIds.new()
 	# A copy, as with doctrines: play never changes the scenario resource.
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
@@ -87,6 +107,8 @@ func _on_scenes_loaded(batch: Variant) -> void:
 			WorldSpawner.ephemerides_of(systems))
 	WorldSpawner.spawn_all(records, systems, Content.registry, _galaxy.factions,
 			_galaxy.multiplayer.get_unique_id(), _galaxy.state.air_groups)
+	if _saved:
+		_galaxy.ids.raise_to(_saved.ids)
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.
 	if _scenario.waves:
 		# A copy: play (and tests) never change the scenario resource. Set up
@@ -94,6 +116,8 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		var director := WaveDirector.new()
 		director.name = "WaveDirector"
 		director.setup(_galaxy, _scenario.waves.duplicate(), NetworkTime.tick)
+		if _saved and not _saved.waves.is_empty():
+			director.apply_data(_saved.waves)
 		_galaxy.waves = director
 		_galaxy.add_child(director)
 	_scenes = null  # Placed ships (and the wave director) hold their own references now.

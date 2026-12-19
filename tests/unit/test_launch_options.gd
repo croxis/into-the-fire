@@ -263,3 +263,41 @@ func test_a_bad_pause_value_keeps_the_default_and_is_reported() -> void:
 	var o := LaunchOptions.parse(PackedStringArray(["--server", "--pause-when-empty=maybe"]))
 	assert_true(o.pause_when_empty)
 	assert_has(o.unknown, "--pause-when-empty=maybe")
+
+
+func test_a_dedicated_server_saves_its_world_by_default() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server"]))
+	assert_eq(o.save_path(), "user://saves/default.sqlite")
+	assert_eq(o.autosave_minutes, 10.0)
+
+
+func test_save_dir_and_world_name_where_a_world_is_saved() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--save-dir=/srv/itf", "--world=epsilon_3"]))
+	assert_eq(o.save_path(), "/srv/itf/epsilon_3.sqlite")
+	assert_true(o.unknown.is_empty())
+
+
+func test_test_modes_save_only_when_given_a_save_dir() -> void:
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver"])).save_path(), "")
+	assert_eq(LaunchOptions.parse(PackedStringArray()).save_path(), "", "a menu host: the world picker, #43")
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver", "--save-dir=/tmp/s"])).save_path(),
+			"/tmp/s/default.sqlite")
+
+
+func test_a_world_name_is_a_plain_file_name() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--world=../../etc/passwd"]))
+	assert_eq(o.save_path(), "user://saves/default.sqlite", "refused, the default kept")
+	assert_has(o.unknown, "--world=../../etc/passwd")
+
+
+func test_autosave_minutes_and_off() -> void:
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--server", "--autosave=2.5"])).autosave_minutes, 2.5)
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--server", "--autosave=0"])).autosave_minutes, 0.0)
+	var bad := LaunchOptions.parse(PackedStringArray(["--server", "--autosave=-1"]))
+	assert_eq(bad.autosave_minutes, 10.0)
+	assert_has(bad.unknown, "--autosave=-1")
+
+
+func test_a_world_name_with_a_newline_is_refused() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--world=smoke\n"]))
+	assert_eq(o.world, "default")

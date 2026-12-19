@@ -15,3 +15,14 @@ func test_prefix_has_no_tick_before_ticks_run() -> void:
 
 func test_offline_prefix_is_empty() -> void:
 	assert_eq(GameLog.prefix("", -1), "")
+
+
+func test_logging_with_no_multiplayer_peer_is_no_error() -> void:
+	# As the game quits: the network has let go of its peer, and the world's
+	# last save still logs (WorldSaver).
+	var logger: Node = autofree(GameLog.new())
+	var api := SceneMultiplayer.new()
+	api.multiplayer_peer = null
+	logger.set_multiplayer(api)
+	logger.log(["Saved at tick ", 1])
+	assert_true(true, "no engine error (GUT fails the test on one)")

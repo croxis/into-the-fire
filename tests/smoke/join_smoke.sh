@@ -73,7 +73,7 @@ alive() {
 }
 
 echo "Join: server and test player on port $port (logs: $logs)"
-"$godot" --headless --path "$project" --server --port="$port" >"$server_log" 2>&1 &
+"$godot" --headless --path "$project" --server --port="$port" --save-dir="$logs/saves" >"$server_log" 2>&1 &
 server=$!
 
 # Start the client once the server has built its world and paused it, as nobody

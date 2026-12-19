@@ -1,0 +1,356 @@
+class_name WorldSave
+extends RefCounted
+## Saves and loads a world's own records (saves slice 3, #38) in its database
+## (SaveStore): the game's name, scenario, seed and time, the mods it was
+## saved with, ID counters, factions, player logins, objectives, air groups,
+## world status and waves. Its objects (ships, stations, gates) are #39.
+##
+## A save rewrites these tables as one transaction: they are small. The rows
+## are built on the calling thread (the main one), a copy of the records, so
+## queue_save can hand them to the writer thread while the game goes on.
+##
+## Portable SQL (SaveStore): BIGINT, TEXT and DOUBLE PRECISION columns, one
+## table per kind of record, no blobs. Booleans are 0 and 1. A list keeps its
+## order in a `place` column. Tables with one row have `singleton` = 1.
+
+## The save format. Raise it with a migration (#40) when a table changes.
+const FORMAT_VERSION := 1
+
+const SCHEMA := [
+	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
+			+ " world_seed BIGINT, tick BIGINT, tickrate BIGINT, saved_unix BIGINT)",
+	"CREATE TABLE IF NOT EXISTS mods (load_order BIGINT PRIMARY KEY, namespace TEXT, hash TEXT)",
+	"CREATE TABLE IF NOT EXISTS id_counters (name TEXT PRIMARY KEY, next_id BIGINT)",
+	"CREATE TABLE IF NOT EXISTS factions (id BIGINT PRIMARY KEY, name TEXT, parent_id BIGINT,"
+			+ " accept_players BIGINT, accept_children BIGINT, active BIGINT, leader_id BIGINT,"
+			+ " excluded_from_picture BIGINT)",
+	"CREATE TABLE IF NOT EXISTS faction_members (faction_id BIGINT, place BIGINT, pilot_id BIGINT,"
+			+ " PRIMARY KEY (faction_id, place))",
+	"CREATE TABLE IF NOT EXISTS faction_relations (faction_id BIGINT, other_id BIGINT, stance BIGINT,"
+			+ " PRIMARY KEY (faction_id, other_id))",
+	"CREATE TABLE IF NOT EXISTS faction_ranks (faction_id BIGINT, place BIGINT, title TEXT,"
+			+ " PRIMARY KEY (faction_id, place))",
+	"CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, player_id BIGINT, salt TEXT, hash TEXT)",
+	"CREATE TABLE IF NOT EXISTS objectives (id BIGINT PRIMARY KEY, type BIGINT, description TEXT,"
+			+ " issuer_id BIGINT, faction_id BIGINT, audience BIGINT, assignee_id BIGINT, slots BIGINT,"
+			+ " state BIGINT, expires_tick BIGINT)",
+	"CREATE TABLE IF NOT EXISTS objective_claims (objective_id BIGINT, place BIGINT, pilot_id BIGINT,"
+			+ " PRIMARY KEY (objective_id, place))",
+	# One row per parameter (item -1) or per item of a list parameter (item 0..n,
+	# after its own row, kind "list"). A value goes in the column its kind uses.
+	"CREATE TABLE IF NOT EXISTS objective_params (objective_id BIGINT, key TEXT, item BIGINT, kind TEXT,"
+			+ " int_value BIGINT, text_value TEXT, x DOUBLE PRECISION, y DOUBLE PRECISION,"
+			+ " z DOUBLE PRECISION, PRIMARY KEY (objective_id, key, item))",
+	"CREATE TABLE IF NOT EXISTS air_group_wings (carrier_id BIGINT, place BIGINT, wing TEXT,"
+			+ " PRIMARY KEY (carrier_id, place))",
+	"CREATE TABLE IF NOT EXISTS air_group_pilots (carrier_id BIGINT, wing TEXT, place BIGINT, pilot_id BIGINT,"
+			+ " PRIMARY KEY (carrier_id, wing, place))",
+	"CREATE TABLE IF NOT EXISTS world_status (singleton BIGINT PRIMARY KEY, wave BIGINT,"
+			+ " next_wave_tick BIGINT, over BIGINT, lost TEXT, restart_tick BIGINT)",
+	"CREATE TABLE IF NOT EXISTS wave_state (singleton BIGINT PRIMARY KEY, wave BIGINT,"
+			+ " next_wave_tick BIGINT, wave_tick BIGINT, cleared_tick BIGINT)",
+]
+
+## Every table a save rewrites, emptied first.
+const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
+		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
+		"air_group_wings", "air_group_pilots", "world_status", "wave_state"]
+
+
+## Saves [param galaxy]'s records into [param store] now, at server tick
+## [param tick] (its game time). Waits for the write.
+static func save(galaxy: Galaxy, store: SaveStore, tick: int) -> Error:
+	return store.transaction(statements(galaxy, store, tick))
+
+
+## Like save, but returns at once: the rows are copied now and written on the
+## store's writer thread (autosave). store.flush() waits for it.
+static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int) -> void:
+	store.queue_transaction(statements(galaxy, store, tick))
+
+
+## Whether this game can read [param store]: empty, or saved in a format it
+## knows. A newer game's save is neither loaded nor overwritten (entry stops).
+static func readable(store: SaveStore) -> bool:
+	return store.get_version() <= FORMAT_VERSION
+
+
+## The world saved in [param store], or null when it holds none (or can't be
+## read: check readable first, so a newer save isn't taken for none).
+static func load_from(store: SaveStore) -> Saved:
+	if not readable(store):
+		push_error("WorldSave: format %d is newer than this game's %d" % [store.get_version(), FORMAT_VERSION])
+		return null
+	if not _has_meta(store):
+		return null
+	var meta := store.query("SELECT * FROM meta WHERE singleton = 1")
+	if meta.is_empty():
+		return null
+	var saved := Saved.new()
+	var m: Dictionary = meta[0]
+	saved.game_name = String(m.game_name)
+	saved.scenario_id = StringName(m.scenario_id)
+	saved.world_seed = int(m.world_seed)
+	saved.tick = int(m.tick)
+	saved.tickrate = int(m.tickrate)
+	saved.saved_unix = int(m.saved_unix)
+	for row in store.query("SELECT namespace, hash FROM mods ORDER BY load_order"):
+		saved.mods.append({"namespace": String(row.namespace), "hash": String(row.hash)})
+	var counters := {}
+	for row in store.query("SELECT name, next_id FROM id_counters"):
+		counters[String(row.name)] = int(row.next_id)
+	saved.ids = WorldIds.from_data(counters)
+	saved.factions = _load_factions(store, counters.get("faction", 1))
+	saved.players = PlayerRecords.from_data({"next_id": counters.get("player", 1),
+			"players": store.query("SELECT name, player_id, salt, hash FROM players ORDER BY player_id")})
+	saved.objectives = _load_objectives(store)
+	saved.air_groups = _load_air_groups(store)
+	var status := store.query("SELECT wave, next_wave_tick, over, lost, restart_tick FROM world_status")
+	if status.size() == 1:
+		saved.status = status[0]
+		saved.status.over = bool(saved.status.over)
+		saved.status.lost = String(saved.status.lost)
+	var waves := store.query("SELECT wave, next_wave_tick, wave_tick, cleared_tick FROM wave_state")
+	if waves.size() == 1:
+		saved.waves = waves[0]
+	return saved
+
+
+## The whole save as statements for one transaction: the schema (made once),
+## every table emptied, then [param galaxy]'s rows. Built here, on the caller's
+## thread: plain values only, nothing that points back into the world.
+static func statements(galaxy: Galaxy, store: SaveStore, tick: int) -> Array:
+	var out := []
+	for sql: String in SCHEMA:
+		out.append([sql])
+	for table: String in TABLES:
+		out.append(["DELETE FROM " + table])
+	out.append(store.version_statement(FORMAT_VERSION))
+	var state := galaxy.state
+	out.append(["INSERT INTO meta (singleton, game_name, scenario_id, world_seed, tick, tickrate, saved_unix)"
+			+ " VALUES (1, ?, ?, ?, ?, ?, ?)", [state.game_name, String(galaxy.scenario_id), state.world_seed,
+			tick, NetworkTime.tickrate, int(Time.get_unix_time_from_system())]])
+	var order := 0
+	for mod: Dictionary in Content.registry.signature():
+		out.append(["INSERT INTO mods (load_order, namespace, hash) VALUES (?, ?, ?)",
+				[order, mod.namespace, mod.hash]])
+		order += 1
+	var counters := state.ids.to_data()
+	counters["faction"] = state.factions.to_data().next_id
+	counters["player"] = state.players.to_data().next_id
+	for counter: String in counters:
+		out.append(["INSERT INTO id_counters (name, next_id) VALUES (?, ?)", [counter, counters[counter]]])
+	_faction_rows(state.factions, out)
+	for p: Dictionary in state.players.to_data().players:
+		out.append(["INSERT INTO players (name, player_id, salt, hash) VALUES (?, ?, ?, ?)",
+				[p.name, p.player_id, p.salt, p.hash]])
+	for o in state.objectives.all():
+		_objective_rows(o, out)
+	for carrier: Dictionary in state.air_groups.to_data():
+		var place := 0
+		for wing: Dictionary in carrier.wings:
+			out.append(["INSERT INTO air_group_wings (carrier_id, place, wing) VALUES (?, ?, ?)",
+					[carrier.carrier_id, place, wing.name]])
+			place += 1
+			var slot := 0
+			for pilot_id: int in wing.pilots:
+				out.append(["INSERT INTO air_group_pilots (carrier_id, wing, place, pilot_id) VALUES (?, ?, ?, ?)",
+						[carrier.carrier_id, wing.name, slot, pilot_id]])
+				slot += 1
+	var s := galaxy.status.to_data()
+	out.append(["INSERT INTO world_status (singleton, wave, next_wave_tick, over, lost, restart_tick)"
+			+ " VALUES (1, ?, ?, ?, ?, ?)", [s.wave, s.next_wave_tick, int(s.over), s.lost, s.restart_tick]])
+	if galaxy.waves:
+		var w := galaxy.waves.to_data()
+		out.append(["INSERT INTO wave_state (singleton, wave, next_wave_tick, wave_tick, cleared_tick)"
+				+ " VALUES (1, ?, ?, ?, ?)", [w.wave, w.next_wave_tick, w.wave_tick, w.cleared_tick]])
+	return out
+
+
+static func _has_meta(store: SaveStore) -> bool:
+	# A new database has no tables: asking it for meta would log an SQL error.
+	return store.get_version() > 0
+
+
+static func _faction_rows(registry: FactionRegistry, out: Array) -> void:
+	for f in registry.all():
+		out.append(["INSERT INTO factions (id, name, parent_id, accept_players, accept_children, active,"
+				+ " leader_id, excluded_from_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+				[f.faction_id, f.resource_name,
+				f.parent_faction.faction_id if f.parent_faction else FactionRegistry.NO_FACTION,
+				int(f.accept_players), int(f.accept_children), int(f.active), f.leader_id,
+				int(f.excluded_from_picture)]])
+		for i in f.member_ids.size():
+			out.append(["INSERT INTO faction_members (faction_id, place, pilot_id) VALUES (?, ?, ?)",
+					[f.faction_id, i, f.member_ids[i]]])
+		for other: int in f.relations:
+			out.append(["INSERT INTO faction_relations (faction_id, other_id, stance) VALUES (?, ?, ?)",
+					[f.faction_id, other, int(f.relations[other])]])
+		for i in f.ranks.size():
+			out.append(["INSERT INTO faction_ranks (faction_id, place, title) VALUES (?, ?, ?)",
+					[f.faction_id, i, f.ranks[i]]])
+
+
+static func _load_factions(store: SaveStore, next_id: int) -> FactionRegistry:
+	var list: Array[Dictionary] = []
+	var excluded := {}
+	for row in store.query("SELECT * FROM factions ORDER BY id"):
+		var id := int(row.id)
+		var members := store.query("SELECT pilot_id FROM faction_members WHERE faction_id = ? ORDER BY place", [id])
+		var ranks := store.query("SELECT title FROM faction_ranks WHERE faction_id = ? ORDER BY place", [id])
+		var relations := {}
+		for r in store.query("SELECT other_id, stance FROM faction_relations WHERE faction_id = ? ORDER BY other_id", [id]):
+			relations[int(r.other_id)] = int(r.stance)
+		list.append({"id": id, "name": String(row.name), "parent_id": int(row.parent_id),
+				"accept_players": bool(row.accept_players), "accept_children": bool(row.accept_children),
+				"active": bool(row.active), "leader_id": int(row.leader_id),
+				"member_ids": members.map(func(m: Dictionary) -> int: return int(m.pilot_id)),
+				"relations": relations,
+				"ranks": PackedStringArray(ranks.map(func(r: Dictionary) -> String: return String(r.title)))})
+		excluded[id] = bool(row.excluded_from_picture)
+	var registry := FactionRegistry.from_data({"next_id": next_id, "factions": list})
+	for id: int in excluded:
+		registry.get_by_id(id).excluded_from_picture = excluded[id]
+	return registry
+
+
+static func _objective_rows(o: Objective, out: Array) -> void:
+	out.append(["INSERT INTO objectives (id, type, description, issuer_id, faction_id, audience, assignee_id,"
+			+ " slots, state, expires_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			[o.id, o.type, o.description, o.issuer_id, o.faction_id, o.audience, o.assignee_id, o.slots,
+			o.state, o.expires_tick]])
+	for i in o.claims.size():
+		out.append(["INSERT INTO objective_claims (objective_id, place, pilot_id) VALUES (?, ?, ?)",
+				[o.id, i, o.claims[i]]])
+	for key: String in o.params:
+		var value: Variant = o.params[key]
+		if value is Array:
+			out.append(_param_row(o.id, key, -1, "list", value.size(), "", Vector3.ZERO))
+			for i in (value as Array).size():
+				var item := _param(o.id, key, i, value[i])
+				if item.is_empty():
+					continue
+				out.append(item)
+		else:
+			var row := _param(o.id, key, -1, value)
+			if not row.is_empty():
+				out.append(row)
+
+
+## One parameter's row, or [] (logged) for a kind a save can't hold.
+static func _param(objective_id: int, key: String, item: int, value: Variant) -> Array:
+	match typeof(value):
+		TYPE_BOOL:
+			return _param_row(objective_id, key, item, "bool", int(value), "", Vector3.ZERO)
+		TYPE_INT:
+			return _param_row(objective_id, key, item, "int", value, "", Vector3.ZERO)
+		TYPE_FLOAT:
+			return _param_row(objective_id, key, item, "float", 0, "", Vector3(value, 0.0, 0.0))
+		TYPE_STRING:
+			return _param_row(objective_id, key, item, "string", 0, value, Vector3.ZERO)
+		TYPE_STRING_NAME:
+			return _param_row(objective_id, key, item, "name", 0, String(value), Vector3.ZERO)
+		TYPE_NODE_PATH:
+			return _param_row(objective_id, key, item, "path", 0, String(value), Vector3.ZERO)
+		TYPE_VECTOR3:
+			return _param_row(objective_id, key, item, "vector3", 0, "", value)
+	push_error("WorldSave: objective %d's %s is a %s, which saves don't keep" % [objective_id, key,
+			type_string(typeof(value))])
+	return []
+
+
+static func _param_row(objective_id: int, key: String, item: int, kind: String, int_value: int,
+		text_value: String, v: Vector3) -> Array:
+	return ["INSERT INTO objective_params (objective_id, key, item, kind, int_value, text_value, x, y, z)"
+			+ " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [objective_id, key, item, kind, int_value, text_value,
+			v.x, v.y, v.z]]
+
+
+static func _param_value(row: Dictionary) -> Variant:
+	match String(row.kind):
+		"bool": return bool(row.int_value)
+		"int": return int(row.int_value)
+		"float": return float(row.x)
+		"string": return String(row.text_value)
+		"name": return StringName(row.text_value)
+		"path": return NodePath(row.text_value)
+		"vector3": return Vector3(float(row.x), float(row.y), float(row.z))
+	return null
+
+
+static func _load_objectives(store: SaveStore) -> Array[Objective]:
+	var out: Array[Objective] = []
+	for row in store.query("SELECT * FROM objectives ORDER BY id"):
+		var o := Objective.from_data(row)
+		o.id = int(row.id)
+		var claims := store.query("SELECT pilot_id FROM objective_claims WHERE objective_id = ? ORDER BY place", [o.id])
+		o.claims.assign(claims.map(func(c: Dictionary) -> int: return int(c.pilot_id)))
+		var params := {}
+		for p in store.query("SELECT * FROM objective_params WHERE objective_id = ? ORDER BY key, item", [o.id]):
+			var key := String(p.key)
+			if String(p.kind) == "list":
+				params[key] = []
+			elif int(p.item) >= 0:
+				(params[key] as Array).append(_param_value(p))
+			else:
+				params[key] = _param_value(p)
+		o.params = params
+		out.append(o)
+	return out
+
+
+static func _load_air_groups(store: SaveStore) -> AirGroups:
+	var data := []
+	var by_carrier := {}
+	for row in store.query("SELECT carrier_id, wing FROM air_group_wings ORDER BY carrier_id, place"):
+		var carrier_id := int(row.carrier_id)
+		if not by_carrier.has(carrier_id):
+			by_carrier[carrier_id] = {"carrier_id": carrier_id, "wings": []}
+			data.append(by_carrier[carrier_id])
+		var pilots := store.query("SELECT pilot_id FROM air_group_pilots WHERE carrier_id = ? AND wing = ? ORDER BY place",
+				[carrier_id, row.wing])
+		by_carrier[carrier_id].wings.append({"name": String(row.wing),
+				"pilots": pilots.map(func(p: Dictionary) -> int: return int(p.pilot_id))})
+	return AirGroups.from_data(data)
+
+
+## A world as read from a save: its records, apart from any Galaxy.
+class Saved:
+	extends RefCounted
+	var game_name := ""
+	var scenario_id: StringName
+	var world_seed := 0
+	## The server tick it was saved at: its game time (Kepler time is
+	## System.seconds_at of it). Restored by WorldClock, not by restore().
+	var tick := 0
+	var tickrate := 0
+	var saved_unix := 0
+	## ContentRegistry.signature() when it was saved.
+	var mods: Array = []
+	var ids: WorldIds
+	var factions: FactionRegistry
+	var players: PlayerRecords
+	var objectives: Array[Objective] = []
+	var air_groups: AirGroups
+	## WorldStatus.to_data(); empty if none was saved.
+	var status := {}
+	## WaveDirector.to_data(); empty in a world without waves. The builder
+	## applies it to the new director (Galaxy.waves).
+	var waves := {}
+
+	## Puts these records into [param galaxy]. [param with_object_records]
+	## false leaves out what points at objects (objectives, air groups): while
+	## saves don't keep objects (#39), a continued world's objects come from
+	## its scenario, and those come with them.
+	func restore(galaxy: Galaxy, with_object_records := true) -> void:
+		galaxy.game_name = game_name
+		galaxy.scenario_id = scenario_id
+		galaxy.state.world_seed = world_seed
+		galaxy.factions = factions
+		galaxy.state.players = players
+		galaxy.ids = ids  # Hands the counter to the objective board too.
+		if with_object_records:
+			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
+			galaxy.state.air_groups = air_groups
+		if not status.is_empty():
+			galaxy.status.apply(status)

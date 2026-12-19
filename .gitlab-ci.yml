@@ -56,6 +56,15 @@ server-smoke:
     paths:
       - smoke.log
 
+# Saves (#38): the dedicated server booted twice on one save dir continues its
+# world (factions, game time) the second time.
+save-restart-smoke:
+  stage: test
+  before_script:
+    - godot --headless --import
+  script:
+    - GODOT=godot tests/smoke/save_restart_smoke.sh
+
 # A dedicated server and a test player that joins, picks a faction and launches,
 # both headless over a real ENet connection. Fails on a missing join step or an
 # unexpected error in either log.

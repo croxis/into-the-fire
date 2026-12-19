@@ -50,18 +50,7 @@ func resume() -> void:
 	if not _paused:
 		return
 	_paused = false
-	_set_clocks((NetworkTime.tick + 0.5) * NetworkTime.ticktime)
+	WorldClock.set_clocks((NetworkTime.tick + 0.5) * NetworkTime.ticktime)  # The tick we stopped at.
 	get_tree().paused = false
 	Log.log(["A player connected: the world goes on"], Log.MessageType.INFO)
 
-
-## Puts netfox's clocks, which ran on, back to [param time]: the tick we stopped
-## at (its middle, so rounding can't change it). The first is server time,
-## which a client asks for once connected and netfox takes its tick from after
-## a pause. The second paces the ticks, following the first: left ahead, it
-## would run them at 0.8 of their speed for 5 times as long as the pause was.
-func _set_clocks(time: float) -> void:
-	NetworkTimeSynchronizer._clock.set_time(time)
-	NetworkTime._next_tick_time += time - NetworkTime._last_process_time  # Due as it was.
-	NetworkTime._last_process_time = time
-	NetworkTime._clock.set_time(time)

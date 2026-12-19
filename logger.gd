@@ -53,10 +53,10 @@ static func prefix(role: String, tick: int) -> String:
 func log(what : Variant, message_type := MessageType.NONE) -> void:
 	var pid : int
 
-	if is_instance_valid(_multiplayer):
-		pid = _multiplayer.get_unique_id()
-	elif is_instance_valid(multiplayer):
-		pid = multiplayer.get_unique_id()
+	# No peer (the game quitting, its network gone) logs as offline.
+	var api: MultiplayerAPI = _multiplayer if is_instance_valid(_multiplayer) else multiplayer
+	if is_instance_valid(api) and api.has_multiplayer_peer():
+		pid = api.get_unique_id()
 	else:
 		pid = -1
 

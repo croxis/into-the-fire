@@ -5,8 +5,11 @@ extends RefCounted
 ## backend (PostgreSQL, later) can replace SqliteSaveStore without touching it.
 ##
 ## Portable SQL only: BIGINT (int64) and TEXT columns, `?` bindings, plain
-## BEGIN/COMMIT. No SQLite-only features in game logic (no blobs, no JSON
-## functions, no `INSERT OR REPLACE`).
+## BEGIN/COMMIT. Floats go in DOUBLE PRECISION columns. Portable between SQLite
+## and PostgreSQL (owner, 2026-12-19; MariaDB not a goal): no blobs, no JSON
+## functions, no `INSERT OR REPLACE` (`INSERT ... ON CONFLICT (...) DO UPDATE`
+## is the same in both). Backend-only features (SQLite's PRAGMAs) stay behind
+## methods here, such as get_version.
 ##
 ## A statement is `[sql, bindings]`, for example
 ## `["UPDATE ship SET credits = ? WHERE id = ?", [500, 7]]`.
@@ -45,6 +48,23 @@ func transaction(_statements: Array) -> Error:
 ## (autosave). Queued work runs in order, before anything asked for later.
 func queue_transaction(_statements: Array) -> void:
 	pass
+
+
+## The save format's version, 0 for a new database (SQLite: PRAGMA
+## user_version). Saves and migrations read it to know what they hold.
+func get_version() -> int:
+	return 0
+
+
+## Sets the save format's version (see get_version).
+func set_version(version: int) -> Error:
+	return transaction([version_statement(version)])
+
+
+## The statement that sets the format's version, to put in a transaction with
+## the rows it describes (so a save is never half one version).
+func version_statement(_version: int) -> Array:
+	return []
 
 
 ## Waits for every queued transaction and returns the first error among them

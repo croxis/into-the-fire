@@ -142,7 +142,7 @@ func _start_dedicated() -> void:
 	if options.scenario:
 		$Galaxy.scenario_id = options.scenario
 	$Galaxy.empty_pause.enabled = options.pause_when_empty
-	if not $Galaxy.start_new_world():
+	if not await _start_world(false):
 		print("No world to serve: the scenario is missing or invalid (see the log).")
 		get_tree().quit(1)
 
@@ -162,7 +162,53 @@ func _start_test_server() -> void:
 	$Galaxy.game_name = "Test Server"
 	if options.scenario:
 		$Galaxy.scenario_id = options.scenario
-	$Galaxy.start_new_world(true)
+	if not await _start_world(true):
+		print("No world to host: the scenario or the save is missing or invalid (see the log).")
+		get_tree().quit(1)
+
+
+## Server: continues the world saved at options.save_path() if there is one,
+## else starts a new one there (or unsaved, with no save path). A coroutine:
+## a continued world waits for netfox to run, to set its clock (WorldClock).
+## Returns false when there is no world to serve.
+func _start_world(host_plays: bool) -> bool:
+	var path := options.save_path()
+	if path.is_empty():
+		return $Galaxy.start_new_world(host_plays)
+	var store := _open_save(path)
+	if store == null:
+		return false
+	if not WorldSave.readable(store):
+		Log.log(["The save ", path, " is from a newer game (format ", store.get_version(), ")"],
+				Log.MessageType.ERROR)
+		return false
+	var saved := WorldSave.load_from(store)
+	$Galaxy.saver.store = store
+	$Galaxy.saver.interval_seconds = options.autosave_minutes * 60.0
+	if saved == null:
+		Log.log(["New world, saved to ", path], Log.MessageType.INFO)
+		return $Galaxy.start_new_world(host_plays)
+	if options.scenario and options.scenario != saved.scenario_id:
+		Log.log(["--scenario=", options.scenario, " ignored: the saved world is ", saved.scenario_id],
+				Log.MessageType.WARNING)
+	if not NetworkTime.is_initial_sync_done():
+		await NetworkTime.after_sync  # It resets the tick to 0 as it starts.
+	var game_name: String = $Galaxy.game_name  # The name it is served under now.
+	var ok: bool = $Galaxy.continue_world(saved, host_plays)
+	$Galaxy.game_name = game_name
+	return ok
+
+
+## The world's save database at [param path], opened (made, with its folder,
+## if new); null, logged, when it can't be.
+func _open_save(path: String) -> SaveStore:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var store := SqliteSaveStore.new()
+	var err := store.open(ProjectSettings.globalize_path(path))
+	if err != OK:
+		Log.log(["Can't open the save ", path, ": ", error_string(err)], Log.MessageType.ERROR)
+		return null
+	return store
 
 
 func _start_test_player() -> void:

@@ -86,6 +86,17 @@ func queue_transaction(statements: Array) -> void:
 	_writer.post(job)
 
 
+func get_version() -> int:
+	var rows := query("PRAGMA user_version")
+	return int(rows[0].get("user_version", 0)) if rows.size() == 1 else 0
+
+
+func version_statement(version: int) -> Array:
+	# A PRAGMA takes no bindings: the int is formatted in, never a string.
+	# SQLite keeps user_version in the file header, inside the transaction.
+	return ["PRAGMA user_version = %d" % version]
+
+
 func flush() -> Error:
 	var err := _call(_Writer.job(&"flush"))
 	if _writer != null:

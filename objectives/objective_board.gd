@@ -57,6 +57,22 @@ func forget(id: int) -> void:
 	_objectives.erase(id)
 
 
+## Every objective on the board (none over), in creation order: for a save.
+func all() -> Array[Objective]:
+	var out: Array[Objective] = []
+	out.assign(_objectives.values())
+	return out
+
+
+## Server: a board holding [param objectives] (a save's), IDs as they were,
+## its new IDs from [param world_ids].
+static func restored(world_ids: WorldIds, objectives: Array[Objective]) -> ObjectiveBoard:
+	var board := ObjectiveBoard.new(world_ids)
+	for o in objectives:
+		board._objectives[o.id] = o
+	return board
+
+
 func get_objective(id: int) -> Objective:
 	return _objectives.get(id)
 

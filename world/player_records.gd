@@ -38,5 +38,30 @@ func record(player_name: String) -> Dictionary:
 	return _records.get(player_name, {}).duplicate()
 
 
+## Every record as plain data, for a save: {"next_id", "players": [{name,
+## player_id, salt, hash}]} in player ID order. Holds hashes, never passwords;
+## never log it.
+func to_data() -> Dictionary:
+	var list: Array[Dictionary] = []
+	for player_name: String in _records:
+		var r: Dictionary = _records[player_name]
+		list.append({"name": player_name, "player_id": r.player_id, "salt": r.salt, "hash": r.hash})
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.player_id < b.player_id)
+	return {"next_id": _next_id, "players": list}
+
+
+## Records from [method to_data] output. A player ID already taken is never
+## handed out again, whatever next_id says.
+static func from_data(data: Dictionary) -> PlayerRecords:
+	var records := PlayerRecords.new()
+	var highest := 0
+	for r: Dictionary in data.get("players", []):
+		records._records[String(r.name)] = {"player_id": int(r.player_id), "salt": String(r.salt),
+				"hash": String(r.hash)}
+		highest = maxi(highest, int(r.player_id))
+	records._next_id = maxi(int(data.get("next_id", 1)), highest + 1)
+	return records
+
+
 static func _hash(salt: String, password: String) -> String:
 	return (salt + password).sha256_text()

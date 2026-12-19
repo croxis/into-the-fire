@@ -68,3 +68,4 @@ the recipe above, rerun when the pin or the engine API moves.
 Only through `SaveStore`; see `saves/save_store.gd` for the portable-SQL rule (BIGINT and TEXT columns,
 `?` bindings, no SQLite-only features). `SqliteSaveStore` keeps the connection on one writer thread:
 the wrapper's object is not thread-safe, so never open a second connection from another thread.
+What a world's save holds and how it loads: `saves/CLAUDE.md` (`WorldSave`).

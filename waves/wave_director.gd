@@ -63,13 +63,37 @@ func setup(galaxy: Galaxy, wave_rules: WaveRules, start_tick: int) -> void:
 			_scenes.append(scene)
 
 
+## Where the waves stand, for a save (WorldSave). A gate opening for the next
+## wave is not kept: after a load it opens again when the wave is due.
+func to_data() -> Dictionary:
+	return {"wave": wave, "next_wave_tick": next_wave_tick, "wave_tick": wave_tick,
+			"cleared_tick": _cleared_tick}
+
+
+## Puts the waves back where [param data] (to_data) says, after setup.
+func apply_data(data: Dictionary) -> void:
+	wave = int(data.get("wave", wave))
+	next_wave_tick = int(data.get("next_wave_tick", next_wave_tick))
+	wave_tick = int(data.get("wave_tick", wave_tick))
+	_cleared_tick = int(data.get("cleared_tick", _cleared_tick))
+	_arriving = false
+
+
 func _ready() -> void:
 	NetworkTime.after_tick.connect(_after_tick)
+	if not tree_exited.is_connected(_let_go):
+		tree_exited.connect(_let_go)
 
 
 func _exit_tree() -> void:
 	if NetworkTime.after_tick.is_connected(_after_tick):
 		NetworkTime.after_tick.disconnect(_after_tick)
+
+
+## Galaxy.waves no longer names it. Once it has left (tree_exited), not as it
+## leaves: when the game quits, children leave last first, so it goes before
+## Galaxy's WorldSaver, whose save on the way out still reads it.
+func _let_go() -> void:
 	if _galaxy and _galaxy.waves == self:
 		_galaxy.waves = null
 

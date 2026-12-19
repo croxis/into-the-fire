@@ -85,6 +85,9 @@ var replicator := WorldReplicator.new(self)
 var status := WorldStatus.new(self)
 ## Dedicated server: holds the world still while nobody is connected.
 var empty_pause := EmptyPause.new(self)
+## Server: saves the world every few minutes and when it shuts down, once
+## given a store (entry, from --save-dir).
+var saver := WorldSaver.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
 ## not a timer, decides when a lost game restarts (start_new_world).
 var listen_host := false
@@ -145,6 +148,7 @@ func _ready():
 	add_child(replicator)
 	add_child(status)
 	add_child(empty_pause)
+	add_child(saver)  # Before WaveDirector: it leaves the tree first, so it saves the waves.
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -199,7 +203,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 ## player joins too (a host, not a dedicated server), once the world is built.
 ## Returns false when there is nothing to build: a client, a world already
 ## built, or a scenario that is missing or invalid.
-func start_new_world(host_plays := false) -> bool:
+func start_new_world(host_plays := false, saved: WorldSave.Saved = null) -> bool:
 	# Only the machine that runs the world builds it; clients get theirs from
 	# the server's spawners. Asked of this world's own multiplayer, not of entry.
 	if active_galaxy or not multiplayer.is_server():
@@ -221,11 +225,31 @@ func start_new_world(host_plays := false) -> bool:
 			world_built.emit()
 			if host_plays:
 				ready_to_spawn.emit())
-	if not _builder.start_scenario(scenario, scene_loader):
+	if not _builder.start_scenario(scenario, scene_loader, saved):
 		_builder = null
 		return false
 	active_galaxy = true
 	return true
+
+
+## Server: continues the world [param saved] (WorldSave.load_from): its records
+## come back (name, seed, factions, logins, ID counters, status, waves) and the
+## game clock goes on from its tick; its objects come from its scenario until
+## saves keep them (#39), with their objectives and air groups. Call once
+## netfox runs (WorldClock.set_tick). Returns false as start_new_world does.
+func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
+	if active_galaxy or not multiplayer.is_server():
+		return start_new_world(host_plays)  # Refused there, and logged.
+	if saved.mods != Content.registry.signature():
+		Log.log(["The save of ", saved.game_name, " was made with other mods: ",
+				ContentRegistry.compare_signatures(Content.registry.signature(), saved.mods)],
+				Log.MessageType.WARNING)
+	saved.restore(self, false)
+	var tick := WorldClock.at_rate(saved.tick, saved.tickrate)
+	WorldClock.set_tick(tick)
+	Log.log(["Continuing ", saved.game_name, " (", scenario_id, ") from tick ", tick, ": ",
+			factions.size(), " factions, ", state.players.size(), " players"], Log.MessageType.INFO)
+	return start_new_world(host_plays, saved)
 
 
 ## Server: a world is built here and not being built or taken down.
