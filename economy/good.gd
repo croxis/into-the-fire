@@ -22,6 +22,15 @@ const MIN_VOLUME_M3 := 0.001
 @export var max_price := 1
 
 
+## The price of one unit where [param stock] units are held against a target
+## of [param target] (X4 linear pricing, slice 3): max_price when empty,
+## min_price at or over the target, a straight line between, rounded to whole
+## credits and never below 1. No target (0) prices as full: nobody wants it.
+func price_at(stock: int, target: int) -> int:
+	var fill := 1.0 if target <= 0 else clampf(float(stock) / target, 0.0, 1.0)
+	return maxi(roundi(lerpf(max_price, min_price, fill)), 1)
+
+
 ## What is wrong with it, for a player or modder to read; empty when nothing is.
 func problems() -> PackedStringArray:
 	var out: PackedStringArray = []
