@@ -41,6 +41,8 @@ func test_problems_names_what_is_wrong() -> void:
 	assert_eq(good.problems(), PackedStringArray(), "a good one")
 	good.volume_m3 = 0.0
 	assert_eq(good.problems().size(), 1, "no volume")
+	good.volume_m3 = 0.0000001
+	assert_eq(good.problems().size(), 1, "too small for CargoHold's fitting slack")
 	good.volume_m3 = 1.0
 	good.min_price = 0
 	assert_eq(good.problems().size(), 1, "prices are at least 1 (X4 pricing, min 1)")

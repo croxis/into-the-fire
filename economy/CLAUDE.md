@@ -22,6 +22,17 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
 - **Tick-driven entry points**: `run_period` (stipends, floors, tax, fresh allowances) and `add_service`
   (online time). The economy tick (slice 4, once a minute, server only) will call them; nothing does yet,
   and tests call them by hand.
+- **Goods and recipes** (slice 2) are content: `Good` (volume per unit in m^3; base, min, max price for X4
+  linear pricing, whole credits, min 1) and `Recipe` (inputs and outputs by good ID in whole units, cycle
+  time in game seconds), `.tres` files in `content/goods/` and `content/recipes/`, listed under `[good]` and
+  `[recipe]` in the manifest. Read them with `Content.registry.good(id)` / `.recipe(id)`; IDs are shared by
+  every kind, so recipes are `make_*`. Prices and recipe amounts are placeholders. Nothing runs recipes yet.
+- **`CargoHold`** (slice 2): a `SpaceObjectComponent` on ships and stations, one pool of `capacity_m3` shared
+  by every good, whole units, `add` puts in as many as fit and returns how many. It has no owner: the cargo
+  is its object's owner's. Server only: no state for clients yet; on a connected client `add`, `remove` and
+  `set_target` refuse with an error (a check for mistakes, not a defence: only server code may call them).
+  Holds a per-good target stock for slice 3 pricing (`set_target`, a wish, not a cap).
+  Not saved yet (no `to_data`): saves of objects come with the persistence slices.
 - **Saves**: `to_data`/`from_data` (`Economy`, `Ledger`, `Account`) round-trip through `var_to_bytes` and
   `var_to_str` with int64 intact. Don't use JSON: it turns ints into floats (exact only to 2^53).
 - Open: the ledger log and audits grow without end (trim or archive with the save format); no cap on a
