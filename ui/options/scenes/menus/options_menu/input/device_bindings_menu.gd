@@ -14,6 +14,8 @@ const NO_ACTION_TEXT := "(nothing)"
 
 ## Keyboard & Mouse columns shown on the keyboard page (see InputActionsDeviceTable).
 const KEYBOARD_COLUMNS: Array[int] = [1, 1]
+## Gamepad columns on a flight stick's page: raw sticks are listed, not drawn.
+const STICK_COLUMNS: Array[int] = [4, 4]
 
 var bindings := ControllerBindings.new()
 ## Scene used for the Keyboard & Mouse page; empty for none (tests: the addon's
@@ -31,6 +33,7 @@ var _title := Label.new()
 var _layout_picker := OptionButton.new()
 var _hint := Label.new()
 var _keyboard_page: Control
+var _stick_page: Control
 var _diagram := ControllerDiagram.new()
 
 var _edit_dialog := ConfirmationDialog.new()
@@ -91,11 +94,12 @@ func _build() -> void:
 	_diagram.control_pressed.connect(_open_editor)
 	body.add_child(_diagram)
 	if not keyboard_scene_path.is_empty():
-		_keyboard_page = (load(keyboard_scene_path) as PackedScene).instantiate()
-		var table: InputActionsDeviceTable = _keyboard_page.get_node("%InputActionsDeviceTable")
-		table.action_group_input_devices = KEYBOARD_COLUMNS.duplicate()
+		_keyboard_page = _table_menu(KEYBOARD_COLUMNS)
 		_keyboard_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		body.add_child(_keyboard_page)
+		_stick_page = _make_stick_page()
+		_stick_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+		body.add_child(_stick_page)
 
 	_edit_dialog.ok_button_text = "Set"
 	var form := VBoxContainer.new()
@@ -106,6 +110,35 @@ func _build() -> void:
 	_edit_dialog.confirmed.connect(_on_edit_confirmed)
 	add_child(_edit_dialog)
 	add_child(_message)
+
+
+## The addon's keybinding screen, showing the given device columns.
+func _table_menu(columns: Array[int]) -> Control:
+	var menu: Control = (load(keyboard_scene_path) as PackedScene).instantiate()
+	var table: InputActionsDeviceTable = menu.get_node("%InputActionsDeviceTable")
+	table.action_group_input_devices = columns.duplicate()
+	return menu
+
+
+## A flight stick's page: a generic picture, and the list to the right of it.
+func _make_stick_page() -> Control:
+	var page := HBoxContainer.new()
+	var picture := TextureRect.new()
+	picture.texture = load(ControllerLayouts.get_layout(ControllerLayouts.STICK).picture) as Texture2D
+	picture.custom_minimum_size = Vector2(240, 240)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.modulate = ControllerDiagram.PICTURE_TINT
+	var margin := MarginContainer.new()
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 32)
+	margin.add_child(picture)
+	page.add_child(margin)
+	var list := _table_menu(STICK_COLUMNS)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(list)
+	return page
 
 
 func _connected_pads() -> Dictionary:
@@ -142,18 +175,30 @@ func _show_page() -> void:
 	var is_pad: bool = page.kind == &"gamepad"
 	if _keyboard_page:
 		_keyboard_page.visible = not is_pad
-	_diagram.visible = is_pad
 	_layout_picker.visible = is_pad
 	_hint.visible = is_pad
 	if not is_pad:
+		_diagram.visible = false
+		if _stick_page:
+			_stick_page.visible = false
 		return
 	var layout_id: StringName = _layout_choice.get(page.key, page.layout)
+	var layout := ControllerLayouts.get_layout(layout_id)
+	var as_list: bool = layout.get("list", false) and _stick_page != null
+	_diagram.visible = not as_list
+	if _stick_page:
+		_stick_page.visible = as_list
 	for i in _layout_picker.item_count:
 		if _layout_picker.get_item_metadata(i) == layout_id:
 			_layout_picker.select(i)
-	_hint.text = "Connect a gamepad to see its own layout." if page.key == "none" \
-			else "Layout guessed from the pad's name; change it at the right if it is wrong."
-	_diagram.show_layout(ControllerLayouts.get_layout(layout_id), bindings)
+	if as_list:
+		_hint.text = "Press an entry, then press a button or move an axis on your device."
+	elif page.key == "none":
+		_hint.text = "Connect a gamepad to see its own layout."
+	else:
+		_hint.text = "Layout guessed from the device's name; change it at the right if it is wrong."
+	if not as_list:
+		_diagram.show_layout(layout, bindings)
 
 
 func _on_layout_picked(index: int) -> void:

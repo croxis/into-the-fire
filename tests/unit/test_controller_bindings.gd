@@ -168,6 +168,15 @@ func test_with_no_pad_there_is_still_a_gamepad_page_to_look_at() -> void:
 	assert_eq(pages[1].kind, &"gamepad")
 
 
+func test_a_flight_stick_is_listed_not_drawn_with_callouts() -> void:
+	var layout := ControllerLayouts.get_layout(ControllerLayouts.STICK)
+	assert_true(layout.get("list", false))
+	assert_true(layout.controls.is_empty())
+	assert_not_null(load(layout.picture))
+	for id in [ControllerLayouts.XBOX, ControllerLayouts.PLAYSTATION, ControllerLayouts.SWITCH]:
+		assert_false(ControllerLayouts.get_layout(id).get("list", false), "%s keeps its callouts" % id)
+
+
 func test_the_menu_builds_and_steps_between_pages() -> void:
 	var menu := DeviceBindingsMenu.new()
 	menu.keyboard_scene_path = ""
@@ -177,9 +186,9 @@ func test_the_menu_builds_and_steps_between_pages() -> void:
 	assert_false(menu._diagram.visible, "starts on the keyboard page")
 	menu._step(1)
 	assert_true(menu._diagram.visible)
-	assert_gte(menu._diagram.layout.controls.size(), 9, "every layout has at least the stick's nine controls")
-	assert_eq(menu._diagram.get_child_count(), menu._diagram.layout.controls.size() + 1,
-			"a label per control and the picture")
+	if menu._diagram.visible:
+		assert_eq(menu._diagram.get_child_count(), menu._diagram.layout.controls.size() + 1,
+				"a label per control and the picture")
 	menu._step(-1)
 	assert_false(menu._diagram.visible)
 

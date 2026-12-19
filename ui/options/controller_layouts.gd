@@ -53,7 +53,8 @@ static func layout_ids() -> Array[StringName]:
 	return _LAYOUT_IDS.duplicate()
 
 
-## One layout: {id, title, picture (res:// path), controls: Array[Dictionary]}.
+## One layout: {id, title, picture (res:// path), controls: Array[Dictionary]},
+## plus `list: true` for a layout shown as a list beside the picture, with no callouts.
 ## A control is {id, name, anchor: Vector2, side: LEFT or RIGHT, slots: Array[Dictionary]}.
 ## A slot is one input the control can send:
 ##   {label, kind: &"button", index} or {label, kind: &"axis", axis, sign}.
@@ -146,46 +147,14 @@ static func _build(id: StringName, title: String, picture: String, places: Dicti
 	return {id = id, title = title, picture = picture, controls = controls}
 
 
-## A generic flight stick. Axis and button numbers are the device's own, as Godot
-## reports them, so the labels say "Axis 2" and "Button 3" rather than guess what a
-## given maker calls them; the picture only says roughly where such things sit.
-## Buttons are numbered from 1 as in other software (Godot counts from 0).
+## A flight stick has no callout picture. Godot gives raw sticks no names, only
+## axis and button numbers, and every maker lays them out differently, so a picture
+## with labels would mislead. The page shows this generic picture beside a list of
+## actions in which the player presses the input they want, as on the keyboard page.
+## `list` tells the menu to do that.
 static func _stick() -> Dictionary:
-	var slots := {
-		&"stick": [
-			_axis("Left (axis 0)", 0, -1), _axis("Right (axis 0)", 0, 1),
-			_axis("Forward (axis 1)", 1, -1), _axis("Back (axis 1)", 1, 1),
-		],
-		&"twist": [_axis("Left (axis 2)", 2, -1), _axis("Right (axis 2)", 2, 1)],
-		&"hat": [
-			_button("Up", JOY_BUTTON_DPAD_UP), _button("Down", JOY_BUTTON_DPAD_DOWN),
-			_button("Left", JOY_BUTTON_DPAD_LEFT), _button("Right", JOY_BUTTON_DPAD_RIGHT),
-		],
-		&"trigger": [_button("", 0)],
-		&"button2": [_button("", 1)],
-		&"button3": [_button("", 2)],
-		&"button4": [_button("", 3)],
-		&"base_axes": [],
-		&"more": [],
-	}
-	for axis in range(3, 8):
-		slots[&"base_axes"].append(_axis("Axis %d -" % axis, axis, -1))
-		slots[&"base_axes"].append(_axis("Axis %d +" % axis, axis, 1))
-	# Buttons 12 to 15 are where Godot puts the hat, so they are not offered twice.
-	for index in range(4, 32):
-		if index < JOY_BUTTON_DPAD_UP or index > JOY_BUTTON_DPAD_RIGHT:
-			slots[&"more"].append(_button("Button %d" % (index + 1), index))
-	return _build(STICK, "Flight stick", "res://ui/options/controllers/flight_stick.svg", {
-		&"stick": ["Stick", Vector2(28, 43), LEFT],
-		&"twist": ["Twist", Vector2(22.5, 30), LEFT],
-		&"button2": ["Button 2", Vector2(27, 21), LEFT],
-		&"more": ["More buttons", Vector2(19, 53.5), LEFT],
-		&"hat": ["Hat", Vector2(32, 11), RIGHT],
-		&"button3": ["Button 3", Vector2(37, 21), RIGHT],
-		&"trigger": ["Trigger", Vector2(41.5, 28), RIGHT],
-		&"button4": ["Button 4", Vector2(32, 30), RIGHT],
-		&"base_axes": ["Base axes", Vector2(45, 53.5), RIGHT],
-	}, slots)
+	return {id = STICK, title = "Flight stick", picture = "res://ui/options/controllers/flight_stick.svg",
+			controls = [], list = true}
 
 
 static func _slots() -> Dictionary:
