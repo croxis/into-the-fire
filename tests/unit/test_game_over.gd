@@ -220,6 +220,7 @@ func test_a_restart_starts_the_world_records_afresh() -> void:
 	var old_ids := galaxy.ids
 	var old_board := galaxy.state.objectives
 	var old_interest := galaxy.interest
+	var old_economy := galaxy.state.economy
 	galaxy.register_pilot(7, autofree(Character.new()))
 	assert_true(galaxy.restart_world())
 	assert_false(galaxy.restart_world(), "once")
@@ -228,6 +229,8 @@ func test_a_restart_starts_the_world_records_afresh() -> void:
 	assert_ne(galaxy.state.objectives, old_board, "no old orders")
 	assert_same(galaxy.state.objectives.ids, galaxy.ids, "the board takes the new IDs")
 	assert_ne(galaxy.interest, old_interest, "no client knows the old ships")
+	assert_ne(galaxy.state.economy, old_economy,
+			"no old treasuries: the new world's factions reuse their IDs")
 	assert_eq(galaxy.inputs_from(7, PackedByteArray()), Galaxy.NO_PILOT, "the old pilots are gone")
 
 

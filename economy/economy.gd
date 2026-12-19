@@ -31,7 +31,7 @@ var _next_request := 1
 ## Faction ID -> its audit: every spend tried, approved or denied, oldest first:
 ## {"wallet_id" (who spent or asked), "to", "amount", "reason", "outcome"}.
 ## The outcome is a Spend name in lower case (&"spent", &"refused_rank", ...),
-## &"approved" or &"denied". Only its leader reads it (audit).
+## &"approved", &"denied" or &"withdrawn" (the asker left). Only its leader reads it (audit).
 var _audits := {}
 ## Child faction ID -> {"amount", "floor"}: what its parent sends down each
 ## period (run_period).
@@ -83,13 +83,13 @@ func set_spending_rules(faction: Faction, min_rank: int, allowance: int, approva
 ## which owns what it buys. Only members spend a treasury, so no one spends a
 ## parent's (or a child's) directly; money moves between them by stipend and
 ## tax (run_period).
-## Every try goes in the faction's audit.
+## Every try by a member goes in the faction's audit.
 func spend(spender: Character, to: Account, amount: int, reason: String,
 		faction: Faction = null) -> Spend:
 	if faction == null:
 		faction = spender.faction
-	if faction == null:
-		return Spend.REFUSED_NOT_MEMBER
+	if faction == null or spender.faction_id != faction.faction_id:
+		return Spend.REFUSED_NOT_MEMBER  # Not in its audit: outsiders leave no trace there.
 	var result := _try_spend(spender, faction, to, amount, reason)
 	_audit(faction.faction_id, wallet_of(spender).id, to.id, amount, reason,
 			StringName(Spend.keys()[result].to_lower()))
@@ -98,8 +98,6 @@ func spend(spender: Character, to: Account, amount: int, reason: String,
 
 func _try_spend(spender: Character, faction: Faction, to: Account, amount: int,
 		reason: String) -> Spend:
-	if spender.faction_id != faction.faction_id:
-		return Spend.REFUSED_NOT_MEMBER
 	var key := "%d:%d" % [faction.faction_id, wallet_of(spender).id]
 	var leader := _is_leader(spender, faction)
 	if not leader:
@@ -183,13 +181,13 @@ func run_period(factions: FactionRegistry) -> void:
 
 
 ## [param child]'s parent sends it [param amount] credits each period, and
-## more if needed to bring its treasury up to [param floor] (an NPC faction's
+## more if needed to bring its treasury up to [param floor_balance] (an NPC faction's
 ## floor stipend). 0 and 0: none.
-func set_stipend(child: Faction, amount: int, floor := 0) -> void:
-	if amount <= 0 and floor <= 0:
+func set_stipend(child: Faction, amount: int, floor_balance := 0) -> void:
+	if amount <= 0 and floor_balance <= 0:
 		_stipends.erase(child.faction_id)
 	else:
-		_stipends[child.faction_id] = {"amount": maxi(amount, 0), "floor": maxi(floor, 0)}
+		_stipends[child.faction_id] = {"amount": maxi(amount, 0), "floor": maxi(floor_balance, 0)}
 
 
 ## [param child] sends [param amount] credits up to its parent each period.
@@ -222,7 +220,8 @@ func add_service(c: Character, seconds: int) -> void:
 ## Server: [param c] leaves their faction. Their wallet stays theirs, and
 ## everything the faction owns stays with it; a faction with severance pays
 ## them (rank steps x hours served x rate, as much as its treasury holds).
-## Their service there ends, and a leader leads no more. Returns the
+## Their service there ends, their waiting requests are withdrawn, and a
+## leader leads no more. Returns the
 ## severance paid.
 func leave_faction(c: Character) -> int:
 	var faction := c.faction
@@ -231,6 +230,11 @@ func leave_faction(c: Character) -> int:
 	var key := "%d:%d" % [faction.faction_id, wallet_of(c).id]
 	var served: int = _service.get(key, 0)
 	_service.erase(key)
+	var wallet_id := wallet_of(c).id
+	for r: Dictionary in _requests.values():
+		if r.faction_id == faction.faction_id and r.wallet_id == wallet_id:
+			_requests.erase(r.id)
+			_audit(r.faction_id, r.wallet_id, r.to, r.amount, r.reason, &"withdrawn")
 	var owed: int = (c.rank + 1) * _severance.get(faction.faction_id, 0) * served / 3600
 	var paid := mini(owed, treasury(faction).balance)
 	ledger.transfer(treasury(faction), wallet_of(c), paid, "severance")
@@ -260,3 +264,38 @@ func _audit(faction_id: int, wallet_id: int, to_id: int, amount: int, reason: St
 		_audits[faction_id] = []
 	_audits[faction_id].append({"wallet_id": wallet_id, "to": to_id, "amount": amount,
 			"reason": reason, "outcome": outcome})
+
+
+## Plain data for a save: the ledger and every faction rule, allowance spent,
+## waiting request, audit and service time.
+func to_data() -> Dictionary:
+	return {
+		"ledger": ledger.to_data(),
+		"rules": _rules.duplicate(true),
+		"spent": _spent.duplicate(),
+		"requests": _requests.duplicate(true),
+		"next_request": _next_request,
+		"audits": _audits.duplicate(true),
+		"stipends": _stipends.duplicate(true),
+		"taxes": _taxes.duplicate(),
+		"severance": _severance.duplicate(),
+		"service": _service.duplicate(),
+	}
+
+
+## An economy from [method to_data] output.
+static func from_data(data: Dictionary) -> Economy:
+	var e := Economy.new()
+	e.ledger = Ledger.from_data(data.get("ledger", {}))
+	e._rules = data.get("rules", {}).duplicate(true)
+	e._spent = data.get("spent", {}).duplicate()
+	e._requests = data.get("requests", {}).duplicate(true)
+	e._next_request = data.get("next_request", 1)
+	for id: int in e._requests:
+		e._next_request = maxi(e._next_request, id + 1)
+	e._audits = data.get("audits", {}).duplicate(true)
+	e._stipends = data.get("stipends", {}).duplicate(true)
+	e._taxes = data.get("taxes", {}).duplicate()
+	e._severance = data.get("severance", {}).duplicate()
+	e._service = data.get("service", {}).duplicate()
+	return e

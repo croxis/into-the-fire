@@ -5,6 +5,9 @@ extends RefCounted
 ## mint (the world's money source: scenario start, later planets). Server
 ## only; part of WorldState through Economy, so saves keep it.
 
+## No balance goes past this (int64): adding more would wrap negative.
+const MAX_BALANCE := 9_223_372_036_854_775_807
+
 var _accounts := {}  # id -> Account
 var _by_owner := {}  # "kind:id:fund" -> Account
 var _entries: Array[Dictionary] = []  # {"seq", "from", "to", "amount", "reason"}
@@ -32,9 +35,10 @@ func get_account(id: int) -> Account:
 
 
 ## Adds [param amount] new credits to [param to]: money entering the world.
-## Logged with from = 0. False for an amount under 1.
+## Logged with from = 0. False for an amount under 1 or one that would pass
+## MAX_BALANCE.
 func mint(to: Account, amount: int, reason: String) -> bool:
-	if amount < 1:
+	if amount < 1 or to.balance > MAX_BALANCE - amount:
 		return false
 	to.balance += amount
 	_log(0, to.id, amount, reason)
@@ -43,9 +47,10 @@ func mint(to: Account, amount: int, reason: String) -> bool:
 
 ## Moves [param amount] credits from [param from] to [param to] and logs it.
 ## False, and nothing moves, for an amount under 1, the same account on both
-## sides, or more than [param from] has.
+## sides, more than [param from] has, or one that would take [param to] past
+## MAX_BALANCE.
 func transfer(from: Account, to: Account, amount: int, reason: String) -> bool:
-	if amount < 1 or from == to or from.balance < amount:
+	if amount < 1 or from == to or from.balance < amount or to.balance > MAX_BALANCE - amount:
 		return false
 	from.balance -= amount
 	to.balance += amount

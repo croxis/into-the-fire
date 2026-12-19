@@ -58,3 +58,13 @@ func test_balances_and_the_log_survive_a_save() -> void:
 		assert_eq(copy.entries(), ledger.entries())
 		var fresh := copy.account(Account.Owner.PLAYER, 1)
 		assert_gt(fresh.id, fund.id, "a loaded ledger never reuses an account ID")
+
+
+func test_no_balance_passes_the_int64_limit() -> void:
+	var a := ledger.account(Account.Owner.FACTION, 1)
+	var b := ledger.account(Account.Owner.FACTION, 2)
+	assert_true(ledger.mint(a, 9_223_372_036_854_775_000, "nearly all there can be"))
+	assert_false(ledger.mint(a, 1000, "past the limit"), "it would wrap negative")
+	ledger.mint(b, 1000, "a little")
+	assert_false(ledger.transfer(b, a, 1000, "past the limit"))
+	assert_eq([a.balance, b.balance], [9_223_372_036_854_775_000, 1000])

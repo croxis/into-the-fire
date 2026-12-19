@@ -337,6 +337,7 @@ func _clear_world() -> void:
 	replicator.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
+	state.economy = Economy.new()  # Its factions went too; new ones reuse their IDs.
 	active_galaxy = false
 	_ending = false
 	_forget_world_here()

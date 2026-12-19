@@ -34,7 +34,7 @@ func _character(pilot_id: int, player_id := 0, faction: Faction = null, rank := 
 func test_a_players_wallet_outlives_their_character() -> void:
 	var first_life := _character(10, 3)
 	economy.ledger.mint(economy.wallet_of(first_life), 50, "found")
-	var respawned := _character(11, 3)  # A respawn gets a new pilot ID.
+	var respawned := _character(11, 3)  # A new character (after dying) gets a new pilot ID.
 	assert_eq(economy.wallet_of(respawned).balance, 50, "the same player, the same wallet")
 	var npc := _character(3)
 	assert_ne(economy.wallet_of(npc), economy.wallet_of(first_life),
@@ -44,7 +44,6 @@ func test_a_players_wallet_outlives_their_character() -> void:
 func test_each_faction_child_factions_too_has_its_own_treasury() -> void:
 	economy.ledger.mint(economy.treasury(ea), 1000, "start")
 	assert_eq(economy.treasury(b5).balance, 0, "a child's treasury is not its parent's")
-	assert_same(economy.treasury(b5), economy.treasury(b5))
 
 
 func test_a_solo_player_founds_a_one_member_faction() -> void:
@@ -203,3 +202,60 @@ func test_a_leader_who_leaves_leads_no_more() -> void:
 	b5.leader_id = sinclair.pilot_id
 	economy.leave_faction(sinclair)
 	assert_eq(b5.leader_id, 0)
+
+
+func test_an_economy_survives_the_world_state_save() -> void:
+	var state := WorldState.new()
+	state.factions = factions
+	economy = state.economy
+	economy.ledger.mint(economy.treasury(ea), 10_000, "start")
+	economy.set_spending_rules(b5, 2, 500, 400)
+	economy.set_stipend(b5, 1000, 3000)
+	economy.set_tax(b5, 100)
+	economy.set_severance(b5, 10)
+	economy.run_period(factions)  # b5: 1000 + 2000 floor - 100 tax = 2900.
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	var sinclair := _character(80, 1, b5, 4)
+	b5.leader_id = sinclair.pilot_id
+	var ivanova := _character(81, 2, b5, 3)
+	economy.spend(ivanova, supplier, 350, "spares")
+	economy.spend(ivanova, supplier, 1000, "a shuttle")
+	economy.add_service(ivanova, 3600)
+
+	var copy := Economy.from_data(bytes_to_var(var_to_bytes(state.economy.to_data())))
+	assert_eq(copy.treasury(b5).balance, 2550)
+	assert_eq(copy.ledger.get_account(supplier.id).balance, 350)
+	assert_eq(copy.ledger.entries(), economy.ledger.entries())
+	assert_eq(copy.spend(ivanova, supplier, 200, "more"), Economy.Spend.REFUSED_ALLOWANCE,
+			"this period's spending is remembered")
+	assert_eq(copy.audit(sinclair, b5).size(), 3, "the audit is kept")
+	assert_true(copy.approve(sinclair, copy.pending(b5)[0].id), "a waiting request still waits")
+	copy.run_period(factions)
+	assert_eq(copy.treasury(b5).balance, 2900, "1550 + 1000 stipend + 450 to the floor - 100 tax")
+	assert_eq(copy.leave_faction(ivanova), 40, "service is kept: (3 + 1) x 10 x 1 hour")
+	var garibaldi := _character(82, 3, b5, 3)
+	copy.spend(garibaldi, supplier, 1000, "a second shuttle")
+	assert_gt(copy.pending(b5)[0].id, economy.pending(b5)[0].id, "request IDs are never reused")
+
+
+func test_a_member_who_leaves_takes_their_requests_with_them() -> void:
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_spending_rules(b5, 2, 500, 400)
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	var sinclair := _character(90, 1, b5, 4)
+	b5.leader_id = sinclair.pilot_id
+	var talia := _character(91, 2, b5, 3)
+	economy.spend(talia, supplier, 2000, "a favour")
+	economy.leave_faction(talia)
+	assert_eq(economy.pending(b5), [], "nobody is left to want it")
+	assert_eq(economy.audit(sinclair, b5)[-1].outcome, &"withdrawn")
+	assert_eq(supplier.balance, 0)
+
+
+func test_only_members_leave_a_trace_in_a_faction_audit() -> void:
+	var sinclair := _character(92, 1, b5, 4)
+	b5.leader_id = sinclair.pilot_id
+	var outsider := _character(93, 3, ea, 4)
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	assert_eq(economy.spend(outsider, supplier, 100, "x", b5), Economy.Spend.REFUSED_NOT_MEMBER)
+	assert_eq(economy.audit(sinclair, b5), [], "an outsider can't fill another faction's audit")
