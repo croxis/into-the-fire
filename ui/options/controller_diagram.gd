@@ -9,7 +9,7 @@ extends Control
 
 signal control_pressed(control: Dictionary)
 
-const LABEL_WIDTH := 230.0
+const LABEL_WIDTH := 300.0
 const LABEL_GAP := 28.0
 const PICTURE_UNITS := 64.0
 const LINE_COLOR := Color(0.55, 0.75, 1.0, 0.75)

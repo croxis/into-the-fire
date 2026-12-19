@@ -1,0 +1,12 @@
+<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+  <!-- Generic flight stick, front view: hat on top, three buttons, base with axis sliders.
+       Drawn for ITF (CC0, like the Kenney pictures beside it); not any maker's model. -->
+  <path fill="#FFFFFF" fill-rule="evenodd" stroke="none" d="
+    M26 9 Q32 3 38 9 L41.5 21 Q42.5 32 38.5 40 L36 40 L36 46 L52 46 Q56 46 56 50 L56 56 Q56 60 52 60 L12 60 Q8 60 8 56 L8 50 Q8 46 12 46 L28 46 L28 40 L25.5 40 Q21.5 32 22.5 21 Z
+    M32 11 m-3.2 0 a3.2 3.2 0 1 0 6.4 0 a3.2 3.2 0 1 0 -6.4 0
+    M27 21 m-1.8 0 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0
+    M37 21 m-1.8 0 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0
+    M32 30 m-1.8 0 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0
+    M13 52 h12 v3 h-12 Z
+    M39 52 h12 v3 h-12 Z"/>
+</svg>

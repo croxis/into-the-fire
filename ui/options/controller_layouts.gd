@@ -15,19 +15,31 @@ extends RefCounted
 const XBOX := &"xbox"
 const PLAYSTATION := &"playstation"
 const SWITCH := &"switch"
+const STICK := &"stick"
 
 ## Side of the picture a control's label goes on.
 const LEFT := -1
 const RIGHT := 1
 
-const _LAYOUT_IDS: Array[StringName] = [XBOX, PLAYSTATION, SWITCH]
+const _LAYOUT_IDS: Array[StringName] = [XBOX, PLAYSTATION, SWITCH, STICK]
+
+## Words in a device name that mean a flight stick or HOTAS rather than a gamepad.
+## Godot reports these as joypads too, and without a gamepad mapping it gives their
+## axes and buttons by raw number.
+const _STICK_WORDS: Array[String] = [
+	"joystick", "flight", "hotas", "throttle", "vkb", "gladiator", "virpil", "winwing",
+	"thrustmaster", "t.16000", "warthog", "saitek", "x52", "x56", "extreme 3d", "honeycomb",
+]
 
 
-## Picks the layout for a pad from the name the OS reports (Input.get_joy_name).
-## Unknown pads, and Steam Input's virtual pad, get the Xbox layout: it is what
-## SDL maps them to and the most common.
+## Picks the layout for a device from the name the OS reports (Input.get_joy_name).
+## Flight sticks are recognised first. Other unknown pads, and Steam Input's
+## virtual pad, get the Xbox layout: it is what SDL maps them to and the most common.
 static func layout_for_joy_name(joy_name: String) -> StringName:
 	var lower := joy_name.to_lower()
+	for word in _STICK_WORDS:
+		if lower.contains(word):
+			return STICK
 	for word in ["ps5", "ps4", "ps3", "dualsense", "dualshock", "playstation", "sony"]:
 		if lower.contains(word):
 			return PLAYSTATION
@@ -52,6 +64,8 @@ static func get_layout(id: StringName) -> Dictionary:
 			return _playstation()
 		SWITCH:
 			return _switch()
+		STICK:
+			return _stick()
 		_:
 			return _xbox()
 
@@ -71,7 +85,7 @@ static func _xbox() -> Dictionary:
 		&"l_stick": ["Left stick", Vector2(20.5, 23.5), LEFT],
 		&"r_stick": ["Right stick", Vector2(36, 32), RIGHT],
 		&"dpad": ["D-pad", Vector2(25.5, 32.5), LEFT],
-	})
+	}, _slots())
 
 
 static func _playstation() -> Dictionary:
@@ -89,7 +103,7 @@ static func _playstation() -> Dictionary:
 		&"l_stick": ["Left stick", Vector2(25, 32), LEFT],
 		&"r_stick": ["Right stick", Vector2(39, 32), RIGHT],
 		&"dpad": ["D-pad", Vector2(18, 26), LEFT],
-	})
+	}, _slots())
 	# The touchpad button only exists on this layout.
 	layout.controls.append({
 		id = &"touchpad", name = "Touchpad click", anchor = Vector2(32, 22.5), side = RIGHT,
@@ -115,13 +129,13 @@ static func _switch() -> Dictionary:
 		&"l_stick": ["Left stick", Vector2(19, 24), LEFT],
 		&"r_stick": ["Right stick", Vector2(38, 32), RIGHT],
 		&"dpad": ["D-pad", Vector2(25, 32), LEFT],
-	})
+	}, _slots())
 
 
-## Puts the shared input slots on each control. `places` maps a control id to
-## [name, anchor, side]; the slots do not depend on the maker.
-static func _build(id: StringName, title: String, picture: String, places: Dictionary) -> Dictionary:
-	var slots := _slots()
+## Puts input slots on each control. `places` maps a control id to
+## [name, anchor, side]; `slots` maps the same ids to their inputs.
+static func _build(id: StringName, title: String, picture: String, places: Dictionary,
+		slots: Dictionary) -> Dictionary:
 	var controls: Array[Dictionary] = []
 	for control_id: StringName in places:
 		var place: Array = places[control_id]
@@ -130,6 +144,48 @@ static func _build(id: StringName, title: String, picture: String, places: Dicti
 			slots = slots[control_id],
 		})
 	return {id = id, title = title, picture = picture, controls = controls}
+
+
+## A generic flight stick. Axis and button numbers are the device's own, as Godot
+## reports them, so the labels say "Axis 2" and "Button 3" rather than guess what a
+## given maker calls them; the picture only says roughly where such things sit.
+## Buttons are numbered from 1 as in other software (Godot counts from 0).
+static func _stick() -> Dictionary:
+	var slots := {
+		&"stick": [
+			_axis("Left (axis 0)", 0, -1), _axis("Right (axis 0)", 0, 1),
+			_axis("Forward (axis 1)", 1, -1), _axis("Back (axis 1)", 1, 1),
+		],
+		&"twist": [_axis("Left (axis 2)", 2, -1), _axis("Right (axis 2)", 2, 1)],
+		&"hat": [
+			_button("Up", JOY_BUTTON_DPAD_UP), _button("Down", JOY_BUTTON_DPAD_DOWN),
+			_button("Left", JOY_BUTTON_DPAD_LEFT), _button("Right", JOY_BUTTON_DPAD_RIGHT),
+		],
+		&"trigger": [_button("", 0)],
+		&"button2": [_button("", 1)],
+		&"button3": [_button("", 2)],
+		&"button4": [_button("", 3)],
+		&"base_axes": [],
+		&"more": [],
+	}
+	for axis in range(3, 8):
+		slots[&"base_axes"].append(_axis("Axis %d -" % axis, axis, -1))
+		slots[&"base_axes"].append(_axis("Axis %d +" % axis, axis, 1))
+	# Buttons 12 to 15 are where Godot puts the hat, so they are not offered twice.
+	for index in range(4, 32):
+		if index < JOY_BUTTON_DPAD_UP or index > JOY_BUTTON_DPAD_RIGHT:
+			slots[&"more"].append(_button("Button %d" % (index + 1), index))
+	return _build(STICK, "Flight stick", "res://ui/options/controllers/flight_stick.svg", {
+		&"stick": ["Stick", Vector2(28, 43), LEFT],
+		&"twist": ["Twist", Vector2(22.5, 30), LEFT],
+		&"button2": ["Button 2", Vector2(27, 21), LEFT],
+		&"more": ["More buttons", Vector2(19, 53.5), LEFT],
+		&"hat": ["Hat", Vector2(32, 11), RIGHT],
+		&"button3": ["Button 3", Vector2(37, 21), RIGHT],
+		&"trigger": ["Trigger", Vector2(41.5, 28), RIGHT],
+		&"button4": ["Button 4", Vector2(32, 30), RIGHT],
+		&"base_axes": ["Base axes", Vector2(45, 53.5), RIGHT],
+	}, slots)
 
 
 static func _slots() -> Dictionary:

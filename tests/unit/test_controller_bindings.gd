@@ -43,6 +43,23 @@ func test_an_unknown_pad_gets_the_xbox_layout() -> void:
 	assert_eq(ControllerLayouts.layout_for_joy_name(""), ControllerLayouts.XBOX)
 
 
+func test_flight_sticks_get_the_stick_layout() -> void:
+	for joy_name in ["Sim (C) Alex Oz 2023 VKBsim Gladiator EVO R", "T.16000M Joystick",
+			"Thrustmaster HOTAS Warthog", "Saitek X52 Flight Control System", "Logitech Extreme 3D Pro"]:
+		assert_eq(ControllerLayouts.layout_for_joy_name(joy_name), ControllerLayouts.STICK, joy_name)
+	assert_eq(ControllerLayouts.layout_for_joy_name("Xbox Wireless Controller"), ControllerLayouts.XBOX)
+
+
+func test_no_two_controls_share_an_input() -> void:
+	for id in ControllerLayouts.layout_ids():
+		var owner_of := {}
+		for control: Dictionary in ControllerLayouts.get_layout(id).controls:
+			for slot: Dictionary in control.slots:
+				var key := "button %d" % slot.index if slot.kind == &"button" else "axis %d%+d" % [slot.axis, slot.sign]
+				assert_false(owner_of.has(key), "%s: %s is on both %s and %s" % [id, key, owner_of.get(key), control.id])
+				owner_of[key] = control.id
+
+
 func test_every_layout_is_complete() -> void:
 	for id in ControllerLayouts.layout_ids():
 		var layout := ControllerLayouts.get_layout(id)
@@ -160,7 +177,7 @@ func test_the_menu_builds_and_steps_between_pages() -> void:
 	assert_false(menu._diagram.visible, "starts on the keyboard page")
 	menu._step(1)
 	assert_true(menu._diagram.visible)
-	assert_gte(menu._diagram.layout.controls.size(), 13)
+	assert_gte(menu._diagram.layout.controls.size(), 9, "every layout has at least the stick's nine controls")
 	assert_eq(menu._diagram.get_child_count(), menu._diagram.layout.controls.size() + 1,
 			"a label per control and the picture")
 	menu._step(-1)
