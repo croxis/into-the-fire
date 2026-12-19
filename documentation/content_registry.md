@@ -152,6 +152,16 @@ pulse_cannon="uid://..."
 That gives you `b5:pulse_cannon` with kind `weapon`. `Content.instantiate()` only works for scenes;
 for other resources use `load(Content.path_of(id))`.
 
+IDs are shared by every kind: `b5:foodstuffs` can't be both a good and a recipe, so the recipe is
+`b5:make_foodstuffs`.
+
+Trade goods and production recipes are data resources (`Good`, `Recipe` in `economy/`), kinds `good`
+and `recipe`, with files in `content/goods/` and `content/recipes/`. Read them with
+`Content.registry.good(&"b5:water")` and `Content.registry.recipe(id)`, which check the kind and the
+resource type and return null with an error otherwise. `Good.problems()` and
+`Recipe.problems(registry)` say what is wrong with one; `tests/unit/test_goods.gd` runs them on every
+shipped good and recipe.
+
 ## Server and clients must match
 
 At login the server and the client compare their content signatures (`ContentRegistry.signature`):

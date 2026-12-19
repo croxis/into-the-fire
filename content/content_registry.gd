@@ -153,6 +153,31 @@ func load_scene(id: StringName) -> PackedScene:
 	return scene
 
 
+## The good [param id] (kind "good"), or null with an error if it is unknown
+## or not a good.
+func good(id: StringName) -> Good:
+	return _load_of_kind(id, &"good", Good) as Good
+
+
+## The recipe [param id] (kind "recipe"), or null with an error.
+func recipe(id: StringName) -> Recipe:
+	return _load_of_kind(id, &"recipe", Recipe) as Recipe
+
+
+func _load_of_kind(id: StringName, kind: StringName, type: Script) -> Resource:
+	if not _entries.has(id):
+		push_error("Content: unknown id '%s'" % id)
+		return null
+	if _entries[id]["kind"] != kind:
+		push_error("Content: '%s' is a %s, not a %s" % [id, _entries[id]["kind"], kind])
+		return null
+	var resource := load(_entries[id]["path"])
+	if resource == null or not is_instance_of(resource, type):
+		push_error("Content: '%s' (%s) is not a %s resource" % [id, _entries[id]["path"], kind])
+		return null
+	return resource
+
+
 ## Instantiates the scene for [param id], or null.
 func instantiate(id: StringName) -> Node:
 	var scene := load_scene(id)

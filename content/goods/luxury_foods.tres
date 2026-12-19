@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Good" format=3 uid="uid://bbjsbwegscitb"]
+
+[ext_resource type="Script" uid="uid://w3k62p3cpf0h" path="res://economy/good.gd" id="1_good"]
+
+[resource]
+script = ExtResource("1_good")
+display_name = "Luxury Foods"
+volume_m3 = 0.5
+base_price = 200
+min_price = 160
+max_price = 240

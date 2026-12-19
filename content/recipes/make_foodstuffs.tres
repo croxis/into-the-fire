@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Recipe" format=3 uid="uid://dhriidfwa3tlk"]
+
+[ext_resource type="Script" uid="uid://c2rn854dx0evu" path="res://economy/recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Foodstuffs"
+inputs = Dictionary[StringName, int]({
+&"b5:water": 30
+})
+outputs = Dictionary[StringName, int]({
+&"b5:foodstuffs": 20
+})
+cycle_seconds = 300.0

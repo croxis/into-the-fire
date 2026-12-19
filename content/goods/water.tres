@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Good" format=3 uid="uid://csopufie7bwku"]
+
+[ext_resource type="Script" uid="uid://w3k62p3cpf0h" path="res://economy/good.gd" id="1_good"]
+
+[resource]
+script = ExtResource("1_good")
+display_name = "Water"
+volume_m3 = 1.0
+base_price = 30
+min_price = 24
+max_price = 36
