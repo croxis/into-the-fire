@@ -28,6 +28,7 @@ static func place_all(galaxy: Galaxy) -> void:
 			push_error("No %s to mark %s in hyperspace" % [SCENE_ID, system.title()])
 			continue
 		beacon.name = "%s Beacon" % system.title()
+		beacon.kept_in_saves = false  # Made again from the systems as a world is built.
 		beacon.transform = Transform3D(Basis(), system.hyperspace_point)
 		var route := beacon.get_component(BeaconRoute) as BeaconRoute
 		if route:

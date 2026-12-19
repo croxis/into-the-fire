@@ -1,0 +1,25 @@
+# world/
+
+Loaded when working in `world/`. Project-wide rules are in the top-level `CLAUDE.md`.
+
+## Record layer (saves slice 2, #37)
+
+A world's ships, stations and gates pass through plain records on their way to nodes, so a save loader
+(#38) feeds the same path as a scenario: Scenario -> `ObjectRecord`s -> nodes.
+
+- `records/object_record.gd` (`ObjectRecord`): ID (`ship_id`), content kind, content ID, name, system
+  content ID, faction ID, flags; one inner class per component: `Motion`, `Hull` (hull and
+  `system_points`), `Rails` (`OrbitRails`), `Drive` (`JumpDrive`), `Crew`. A null component means the
+  scene's defaults, so an older record missing a newer component still builds (one table each later, #39).
+  Records name content by content ID and other records by world ID, never paths or nodes.
+- `ScenarioLoader.to_records`: no scene tree. Ship and pilot IDs come from Galaxy's `WorldIds` in scenario
+  order; a `near_body` start becomes a position and velocity from that system's `Ephemeris`.
+- `records/world_spawner.gd` (`WorldSpawner`): `spawn` / `spawn_all` build nodes (faction set once the node
+  is in the world, so its faction owns it; crew through `Ship.spawn_crew`, seated, in their carrier's air
+  group). `record_of` (`SpaceObject.to_record`) and `capture(galaxy)` write back: only when asked, before
+  a save, never per tick. The two directions sit together so they stay inverses (`test_world_records.gd`).
+- Not in records: player characters (they come back through their logins), the AI's blackboard, and
+  objects with `kept_in_saves` false (a jump drive's vortex, nav beacons: remade from other state). A
+  record's `wings` seed a scenario's empty wings; the world's `AirGroups` keeps them after that.
+- `ScenarioLoader.populate` and `spawn_crew` stay as wrappers (tests, `WaveDirector`). `ZoneTransfer.move`
+  still copies node to node; moving it onto records is a possible follow-up.

@@ -84,6 +84,9 @@ var survives_zero_hull := false
 ## detects are known only to its own crew (and to sides that detect it).
 ## Changed through FogOfWar.check_exclusion_change.
 @export var excluded_from_picture := false
+## Server: a save keeps it (WorldSpawner.capture). False for what the game
+## makes again by itself from other state: a jump drive's vortex, nav beacons.
+var kept_in_saves := true
 var em_output := 1.0
 var neutron_output := 0.0
 var gravimetric_output := 0.0
@@ -222,6 +225,13 @@ func components() -> Array[SpaceObjectComponent]:
 			if n is SpaceObjectComponent and owning(n) == self:
 				_components.append(n)
 	return _components
+
+
+## Server: its state now as a record (ObjectRecord, WorldSpawner.record_of),
+## content named by ID from [param content]: asked for before a save, never
+## every tick.
+func to_record(content: ContentRegistry = Content.registry) -> ObjectRecord:
+	return WorldSpawner.record_of(self, content)
 
 
 ## Its first component that is a [param type] (a SpaceObjectComponent script), or null.

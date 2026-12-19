@@ -14,8 +14,8 @@ var _galaxy: Galaxy
 var _scenario: Scenario
 ## The world was left while its scenes loaded (Galaxy.leave_world): build nothing.
 var _cancelled := false
-## Keeps the loaded scenes in Godot's cache until populate() has instanced the
-## ships from them (a SceneBatchLoader, or a dictionary of scenes).
+## Keeps the loaded scenes in Godot's cache until its records have been built
+## into nodes from them (a SceneBatchLoader, or a dictionary of scenes).
 var _scenes: Variant
 
 
@@ -39,7 +39,7 @@ func start_scenario(scenario: Scenario, load_scenes: Callable) -> bool:
 	# A copy, as with doctrines: play never changes the scenario resource.
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
 	_galaxy.spawns.players_pick_wing = scenario.players_pick_wing
-	# Every system and ship scene first, on a worker thread, so populate()
+	# Every system and ship scene first, on a worker thread, so WorldSpawner
 	# later instantiates from the cache instead of reading files on this thread.
 	if Zones.HYPERSPACE in scenario.systems:
 		StarCatalogs.request()  # Loads beside them: the systems' places in hyperspace.
@@ -82,7 +82,10 @@ func _on_scenes_loaded(batch: Variant) -> void:
 			system.hyperspace_point = hyperspace_point_of(_scenario, id, system.star_name)
 		_galaxy.zones.add_system(system)
 		systems[id] = system
-	ScenarioLoader.populate(_scenario, Content.registry, _galaxy.factions, systems, _galaxy.ids,
+	# Scenario -> records -> nodes: a save's records will take the same last step.
+	var records := ScenarioLoader.to_records(_scenario, Content.registry, _galaxy.factions, _galaxy.ids,
+			WorldSpawner.ephemerides_of(systems))
+	WorldSpawner.spawn_all(records, systems, Content.registry, _galaxy.factions,
 			_galaxy.multiplayer.get_unique_id(), _galaxy.state.air_groups)
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.
 	if _scenario.waves:

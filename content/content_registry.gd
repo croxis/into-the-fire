@@ -119,6 +119,28 @@ func path_of(id: StringName) -> String:
 	return _entries[id]["path"]
 
 
+## The ID whose resource is at [param path] (a res:// or uid:// path, such as
+## a node's scene_file_path), only of [param kind] if given; &"" if none. What
+## a node writes in its record (saves name content by ID, never by path). Two
+## IDs naming one scene give the first: give each its own scene.
+func id_of(path: String, kind: StringName = &"") -> StringName:
+	var wanted := _res_path(path)
+	if wanted.is_empty():
+		return &""
+	for id: StringName in _entries:
+		if (kind == &"" or _entries[id]["kind"] == kind) and _res_path(_entries[id]["path"]) == wanted:
+			return id
+	return &""
+
+
+## [param path] as a res:// path; empty for a uid:// this project doesn't know.
+static func _res_path(path: String) -> String:
+	if not path.begins_with("uid://"):
+		return path
+	var uid := ResourceUID.text_to_id(path)
+	return ResourceUID.get_id_path(uid) if ResourceUID.has_id(uid) else ""
+
+
 func get_kind(id: StringName) -> StringName:
 	return _entries[id]["kind"] if _entries.has(id) else &""
 

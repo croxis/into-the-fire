@@ -237,6 +237,7 @@ func _make_point(system: System, frame: Transform3D, direction: JumpVortex.Direc
 	if point == null:
 		return null
 	point.name = String(object.name) + suffix
+	point.kept_in_saves = false  # Its drive's state is kept instead (ObjectRecord.Drive).
 	var vortex: JumpVortex = point.get_component(JumpVortex)
 	if vortex:
 		vortex.direction = direction  # Before it spawns: clients get it with the point.

@@ -180,6 +180,65 @@ static func choices(content: ContentRegistry) -> Array:
 	return out
 
 
+## The scenario's ships, stations and gates as records (ObjectRecord), in
+## scenario order, with no scene tree: what WorldSpawner builds nodes from, as
+## a save's records will be. Assumes [method validate] passed. Object and pilot
+## IDs come from [param ids], in scenario order. A near_body start becomes a
+## place and velocity in the zone's frame, from that system's Ephemeris in
+## [param ephemerides] (system content ID -> Ephemeris) at [param tick].
+static func to_records(scenario: Scenario, content: ContentRegistry, registry: FactionRegistry,
+		ids: WorldIds, ephemerides := {}, tick: float = NetworkTime.tick) -> Array[ObjectRecord]:
+	var records: Array[ObjectRecord] = []
+	for entry in scenario.ships:
+		var record := ObjectRecord.new()
+		# Every entry takes its IDs, built or not: one whose system fails to load
+		# (WorldSpawner leaves it out) leaves a gap, never a shift.
+		record.object_id = ids.next_ship()
+		record.kind = content.get_kind(entry.content_id)
+		record.content_id = entry.content_id
+		record.name = entry.ship_name
+		record.system = entry.system
+		var faction := registry.find_by_name(entry.faction)
+		record.faction_id = faction.faction_id if faction else FactionRegistry.NO_FACTION
+		record.invulnerable = entry.invulnerable
+		record.survives_zero_hull = entry.loses_game
+		record.excluded_from_picture = entry.excluded_from_picture
+		record.wings = entry.wings.duplicate()
+		record.motion = ObjectRecord.Motion.new()
+		record.motion.position = entry.position
+		record.motion.basis = Basis.from_euler(entry.rotation_degrees * PI / 180.0)
+		if entry.rails_body != &"":
+			record.rails = ObjectRecord.Rails.new()
+			record.rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
+			record.rails.offset = entry.rails_offset
+		var near := _near_body(entry, ephemerides.get(entry.system), tick)
+		if not near.is_empty():
+			record.motion.position = near.position + entry.position
+			record.motion.linear_velocity = near.velocity
+		for crew in entry.crew:
+			var crew_rec := crew_record(crew, faction, registry, ids)
+			if crew.wing:
+				crew_rec.wing_carrier_id = record.object_id  # Its wing is in this ship's air group.
+			record.crew.append(crew_rec)
+		records.append(record)
+	return records
+
+
+## [param crew] as a record, with a new pilot ID from [param ids]: in its own
+## faction, else [param ship_faction]; its rank's place in that faction's ladder.
+static func crew_record(crew: ScenarioCrew, ship_faction: Faction, registry: FactionRegistry,
+		ids: WorldIds) -> ObjectRecord.Crew:
+	var faction := registry.find_by_name(crew.faction) if crew.faction else ship_faction
+	var record := ObjectRecord.Crew.new()
+	record.pilot_id = ids.next_pilot()
+	record.name = crew.name
+	record.faction_id = faction.faction_id if faction else FactionRegistry.NO_FACTION
+	record.rank = maxi(0, faction.get_ranks().find(crew.rank)) if faction and crew.rank else 0
+	record.wing = crew.wing
+	record.seat = crew.console
+	return record
+
+
 ## Places the scenario's ships and crew, and its other objects (a jump gate).
 ## Returns the ships, in scenario order.
 ## [param systems] maps a system content ID to its node in the tree (a System,
@@ -188,66 +247,26 @@ static func choices(content: ContentRegistry) -> Array:
 ## go into its air group in [param air_groups] (the world's; none: not kept).
 static func populate(scenario: Scenario, content: ContentRegistry, registry: FactionRegistry,
 		systems: Dictionary, ids: WorldIds, peer_id: int, air_groups: AirGroups = null) -> Array[Ship]:
+	# Through records (to_records, then WorldSpawner), the path a save takes too.
+	var records := to_records(scenario, content, registry, ids, WorldSpawner.ephemerides_of(systems))
 	var placed: Array[Ship] = []
-	for entry in scenario.ships:
-		var system: Node = systems.get(entry.system)
-		if system == null:
-			continue  # Its system failed to load (logged where it was loaded).
-		var object := content.instantiate(entry.content_id) as SpaceObject
-		if object == null:
-			continue
-		if entry.ship_name:
-			object.name = entry.ship_name
-		object.ship_id = ids.next_ship()
-		object.position = entry.position
-		object.rotation_degrees = entry.rotation_degrees
-		object.excluded_from_picture = entry.excluded_from_picture
-		object.invulnerable = entry.invulnerable
-		object.survives_zero_hull = entry.loses_game
-		if entry.rails_body != &"":
-			var rails := object.get_component(OrbitRails) as OrbitRails
-			if rails:
-				rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
-				rails.offset = entry.rails_offset
-			else:
-				push_error("Scenario: %s has no OrbitRails to ride %s" % [entry.content_id, entry.rails_body])
-		var near := _near_body(entry, system)
-		if not near.is_empty():
-			object.position = near.position + entry.position
-		var ship := object as Ship
-		if ship == null:  # An object that isn't a ship: a jump gate.
-			system.add_object(object)
-			var object_faction := registry.find_by_name(entry.faction)
-			object.faction_id = object_faction.faction_id if object_faction else FactionRegistry.NO_FACTION
-			continue
-		if ship.is_station:
-			system.add_station(ship)
-		else:
-			system.add_ship(ship)
-		if not near.is_empty():
-			ship.linear_velocity = near.velocity
-		# Set after adding to the system: ships find the registry through Galaxy.
-		var ship_faction := registry.find_by_name(entry.faction)
-		ship.faction_id = ship_faction.faction_id if ship_faction else FactionRegistry.NO_FACTION
-		for wing in entry.wings if air_groups else PackedStringArray():
-			air_groups.add_wing(ship.ship_id, wing)
-		for crew in entry.crew:
-			spawn_crew(ship, crew, ship_faction, registry, ids, peer_id, air_groups)
-		placed.append(ship)
+	for object in WorldSpawner.spawn_all(records, systems, content, registry, peer_id, air_groups):
+		if object is Ship:
+			placed.append(object)
 	return placed
 
 
-## Where [param entry]'s near_body is in [param system] as the world is built
-## (this machine's tick: rails run on it too), and its velocity: {position,
-## velocity}, or empty when it has none (or the system has no such body).
-static func _near_body(entry: ScenarioShip, system: Node) -> Dictionary:
+## Where [param entry]'s near_body is at [param tick] (as the world is built:
+## this machine's tick, which rails run on too) by its system's
+## [param ephemeris], and its velocity: {position, velocity}, or empty when it
+## has none (or the system has no such body).
+static func _near_body(entry: ScenarioShip, ephemeris: Ephemeris, tick: float) -> Dictionary:
 	if entry.near_body == &"":
 		return {}
-	var ephemeris: Ephemeris = (system as System).ephemeris if system is System else null
 	if ephemeris == null or not ephemeris.valid or ephemeris.system.find(entry.near_body) == null:
 		push_error("Scenario: %s's system has no body %s to start near" % [entry.content_id, entry.near_body])
 		return {}
-	var t := System.seconds_at(NetworkTime.tick)
+	var t := System.seconds_at(tick)
 	return {"position": ephemeris.position_of(entry.near_body, t),
 			"velocity": ephemeris.velocity_of(entry.near_body, t)}
 
@@ -259,22 +278,7 @@ static func _near_body(entry: ScenarioShip, system: Node) -> Dictionary:
 ## (WaveDirector). Returns the character, or null if none could be spawned.
 static func spawn_crew(ship: Ship, crew: ScenarioCrew, ship_faction: Faction,
 		registry: FactionRegistry, ids: WorldIds, peer_id: int, air_groups: AirGroups = null) -> Character:
-	var faction := registry.find_by_name(crew.faction) if crew.faction else ship_faction
-	var faction_id := faction.faction_id if faction else FactionRegistry.NO_FACTION
-	var rank := maxi(0, faction.get_ranks().find(crew.rank)) if faction and crew.rank else 0
-	var pilot := ship.spawn_crew(Character.pilot_data(crew.name, faction_id, peer_id, ids.next_pilot(),
-			0, rank))
-	if pilot == null:
-		return null
-	if faction:
-		faction.add_member(pilot)
-	if crew.wing and air_groups:
-		air_groups.add(ship.ship_id, crew.wing, pilot.pilot_id)
-		air_groups.tag(pilot)
-	if not crew.console.is_empty():
-		var console := ship.get_node_or_null(crew.console) as Console
-		if console == null:
-			Log.log(["Scenario: no console ", crew.console, " on ", ship.name], Log.MessageType.ERROR)
-		else:
-			console.occupy(pilot)
-	return pilot
+	var record := crew_record(crew, ship_faction, registry, ids)
+	if crew.wing:
+		record.wing_carrier_id = ship.ship_id  # Its wing is in this ship's air group.
+	return WorldSpawner.spawn_crew(ship, record, registry, peer_id, air_groups)

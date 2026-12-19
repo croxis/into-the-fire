@@ -1,0 +1,84 @@
+class_name ObjectRecord
+extends RefCounted
+## One world object (ship, station or gate) as a plain record, apart from its
+## node: what a save keeps (saves slice 2, #37). Scenarios become records
+## (ScenarioLoader.to_records), records become nodes (WorldSpawner.spawn), and a
+## node writes its state back to a record when asked (SpaceObject.to_record,
+## before a save), never every tick.
+##
+## Names content by content ID, never by res:// path, and other records by
+## world ID (Galaxy's WorldIds, faction IDs). Each component is its own record:
+## null means "the component's defaults" (the scene's), so a record from an
+## older save, missing a newer component, still builds. Later each one is a
+## database table keyed by object_id (#39).
+
+## Unique in its world (SpaceObject.ship_id, from WorldIds).
+var object_id := 0
+## Its content kind: &"ship" (stations too: is_station comes from the scene) or &"object".
+var kind: StringName
+var content_id: StringName
+## Node name; empty keeps the scene's own.
+var name := ""
+## Content ID of the system it is in.
+var system: StringName
+## Owning faction; FactionRegistry.NO_FACTION for none.
+var faction_id := FactionRegistry.NO_FACTION
+var invulnerable := false
+var survives_zero_hull := false
+var excluded_from_picture := false
+## Its air group's wings named before any pilot's (Testbox's, for players).
+## The world's AirGroups keeps who flies in them.
+var wings := PackedStringArray()
+
+var motion: Motion
+var health: Hull
+var rails: Rails
+var jump_drive: Drive
+## Its NPC crew, in spawn order (players come back through their logins).
+var crew: Array[Crew] = []
+
+
+## Where it is and how it moves, in its system's frame.
+class Motion:
+	var position := Vector3.ZERO
+	## Rotation only: a scene's own scale is kept.
+	var basis := Basis()
+	var linear_velocity := Vector3.ZERO
+	var angular_velocity := Vector3.ZERO
+
+
+## Its hull and the points of every system aboard (SpaceObject.system_points:
+## SystemHealth, in scene order).
+class Hull:
+	var hull := 0
+	var system_points := PackedFloat32Array()
+
+
+## The Kepler body it rides (OrbitRails).
+class Rails:
+	var body_id: StringName
+	var offset := Vector3.ZERO
+
+
+## Its jump drive's opening (JumpDrive: TimedEffect's target and start tick,
+## and the vortex's direction), on the server's clock.
+class Drive:
+	var target := TimedEffect.Target.CLOSED
+	var since_tick := -1
+	var direction := 0
+
+
+## One crew member aboard (Character.serialize / restore keys, without the
+## AI's blackboard, which it works out again).
+class Crew:
+	var pilot_id := 0
+	var name := ""
+	var faction_id := FactionRegistry.NO_FACTION
+	## Place in its faction's rank ladder (Faction.get_ranks).
+	var rank := 0
+	var on_duty := true
+	## Its wing in a carrier's air group (AirGroups), and that carrier's ID; empty / 0: none.
+	var wing := ""
+	var wing_carrier_id := 0
+	## Console it sits at, from the ship (e.g. Consoles/StationCommand); empty: a passenger.
+	var seat := NodePath()

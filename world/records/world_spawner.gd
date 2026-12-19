@@ -1,0 +1,193 @@
+class_name WorldSpawner
+extends RefCounted
+## Server: builds world objects from their records (ObjectRecord) and writes
+## their state back to records ([method record_of], before a save). The one
+## path from records to nodes: a scenario's (ScenarioLoader.to_records) today,
+## a save's later. The two directions sit together so they stay each other's
+## inverse (test_world_records.gd).
+
+
+## Builds every record in [param records] into its system in [param systems]
+## (system content ID -> node; see [method spawn]), in order. One whose system
+## isn't there (its scene failed to load, logged where it was loaded) is left
+## out. Returns the objects built.
+static func spawn_all(records: Array[ObjectRecord], systems: Dictionary, content: ContentRegistry,
+		registry: FactionRegistry, peer_id: int, air_groups: AirGroups = null) -> Array[SpaceObject]:
+	var built: Array[SpaceObject] = []
+	for record in records:
+		var system: Node = systems.get(record.system)
+		if system == null:
+			continue
+		var object := spawn(record, system, content, registry, peer_id, air_groups)
+		if object:
+			built.append(object)
+	return built
+
+
+## Each System's Ephemeris in [param systems] (system content ID -> node), by
+## the same ID: what ScenarioLoader.to_records places near-body starts by.
+static func ephemerides_of(systems: Dictionary) -> Dictionary:
+	var out := {}
+	for id in systems:
+		if systems[id] is System:
+			out[id] = (systems[id] as System).ephemeris
+	return out
+
+
+## Builds [param record]'s object into [param system] (a System, or anything
+## with add_ship, add_station and add_object), with its crew. Returns it, or
+## null when its content can't be instanced. [param peer_id] is the server's
+## peer, which owns NPCs' inputs. Crew in a wing go into [param air_groups]
+## (the world's; none: not kept), as do the record's wings.
+static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, registry: FactionRegistry,
+		peer_id: int, air_groups: AirGroups = null) -> SpaceObject:
+	var object := content.instantiate(record.content_id) as SpaceObject
+	if object == null:
+		push_error("Records: %s (%d) is not a SpaceObject scene" % [record.content_id, record.object_id])
+		return null
+	if record.name:
+		object.name = record.name
+	object.ship_id = record.object_id
+	object.excluded_from_picture = record.excluded_from_picture
+	object.invulnerable = record.invulnerable
+	object.survives_zero_hull = record.survives_zero_hull  # Before its health: kept at 0.
+	if record.motion:
+		object.position = record.motion.position
+		object.quaternion = record.motion.basis.get_rotation_quaternion()  # Its scene's scale stays.
+	if record.health:
+		object.health = record.health.hull
+		if not record.health.system_points.is_empty():
+			object.system_points = record.health.system_points
+	if record.rails:
+		var rails := object.get_component(OrbitRails) as OrbitRails
+		if rails:
+			rails.body_id = record.rails.body_id  # Placed on its body as it enters the system.
+			rails.offset = record.rails.offset
+		else:
+			push_error("Records: %s has no OrbitRails to ride %s" % [record.content_id, record.rails.body_id])
+	if record.jump_drive:
+		var drive := object.get_component(JumpDrive) as JumpDrive
+		if drive:
+			drive.apply_state([record.jump_drive.target, record.jump_drive.since_tick,
+					record.jump_drive.direction])
+	var ship := object as Ship
+	if ship == null:  # An object that isn't a ship: a jump gate.
+		system.add_object(object)
+	elif ship.is_station:
+		system.add_station(ship)
+	else:
+		system.add_ship(ship)
+	if ship and record.motion:
+		ship.linear_velocity = record.motion.linear_velocity
+		ship.angular_velocity = record.motion.angular_velocity
+	# Once in the world: its faction finds it through Galaxy and owns it.
+	object.faction_id = record.faction_id
+	if ship == null:
+		return object
+	for wing in record.wings if air_groups else PackedStringArray():
+		air_groups.add_wing(ship.ship_id, wing)
+	for crew in record.crew:
+		spawn_crew(ship, crew, registry, peer_id, air_groups)
+	return object
+
+
+## Spawns [param crew] aboard [param ship] (through its crew spawner, so
+## clients get it): a member of its faction, in its wing of its carrier's air
+## group in [param air_groups] (if given), seated at its console. Returns the
+## character, or null if none could be spawned (the ship is full).
+static func spawn_crew(ship: Ship, crew: ObjectRecord.Crew, registry: FactionRegistry, peer_id: int,
+		air_groups: AirGroups = null) -> Character:
+	var data := Character.pilot_data(crew.name, crew.faction_id, peer_id, crew.pilot_id, 0, crew.rank)
+	data["on_duty"] = crew.on_duty
+	var pilot := ship.spawn_crew(data)
+	if pilot == null:
+		return null
+	var faction := registry.get_by_id(crew.faction_id) if registry else null
+	if faction:
+		faction.add_member(pilot)
+	if crew.wing and air_groups:
+		air_groups.add(crew.wing_carrier_id, crew.wing, pilot.pilot_id)
+		air_groups.tag(pilot)
+	if not crew.seat.is_empty():
+		var console := ship.get_node_or_null(crew.seat) as Console
+		if console == null:
+			Log.log(["Records: no console ", crew.seat, " on ", ship.name], Log.MessageType.ERROR)
+		else:
+			console.occupy(pilot)
+	return pilot
+
+
+## Every object [param galaxy]'s systems hold that a save keeps
+## (SpaceObject.kept_in_saves), as records, system by system.
+static func capture(galaxy: Galaxy, content: ContentRegistry = Content.registry) -> Array[ObjectRecord]:
+	var records: Array[ObjectRecord] = []
+	for system in galaxy.zones.systems():
+		for object in system.get_objects():
+			if not object.kept_in_saves or object.is_queued_for_deletion():
+				continue
+			var record := record_of(object, content)
+			if record.content_id == &"":
+				# No scene a content ID names: it could never be built again.
+				Log.log(["Records: ", object.name, " (", object.ship_id, ") has no content ID; not kept"],
+						Log.MessageType.WARNING)
+				continue
+			records.append(record)
+	return records
+
+
+## [param object]'s state now, as a record: asked for before a save, never
+## every tick. Content and its system are named by content ID from
+## [param content]. Only NPC crew are kept: players come back through their
+## logins. The record's wings stay empty: the world's AirGroups keeps them.
+static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRecord:
+	var r := ObjectRecord.new()
+	r.object_id = object.ship_id
+	r.content_id = content.id_of(object.scene_file_path)
+	r.kind = content.get_kind(r.content_id)
+	r.name = String(object.name)
+	var system := System.find_for(object)
+	r.system = content.id_of(system.scene_file_path, &"system") if system else &""
+	r.faction_id = object.faction_id
+	r.invulnerable = object.invulnerable
+	r.survives_zero_hull = object.survives_zero_hull
+	r.excluded_from_picture = object.excluded_from_picture
+	r.motion = ObjectRecord.Motion.new()
+	r.motion.position = object.global_position
+	r.motion.basis = Basis(object.global_basis.get_rotation_quaternion())
+	r.motion.linear_velocity = object.linear_velocity
+	r.motion.angular_velocity = object.angular_velocity
+	r.health = ObjectRecord.Hull.new()
+	r.health.hull = object.health
+	r.health.system_points = object.system_points
+	var rails := object.get_component(OrbitRails) as OrbitRails
+	if rails and rails.body_id != &"":
+		r.rails = ObjectRecord.Rails.new()
+		r.rails.body_id = rails.body_id
+		r.rails.offset = rails.offset
+	var drive := object.get_component(JumpDrive) as JumpDrive
+	if drive:
+		r.jump_drive = ObjectRecord.Drive.new()
+		r.jump_drive.target = drive.target
+		r.jump_drive.since_tick = drive.since_tick
+		r.jump_drive.direction = drive.direction()
+	var ship := object as Ship
+	if ship:
+		for c in ship.get_crew():
+			if c.is_queued_for_deletion() or c.is_player():
+				continue
+			r.crew.append(_crew_record(ship, c))
+	return r
+
+
+static func _crew_record(ship: Ship, c: Character) -> ObjectRecord.Crew:
+	var crew := ObjectRecord.Crew.new()
+	crew.pilot_id = c.pilot_id
+	crew.name = String(c.name)
+	crew.faction_id = c.faction_id
+	crew.rank = c.rank
+	crew.on_duty = c.on_duty
+	crew.wing = c.wing
+	crew.wing_carrier_id = c.wing_carrier_id
+	var console := c.current_console
+	crew.seat = ship.get_path_to(console) if console and ship.is_ancestor_of(console) else NodePath()
+	return crew
