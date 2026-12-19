@@ -33,6 +33,16 @@ var _next_request := 1
 ## The outcome is a Spend name in lower case (&"spent", &"refused_rank", ...),
 ## &"approved" or &"denied". Only its leader reads it (audit).
 var _audits := {}
+## Child faction ID -> {"amount", "floor"}: what its parent sends down each
+## period (run_period).
+var _stipends := {}
+## Child faction ID -> credits it sends up to its parent each period.
+var _taxes := {}
+## Faction ID -> severance credits per rank step per hour of online service.
+## None: no severance (a civilian faction).
+var _severance := {}
+## "faction ID:wallet ID" -> seconds that member has served online.
+var _service := {}
 
 
 ## [param c]'s personal wallet: a player's follows their player ID (every
@@ -158,8 +168,81 @@ func audit(reader: Character, faction: Faction) -> Array[Dictionary]:
 
 ## Server, once each economy period (driven by the economy tick; tests call it
 ## by hand): starts every member's allowance afresh.
-func run_period(_factions: FactionRegistry) -> void:
+func run_period(factions: FactionRegistry) -> void:
+	for f in factions.all():
+		var parent := f.parent_faction
+		if parent == null:
+			continue
+		var stipend: Dictionary = _stipends.get(f.faction_id, {})
+		if not stipend.is_empty():
+			_pay_up_to(treasury(parent), treasury(f), stipend.amount, "stipend")
+			var short: int = stipend.floor - treasury(f).balance
+			_pay_up_to(treasury(parent), treasury(f), short, "stipend floor")
+		_pay_up_to(treasury(f), treasury(parent), _taxes.get(f.faction_id, 0), "tax")
 	_spent.clear()
+
+
+## [param child]'s parent sends it [param amount] credits each period, and
+## more if needed to bring its treasury up to [param floor] (an NPC faction's
+## floor stipend). 0 and 0: none.
+func set_stipend(child: Faction, amount: int, floor := 0) -> void:
+	if amount <= 0 and floor <= 0:
+		_stipends.erase(child.faction_id)
+	else:
+		_stipends[child.faction_id] = {"amount": maxi(amount, 0), "floor": maxi(floor, 0)}
+
+
+## [param child] sends [param amount] credits up to its parent each period.
+func set_tax(child: Faction, amount: int) -> void:
+	if amount <= 0:
+		_taxes.erase(child.faction_id)
+	else:
+		_taxes[child.faction_id] = amount
+
+
+## [param faction] pays members who leave [param per_rank_hour] credits for
+## each rank step (the lowest rank is one step) and hour of online service:
+## military severance. 0: none.
+func set_severance(faction: Faction, per_rank_hour: int) -> void:
+	if per_rank_hour <= 0:
+		_severance.erase(faction.faction_id)
+	else:
+		_severance[faction.faction_id] = per_rank_hour
+
+
+## Server: [param c] served their faction [param seconds] more online (the
+## economy tick adds it for players who are connected; tests call it by hand).
+func add_service(c: Character, seconds: int) -> void:
+	if c.faction_id == FactionRegistry.NO_FACTION or seconds <= 0:
+		return
+	var key := "%d:%d" % [c.faction_id, wallet_of(c).id]
+	_service[key] = _service.get(key, 0) + seconds
+
+
+## Server: [param c] leaves their faction. Their wallet stays theirs, and
+## everything the faction owns stays with it; a faction with severance pays
+## them (rank steps x hours served x rate, as much as its treasury holds).
+## Their service there ends, and a leader leads no more. Returns the
+## severance paid.
+func leave_faction(c: Character) -> int:
+	var faction := c.faction
+	if faction == null:
+		return 0
+	var key := "%d:%d" % [faction.faction_id, wallet_of(c).id]
+	var served: int = _service.get(key, 0)
+	_service.erase(key)
+	var owed: int = (c.rank + 1) * _severance.get(faction.faction_id, 0) * served / 3600
+	var paid := mini(owed, treasury(faction).balance)
+	ledger.transfer(treasury(faction), wallet_of(c), paid, "severance")
+	if _is_leader(c, faction):
+		faction.leader_id = 0
+	faction.remove_member(c)
+	return paid
+
+
+## Pays [param amount], or all [param from] has if less; nothing for under 1.
+func _pay_up_to(from: Account, to: Account, amount: int, reason: String) -> void:
+	ledger.transfer(from, to, mini(amount, from.balance), reason)
 
 
 func _is_leader(c: Character, faction: Faction) -> bool:

@@ -139,3 +139,67 @@ func test_the_leader_reads_an_audit_of_every_spend() -> void:
 		[who, 2000, "a Starfury", &"approved"],
 	])
 	assert_eq(economy.audit(ivanova, b5), [], "only the leader reads it")
+
+
+func test_parents_send_stipends_down_and_children_send_tax_up() -> void:
+	economy.ledger.mint(economy.treasury(ea), 10_000, "start")
+	economy.set_stipend(b5, 1000)
+	economy.set_tax(b5, 100)
+	economy.run_period(factions)
+	assert_eq(economy.treasury(b5).balance, 900, "1000 down, 100 back up")
+	assert_eq(economy.treasury(ea).balance, 9100)
+	economy.run_period(factions)
+	assert_eq(economy.treasury(b5).balance, 1800, "every period")
+
+
+func test_an_npc_faction_is_topped_up_to_its_floor() -> void:
+	economy.ledger.mint(economy.treasury(ea), 10_000, "start")
+	economy.set_stipend(b5, 0, 2500)
+	economy.ledger.mint(economy.treasury(b5), 1000, "its own")
+	economy.run_period(factions)
+	assert_eq(economy.treasury(b5).balance, 2500, "the parent makes up the difference")
+	assert_eq(economy.treasury(ea).balance, 8500, "real money, from the parent's treasury")
+	economy.run_period(factions)
+	assert_eq(economy.treasury(ea).balance, 8500, "nothing more while at the floor")
+
+
+func test_a_parent_never_pays_more_than_it_has() -> void:
+	economy.ledger.mint(economy.treasury(ea), 300, "start")
+	economy.set_stipend(b5, 1000)
+	economy.run_period(factions)
+	assert_eq(economy.treasury(b5).balance, 300, "what the parent had")
+	assert_eq(economy.treasury(ea).balance, 0)
+
+
+func test_leaving_keeps_the_wallet_and_pays_military_severance() -> void:
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_severance(b5, 10)  # 10 credits per rank step per hour online.
+	var garibaldi := _character(70, 2, b5, 3)  # Commander: rank 3, the 4th step.
+	economy.ledger.mint(economy.wallet_of(garibaldi), 500, "his own")
+	economy.add_service(garibaldi, 3600)
+	economy.add_service(garibaldi, 3600)  # The tick adds online time as it passes.
+	assert_eq(economy.leave_faction(garibaldi), 80, "(3 + 1) steps x 10 x 2 hours")
+	assert_eq(economy.wallet_of(garibaldi).balance, 580, "his wallet goes with him")
+	assert_eq(economy.treasury(b5).balance, 9920, "paid by the faction; the rest stays")
+	assert_false(70 in b5.member_ids)
+	assert_eq(garibaldi.faction_id, FactionRegistry.NO_FACTION)
+
+
+func test_service_counts_only_in_the_faction_served() -> void:
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_severance(b5, 10)
+	var garibaldi := _character(70, 2, b5, 0)
+	economy.add_service(garibaldi, 7200)
+	assert_eq(economy.leave_faction(garibaldi), 20, "the lowest rank still earns a step")
+	b5.add_member(garibaldi)
+	assert_eq(economy.leave_faction(garibaldi), 0, "rejoining starts service afresh")
+	var trader := _character(71, 3, factions.create("Free traders", true), 4)
+	economy.add_service(trader, 36_000)
+	assert_eq(economy.leave_faction(trader), 0, "no severance where none is set (civilians)")
+
+
+func test_a_leader_who_leaves_leads_no_more() -> void:
+	var sinclair := _character(72, 4, b5, 4)
+	b5.leader_id = sinclair.pilot_id
+	economy.leave_faction(sinclair)
+	assert_eq(b5.leader_id, 0)
