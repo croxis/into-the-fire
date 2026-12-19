@@ -6,6 +6,6 @@
 script = ExtResource("1_good")
 display_name = "Water"
 volume_m3 = 1.0
-base_price = 30
-min_price = 24
-max_price = 36
+base_price = 10
+min_price = 5
+max_price = 20
