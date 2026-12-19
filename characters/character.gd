@@ -157,6 +157,12 @@ func is_player() -> bool:
 	return _player_pilot_id > 0
 
 
+## The player ID (PlayerRecords) of the player this character is, kept for
+## good across respawns; 0 for an NPC.
+func get_player_id() -> int:
+	return _player_pilot_id
+
+
 ## The brain only thinks for NPCs, and only where the simulation is authoritative.
 ## Players drive their character with inputs instead.
 func _update_brain_active() -> void:

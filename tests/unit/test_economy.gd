@@ -1,0 +1,141 @@
+extends GutTest
+## Economy (slice 1): wallets, faction treasuries and the rules for faction
+## money. People come in as Characters, the way the server meets them; their
+## money stays in accounts that outlive any one character.
+
+const LADDER := ["Crewman", "Ensign", "Lieutenant", "Commander", "Captain"]
+
+var economy: Economy
+var factions: FactionRegistry
+var ea: Faction
+var b5: Faction
+
+
+func before_each() -> void:
+	economy = Economy.new()
+	factions = FactionRegistry.new()
+	ea = factions.create("Earth Alliance")
+	ea.ranks = PackedStringArray(LADDER)
+	b5 = factions.create("Babylon 5", true, true, ea)
+
+
+## A character as spawning makes one: [param player_id] 0 for an NPC.
+func _character(pilot_id: int, player_id := 0, faction: Faction = null, rank := 0) -> Character:
+	var c: Character = autofree(Character.new())
+	c.faction_registry = factions
+	c.pilot_id = pilot_id
+	c._player_pilot_id = player_id
+	c.rank = rank
+	if faction:
+		faction.add_member(c)
+	return c
+
+
+func test_a_players_wallet_outlives_their_character() -> void:
+	var first_life := _character(10, 3)
+	economy.ledger.mint(economy.wallet_of(first_life), 50, "found")
+	var respawned := _character(11, 3)  # A respawn gets a new pilot ID.
+	assert_eq(economy.wallet_of(respawned).balance, 50, "the same player, the same wallet")
+	var npc := _character(3)
+	assert_ne(economy.wallet_of(npc), economy.wallet_of(first_life),
+			"NPC pilot 3 is not player 3")
+
+
+func test_each_faction_child_factions_too_has_its_own_treasury() -> void:
+	economy.ledger.mint(economy.treasury(ea), 1000, "start")
+	assert_eq(economy.treasury(b5).balance, 0, "a child's treasury is not its parent's")
+	assert_same(economy.treasury(b5), economy.treasury(b5))
+
+
+func test_a_solo_player_founds_a_one_member_faction() -> void:
+	var sheridan := _character(20, 5)
+	economy.ledger.mint(economy.wallet_of(sheridan), 200, "savings")
+	var own := economy.found_faction(factions, sheridan, "White Star Fleet")
+	assert_null(own.parent_faction, "a top-level faction")
+	assert_eq(own.member_ids, [20] as Array[int])
+	assert_eq(own.leader_id, 20)
+	assert_eq(sheridan.faction_id, own.faction_id)
+	assert_eq(economy.treasury(own).balance, 0, "an empty treasury of its own")
+	assert_eq(economy.wallet_of(sheridan).balance, 200, "the wallet stays the player's")
+
+
+func test_spending_faction_money_needs_the_rank() -> void:
+	economy.ledger.mint(economy.treasury(b5), 1000, "start")
+	economy.set_spending_rules(b5, 2, 500, 400)  # Lieutenants and up, 500 a period.
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	var ensign := _character(30, 1, b5, 1)
+	var lieutenant := _character(31, 2, b5, 2)
+	assert_eq(economy.spend(ensign, supplier, 100, "fuel"), Economy.Spend.REFUSED_RANK)
+	assert_eq(economy.spend(lieutenant, supplier, 100, "fuel"), Economy.Spend.SPENT)
+	assert_eq(economy.treasury(b5).balance, 900)
+	assert_eq(supplier.balance, 100)
+	assert_eq(economy.wallet_of(lieutenant).balance, 0, "faction money never passes through a wallet")
+	var outsider := _character(32, 3, ea, 4)
+	assert_eq(economy.spend(outsider, supplier, 100, "fuel", b5), Economy.Spend.REFUSED_NOT_MEMBER,
+			"a parent faction's captain cannot spend a child's treasury directly")
+
+
+func test_a_member_spends_at_most_their_allowance_each_period() -> void:
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_spending_rules(b5, 2, 500, 400)
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	var ivanova := _character(40, 1, b5, 3)
+	var garibaldi := _character(41, 2, b5, 3)
+	assert_eq(economy.spend(ivanova, supplier, 300, "missiles"), Economy.Spend.SPENT)
+	assert_eq(economy.spend(ivanova, supplier, 300, "more missiles"), Economy.Spend.REFUSED_ALLOWANCE)
+	assert_eq(economy.spend(ivanova, supplier, 200, "the rest"), Economy.Spend.SPENT)
+	assert_eq(economy.spend(garibaldi, supplier, 400, "security"), Economy.Spend.SPENT,
+			"each member has their own allowance")
+	economy.run_period(factions)
+	assert_eq(economy.spend(ivanova, supplier, 300, "next period"), Economy.Spend.SPENT,
+			"a new period, a fresh allowance")
+	assert_eq(supplier.balance, 1200)
+
+
+func test_a_spend_over_the_threshold_waits_for_the_leader() -> void:
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_spending_rules(b5, 2, 500, 400)
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	var sinclair := _character(50, 1, b5, 4)
+	b5.leader_id = sinclair.pilot_id
+	var ivanova := _character(51, 2, b5, 3)
+	assert_eq(economy.spend(ivanova, supplier, 2000, "a new Starfury"), Economy.Spend.NEEDS_APPROVAL)
+	assert_eq(supplier.balance, 0, "nothing moves before the leader says so")
+	var waiting := economy.pending(b5)
+	assert_eq(waiting.size(), 1)
+	var request: Dictionary = waiting[0]
+	assert_eq([request.amount, request.reason], [2000, "a new Starfury"])
+	assert_false(economy.approve(ivanova, request.id), "only the leader approves")
+	assert_true(economy.approve(sinclair, request.id))
+	assert_eq(supplier.balance, 2000)
+	assert_eq(economy.pending(b5), [], "an approved request is done")
+	assert_false(economy.approve(sinclair, request.id), "and is paid only once")
+	assert_eq(economy.spend(ivanova, supplier, 2000, "another"), Economy.Spend.NEEDS_APPROVAL)
+	assert_true(economy.deny(sinclair, economy.pending(b5)[0].id))
+	assert_eq(supplier.balance, 2000, "a denied request pays nothing")
+	assert_eq(economy.spend(sinclair, supplier, 3000, "the leader's own"), Economy.Spend.SPENT,
+			"the leader spends without asking")
+
+
+func test_the_leader_reads_an_audit_of_every_spend() -> void:
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_spending_rules(b5, 2, 500, 400)
+	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	var sinclair := _character(60, 1, b5, 4)
+	b5.leader_id = sinclair.pilot_id
+	var ivanova := _character(61, 2, b5, 3)
+	var ensign := _character(62, 3, b5, 1)
+	economy.spend(ivanova, supplier, 300, "missiles")
+	economy.spend(ensign, supplier, 50, "coffee")
+	economy.spend(ivanova, supplier, 2000, "a Starfury")
+	economy.approve(sinclair, economy.pending(b5)[0].id)
+	var who := economy.wallet_of(ivanova).id
+	var lines := economy.audit(sinclair, b5).map(
+			func(e: Dictionary) -> Array: return [e.wallet_id, e.amount, e.reason, e.outcome])
+	assert_eq(lines, [
+		[who, 300, "missiles", &"spent"],
+		[economy.wallet_of(ensign).id, 50, "coffee", &"refused_rank"],
+		[who, 2000, "a Starfury", &"needs_approval"],
+		[who, 2000, "a Starfury", &"approved"],
+	])
+	assert_eq(economy.audit(ivanova, b5), [], "only the leader reads it")
