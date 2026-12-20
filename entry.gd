@@ -31,6 +31,9 @@ func _ready():
 	Log.log(["Launch: ", options], Log.MessageType.INFO)
 	if not options.unknown.is_empty():
 		Log.log(["Ignored arguments: ", options.unknown], Log.MessageType.INFO)
+	if options.dump_save:
+		get_tree().quit(_dump_save(options.dump_path()))
+		return
 	$network.players = $Galaxy/Players
 	jump_commands = JumpCommands.new($Galaxy)
 	jump_commands.register()
@@ -185,7 +188,16 @@ func _start_world(host_plays: bool) -> bool:
 		Log.log(["The save ", path, " is from a newer game (format ", store.get_version(), ")"],
 				Log.MessageType.ERROR)
 		return false
+	if WorldSave.migrate(store, path) != OK:  # Logged; the save is left as it was.
+		Log.log(["The save ", path, " could not be brought up to format ", WorldSave.FORMAT_VERSION],
+				Log.MessageType.ERROR)
+		return false
 	var saved := WorldSave.load_from(store)
+	if saved and not Content.registry.has(saved.scenario_id):
+		# Its mod is gone. A new world here would overwrite it (owner, #40).
+		Log.log(["The save ", path, " holds scenario ", saved.scenario_id, ", which no loaded mod has:",
+				" not loaded, nor overwritten (another --world starts a new one)"], Log.MessageType.ERROR)
+		return false
 	if saved and not Galaxy.scenario_saved(saved.scenario_id):
 		Log.log(["The save holds ", saved.scenario_id, ", which isn't kept in saves: starting a new world"],
 				Log.MessageType.WARNING)
@@ -204,6 +216,22 @@ func _start_world(host_plays: bool) -> bool:
 	var ok: bool = $Galaxy.continue_world(saved, host_plays)
 	$Galaxy.game_name = game_name
 	return ok
+
+
+## Prints the save at [param path] as text (--dump-save); the exit code:
+## 0, or 1 when there is no such save or it can't be opened. Never migrates it
+## or changes its rows (opening sets WAL mode, as the game does).
+func _dump_save(path: String) -> int:
+	if not FileAccess.file_exists(path):
+		printerr("No save at ", path)
+		return 1
+	var store := SqliteSaveStore.new()
+	if store.open(ProjectSettings.globalize_path(path)) != OK:
+		printerr("Can't open the save ", path)
+		return 1
+	print(SaveDump.text(store))
+	store.close()
+	return 0
 
 
 ## The world's save database at [param path], opened (made, with its folder,

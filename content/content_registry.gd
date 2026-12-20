@@ -156,6 +156,17 @@ func ids(kind: StringName = &"") -> Array[StringName]:
 	return result
 
 
+## The IDs of [param kind] in the order they were first registered: mod load
+## order, then manifest order (an override keeps its place). For content whose
+## order matters, such as content migrations.
+func ids_in_order(kind: StringName) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for id in _entries:  # A Dictionary keeps insertion order.
+		if _entries[id]["kind"] == kind:
+			result.append(id)
+	return result
+
+
 ## Loads the scene for [param id], or null if it is unknown or not a scene.
 func load_scene(id: StringName) -> PackedScene:
 	var path := path_of(id)

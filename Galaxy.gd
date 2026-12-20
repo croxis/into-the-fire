@@ -22,6 +22,9 @@ var active_galaxy := false
 ## [code]scenes[/code] maps path -> PackedScene. Entry sets the loading screen
 ## (in the background, on a worker thread); by default they load at once.
 var scene_loader: Callable = WorldBuilder.load_now
+## The content migrations this world knows (ContentMigrations); null: those the
+## loaded mods list. Tests set their own.
+var content_migrations: Variant = null
 ## Held while a world is being built: scene loads call back into it later.
 var _builder: WorldBuilder
 ## Server: end_world is taking the world down.
@@ -215,6 +218,8 @@ func start_new_world(host_plays := false, saved: WorldSave.Saved = null) -> bool
 		Log.log(["Scenario ", scenario_id, " not found"], Log.MessageType.ERROR)
 		return false
 	Log.log(["Building the world from ", scenario_id], Log.MessageType.QUESTION)
+	if saved == null:  # Its scenario already has every migration's content.
+		state.migrations = ContentMigrations.names(known_migrations())
 	listen_host = host_plays
 	if state.world_seed == 0:  # A restart keeps it: a client joining meanwhile was sent it.
 		state.world_seed = randi_range(1, 0x7fffffff)
@@ -245,6 +250,7 @@ func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
 		Log.log(["The save of ", saved.game_name, " was made with other mods: ",
 				ContentRegistry.compare_signatures(Content.registry.signature(), saved.mods)],
 				Log.MessageType.WARNING)
+	ContentMigrations.run(saved, known_migrations())  # On its records, before they're built.
 	saved.restore(self, saved.objects != null)
 	var tick := WorldClock.at_rate(saved.tick, saved.tickrate)
 	WorldClock.set_tick(tick)
@@ -252,6 +258,16 @@ func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
 			factions.size(), " factions, ", state.players.size(), " players, ",
 			saved.objects.size() if saved.objects else -1, " objects"], Log.MessageType.INFO)
 	return start_new_world(host_plays, saved)
+
+
+## The content migrations this world knows, in the order they run.
+func known_migrations() -> Array[ContentMigration]:
+	var out: Array[ContentMigration] = []
+	if content_migrations == null:
+		out = ContentMigrations.known(Content.registry)
+	else:
+		out.assign(content_migrations)
+	return out
 
 
 ## This world's scenario keeps its worlds in saves (Scenario.saved): not a

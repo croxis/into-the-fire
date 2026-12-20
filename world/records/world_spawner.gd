@@ -10,17 +10,26 @@ extends RefCounted
 ## Builds every record in [param records] into its system in [param systems]
 ## (system content ID -> node; see [method spawn]), in order. One whose system
 ## isn't there (its scene failed to load, logged where it was loaded) is left
-## out. Returns the objects built.
+## out. So is one whose content no loaded mod has (a mod removed, saves #40):
+## one warning per missing ID; a save keeps its rows (ObjectSave.note_built).
+## Returns the objects built.
 static func spawn_all(records: Array[ObjectRecord], systems: Dictionary, content: ContentRegistry,
 		registry: FactionRegistry, peer_id: int, air_groups: AirGroups = null) -> Array[SpaceObject]:
 	var built: Array[SpaceObject] = []
+	var missing := {}  # content ID -> how many objects
 	for record in records:
 		var system: Node = systems.get(record.system)
 		if system == null:
 			continue
+		if not content.has(record.content_id):
+			missing[record.content_id] = missing.get(record.content_id, 0) + 1
+			continue
 		var object := spawn(record, system, content, registry, peer_id, air_groups)
 		if object:
 			built.append(object)
+	for id: StringName in missing:
+		Log.log(["Content ", id, " is missing (mod removed?): ", missing[id],
+				" object(s) not built, kept in the save"], Log.MessageType.WARNING)
 	return built
 
 

@@ -19,8 +19,12 @@ extends RefCounted
 
 ## The save format. Raise it with a migration (#40) when a table changes.
 ## 2: objects and their components (#39); a format 1 save has none, and its
-## objects come from its scenario.
-const FORMAT_VERSION := 2
+## objects come from its scenario. 3: the content migrations applied (#40).
+## An older save is brought up to it by FormatMigrations (migrate).
+const FORMAT_VERSION := 3
+
+## Content migrations applied to this world, by name, in the order they ran.
+const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
 
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
@@ -51,12 +55,13 @@ const SCHEMA := [
 			+ " PRIMARY KEY (carrier_id, place))",
 	"CREATE TABLE IF NOT EXISTS air_group_pilots (carrier_id BIGINT, wing TEXT, place BIGINT, pilot_id BIGINT,"
 			+ " PRIMARY KEY (carrier_id, wing, place))",
+	MIGRATIONS_TABLE,
 ]
 
 ## Every table a save rewrites, emptied first.
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
-		"air_group_wings", "air_group_pilots"]
+		"air_group_wings", "air_group_pilots", "migrations"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -77,6 +82,13 @@ static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 ## knows. A newer game's save is neither loaded nor overwritten (entry stops).
 static func readable(store: SaveStore) -> bool:
 	return store.get_version() <= FORMAT_VERSION
+
+
+## Brings an older save in [param store] up to FORMAT_VERSION
+## (FormatMigrations), first copying it beside [param save_path] when given.
+## Call after readable, before load_from.
+static func migrate(store: SaveStore, save_path := "") -> Error:
+	return FormatMigrations.migrate(store, FormatMigrations.steps(), save_path)
 
 
 ## The world saved in [param store], or null when it holds none (or can't be
@@ -110,6 +122,9 @@ static func load_from(store: SaveStore) -> Saved:
 	saved.objectives = _load_objectives(store)
 	saved.air_groups = _load_air_groups(store)
 	saved.objects = ObjectSave.load_from(store)
+	if store.has_table("migrations"):  # Format 3 and later.
+		for row in store.query("SELECT name FROM migrations ORDER BY place"):
+			saved.migrations.append(StringName(row.name))
 	return saved
 
 
@@ -155,6 +170,10 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 				out.append(["INSERT INTO air_group_pilots (carrier_id, wing, place, pilot_id) VALUES (?, ?, ?, ?)",
 						[carrier.carrier_id, wing.name, slot, pilot_id]])
 				slot += 1
+	var place := 0
+	for migration: StringName in state.migrations:
+		out.append(["INSERT INTO migrations (name, place) VALUES (?, ?)", [String(migration), place]])
+		place += 1
 	if objects == null:
 		objects = ObjectSave.new()
 	out.append_array(objects.statements(WorldSpawner.capture(galaxy)))
@@ -329,6 +348,8 @@ class Saved:
 	## Its objects (records) and what their tables hold; null for a format 1
 	## save, which kept none.
 	var objects: ObjectSave
+	## The content migrations applied to it, in order (ContentMigrations).
+	var migrations: Array[StringName] = []
 
 	## Puts these records into [param galaxy]. [param with_object_records]
 	## false leaves out what points at objects (objectives, air groups): for a
@@ -341,6 +362,7 @@ class Saved:
 		galaxy.factions = factions
 		galaxy.state.players = players
 		galaxy.ids = ids  # Hands the counter to the objective board too.
+		galaxy.state.migrations = migrations
 		if with_object_records:
 			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
 			galaxy.state.air_groups = air_groups

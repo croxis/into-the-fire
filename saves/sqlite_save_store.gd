@@ -95,6 +95,22 @@ func has_table(table: String) -> bool:
 	return not query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).is_empty()
 
 
+func tables() -> PackedStringArray:
+	var out := PackedStringArray()
+	for row in query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"):
+		out.append(String(row.name))
+	return out
+
+
+func backup_to(path: String) -> Error:
+	# VACUUM INTO refuses an existing file. The file is written by SQLite, so
+	# it needs an OS path, not user://.
+	var os_path := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(os_path) and DirAccess.remove_absolute(os_path) != OK:
+		return ERR_CANT_CREATE
+	return execute("VACUUM INTO ?", [os_path])
+
+
 func version_statement(version: int) -> Array:
 	# A PRAGMA takes no bindings: the int is formatted in, never a string.
 	# SQLite keeps user_version in the file header, inside the transaction.

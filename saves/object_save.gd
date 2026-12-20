@@ -66,6 +66,9 @@ var _lasting := {}
 ## Object ID -> rows: loaded but not built (its content or system is missing,
 ## a mod removed). Left in the save as they are, for a boot that can build them.
 var _unbuilt := {}
+## IDs in _unbuilt the database doesn't hold yet (a content migration added
+## them, #40): the next save inserts them.
+var _unbuilt_unsaved := {}
 ## Object ID -> its objects row, destroyed: this world's tombstones. A new
 ## world has none, so its first save drops an old world's (whose IDs its own
 ## may reuse).
@@ -95,8 +98,12 @@ func statements(objects: Array[ObjectRecord]) -> Array:
 		_written = {}
 		for id: int in _unbuilt:
 			_insert_all(_unbuilt[id], inserts)
+		_unbuilt_unsaved.clear()
 		for id: int in _tombstones:
 			inserts.append([_insert_sql("objects"), _tombstones[id]])
+	for id: int in _unbuilt_unsaved:
+		_insert_all(_unbuilt[id], inserts)
+	_unbuilt_unsaved.clear()
 	var seen := {}
 	for record in objects:
 		var id := record.object_id
@@ -148,12 +155,19 @@ func forget() -> void:
 ## [param objects] were built from the loaded records: which stay as
 ## tombstones once gone (whether one is a station comes from its scene, not
 ## its rows). A loaded record not among them couldn't be built (its content or
-## system is missing): its rows stay in the save as they are.
+## system is missing): its rows stay in the save as they are. One the save
+## doesn't hold yet (a content migration added it) is written by the next save,
+## so the migration marked applied never loses it.
 func note_built(objects: Array[SpaceObject]) -> void:
 	var built := {}
 	for object in objects:
 		built[object.ship_id] = true
 		_lasting[object.ship_id] = not (object is Ship) or (object as Ship).is_station
+	for record in records:
+		var id := record.object_id
+		if not built.has(id) and not _written.has(id):
+			_unbuilt[id] = _rows_of(record)
+			_unbuilt_unsaved[id] = true
 	for id: int in _written.keys():
 		if not built.has(id):
 			_unbuilt[id] = _written[id]

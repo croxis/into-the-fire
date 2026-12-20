@@ -73,6 +73,22 @@ if [ -z "$saved_objects" ] || [ "$saved_objects" -le 0 ] || [ "$saved_objects" !
 fi
 grep -qF "Saved " "$work/boot2.log" || { echo "FAIL: boot 2 did not save as it quit"; failed=1; }
 
+# The dump tool (#40) prints the save it left: the current format, its objects,
+# never a login's hash.
+if ! timeout 120 "$godot" --headless --path "$project" --dump-save=smoke --save-dir="$work/saves" \
+		>"$work/dump.txt" 2>"$work/dump.err"; then
+	echo "FAIL: --dump-save exited with an error"
+	cat "$work/dump.err"
+	failed=1
+fi
+format="$(grep -oE '^format [0-9]+' "$work/dump.txt")"
+dumped_objects="$(grep -oE '^== objects: [0-9]+ rows? ==' "$work/dump.txt" | grep -oE '[0-9]+')"
+echo "Save restart: dump shows ${format:-no format}, ${dumped_objects:-no} object rows"
+if [ -z "$format" ] || [ -z "$dumped_objects" ] || [ "$dumped_objects" -lt "${saved_objects:-1}" ]; then
+	echo "FAIL: the dump is missing the save's format or objects"
+	failed=1
+fi
+
 if [ "$failed" -ne 0 ]; then
 	echo "Save restart smoke failed. Logs: $work (kept)"
 	trap - EXIT

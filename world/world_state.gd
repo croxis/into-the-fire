@@ -30,6 +30,9 @@ var objectives := ObjectiveBoard.new(ids)
 var air_groups := AirGroups.new()
 ## Server: the players this world knows (logins). Empty on clients.
 var players := PlayerRecords.new()
+## Server: the content migrations applied to this world, by name, in the
+## order they ran (ContentMigrations, saves #40). A new world has every known one.
+var migrations: Array[StringName] = []
 ## Server: the world's money: accounts, transfers, faction spending rules.
 ## Not sent to clients yet.
 var economy := Economy.new()

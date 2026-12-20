@@ -12,7 +12,18 @@ doc's Saves section; build slices are GitLab #36-#43.
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION`; raise it with a migration (#40). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (3). Tests: `test_world_save.gd`.
+- Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
+  one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
+  copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the
+  boot. 1->2 creates nothing (no `objects` table = objects from the scenario). Content: `ContentMigration`
+  scripts listed in a manifest's `[migration]` section, run in registration order by `ContentMigrations.run`
+  in `continue_world`, on the save's records before they are built; applied names in the `migrations` table
+  (`WorldState.migrations`). A new world marks every known one applied; a save without objects, or of another
+  scenario (`scenarios`), marks without running. Tests: `test_format_migrations.gd`, `test_content_migrations.gd`.
+- A missing content ID (mod removed) is skipped with one warning per ID (`WorldSpawner.spawn_all`), rows kept.
+  A save whose scenario no mod has refuses to boot (it would be overwritten). `--dump-save` prints a save
+  (`SaveDump`, salts and hashes hidden; `test_save_dump.gd`).
 - `ObjectSave` (#39, format 2): `objects` plus one table per component (`object_motion`, `_hull`,
   `_systems`, `_rails`, `_jump_drive`, `_crew`), vectors split into columns. No row, or no table (older
   save): null component, the scene's defaults. Saves write only changed rows: it remembers what it last

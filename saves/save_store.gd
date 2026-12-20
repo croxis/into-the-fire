@@ -64,6 +64,19 @@ func has_table(_table: String) -> bool:
 	return false
 
 
+## Every table's name, sorted (SQLite: sqlite_master, leaving out its own
+## tables; PostgreSQL: information_schema). For the dump tool.
+func tables() -> PackedStringArray:
+	return PackedStringArray()
+
+
+## Writes a copy of the whole database to the file [param path] (an absolute
+## or `user://` path), replacing any file there: a backup before a format
+## migration (SQLite: VACUUM INTO, a consistent copy while open).
+func backup_to(_path: String) -> Error:
+	return ERR_UNAVAILABLE
+
+
 ## Sets the save format's version (see get_version).
 func set_version(version: int) -> Error:
 	return transaction([version_statement(version)])

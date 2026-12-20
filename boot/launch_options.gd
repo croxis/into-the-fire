@@ -40,6 +40,10 @@ var save_dir := ""
 ## --world=NAME: the world's save, NAME.sqlite in save_dir; letters, digits,
 ## _ and - only. Players see --game, not this.
 var world := "default"
+## --dump-save=WORLD|PATH: print that save as text (SaveDump) and quit; a
+## world name is looked up in save_dir (or DEFAULT_SAVE_DIR), anything with a
+## "/" or ending ".sqlite" is a path. Empty: no dump.
+var dump_save := ""
 ## --autosave=MINUTES: how often the world is saved while it runs; 0 for never
 ## (it is still saved on a clean shutdown).
 var autosave_minutes := 10.0
@@ -177,6 +181,8 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			options.world = w
 		else:
 			options.unknown.append("--world=" + w)
+	if flags.get("dump-save", "") != "":
+		options.dump_save = flags["dump-save"]
 	if flags.has("autosave"):
 		var a: String = flags["autosave"]
 		if a.is_valid_float() and float(a) >= 0.0:
@@ -194,7 +200,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save"]:
 			options.unknown.append("--" + key)
 	return options
 
@@ -202,6 +208,15 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 ## The world's save file (save_dir/world.sqlite), or "" when it isn't saved.
 func save_path() -> String:
 	return save_dir.path_join(world + ".sqlite") if save_dir else ""
+
+
+## The save file --dump-save names, or "" when none.
+func dump_path() -> String:
+	if dump_save.is_empty():
+		return ""
+	if "/" in dump_save or dump_save.ends_with(".sqlite"):
+		return dump_save
+	return (save_dir if save_dir else DEFAULT_SAVE_DIR).path_join(dump_save + ".sqlite")
 
 
 ## Arguments for restarting the game with XR on or off (the in-game VR setting).

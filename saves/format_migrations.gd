@@ -1,0 +1,60 @@
+class_name FormatMigrations
+extends RefCounted
+## Brings an older save's layout up to this game's format (saves slice 5, #40),
+## before it is read. The format is the save's version (SaveStore.get_version,
+## SQLite's PRAGMA user_version); WorldSave.FORMAT_VERSION is the last step's.
+##
+## A step is `{to = int, name = String, statements = Callable(store) -> Array}`:
+## the statements take a save from format `to - 1` to `to`. Each step is one
+## transaction with its version stamp, so a save is always wholly one format: a
+## failed step rolls back and leaves the save at the last format that worked.
+## Steps are portable SQL, like every save (SaveStore).
+##
+## Content added after a world started is not a format step: see
+## ContentMigrations.
+
+
+## The game's steps, in order. Never edit a step once released: add one.
+static func steps() -> Array:
+	return [
+		# Objects and their components (#39). Tables only added, and left
+		# uncreated: a save with no objects table takes its objects from its
+		# scenario (WorldSave.Saved.objects null), so empty ones would erase them.
+		{to = 2, name = "object tables", statements = func(_store: SaveStore) -> Array: return []},
+		# Content migrations applied (#40). Empty: a world from before them has
+		# applied none, so every one it lacks runs on its next continue.
+		{to = 3, name = "content migrations", statements = func(_store: SaveStore) -> Array:
+			return [[WorldSave.MIGRATIONS_TABLE]]},
+	]
+
+
+## Runs every step of [param steps] above [param store]'s format, in order.
+## A new (empty) database is left alone: its first save writes the current
+## format. Before the first step, a copy of the save goes to
+## `<save_path>.format<N>.bak` (N: its format before) when [param save_path]
+## is given; if the copy fails, nothing is changed.
+static func migrate(store: SaveStore, steps: Array, save_path := "") -> Error:
+	var version := store.get_version()
+	if version == 0:
+		return OK
+	var copied := save_path.is_empty()
+	for step: Dictionary in steps:
+		if step.to <= version:
+			continue
+		if not copied:
+			var backup := "%s.format%d.bak" % [save_path, version]
+			var err := store.backup_to(backup)
+			if err != OK:
+				push_error("FormatMigrations: could not copy the save to %s (%s); not migrated"
+						% [backup, error_string(err)])
+				return err
+			copied = true
+		var statements: Array = step.statements.call(store)
+		statements.append(store.version_statement(step.to))
+		var err := store.transaction(statements)
+		if err != OK:
+			push_error("FormatMigrations: format step %d (%s) failed (%s); the save stays at format %d"
+					% [step.to, step.name, error_string(err), version])
+			return err
+		version = step.to
+	return OK

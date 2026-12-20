@@ -6,6 +6,30 @@ extends GutTest
 var store: SaveStore
 
 
+## A scenario update: a Starfury parked off Babylon 5, added to worlds that
+## started before it (#40).
+class AddParkedStarfury:
+	extends ContentMigration
+
+	var runs := 0
+	var content_id := &"b5:aurora_starfury"
+
+	func _init() -> void:
+		id = &"test:parked_starfury"
+
+	func migrate(world: WorldSave.Saved) -> void:
+		runs += 1
+		var ship := ObjectRecord.new()
+		ship.object_id = world.ids.next_ship()
+		ship.kind = &"ship"
+		ship.content_id = content_id
+		ship.name = "Parked"
+		ship.system = &"b5:ran"
+		ship.motion = ObjectRecord.Motion.new()
+		ship.motion.position = Vector3(500, 0, 500)
+		add_object(world, ship)
+
+
 func before_each() -> void:
 	store = SqliteSaveStore.new()
 	assert_eq(store.open(":memory:"), OK)
@@ -182,9 +206,108 @@ func test_a_lost_hull_is_not_lost_again_after_a_load() -> void:
 	assert_false(loaded.is_queued_for_deletion(), "still kept")
 
 
+## Turns the save in [member store] into a format 1 one: no object tables, no
+## content migrations (#38's layout).
+func _make_format_1() -> void:
+	var drops := []
+	for table in ["objects", "object_motion", "object_hull", "object_systems", "object_rails",
+			"object_jump_drive", "object_crew", "migrations"]:
+		drops.append(["DROP TABLE IF EXISTS " + table])
+	drops.append(store.version_statement(1))
+	assert_eq(store.transaction(drops), OK)
+
+
+func test_a_format_1_save_is_migrated_and_still_takes_its_objects_from_the_scenario() -> void:
+	var before := _save_a_played_world()
+	_make_format_1()
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	var saved := WorldSave.load_from(store)
+	assert_null(saved.objects, "format 1 kept no objects: none made up by the migration")
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(saved))
+	assert_gt(_objects(galaxy).size(), 0, "objects from the scenario")
+	assert_eq(galaxy.factions.size(), before.factions, "the save's records")
+
+
 func test_a_save_from_a_newer_game_is_not_loaded() -> void:
 	_save_a_played_world()
 	store.set_version(WorldSave.FORMAT_VERSION + 1)
 	assert_false(WorldSave.readable(store), "never loaded, nor overwritten by a new world")
 	store.set_version(WorldSave.FORMAT_VERSION)
 	assert_true(WorldSave.readable(store))
+
+
+func _named(galaxy: Galaxy, ship_name: String) -> Array:
+	return _objects(galaxy).values().filter(func(o: SpaceObject) -> bool: return o.name == ship_name)
+
+
+func test_a_content_migration_reaches_an_older_world_once() -> void:
+	_save_a_played_world()  # Saved before the migration existed.
+	var migration := AddParkedStarfury.new()
+	var galaxy := _galaxy()
+	galaxy.content_migrations = [migration]
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	assert_eq(_named(galaxy, "Parked").size(), 1, "the new content is built")
+	var id: int = _named(galaxy, "Parked")[0].ship_id
+	assert_eq(WorldSave.save(galaxy, store, 6000, galaxy.saver.objects), OK)
+	remove_child(galaxy)
+	galaxy.free()
+
+	var again := _galaxy()
+	again.content_migrations = [migration]
+	assert_true(again.continue_world(WorldSave.load_from(store)))
+	assert_eq(migration.runs, 1, "run once, on the first continue")
+	assert_eq(_named(again, "Parked").size(), 1, "kept, not added twice")
+	assert_eq(_named(again, "Parked")[0].ship_id, id, "with the ID it was given")
+
+
+func test_a_new_world_has_every_known_migration_applied() -> void:
+	var migration := AddParkedStarfury.new()
+	var first := _galaxy()
+	first.content_migrations = [migration]
+	assert_true(first.start_new_world())
+	assert_eq(WorldSave.save(first, store, 5000), OK)
+	remove_child(first)
+	first.free()
+	var saved := WorldSave.load_from(store)
+	assert_eq(saved.migrations, [&"test:parked_starfury"], "its scenario already has that content")
+	var galaxy := _galaxy()
+	galaxy.content_migrations = [migration]
+	assert_true(galaxy.continue_world(saved))
+	assert_eq(migration.runs, 0)
+	assert_eq(_named(galaxy, "Parked").size(), 0)
+
+
+func test_an_object_whose_mod_is_gone_is_skipped_and_kept_in_the_save() -> void:
+	var first := _galaxy()
+	assert_true(first.start_new_world())
+	var ship := _crewed_ship(first)
+	var id := ship.ship_id
+	var others := _objects(first).size() - 1
+	assert_eq(WorldSave.save(first, store, 5000), OK)
+	remove_child(first)
+	first.free()
+	assert_eq(store.execute("UPDATE objects SET content_id = 'gone:corvette' WHERE id = ?", [id]), OK)
+
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)), "no crash, no error")
+	assert_false(_objects(galaxy).has(id), "not built")
+	assert_eq(_objects(galaxy).size(), others, "the rest is")
+	assert_eq(WorldSave.save(galaxy, store, 6000, galaxy.saver.objects), OK)
+	assert_eq(store.query("SELECT content_id FROM objects WHERE id = ?", [id]), [{"content_id": "gone:corvette"}],
+			"kept for when the mod comes back")
+	assert_gt(store.query("SELECT pilot_id FROM object_crew WHERE object_id = ?", [id]).size(), 0, "with its crew")
+
+
+func test_an_object_a_migration_adds_but_cannot_build_is_still_saved() -> void:
+	_save_a_played_world()
+	var migration := AddParkedStarfury.new()
+	migration.content_id = &"gone:corvette"  # Its mod isn't loaded on this server.
+	var galaxy := _galaxy()
+	galaxy.content_migrations = [migration]
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	assert_eq(_named(galaxy, "Parked").size(), 0, "not built")
+	assert_eq(WorldSave.save(galaxy, store, 6000, galaxy.saver.objects), OK)
+	assert_eq(store.query("SELECT content_id FROM objects WHERE name = 'Parked'"), [{"content_id": "gone:corvette"}],
+			"saved with the migration's name: built once its mod is back, never lost")
