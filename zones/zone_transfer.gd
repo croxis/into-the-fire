@@ -61,6 +61,8 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	# a player, and Godot refuses an RPC to a peer that can't see the node.
 	for pilot: Character in seats:
 		_seat(moved, pilot, seats[pilot], galaxy)
+		if galaxy:
+			galaxy.saver.note(pilot, &"jump")  # Players only (#41), seated: where they are now.
 	Log.log(["Moved ", moved.name, " to ", to.name], Log.MessageType.SUCCESS)
 	return moved
 

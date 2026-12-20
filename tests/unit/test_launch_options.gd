@@ -301,3 +301,18 @@ func test_autosave_minutes_and_off() -> void:
 func test_a_world_name_with_a_newline_is_refused() -> void:
 	var o := LaunchOptions.parse(PackedStringArray(["--server", "--world=smoke\n"]))
 	assert_eq(o.world, "default")
+
+
+func test_absent_players_and_their_grace() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server"]))
+	assert_eq(o.absent_players, AbsentPlayers.Mode.DOCK, "docked by default")
+	assert_eq(o.absent_grace_minutes, 5.0)
+	o = LaunchOptions.parse(PackedStringArray(["--server", "--absent-players=ai", "--absent-grace=0.5"]))
+	assert_eq(o.absent_players, AbsentPlayers.Mode.AI)
+	assert_eq(o.absent_grace_minutes, 0.5)
+	assert_eq(o.unknown, PackedStringArray())
+	var bad := LaunchOptions.parse(PackedStringArray(["--server", "--absent-players=eject", "--absent-grace=-2"]))
+	assert_eq(bad.absent_players, AbsentPlayers.Mode.DOCK)
+	assert_eq(bad.absent_grace_minutes, 5.0)
+	assert_has(bad.unknown, "--absent-players=eject")
+	assert_has(bad.unknown, "--absent-grace=-2")

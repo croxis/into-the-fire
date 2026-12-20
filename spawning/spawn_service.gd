@@ -190,14 +190,25 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String, 
 		Log.log(["Spawn refused for ", player.name, ": ", refusal], Log.MessageType.WARNING)
 		return
 	_enter_system.rpc_id(remote_id, at[0])
+	enter_world(spawn_ship, player.name, faction, remote_id, player.player_id, wing)
+
+
+## Server: player [param player_id] (playing from [param peer]) enters the world
+## as a new pilot named [param player_name] of [param faction], aboard
+## [param spawn_ship], in [param wing] of its air group (checked: check_wing; empty,
+## the smallest), and the journal keeps it (#41). Returns the character, or
+## null when the ship is full.
+func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: int, player_id: int,
+		wing := "") -> Character:
 	var player_pilot := spawn_ship.spawn_crew(
-			Character.pilot_data(player.name, faction_id, remote_id, _galaxy.ids.next_pilot(),
-				player.player_id))
+			Character.pilot_data(player_name, faction.faction_id, peer, _galaxy.ids.next_pilot(), player_id))
 	if player_pilot == null:
-		return
+		return null
 	faction.add_member(player_pilot)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
 	join_air_group(spawn_ship, player_pilot, wing)
+	_galaxy.saver.note(player_pilot, &"spawn", spawn_ship)
+	return player_pilot
 
 
 ## Server: a player who spawned aboard [param carrier] joins [param wing] of
@@ -298,8 +309,11 @@ func on_ship_destroyed(ship: Ship) -> void:
 		var carrier := system.nearest_carrier_for(old_pilot, ship) \
 				if system and rules.respawns(old_pilot) else null
 		#TODO: Generalize this to a multicrew craft
-		if carrier == null or carrier.spawn_crew(old_pilot.serialize()) == null:
+		var respawned := carrier.spawn_crew(old_pilot.serialize()) if carrier else null
+		if respawned == null:
 			_died(old_pilot)
+		else:
+			_galaxy.saver.note(respawned, &"spawn", carrier)
 	_carrier_lost(ship, system)
 
 
@@ -325,3 +339,4 @@ func _carrier_lost(ship: Ship, system: System) -> void:
 ## player spawns again as a new pilot, with a new pilot ID.
 func _died(pilot: Character) -> void:
 	_galaxy.state.air_groups.remove(pilot.pilot_id)
+	_galaxy.saver.note_death(pilot)

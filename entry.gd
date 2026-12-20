@@ -204,6 +204,8 @@ func _start_world(host_plays: bool) -> bool:
 		saved = null
 	$Galaxy.saver.store = store
 	$Galaxy.saver.interval_seconds = options.autosave_minutes * 60.0
+	$Galaxy.absent.mode = options.absent_players
+	$Galaxy.absent.grace_ticks = roundi(options.absent_grace_minutes * 60.0 * NetworkTime.tickrate)
 	if saved == null:
 		Log.log(["New world, saved to ", path], Log.MessageType.INFO)
 		return $Galaxy.start_new_world(host_plays)

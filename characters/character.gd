@@ -55,6 +55,11 @@ var player_connected := true
 ## (AirGroups.smallest_wing) and they hold no objectives. Duty cycles wait for
 ## personnel management. Kept in serialize, so it goes with them aboard.
 var on_duty := true
+## Server: the AI flies this player's character while they are away (a restart's
+## AbsentPlayers, AI setting): its brain runs and its AiPilot steers, as for an
+## NPC, until they log back in (pilot_rejoined). Not kept: aboard after docking,
+## it waits.
+var ai_flies := false
 @export var pilot_id: int
 ## Its wing: the ship ID of the carrier whose air group it flies in (0: none)
 ## and the wing's name. The server copies these from AirGroups (AirGroups.tag),
@@ -169,7 +174,7 @@ func _update_brain_active() -> void:
 	# restore() can set _player_pilot_id before the node enters the tree.
 	if not _brain_initialized:
 		return
-	hsm.set_active(multiplayer.is_server() and not is_player())
+	hsm.set_active(multiplayer.is_server() and (not is_player() or ai_flies))
 
 
 ## A player's own client: its InputsSync goes to nobody. Remote pilots send
@@ -213,6 +218,24 @@ func pilot_rejoined(peer: int) -> void:
 	_first_remote_input_logged = false
 	player_connected = true
 	on_duty = true
+	if ai_flies:
+		set_ai_flies(false)
+		var galaxy := Galaxy.find_for(self)
+		if galaxy:  # The AI's order home goes with it: they fly where they like.
+			for o in galaxy.state.objectives.assigned_to(pilot_id):
+				if o.type == Objective.Type.DOCK:
+					galaxy.state.objectives.cancel(o.id)
+
+
+## Server: the AI flies this character (true) or its player does (false): see ai_flies.
+func set_ai_flies(flies: bool) -> void:
+	ai_flies = flies
+	_update_brain_active()
+	# Seated while its brain was off (a player's), it never heard move_console
+	# (Console.occupy): its console's trees run only in OperatingConsoleState.
+	if flies and _brain_initialized and current_console \
+			and hsm.get_active_state() != $BrainHSM/OperatingConsoleState:
+		hsm.dispatch(&"move_console")
 
 
 func _resolve_seat() -> void:
@@ -278,7 +301,8 @@ func _apply_input(_dt: float, tick: int) -> void:
 	if not helm and not turret:
 		return
 	var r: Dictionary
-	var source := input_source(multiplayer.is_server(), is_player(), _plays_here())
+	var source := InputSource.AI if ai_flies and multiplayer.is_server() \
+			else input_source(multiplayer.is_server(), is_player(), _plays_here())
 	if source == InputSource.CHANNEL and not player_connected:
 		r = InputChannel.make_record(tick, Vector3.ZERO, Vector3.ZERO)  # Away: hands off.
 	elif source == InputSource.AI and not helm:
@@ -444,6 +468,7 @@ func serialize() -> Dictionary:
 	payload["pilot_id"] = pilot_id
 	payload["rank"] = rank
 	payload["on_duty"] = on_duty
+	payload["player_connected"] = player_connected
 	payload["wing_carrier_id"] = wing_carrier_id
 	payload["wing"] = wing
 	# Objectives are not part of a character: the world's ObjectiveBoard knows
@@ -470,6 +495,7 @@ func restore(payload: Dictionary):
 	pilot_id = payload["pilot_id"]
 	rank = payload.get("rank", 0)
 	on_duty = payload.get("on_duty", true)
+	player_connected = payload.get("player_connected", true)
 	wing_carrier_id = payload.get("wing_carrier_id", 0)
 	wing = payload.get("wing", "")
 

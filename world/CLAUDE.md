@@ -18,7 +18,7 @@ A world's ships, stations and gates pass through plain records on their way to n
   is in the world, so its faction owns it; crew through `Ship.spawn_crew`, seated, in their carrier's air
   group). `record_of` (`SpaceObject.to_record`) and `capture(galaxy)` write back: only when asked, before
   a save, never per tick. The two directions sit together so they stay inverses (`test_world_records.gd`).
-- Not in records: player characters (they come back through their logins), the AI's blackboard, and
+- Not in records: player characters (the player journal keeps them, `saves/CLAUDE.md`), the AI's blackboard, and
   objects with `kept_in_saves` false (a jump drive's vortex, nav beacons: remade from other state). A
   record's `wings` seed a scenario's empty wings; the world's `AirGroups` keeps them after that.
 - `ScenarioLoader.populate` and `spawn_crew` stay as wrappers (tests, `WaveDirector`). `ZoneTransfer.move`

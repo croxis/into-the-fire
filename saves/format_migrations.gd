@@ -25,6 +25,10 @@ static func steps() -> Array:
 		# applied none, so every one it lacks runs on its next continue.
 		{to = 3, name = "content migrations", statements = func(_store: SaveStore) -> Array:
 			return [[WorldSave.MIGRATIONS_TABLE]]},
+		# The player journal (#41). Empty: a world from before it kept no player
+		# characters, so its players pick a spawn as they did.
+		{to = 4, name = "player journal", statements = func(_store: SaveStore) -> Array:
+			return [[PlayerJournal.TABLE]]},
 	]
 
 

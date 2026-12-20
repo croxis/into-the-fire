@@ -12,7 +12,7 @@ doc's Saves section; build slices are GitLab #36-#43.
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION` (3). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (4). Tests: `test_world_save.gd`.
 - Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
   one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
   copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the
@@ -51,8 +51,23 @@ doc's Saves section; build slices are GitLab #36-#43.
   added later. SIGTERM and SIGINT quit cleanly (and so
   save) only with godot-custom's patch 0003 (4.8-itf.7 and later; stock Godot dies at once); a second signal
   or SIGKILL keeps only the last autosave.
-- Not kept yet: cargo holds (an economy slice that trades), deck queues, turret aim, players' seats (they
-  pick a spawn after a restart; their ship stays where it was), the economy's ledger (#42), the journal (#41).
+- Player journal (#41, format 4, `PlayerJournal`; owner 2026-12-20): `player_characters`, one latest row per
+  player character (ship, seat, home carrier, the ship's system and motion), not an event log. Upserted in a
+  small queued transaction on spawn, launch, dock, jump (`WorldSaver.note`, called from `SpawnService`,
+  `ShipLaunch`, `DockingPolicy`, `ZoneTransfer`); death deletes it; every save rewrites them all, so
+  characters come back after any restart. The writer queue is FIFO: a note after an autosave lands after it.
+  `continue_world` runs `PlayerJournal.replay` after content migrations: rows newer than the save's tick
+  move their ship (a jump), `ObjectSave.drop` the craft a dock ended, and a pilot whose craft the save lacks
+  (launched after it) goes back aboard their home carrier (owner: not rebuilt). `WorldBuilder` then
+  `restore`s them away (peer 0, `player_connected` false, off duty); a login resumes them as a dropped
+  player. `AbsentPlayers` (`Galaxy.absent`): after `--absent-grace` minutes of game time (a paused world
+  waits), one not back is docked aboard the nearest carrier on their side in their system
+  (`DockingPolicy.bring_aboard`) or, `--absent-players=ai`, given a DOCK order and flown by their brain
+  (`Character.ai_flies`) until they log in. Money moves wait for the ledger (#42). Tests:
+  `test_player_journal.gd`, `test_journal_recovery.gd` (crash = galaxy freed with no save),
+  `test_absent_players.gd`.
+- Not kept yet: cargo holds (an economy slice that trades), deck queues, turret aim, the economy's ledger
+  (#42).
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts
   pass a temporary `--save-dir`, so test runs never touch `user://saves`.

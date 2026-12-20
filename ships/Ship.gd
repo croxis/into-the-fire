@@ -385,11 +385,16 @@ func spawn_crew(data: Dictionary) -> Character:
 	if galaxy:
 		galaxy.fog.refresh()  # Their client may only now know this ship (N5a2).
 	if pilot.is_player():
-		set_camera.rpc_id(pilot.multiplayer_id)
+		# Only to a connected player: an away one (the journal brings them back
+		# with peer 0, and rpc_id(0) is everyone) gets their view on rejoining.
+		var reachable := pilot.player_connected and (pilot.multiplayer_id == multiplayer.get_unique_id()
+				or pilot.multiplayer_id in multiplayer.get_peers())
+		if reachable:
+			set_camera.rpc_id(pilot.multiplayer_id)
 		# A carrier with a ready room seats arriving players there (its HUD has
 		# Launch); otherwise they are passengers with the passenger HUD.
 		var room := ready_room()
-		if room == null or not room.occupy(pilot):
+		if (room == null or not room.occupy(pilot)) and reachable:
 			set_capital_ui.rpc_id(pilot.multiplayer_id)
 	return pilot
 

@@ -115,6 +115,10 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_saved.objects.note_built(placed)
 		_saved.objects.records.clear()  # Built: the nodes hold them now.
 	_galaxy.saver.objects = _saved.objects if from_save else ObjectSave.new()
+	_galaxy.saver.journal = PlayerJournal.new()
+	if _saved:
+		var back := _galaxy.saver.journal.restore(_galaxy, _saved.journal)  # Player characters, away (#41).
+		_galaxy.absent.watch(back, NetworkTime.tick)
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.

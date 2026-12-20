@@ -91,6 +91,8 @@ var empty_pause := EmptyPause.new(self)
 ## Server: saves the world every few minutes and when it shuts down, once
 ## given a store (entry, from --save-dir).
 var saver := WorldSaver.new(self)
+## Server: player characters back from the journal, waiting for their players (#41).
+var absent := AbsentPlayers.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
 ## not a timer, decides when a lost game restarts (start_new_world).
 var listen_host := false
@@ -152,6 +154,7 @@ func _ready():
 	add_child(status)
 	add_child(empty_pause)
 	add_child(saver)
+	add_child(absent)
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -251,6 +254,7 @@ func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
 				ContentRegistry.compare_signatures(Content.registry.signature(), saved.mods)],
 				Log.MessageType.WARNING)
 	ContentMigrations.run(saved, known_migrations())  # On its records, before they're built.
+	PlayerJournal.replay(saved)  # Events after its save (#41), over the migrated records.
 	saved.restore(self, saved.objects != null)
 	var tick := WorldClock.at_rate(saved.tick, saved.tickrate)
 	WorldClock.set_tick(tick)

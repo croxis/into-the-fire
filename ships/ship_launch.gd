@@ -81,6 +81,8 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 	var cockpit: Console = new_ship.get_node("Consoles/Cockpit") as Console
 	cockpit.occupy(pilot)
 	old_pilot.queue_free()
+	if carrier.galaxy:
+		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
 	if pilot.is_player():
 		carrier.disable_capital_ui.rpc_id(pilot.multiplayer_id)
 	_finish(carrier.get_tree(), new_ship, pilot)

@@ -75,6 +75,9 @@ var _unbuilt_unsaved := {}
 var _tombstones := {}
 ## Until the database's rows are known, a save rewrites every object table.
 var _full := true
+## IDs loaded but gone since that save (drop): never built, and not kept as
+## unbuilt either, so the next save deletes their rows.
+var _dropped := {}
 
 
 ## The statements that bring the database's object tables up to
@@ -169,9 +172,17 @@ func note_built(objects: Array[SpaceObject]) -> void:
 			_unbuilt[id] = _rows_of(record)
 			_unbuilt_unsaved[id] = true
 	for id: int in _written.keys():
-		if not built.has(id):
+		if not built.has(id) and not _dropped.has(id):
 			_unbuilt[id] = _written[id]
 			_written.erase(id)
+
+
+## The loaded object [param id] is gone since this save was written (the
+## journal says a player docked it, #41): it is taken out of [member records],
+## so it is not built, and the next save deletes its rows.
+func drop(id: int) -> void:
+	records.assign(records.filter(func(r: ObjectRecord) -> bool: return r.object_id != id))
+	_dropped[id] = true
 
 
 static func _insert_all(rows: Dictionary, inserts: Array) -> void:

@@ -47,6 +47,11 @@ var dump_save := ""
 ## --autosave=MINUTES: how often the world is saved while it runs; 0 for never
 ## (it is still saved on a clean shutdown).
 var autosave_minutes := 10.0
+## --absent-players=dock|ai: after a restart, what happens to a player character
+## whose player hasn't logged back in after the grace (AbsentPlayers, #41).
+var absent_players := AbsentPlayers.Mode.DOCK
+## --absent-grace=MINUTES: how long, in game time, they wait first.
+var absent_grace_minutes := 5.0
 ## The test server's scenario when none is given (owner, 2026-12-12: Testbox
 ## is the default for gameplay testing).
 const TEST_SCENARIO := &"b5:testbox"
@@ -189,6 +194,20 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			options.autosave_minutes = float(a)
 		else:
 			options.unknown.append("--autosave=" + a)
+	if flags.has("absent-players"):
+		match flags["absent-players"]:
+			"dock":
+				options.absent_players = AbsentPlayers.Mode.DOCK
+			"ai":
+				options.absent_players = AbsentPlayers.Mode.AI
+			var bad:
+				options.unknown.append("--absent-players=" + bad)
+	if flags.has("absent-grace"):
+		var g: String = flags["absent-grace"]
+		if g.is_valid_float() and float(g) >= 0.0:
+			options.absent_grace_minutes = float(g)
+		else:
+			options.unknown.append("--absent-grace=" + g)
 	options.pause_when_empty = not options.testing
 	if flags.has("pause-when-empty"):
 		match flags["pause-when-empty"]:
@@ -200,7 +219,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save", "absent-players", "absent-grace"]:
 			options.unknown.append("--" + key)
 	return options
 

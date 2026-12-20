@@ -52,14 +52,27 @@ static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 	var why := refusal(carrier, ship, bay)
 	if why:
 		return why
+	bring_aboard(carrier, ship)
+	return ""
+
+
+## Docks [param ship] with [param carrier] now, without asking the policy (a
+## player who didn't come back after a restart: AbsentPlayers): try_dock's work.
+## Only if its whole crew fits aboard; returns whether it docked.
+static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
+	var crew: Node = carrier.get_node("Crew")
+	if crew.get_child_count() + ship.get_crew().size() > crew.max_crew:
+		return false  # Its crew would be freed with it.
 	Log.log([ship.name, " docked on ", carrier.name], Log.MessageType.INFO)
 	var pilots: Array[int] = []
 	for c in ship.get_crew():
 		pilots.append(c.pilot_id)
-		carrier.spawn_crew(c.serialize())
+		var aboard := carrier.spawn_crew(c.serialize())
+		if aboard and carrier.galaxy:
+			carrier.galaxy.saver.note(aboard, &"dock", carrier, ship.ship_id)  # Players only (#41).
 	ship.queue_free()
 	CrewOrders.docked(carrier, pilots)  # Orders to come home here are done.
-	return ""
+	return true
 
 
 ## Docks every ship in [param carrier]'s bays that may dock now.

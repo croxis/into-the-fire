@@ -20,8 +20,9 @@ extends RefCounted
 ## The save format. Raise it with a migration (#40) when a table changes.
 ## 2: objects and their components (#39); a format 1 save has none, and its
 ## objects come from its scenario. 3: the content migrations applied (#40).
+## 4: the player journal (#41, PlayerJournal).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 3
+const FORMAT_VERSION := 4
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -56,6 +57,7 @@ const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS air_group_pilots (carrier_id BIGINT, wing TEXT, place BIGINT, pilot_id BIGINT,"
 			+ " PRIMARY KEY (carrier_id, wing, place))",
 	MIGRATIONS_TABLE,
+	PlayerJournal.TABLE,
 ]
 
 ## Every table a save rewrites, emptied first.
@@ -67,15 +69,18 @@ const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "
 ## Saves [param galaxy]'s records into [param store] now, at server tick
 ## [param tick] (its game time). Waits for the write. [param objects]: the
 ## world's ObjectSave (WorldSaver.objects), which writes only what changed;
-## none rewrites every object.
-static func save(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null) -> Error:
-	return store.transaction(statements(galaxy, store, tick, objects))
+## none rewrites every object. [param journal]: the world's PlayerJournal
+## (WorldSaver.journal), which knows where players launched from.
+static func save(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null,
+		journal: PlayerJournal = null) -> Error:
+	return store.transaction(statements(galaxy, store, tick, objects, journal))
 
 
 ## Like save, but returns at once: the rows are copied now and written on the
 ## store's writer thread (autosave). store.flush() waits for it.
-static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null) -> void:
-	store.queue_transaction(statements(galaxy, store, tick, objects))
+static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null,
+		journal: PlayerJournal = null) -> void:
+	store.queue_transaction(statements(galaxy, store, tick, objects, journal))
 
 
 ## Whether this game can read [param store]: empty, or saved in a format it
@@ -122,6 +127,7 @@ static func load_from(store: SaveStore) -> Saved:
 	saved.objectives = _load_objectives(store)
 	saved.air_groups = _load_air_groups(store)
 	saved.objects = ObjectSave.load_from(store)
+	saved.journal = PlayerJournal.load_from(store)
 	if store.has_table("migrations"):  # Format 3 and later.
 		for row in store.query("SELECT name FROM migrations ORDER BY place"):
 			saved.migrations.append(StringName(row.name))
@@ -130,9 +136,11 @@ static func load_from(store: SaveStore) -> Saved:
 
 ## The whole save as statements for one transaction: the schema (made once),
 ## every table emptied, then [param galaxy]'s rows, then its objects' changed
-## rows ([param objects], see save). Built here, on the caller's thread: plain
+## rows ([param objects], see save), then its player characters' journal rows
+## ([param journal], see save). Built here, on the caller's thread: plain
 ## values only, nothing that points back into the world.
-static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null) -> Array:
+static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null,
+		journal: PlayerJournal = null) -> Array:
 	var out := []
 	for sql: String in SCHEMA:
 		out.append([sql])
@@ -177,6 +185,9 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 	if objects == null:
 		objects = ObjectSave.new()
 	out.append_array(objects.statements(WorldSpawner.capture(galaxy)))
+	if journal == null:
+		journal = PlayerJournal.new()
+	out.append_array(journal.statements(galaxy, tick))
 	return out
 
 
@@ -350,6 +361,9 @@ class Saved:
 	var objects: ObjectSave
 	## The content migrations applied to it, in order (ContentMigrations).
 	var migrations: Array[StringName] = []
+	## Where its player characters are (PlayerJournal), possibly written after
+	## the rest; Galaxy.continue_world replays them over the records.
+	var journal: Array[PlayerJournal.Entry] = []
 
 	## Puts these records into [param galaxy]. [param with_object_records]
 	## false leaves out what points at objects (objectives, air groups): for a
