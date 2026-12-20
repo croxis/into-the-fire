@@ -17,50 +17,48 @@ work="$(mktemp -d)"
 known="$here/known_issues.txt"
 # shellcheck source=common.sh
 . "$here/common.sh"
-trap 'rm -rf "$work"' EXIT
+
+# Bash starts a script's background jobs with SIGINT ignored, and the engine leaves an inherited ignore alone
+# (as it should: a terminal's Ctrl+C must not reach background jobs). With job control on, background jobs
+# keep the default, so the server can get SIGINT.
+set -m
+server=""
+trap 'if [ -n "$server" ]; then kill -KILL "$server" 2>/dev/null; fi; rm -rf "$work"' EXIT
 
 # boot LOG SIGNAL READY_LINE: starts the server, waits for READY_LINE in its log, lets the world run, sends
-# SIGNAL and waits for the process to end. Fails if it never gets ready or does not end within 60 s.
+# SIGNAL and waits for the process to end. Fails if it is not ready in 300 s or does not end within 60 s.
 boot() {
-	local log="$1" sig="$2" ready="$3" pid waited=0
-	# No --quit-after: only the signal may stop it. The timeout is a guard against a server that ignores it.
-	# Bash starts a script's background jobs with SIGINT ignored, and the engine leaves an inherited ignore
-	# alone (as it should: a terminal's Ctrl+C must not reach background jobs), so give the server SIGINT back.
-	env --default-signal=INT timeout 600 "$godot" --headless --path "$project" --server --pause-when-empty=off \
+	local log="$1" sig="$2" ready="$3" waited=0
+	# No --quit-after: only the signal may stop it. Started directly (no timeout wrapper), so $! is godot.
+	"$godot" --headless --path "$project" --server --pause-when-empty=off \
 		--save-dir="$work/saves" --world=smoke >"$log" 2>&1 &
-	pid=$!
+	server=$!
 	until grep -qF "$ready" "$log"; do
-		if ! kill -0 "$pid" 2>/dev/null; then
+		if ! kill -0 "$server" 2>/dev/null; then
 			echo "FAIL: the server ended before it was ready"
 			return 1
 		fi
 		if [ "$waited" -ge 300 ]; then
 			echo "FAIL: the server was not ready after 300 s"
-			pkill -KILL -P "$pid"
-			kill -KILL "$pid" 2>/dev/null
 			return 1
 		fi
 		sleep 1
 		waited=$((waited + 1))
 	done
 	sleep "$run_seconds"
-	# Signal godot itself, timeout's only child. Signalling timeout would reach godot twice (timeout forwards
-	# it, then sends it to its process group too), and the second signal ends the process at once.
-	local child
-	child="$(pgrep -P "$pid" | head -1)"
-	kill -"$sig" "${child:-$pid}"
+	kill -"$sig" "$server"
 	waited=0
-	while kill -0 "$pid" 2>/dev/null; do
+	while kill -0 "$server" 2>/dev/null; do
 		if [ "$waited" -ge 60 ]; then
 			echo "FAIL: the server did not end within 60 s of SIG$sig"
-			kill -KILL "${child:-$pid}" "$pid" 2>/dev/null
 			return 1
 		fi
 		sleep 1
 		waited=$((waited + 1))
 	done
-	wait "$pid"
+	wait "$server"
 	local status=$?
+	server=""
 	if [ "$status" -ne 0 ]; then
 		echo "FAIL: the server exited with status $status after SIG$sig (killed, not quit?)"
 		return 1

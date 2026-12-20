@@ -1,5 +1,5 @@
 # godot-custom's CI image for this release: the engine, export templates and GDExtension API.
-image: registry.gitlab.com/croxis/godot-custom:4.8-itf.6
+image: registry.gitlab.com/croxis/godot-custom:4.8-itf.7
 
 # NOTE: the `cd` command in each build stage is not necessary if your
 # project.godot is at the repo root
@@ -64,6 +64,15 @@ save-restart-smoke:
     - godot --headless --import
   script:
     - GODOT=godot tests/smoke/save_restart_smoke.sh
+
+# Saves (#38): a dedicated server stopped by SIGTERM, then SIGINT, saves its
+# world first (godot-custom 4.8-itf.7, patch 0003).
+save-on-signal-smoke:
+  stage: test
+  before_script:
+    - godot --headless --import
+  script:
+    - GODOT=godot tests/smoke/save_on_signal_smoke.sh
 
 # A dedicated server and a test player that joins, picks a faction and launches,
 # both headless over a real ENet connection. Fails on a missing join step or an
