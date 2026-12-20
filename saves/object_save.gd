@@ -1,0 +1,309 @@
+class_name ObjectSave
+extends RefCounted
+## A world's objects (ObjectRecord) in its save (saves slice 4, #39): one
+## `objects` row each and one table per component, keyed by object ID. A
+## component without a row (or whose table an older save lacks) loads as null:
+## its scene's defaults. Portable SQL as WorldSave: BIGINT, TEXT and DOUBLE
+## PRECISION, vectors split into columns, booleans 0 and 1.
+##
+## One of these belongs to a saved world (WorldSaver.objects): it remembers the
+## rows it last wrote, so a save writes only those that changed, and autosave
+## costs what changed rather than the whole world. Until it knows what the
+## database holds (a new world, or a write that failed: forget), a save
+## rewrites every object table.
+##
+## A destroyed station or gate (ObjectRecord.lasting) stays as a tombstone,
+## `destroyed` 1 and no component rows; a ship's rows go (owner, 2026-12-19).
+## It remembers its world's tombstones, so a full rewrite keeps them, and a
+## new world's first save drops an old world's.
+
+const SCHEMA := [
+	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
+			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
+			+ " hull_lost BIGINT, excluded_from_picture BIGINT, destroyed BIGINT)",
+	"CREATE TABLE IF NOT EXISTS object_motion (object_id BIGINT PRIMARY KEY,"
+			+ " px DOUBLE PRECISION, py DOUBLE PRECISION, pz DOUBLE PRECISION,"
+			+ " qx DOUBLE PRECISION, qy DOUBLE PRECISION, qz DOUBLE PRECISION, qw DOUBLE PRECISION,"
+			+ " vx DOUBLE PRECISION, vy DOUBLE PRECISION, vz DOUBLE PRECISION,"
+			+ " wx DOUBLE PRECISION, wy DOUBLE PRECISION, wz DOUBLE PRECISION)",
+	"CREATE TABLE IF NOT EXISTS object_hull (object_id BIGINT PRIMARY KEY, hull BIGINT)",
+	"CREATE TABLE IF NOT EXISTS object_systems (object_id BIGINT, place BIGINT, points DOUBLE PRECISION,"
+			+ " PRIMARY KEY (object_id, place))",
+	"CREATE TABLE IF NOT EXISTS object_rails (object_id BIGINT PRIMARY KEY, body_id TEXT,"
+			+ " ox DOUBLE PRECISION, oy DOUBLE PRECISION, oz DOUBLE PRECISION)",
+	"CREATE TABLE IF NOT EXISTS object_jump_drive (object_id BIGINT PRIMARY KEY, target BIGINT,"
+			+ " since_tick BIGINT, direction BIGINT)",
+	"CREATE TABLE IF NOT EXISTS object_crew (pilot_id BIGINT PRIMARY KEY, object_id BIGINT, place BIGINT,"
+			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
+			+ " seat TEXT)",
+	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
+]
+
+## Each table's columns, in insert order; the first is the object's ID.
+const COLUMNS := {
+	"objects": ["id", "kind", "content_id", "name", "system", "faction_id", "invulnerable",
+			"survives_zero_hull", "hull_lost", "excluded_from_picture", "destroyed"],
+	"object_motion": ["object_id", "px", "py", "pz", "qx", "qy", "qz", "qw", "vx", "vy", "vz", "wx", "wy", "wz"],
+	"object_hull": ["object_id", "hull"],
+	"object_systems": ["object_id", "place", "points"],
+	"object_rails": ["object_id", "body_id", "ox", "oy", "oz"],
+	"object_jump_drive": ["object_id", "target", "since_tick", "direction"],
+	"object_crew": ["object_id", "pilot_id", "place", "name", "faction_id", "rank", "on_duty", "wing",
+			"wing_carrier_id", "seat"],
+}
+
+## The component tables, each keyed by object_id.
+const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
+		"object_crew"]
+
+## What the last load read: the objects still in the world (not tombstones).
+var records: Array[ObjectRecord] = []
+
+## Object ID -> {table: rows}: what the database holds, as last written.
+var _written := {}
+## Object ID -> whether it stays as a tombstone once gone (ObjectRecord.lasting).
+var _lasting := {}
+## Object ID -> rows: loaded but not built (its content or system is missing,
+## a mod removed). Left in the save as they are, for a boot that can build them.
+var _unbuilt := {}
+## Object ID -> its objects row, destroyed: this world's tombstones. A new
+## world has none, so its first save drops an old world's (whose IDs its own
+## may reuse).
+var _tombstones := {}
+## Until the database's rows are known, a save rewrites every object table.
+var _full := true
+
+
+## The statements that bring the database's object tables up to
+## [param objects] (every object in the world now, WorldSpawner.capture):
+## the schema, then only the rows that changed since the last save, for one
+## transaction with the world's other records. Plain values only: safe to
+## hand to the writer thread.
+func statements(objects: Array[ObjectRecord]) -> Array:
+	var out := []
+	for sql: String in SCHEMA:
+		out.append([sql])
+	# Deletes before inserts: a pilot moved between ships keeps their row's key.
+	var deletes := []
+	var inserts := []
+	# What it last wrote, for finding who's gone; a full rewrite compares the
+	# rows with none, since it deletes them all first.
+	var known := _written
+	if _full:
+		for table: String in ["objects"] + COMPONENTS:
+			deletes.append(["DELETE FROM " + table])
+		_written = {}
+		for id: int in _unbuilt:
+			_insert_all(_unbuilt[id], inserts)
+		for id: int in _tombstones:
+			inserts.append([_insert_sql("objects"), _tombstones[id]])
+	var seen := {}
+	for record in objects:
+		var id := record.object_id
+		seen[id] = true
+		_lasting[id] = record.lasting()
+		var rows := _rows_of(record)
+		var had: Dictionary = _written.get(id, {})
+		for table: String in COLUMNS:
+			var now: Array = rows.get(table, [])
+			var before: Array = had.get(table, [])
+			if now == before:
+				continue
+			if not before.is_empty():
+				deletes.append(["DELETE FROM %s WHERE %s = ?" % [table, COLUMNS[table][0]], [id]])
+			for row: Array in now:
+				inserts.append([_insert_sql(table), row])
+		_written[id] = rows
+	for id: int in known.keys():
+		if seen.has(id):
+			continue
+		var had: Dictionary = known[id]
+		if not _full:
+			for table: String in COMPONENTS:
+				if not (had.get(table, []) as Array).is_empty():
+					deletes.append(["DELETE FROM %s WHERE object_id = ?" % table, [id]])
+			deletes.append(["DELETE FROM objects WHERE id = ?", [id]])
+		if _lasting.get(id, false):
+			var tombstone: Array = (had.objects[0] as Array).duplicate()
+			tombstone[-1] = 1
+			_tombstones[id] = tombstone
+			inserts.append([_insert_sql("objects"), tombstone])
+		_written.erase(id)
+		_lasting.erase(id)
+	_full = false
+	return out + deletes + inserts
+
+
+## How many objects (not tombstones) the last save wrote or the load read.
+func size() -> int:
+	return _written.size()
+
+
+## A write of the last statements failed (rolled back): what the database
+## holds is unknown, so the next save rewrites every object table.
+func forget() -> void:
+	_full = true
+
+
+## [param objects] were built from the loaded records: which stay as
+## tombstones once gone (whether one is a station comes from its scene, not
+## its rows). A loaded record not among them couldn't be built (its content or
+## system is missing): its rows stay in the save as they are.
+func note_built(objects: Array[SpaceObject]) -> void:
+	var built := {}
+	for object in objects:
+		built[object.ship_id] = true
+		_lasting[object.ship_id] = not (object is Ship) or (object as Ship).is_station
+	for id: int in _written.keys():
+		if not built.has(id):
+			_unbuilt[id] = _written[id]
+			_written.erase(id)
+
+
+static func _insert_all(rows: Dictionary, inserts: Array) -> void:
+	for table: String in rows:
+		for row: Array in rows[table]:
+			inserts.append([_insert_sql(table), row])
+
+
+## The objects saved in [param store], with their records in [member records]
+## and itself ready to save only what changes; null when the save holds no
+## objects table (an older save: its objects come from its scenario).
+static func load_from(store: SaveStore) -> ObjectSave:
+	if not store.has_table("objects"):
+		return null
+	var loaded := ObjectSave.new()
+	var by_id := {}
+	for row in store.query("SELECT * FROM objects ORDER BY id"):
+		if int(row.destroyed):
+			# A tombstone: gone for good, kept as it is.
+			loaded._tombstones[int(row.id)] = (COLUMNS.objects as Array).map(func(c: String) -> Variant: return row[c])
+			continue
+		var r := ObjectRecord.new()
+		r.object_id = int(row.id)
+		r.kind = StringName(row.kind)
+		r.content_id = StringName(row.content_id)
+		r.name = String(row.name)
+		r.system = StringName(row.system)
+		r.faction_id = int(row.faction_id)
+		r.invulnerable = bool(row.invulnerable)
+		r.survives_zero_hull = bool(row.survives_zero_hull)
+		r.hull_lost = bool(row.hull_lost)
+		r.excluded_from_picture = bool(row.excluded_from_picture)
+		by_id[r.object_id] = r
+		loaded.records.append(r)
+	var motion_rows := {}
+	for row in _rows(store, "object_motion", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			motion_rows[r.object_id] = [[r.object_id]]
+			for column: String in COLUMNS["object_motion"].slice(1):
+				motion_rows[r.object_id][0].append(float(row[column]))
+			r.motion = ObjectRecord.Motion.new()
+			r.motion.position = Vector3(row.px, row.py, row.pz)
+			r.motion.basis = Basis(Quaternion(row.qx, row.qy, row.qz, row.qw))
+			r.motion.linear_velocity = Vector3(row.vx, row.vy, row.vz)
+			r.motion.angular_velocity = Vector3(row.wx, row.wy, row.wz)
+	for row in _rows(store, "object_hull", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.health = ObjectRecord.Hull.new()
+			r.health.hull = int(row.hull)
+	for row in _rows(store, "object_systems", "object_id, place"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			if r.health == null:  # No hull row: the scene's hull, these systems.
+				r.health = ObjectRecord.Hull.new()
+				r.health.hull = -1
+			r.health.system_points.append(float(row.points))
+	for row in _rows(store, "object_rails", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.rails = ObjectRecord.Rails.new()
+			r.rails.body_id = StringName(row.body_id)
+			r.rails.offset = Vector3(row.ox, row.oy, row.oz)
+	for row in _rows(store, "object_jump_drive", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.jump_drive = ObjectRecord.Drive.new()
+			r.jump_drive.target = int(row.target)
+			r.jump_drive.since_tick = int(row.since_tick)
+			r.jump_drive.direction = int(row.direction)
+	for row in _rows(store, "object_crew", "object_id, place"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			var c := ObjectRecord.Crew.new()
+			c.pilot_id = int(row.pilot_id)
+			c.name = String(row.name)
+			c.faction_id = int(row.faction_id)
+			c.rank = int(row.rank)
+			c.on_duty = bool(row.on_duty)
+			c.wing = String(row.wing)
+			c.wing_carrier_id = int(row.wing_carrier_id)
+			c.seat = NodePath(String(row.seat))
+			r.crew.append(c)
+	# What it holds now, in the form a save compares with. Tombstones aren't
+	# remembered: never touched again.
+	for r in loaded.records:
+		loaded._written[r.object_id] = _rows_of(r)
+		# As read, not as rebuilt from the record (a quaternion through a
+		# Basis and back isn't bit-exact). A built node turns it once more,
+		# so its first save rewrites its motion row; later ones compare equal.
+		if motion_rows.has(r.object_id) and r.rails == null:
+			loaded._written[r.object_id]["object_motion"] = motion_rows[r.object_id]
+	loaded._full = false
+	return loaded
+
+
+## Every row of [param table], or none when an older save lacks it.
+static func _rows(store: SaveStore, table: String, order: String) -> Array[Dictionary]:
+	if not store.has_table(table):
+		return []
+	return store.query("SELECT * FROM %s ORDER BY %s" % [table, order])
+
+
+static func _insert_sql(table: String) -> String:
+	var columns: Array = COLUMNS[table]
+	var marks := []
+	marks.resize(columns.size())
+	marks.fill("?")
+	return "INSERT INTO %s (%s) VALUES (%s)" % [table, ", ".join(columns), ", ".join(marks)]
+
+
+## [param r] as rows, table -> Array of rows in COLUMNS order; a table it has
+## nothing in is left out.
+static func _rows_of(r: ObjectRecord) -> Dictionary:
+	var id := r.object_id
+	var out := {
+		"objects": [[id, String(r.kind), String(r.content_id), r.name, String(r.system), r.faction_id,
+				int(r.invulnerable), int(r.survives_zero_hull), int(r.hull_lost),
+				int(r.excluded_from_picture), 0]],
+	}
+	# On rails, the rails place it: a motion row would change every save.
+	if r.motion and r.rails == null:
+		var p := r.motion.position
+		var q := r.motion.basis.get_rotation_quaternion()
+		var v := r.motion.linear_velocity
+		var w := r.motion.angular_velocity
+		out["object_motion"] = [[id, p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z]]
+	if r.health:
+		if r.health.hull >= 0:
+			out["object_hull"] = [[id, r.health.hull]]
+		var systems := []
+		for i in r.health.system_points.size():
+			systems.append([id, i, float(r.health.system_points[i])])
+		if not systems.is_empty():
+			out["object_systems"] = systems
+	if r.rails:
+		out["object_rails"] = [[id, String(r.rails.body_id), r.rails.offset.x, r.rails.offset.y,
+				r.rails.offset.z]]
+	if r.jump_drive:
+		out["object_jump_drive"] = [[id, r.jump_drive.target, r.jump_drive.since_tick, r.jump_drive.direction]]
+	var crew := []
+	for i in r.crew.size():
+		var c := r.crew[i]
+		crew.append([id, c.pilot_id, i, c.name, c.faction_id, c.rank, int(c.on_duty), c.wing,
+				c.wing_carrier_id, String(c.seat)])
+	if not crew.is_empty():
+		out["object_crew"] = crew
+	return out

@@ -43,18 +43,20 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 	if saved:
 		_galaxy.factions = saved.factions
 		# Doctrine is AI configuration, not saved: the scenario's, by name.
-		# Members and leaders are pilot IDs: until saves keep objects (#39) the
-		# crews are the scenario's again, who join as they spawn.
+		# Members and leaders are pilot IDs: kept with the saved crews (#39);
+		# a save without objects (format 1) has the scenario's crews again,
+		# who join as they spawn.
 		for f in saved.factions.all():
 			var theirs := scenario_factions.find_by_name(f.resource_name)
-			f.member_ids.clear()
-			f.leader_id = theirs.leader_id if theirs else 0
+			if saved.objects == null:
+				f.member_ids.clear()
+				f.leader_id = theirs.leader_id if theirs else 0
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
 	else:
 		_galaxy.factions = scenario_factions
-	# The scenario's objects take IDs from 1, as in a new world (they are not
-	# saved yet, #39); the save's counters are raised to once they're placed.
+	# A new world's objects take IDs from 1; a continued one's keep theirs.
+	# The save's counters are raised to once they're placed.
 	_galaxy.ids = WorldIds.new()
 	# A copy, as with doctrines: play never changes the scenario resource.
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
@@ -102,11 +104,17 @@ func _on_scenes_loaded(batch: Variant) -> void:
 			system.hyperspace_point = hyperspace_point_of(_scenario, id, system.star_name)
 		_galaxy.zones.add_system(system)
 		systems[id] = system
-	# Scenario -> records -> nodes: a save's records will take the same last step.
-	var records := ScenarioLoader.to_records(_scenario, Content.registry, _galaxy.factions, _galaxy.ids,
-			WorldSpawner.ephemerides_of(systems))
-	WorldSpawner.spawn_all(records, systems, Content.registry, _galaxy.factions,
+	# Scenario (or save) -> records -> nodes.
+	var from_save := _saved != null and _saved.objects != null
+	var records: Array[ObjectRecord] = _saved.objects.records if from_save \
+			else ScenarioLoader.to_records(_scenario, Content.registry, _galaxy.factions, _galaxy.ids,
+					WorldSpawner.ephemerides_of(systems))
+	var placed := WorldSpawner.spawn_all(records, systems, Content.registry, _galaxy.factions,
 			_galaxy.multiplayer.get_unique_id(), _galaxy.state.air_groups)
+	if from_save:
+		_saved.objects.note_built(placed)
+		_saved.objects.records.clear()  # Built: the nodes hold them now.
+	_galaxy.saver.objects = _saved.objects if from_save else ObjectSave.new()
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.

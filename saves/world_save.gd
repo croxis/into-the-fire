@@ -3,11 +3,13 @@ extends RefCounted
 ## Saves and loads a world's own records (saves slice 3, #38) in its database
 ## (SaveStore): the game's name, scenario, seed and time, the mods it was
 ## saved with, ID counters, factions, player logins, objectives and air
-## groups. Its objects (ships, stations, gates) are #39. Only scenarios kept in
+## groups, and its objects (ships, stations, gates: ObjectSave, #39), in one
+## transaction. Only scenarios kept in
 ## saves (Scenario.saved) are: never a match (PvE, PvP), so waves and game
 ## over (WorldStatus) have no tables.
 ##
-## A save rewrites these tables as one transaction: they are small. The rows
+## A save rewrites these tables (they are small) and only the object rows that
+## changed (ObjectSave). The rows
 ## are built on the calling thread (the main one), a copy of the records, so
 ## queue_save can hand them to the writer thread while the game goes on.
 ##
@@ -16,7 +18,9 @@ extends RefCounted
 ## order in a `place` column. Tables with one row have `singleton` = 1.
 
 ## The save format. Raise it with a migration (#40) when a table changes.
-const FORMAT_VERSION := 1
+## 2: objects and their components (#39); a format 1 save has none, and its
+## objects come from its scenario.
+const FORMAT_VERSION := 2
 
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
@@ -56,15 +60,17 @@ const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
-## [param tick] (its game time). Waits for the write.
-static func save(galaxy: Galaxy, store: SaveStore, tick: int) -> Error:
-	return store.transaction(statements(galaxy, store, tick))
+## [param tick] (its game time). Waits for the write. [param objects]: the
+## world's ObjectSave (WorldSaver.objects), which writes only what changed;
+## none rewrites every object.
+static func save(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null) -> Error:
+	return store.transaction(statements(galaxy, store, tick, objects))
 
 
 ## Like save, but returns at once: the rows are copied now and written on the
 ## store's writer thread (autosave). store.flush() waits for it.
-static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int) -> void:
-	store.queue_transaction(statements(galaxy, store, tick))
+static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null) -> void:
+	store.queue_transaction(statements(galaxy, store, tick, objects))
 
 
 ## Whether this game can read [param store]: empty, or saved in a format it
@@ -103,13 +109,15 @@ static func load_from(store: SaveStore) -> Saved:
 			"players": store.query("SELECT name, player_id, salt, hash FROM players ORDER BY player_id")})
 	saved.objectives = _load_objectives(store)
 	saved.air_groups = _load_air_groups(store)
+	saved.objects = ObjectSave.load_from(store)
 	return saved
 
 
 ## The whole save as statements for one transaction: the schema (made once),
-## every table emptied, then [param galaxy]'s rows. Built here, on the caller's
-## thread: plain values only, nothing that points back into the world.
-static func statements(galaxy: Galaxy, store: SaveStore, tick: int) -> Array:
+## every table emptied, then [param galaxy]'s rows, then its objects' changed
+## rows ([param objects], see save). Built here, on the caller's thread: plain
+## values only, nothing that points back into the world.
+static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: ObjectSave = null) -> Array:
 	var out := []
 	for sql: String in SCHEMA:
 		out.append([sql])
@@ -147,6 +155,9 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int) -> Array:
 				out.append(["INSERT INTO air_group_pilots (carrier_id, wing, place, pilot_id) VALUES (?, ?, ?, ?)",
 						[carrier.carrier_id, wing.name, slot, pilot_id]])
 				slot += 1
+	if objects == null:
+		objects = ObjectSave.new()
+	out.append_array(objects.statements(WorldSpawner.capture(galaxy)))
 	return out
 
 
@@ -315,11 +326,14 @@ class Saved:
 	var players: PlayerRecords
 	var objectives: Array[Objective] = []
 	var air_groups: AirGroups
+	## Its objects (records) and what their tables hold; null for a format 1
+	## save, which kept none.
+	var objects: ObjectSave
 
 	## Puts these records into [param galaxy]. [param with_object_records]
-	## false leaves out what points at objects (objectives, air groups): while
-	## saves don't keep objects (#39), a continued world's objects come from
-	## its scenario, and those come with them.
+	## false leaves out what points at objects (objectives, air groups): for a
+	## save that kept no objects (format 1), whose objects come from its
+	## scenario, and those come with them.
 	func restore(galaxy: Galaxy, with_object_records := true) -> void:
 		galaxy.game_name = game_name
 		galaxy.scenario_id = scenario_id

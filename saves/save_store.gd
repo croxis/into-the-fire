@@ -56,6 +56,14 @@ func get_version() -> int:
 	return 0
 
 
+## Whether the database has [param table]: an older save may lack a newer
+## component's (SQLite: sqlite_master; PostgreSQL: information_schema). A query
+## on a missing table fails, which looks like no rows.
+func has_table(_table: String) -> bool:
+	push_error("SaveStore: has_table not implemented")  # Else saves would look empty.
+	return false
+
+
 ## Sets the save format's version (see get_version).
 func set_version(version: int) -> Error:
 	return transaction([version_statement(version)])

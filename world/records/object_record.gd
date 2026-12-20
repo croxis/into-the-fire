@@ -25,7 +25,13 @@ var system: StringName
 var faction_id := FactionRegistry.NO_FACTION
 var invulnerable := false
 var survives_zero_hull := false
+## Its hull reached 0 and was kept (survives_zero_hull): hull_lost was emitted
+## and must not be again.
+var hull_lost := false
 var excluded_from_picture := false
+## A station (Ship.is_station), from its scene: not saved, only read when it
+## is lost (lasting).
+var is_station := false
 ## Its air group's wings named before any pilot's (Testbox's, for players).
 ## The world's AirGroups keeps who flies in them.
 var wings := PackedStringArray()
@@ -36,6 +42,13 @@ var rails: Rails
 var jump_drive: Drive
 ## Its NPC crew, in spawn order (players come back through their logins).
 var crew: Array[Crew] = []
+
+
+
+## Whether a save keeps it as destroyed (a tombstone) once it is gone: a
+## station or a gate, not a ship, whose rows are dropped (owner, 2026-12-19).
+func lasting() -> bool:
+	return kind != &"ship" or is_station
 
 
 ## Where it is and how it moves, in its system's frame.
@@ -50,6 +63,7 @@ class Motion:
 ## Its hull and the points of every system aboard (SpaceObject.system_points:
 ## SystemHealth, in scene order).
 class Hull:
+	## -1: its scene's (a save with system rows but no hull row).
 	var hull := 0
 	var system_points := PackedFloat32Array()
 

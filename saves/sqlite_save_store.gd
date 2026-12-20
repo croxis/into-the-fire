@@ -91,6 +91,10 @@ func get_version() -> int:
 	return int(rows[0].get("user_version", 0)) if rows.size() == 1 else 0
 
 
+func has_table(table: String) -> bool:
+	return not query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).is_empty()
+
+
 func version_statement(version: int) -> Array:
 	# A PRAGMA takes no bindings: the int is formatted in, never a string.
 	# SQLite keeps user_version in the file header, inside the transaction.

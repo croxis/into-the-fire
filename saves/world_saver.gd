@@ -13,6 +13,9 @@ extends Node
 var store: SaveStore
 ## Seconds between autosaves (--autosave); 0 for none.
 var interval_seconds := 600.0
+## What the world's object tables hold, so a save writes only what changed
+## (#39). Set by WorldBuilder for each world it builds.
+var objects := ObjectSave.new()
 
 var _galaxy: Galaxy
 var _since := 0.0
@@ -46,7 +49,8 @@ func advance(seconds: float) -> void:
 	var last := store.flush()
 	if last != OK:
 		Log.log(["The last autosave failed: ", error_string(last)], Log.MessageType.ERROR)
-	WorldSave.queue_save(_galaxy, store, NetworkTime.tick)
+		objects.forget()
+	WorldSave.queue_save(_galaxy, store, NetworkTime.tick, objects)
 	Log.log(["Autosaving ", _galaxy.game_name, " at tick ", NetworkTime.tick], Log.MessageType.INFO)
 
 
@@ -56,11 +60,15 @@ func save_now() -> Error:
 	if store == null or not _can_save():
 		return OK
 	var queued := store.flush()
-	var err := WorldSave.save(_galaxy, store, NetworkTime.tick)
+	if queued != OK:
+		objects.forget()
+	var err := WorldSave.save(_galaxy, store, NetworkTime.tick, objects)
 	if err == OK:
-		Log.log(["Saved ", _galaxy.game_name, " at tick ", NetworkTime.tick], Log.MessageType.INFO)
+		Log.log(["Saved ", _galaxy.game_name, " at tick ", NetworkTime.tick, ": ", objects.size(), " objects"],
+				Log.MessageType.INFO)
 	else:
 		Log.log(["Saving ", _galaxy.game_name, " failed: ", error_string(err)], Log.MessageType.ERROR)
+		objects.forget()
 	return err if err != OK else queued
 
 

@@ -51,11 +51,13 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 	object.excluded_from_picture = record.excluded_from_picture
 	object.invulnerable = record.invulnerable
 	object.survives_zero_hull = record.survives_zero_hull  # Before its health: kept at 0.
+	object.hull_was_lost = record.hull_lost  # Lost once: never again.
 	if record.motion:
 		object.position = record.motion.position
 		object.quaternion = record.motion.basis.get_rotation_quaternion()  # Its scene's scale stays.
 	if record.health:
-		object.health = record.health.hull
+		if record.health.hull >= 0:
+			object.health = record.health.hull
 		if not record.health.system_points.is_empty():
 			object.system_points = record.health.system_points
 	if record.rails:
@@ -106,7 +108,10 @@ static func spawn_crew(ship: Ship, crew: ObjectRecord.Crew, registry: FactionReg
 	if faction:
 		faction.add_member(pilot)
 	if crew.wing and air_groups:
-		air_groups.add(crew.wing_carrier_id, crew.wing, pilot.pilot_id)
+		# A save's air groups have them already, in their place in the wing.
+		if air_groups.carrier_of(pilot.pilot_id) != crew.wing_carrier_id \
+				or air_groups.wing_of(pilot.pilot_id) != crew.wing:
+			air_groups.add(crew.wing_carrier_id, crew.wing, pilot.pilot_id)
 		air_groups.tag(pilot)
 	if not crew.seat.is_empty():
 		var console := ship.get_node_or_null(crew.seat) as Console
@@ -121,6 +126,8 @@ static func spawn_crew(ship: Ship, crew: ObjectRecord.Crew, registry: FactionReg
 ## (SpaceObject.kept_in_saves), as records, system by system.
 static func capture(galaxy: Galaxy, content: ContentRegistry = Content.registry) -> Array[ObjectRecord]:
 	var records: Array[ObjectRecord] = []
+	if galaxy.zones == null:
+		return records  # Never in the tree: no world, no objects (records-only tests).
 	for system in galaxy.zones.systems():
 		for object in system.get_objects():
 			if not object.kept_in_saves or object.is_queued_for_deletion():
@@ -150,6 +157,7 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 	r.faction_id = object.faction_id
 	r.invulnerable = object.invulnerable
 	r.survives_zero_hull = object.survives_zero_hull
+	r.hull_lost = object.hull_was_lost
 	r.excluded_from_picture = object.excluded_from_picture
 	r.motion = ObjectRecord.Motion.new()
 	r.motion.position = object.global_position
@@ -171,6 +179,7 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 		r.jump_drive.since_tick = drive.since_tick
 		r.jump_drive.direction = drive.direction()
 	var ship := object as Ship
+	r.is_station = ship != null and ship.is_station
 	if ship:
 		for c in ship.get_crew():
 			if c.is_queued_for_deletion() or c.is_player():

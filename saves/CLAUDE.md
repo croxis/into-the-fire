@@ -13,12 +13,20 @@ doc's Saves section; build slices are GitLab #36-#43.
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
   Format version `FORMAT_VERSION`; raise it with a migration (#40). Tests: `test_world_save.gd`.
-- Continuing (`Galaxy.continue_world`, from entry's `_start_world`): records restored, then the scenario
-  builds the objects as in a new world (objects are #39) with IDs from 1, after which the saved counters
-  are raised to (`WorldIds.raise_to`); the save's factions replace the scenario's, doctrines copied back by
-  name (not saved). Objectives, air groups, faction members and leaders name pilots and ships, so until #39
-  they come from the scenario, not the save (`restore(galaxy, false)`; members cleared in `WorldBuilder`).
-  A save from a newer format is refused, never overwritten (`WorldSave.readable`).
+- `ObjectSave` (#39, format 2): `objects` plus one table per component (`object_motion`, `_hull`,
+  `_systems`, `_rails`, `_jump_drive`, `_crew`), vectors split into columns. No row, or no table (older
+  save): null component, the scene's defaults. Saves write only changed rows: it remembers what it last
+  wrote (`WorldSaver.objects`, set per world by `WorldBuilder`); a failed write `forget`s, and the next save
+  rewrites every object table. Gone stations and gates stay as tombstones (`destroyed` 1,
+  `ObjectRecord.lasting`); a gone ship's rows go (owner). A new world's first save drops an old world's
+  tombstones. A loaded object that couldn't be built (mod removed) stays in the save untouched
+  (`note_built`). On rails: no motion row. Tests: `test_object_save.gd`.
+- Continuing (`Galaxy.continue_world`, from entry's `_start_world`): records restored, objects built from
+  the save's records with their IDs, then the saved counters raised to (`WorldIds.raise_to`); objectives,
+  air groups, faction members and leaders from the save. The save's factions replace the scenario's,
+  doctrines copied back by name (not saved). A format 1 save (no objects) still loads: objects, their
+  objectives, air groups, members and leaders come from the scenario (`restore(galaxy, false)`). A save
+  from a newer format is refused, never overwritten (`WorldSave.readable`). Tests: `test_world_continue.gd`.
 - Only scenarios with `Scenario.saved` (owner 2026-12-19: not PvE, not PvP, which start fresh every time)
   are saved or continued (`Galaxy.saves_world`, checked by entry and `WorldSaver`). So waves and game over
   (`WorldStatus`) have no tables.
@@ -32,8 +40,8 @@ doc's Saves section; build slices are GitLab #36-#43.
   added later. SIGTERM and SIGINT quit cleanly (and so
   save) only with godot-custom's patch 0003 (4.8-itf.7 and later; stock Godot dies at once); a second signal
   or SIGKILL keeps only the last autosave.
-- Not kept yet (#39): objects and their components, so a `survives_zero_hull` object's lost state isn't
-  either (`hull_lost` would fire again after a load); the economy's ledger (#42); the journal (#41).
+- Not kept yet: cargo holds (an economy slice that trades), deck queues, turret aim, players' seats (they
+  pick a spawn after a restart; their ship stays where it was), the economy's ledger (#42), the journal (#41).
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts
   pass a temporary `--save-dir`, so test runs never touch `user://saves`.

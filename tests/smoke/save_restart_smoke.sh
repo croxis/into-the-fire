@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Saves (#38): boots the dedicated server twice on one save dir. The first boot
 # starts a new world and saves it as it quits (--quit-after: a clean shutdown);
-# the second must continue it: the same factions, a later game tick.
+# the second must continue it: the same factions and objects, a later game tick.
 # Logins surviving a restart are tested in tests/unit/test_world_continue.gd.
 #
 # Usage: GODOT=/path/to/godot tests/smoke/save_restart_smoke.sh
@@ -62,6 +62,14 @@ else
 		echo "FAIL: no factions came back"
 		failed=1
 	fi
+fi
+# Objects (#39): boot 2 builds as many from the save as boot 1 saved.
+saved_objects="$(grep -oE 'Saved .* at tick [0-9]+ *: *[0-9]+ objects' "$work/boot1.log" | tail -1 | grep -oE '[0-9]+ objects' | grep -oE '[0-9]+')"
+loaded_objects="$(grep -oE 'players, *-?[0-9]+ objects' "$work/boot2.log" | tail -1 | grep -oE -- '-?[0-9]+ objects' | grep -oE -- '-?[0-9]+')"
+echo "Save restart: saved ${saved_objects:-?} objects, continued with ${loaded_objects:-?}"
+if [ -z "$saved_objects" ] || [ "$saved_objects" -le 0 ] || [ "$saved_objects" != "$loaded_objects" ]; then
+	echo "FAIL: the saved objects did not come back"
+	failed=1
 fi
 grep -qF "Saved " "$work/boot2.log" || { echo "FAIL: boot 2 did not save as it quit"; failed=1; }
 

@@ -1,7 +1,7 @@
 extends GutTest
-## Saves slice 3 (#38): a server continues its world from its save. The
-## world's records come back (factions, logins, game time, ID counters); its
-## objects still come from its scenario until saves keep them (#39).
+## Saves slices 3 and 4 (#38, #39): a server continues its world from its
+## save. The world's records come back (factions, logins, game time, ID
+## counters), and so do its objects, with their components and crews.
 
 var store: SaveStore
 
@@ -77,17 +77,109 @@ func test_a_continued_world_keeps_the_scenario_factions_doctrine() -> void:
 			assert_not_null(galaxy.factions.find_by_name(f.name).doctrine, "%s's doctrine (not saved)" % f.name)
 
 
-func test_until_objects_are_saved_pilot_records_come_from_the_rebuilt_crews() -> void:
-	# Members, leaders, objectives and air groups name pilots and ships by ID:
-	# the scenario's rebuilt ones get IDs from 1 again (#39 saves objects).
+func test_objectives_air_groups_and_faction_members_come_from_the_save() -> void:
+	# They name pilots and ships by ID, which the saved objects keep (#39).
 	_save_a_played_world()
 	var galaxy := _galaxy()
 	galaxy.continue_world(WorldSave.load_from(store))
 	var ea := galaxy.factions.find_by_name("Earth Alliance")
-	assert_does_not_have(ea.member_ids, 999, "a pilot of the last run")
-	assert_ne(ea.leader_id, 77)
-	for o in galaxy.state.objectives.all():
-		assert_ne(o.description, "Saved order")
+	assert_has(ea.member_ids, 999, "a member as saved")
+	assert_eq(ea.leader_id, 77, "the leader as saved")
+	assert_eq(galaxy.state.objectives.all().filter(
+			func(o: Objective) -> bool: return o.description == "Saved order").size(), 1, "the saved order")
+
+
+## Every object in [param galaxy]'s systems, by ship ID.
+func _objects(galaxy: Galaxy) -> Dictionary:
+	var out := {}
+	for system in galaxy.zones.systems():
+		for object in system.get_objects():
+			out[object.ship_id] = object
+	return out
+
+
+## The first ship of [param galaxy]'s with NPC crew aboard, not a station.
+func _crewed_ship(galaxy: Galaxy) -> Ship:
+	for object: SpaceObject in _objects(galaxy).values():
+		if object is Ship and not object.is_station and not (object as Ship).get_crew().is_empty():
+			return object
+	return null
+
+
+func _station(galaxy: Galaxy) -> Ship:
+	for object: SpaceObject in _objects(galaxy).values():
+		if object is Ship and object.is_station:
+			return object
+	return null
+
+
+func test_a_ship_flown_away_and_damaged_comes_back_where_it_was_with_its_hull_and_crew() -> void:
+	var first := _galaxy()
+	assert_true(first.start_new_world())
+	var ship := _crewed_ship(first)
+	assert_not_null(ship, "the sandbox has a crewed ship")
+	ship.place(Transform3D(Basis(Vector3.UP, 1.2), Vector3(31415.9265, -27.5, 8888.125)))
+	ship.linear_velocity = Vector3(0, 0, -300)
+	ship.health = 17
+	ship.system_healths[0].points = 1.5
+	var id := ship.ship_id
+	var crew := ship.get_crew().map(func(c: Character) -> Array:
+			return [c.pilot_id, String(c.name), c.current_console.name if c.current_console else &""])
+	var air_groups := first.state.air_groups.to_data()
+	assert_eq(WorldSave.save(first, store, 5000), OK)
+	remove_child(first)
+	first.free()
+
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	var loaded := _objects(galaxy).get(id) as Ship
+	assert_not_null(loaded, "the ship is back, with its ID")
+	assert_almost_eq(loaded.global_position, Vector3(31415.9265, -27.5, 8888.125), Vector3.ONE * 1e-6)
+	assert_true(loaded.global_basis.orthonormalized().is_equal_approx(Basis(Vector3.UP, 1.2)), "facing as it was")
+	assert_almost_eq(loaded.linear_velocity, Vector3(0, 0, -300), Vector3.ONE * 1e-6)
+	assert_eq(loaded.health, 17, "its hull")
+	assert_almost_eq(loaded.system_healths[0].points, 1.5, 1e-6, "its systems")
+	assert_eq(loaded.get_crew().map(func(c: Character) -> Array:
+			return [c.pilot_id, String(c.name), c.current_console.name if c.current_console else &""]), crew,
+			"the same crew, in the same seats")
+	assert_eq(galaxy.state.air_groups.to_data(), air_groups, "air groups as saved, in order")
+
+
+func test_a_destroyed_station_stays_gone() -> void:
+	var first := _galaxy()
+	assert_true(first.start_new_world())
+	var station := _station(first)
+	assert_not_null(station, "the sandbox has a station")
+	var id := station.ship_id
+	station.destroy()
+	assert_eq(WorldSave.save(first, store, 5000), OK)
+	remove_child(first)
+	first.free()
+
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	assert_false(_objects(galaxy).has(id), "not built again from the scenario")
+	assert_gt(_objects(galaxy).size(), 0, "the rest of the world is")
+
+
+func test_a_lost_hull_is_not_lost_again_after_a_load() -> void:
+	var first := _galaxy()
+	assert_true(first.start_new_world())
+	var station := _station(first)
+	station.survives_zero_hull = true
+	station.health = 0  # Lost: hull_lost emitted, kept at 0.
+	var id := station.ship_id
+	assert_eq(WorldSave.save(first, store, 5000), OK)
+	remove_child(first)
+	first.free()
+
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	var loaded: SpaceObject = _objects(galaxy)[id]
+	watch_signals(loaded)
+	loaded.health = -10.0  # Hit again.
+	assert_signal_not_emitted(loaded, "hull_lost", "lost once, before the save")
+	assert_false(loaded.is_queued_for_deletion(), "still kept")
 
 
 func test_a_save_from_a_newer_game_is_not_loaded() -> void:

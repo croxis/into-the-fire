@@ -23,4 +23,5 @@ A world's ships, stations and gates pass through plain records on their way to n
   record's `wings` seed a scenario's empty wings; the world's `AirGroups` keeps them after that.
 - `ScenarioLoader.populate` and `spawn_crew` stay as wrappers (tests, `WaveDirector`). `ZoneTransfer.move`
   still copies node to node; moving it onto records is a possible follow-up.
-- Saving and loading world records, game time, autosave (#38): `saves/CLAUDE.md`.
+- Saving and loading world records, game time, autosave (#38) and objects (#39, `ObjectSave`):
+  `saves/CLAUDE.md`. A docked ship has no node (its crew are the carrier's), so no record either.

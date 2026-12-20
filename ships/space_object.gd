@@ -121,6 +121,13 @@ var health := max_health:
 var _health_set := false
 var _destroyed := false
 var _hull_lost := false
+## Server: its hull was lost (hull_lost emitted, survives_zero_hull); kept in
+## saves, so a loaded object's isn't lost again.
+var hull_was_lost: bool:
+	get:
+		return _hull_lost
+	set(value):
+		_hull_lost = value
 
 ## The points of every system aboard, in scene order (SystemHealth.all_of):
 ## synced to clients (MultiplayerSynchronizer, on change) so a damaged thruster

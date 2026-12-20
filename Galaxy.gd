@@ -233,9 +233,10 @@ func start_new_world(host_plays := false, saved: WorldSave.Saved = null) -> bool
 
 
 ## Server: continues the world [param saved] (WorldSave.load_from): its records
-## come back (name, seed, factions, logins, ID counters) and the
-## game clock goes on from its tick; its objects come from its scenario until
-## saves keep them (#39), with their objectives and air groups. Call once
+## come back (name, seed, factions, logins, ID counters, objectives, air
+## groups), the game clock goes on from its tick, and its objects are built
+## from the save (#39); a save that kept none (format 1) takes its scenario's,
+## with their objectives and air groups. Call once
 ## netfox runs (WorldClock.set_tick). Returns false as start_new_world does.
 func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
 	if active_galaxy or not multiplayer.is_server():
@@ -244,11 +245,12 @@ func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
 		Log.log(["The save of ", saved.game_name, " was made with other mods: ",
 				ContentRegistry.compare_signatures(Content.registry.signature(), saved.mods)],
 				Log.MessageType.WARNING)
-	saved.restore(self, false)
+	saved.restore(self, saved.objects != null)
 	var tick := WorldClock.at_rate(saved.tick, saved.tickrate)
 	WorldClock.set_tick(tick)
 	Log.log(["Continuing ", saved.game_name, " (", scenario_id, ") from tick ", tick, ": ",
-			factions.size(), " factions, ", state.players.size(), " players"], Log.MessageType.INFO)
+			factions.size(), " factions, ", state.players.size(), " players, ",
+			saved.objects.size() if saved.objects else -1, " objects"], Log.MessageType.INFO)
 	return start_new_world(host_plays, saved)
 
 
