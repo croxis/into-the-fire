@@ -6,7 +6,8 @@
 [ext_resource type="Script" uid="uid://dm5kbd4vog3mc" path="res://ai/tasks/travel/has_travel_order.gd" id="4_travel"]
 [ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="5_travel_tree"]
 [ext_resource type="Script" uid="uid://buftqkajvvpd7" path="res://ai/tasks/hyperspace_patrol/has_hyperspace_patrol.gd" id="6_hs_patrol"]
-[ext_resource type="BehaviorTree" path="res://ai/trees/hyperspace_patrol.tres" id="7_hs_patrol_tree"]
+[ext_resource type="BehaviorTree" uid="uid://bgto4eg4ssb6m" path="res://ai/trees/hyperspace_patrol.tres" id="7_hs_patrol_tree"]
+[ext_resource type="BehaviorTree" path="res://ai/trees/take_orders.tres" id="8_take"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -48,15 +49,23 @@ subtree = ExtResource("7_hs_patrol_tree")
 custom_name = "Patrol hyperspace"
 children = [SubResource("BTCondition_hs_patrol"), SubResource("BTSubtree_hs_patrol")]
 
-[sub_resource type="BTAction" id="BTAction_claim"]
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_take"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_take"]
+blackboard_plan = SubResource("BlackboardPlan_take")
+subtree = ExtResource("8_take")
+
+[sub_resource type="BTDecorator" id="BTDecorator_claim"]
+children = [SubResource("BTSubtree_take")]
 script = ExtResource("1_claim")
+think_ticks = 0
 
 [sub_resource type="BTAction" id="BTAction_fly"]
 script = ExtResource("2_fly")
 
 [sub_resource type="BTSequence" id="BTSequence_orders"]
 custom_name = "Fly orders"
-children = [SubResource("BTAction_claim"), SubResource("BTAction_fly")]
+children = [SubResource("BTDecorator_claim"), SubResource("BTAction_fly")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
 custom_name = "Fight, else travel, else patrol hyperspace, else fly orders"

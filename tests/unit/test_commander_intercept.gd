@@ -126,7 +126,7 @@ func test_an_air_group_pilot_takes_an_intercept_and_launches_for_it() -> void:
 	var pilot := _pilot(carrier)
 	var staff := carrier.spawn_crew(Character.pilot_data("Ivanova", b5.faction_id, 0, galaxy.ids.next_pilot()))
 	assert_false(CrewOrders.can_do(staff, o), "not a fighter pilot")
-	assert_eq(CrewOrders.claim_best(pilot, galaxy), o)
+	assert_eq(TakeOrders.claim(pilot, galaxy), o)
 	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
 	assert_eq(system.get_ships().size(), 2, "a fighter is out")
 
@@ -136,7 +136,7 @@ func test_the_pilot_flies_to_the_last_known_position_and_follows_it() -> void:
 	_remember(500, Vector3(8000, 0, 0))
 	_keep(carrier)
 	var pilot := _pilot(carrier)
-	CrewOrders.claim_best(pilot, galaxy)
+	TakeOrders.claim(pilot, galaxy)
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
@@ -156,14 +156,14 @@ func test_a_patrol_after_an_intercept_is_not_reflown_every_second() -> void:
 	_remember(500, Vector3(8000, 0, 0))
 	var o := _keep(carrier)[0]
 	var pilot := _pilot(carrier)
-	CrewOrders.claim_best(pilot, galaxy)
+	TakeOrders.claim(pilot, galaxy)
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
 	CrewOrders.fly_orders(seated, galaxy)
 	galaxy.state.objectives.release(o.id, seated.pilot_id)
 	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, ISSUER, carrier, 3, 20000.0)
-	CrewOrders.claim_best(seated, galaxy)
+	TakeOrders.claim(seated, galaxy)
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
 	seated.ai_pilot.waypoint_index = 2  # Partway round: a refly would restart it at 0.
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
@@ -176,7 +176,7 @@ func test_a_patrol_after_an_intercept_is_not_reflown_every_second() -> void:
 func _patrol_pilot(anchor: Ship) -> Character:
 	var patrol := CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, ISSUER, anchor, 1, 20000.0)
 	var pilot := _pilot(anchor)
-	assert_eq(CrewOrders.claim_best(pilot, galaxy), patrol)
+	assert_eq(TakeOrders.claim(pilot, galaxy), patrol)
 	ShipLaunch.launch(anchor, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != anchor)[0]
 	return fighter.get_crew()[0]
@@ -189,7 +189,7 @@ func test_npcs_engage_on_their_own_only_within_intercept_range() -> void:
 	var o := _keep(carrier)[0]
 	var pilot := _pilot(carrier)
 	assert_false(CrewOrders.can_do(pilot, o), "8 km out, past its 5 km")
-	assert_null(CrewOrders.claim_best(pilot, galaxy), "left open, for a player")
+	assert_null(TakeOrders.claim(pilot, galaxy), "left open, for a player")
 	b5.doctrine.intercept_range = 10000.0
 	assert_true(CrewOrders.can_do(pilot, o))
 
@@ -217,7 +217,7 @@ func test_a_patrol_pilot_breaks_off_to_intercept_in_range() -> void:
 	var seated := _patrol_pilot(carrier)
 	_remember(500, Vector3(8000, 0, 0))
 	var o := _keep(carrier)[0]
-	assert_eq(CrewOrders.claim_best(seated, galaxy), o, "off the patrol, onto the contact")
+	assert_eq(TakeOrders.claim(seated, galaxy), o, "off the patrol, onto the contact")
 	var patrol := CommanderPatrol.posting_of(galaxy.state.objectives, ISSUER, carrier)
 	assert_false(seated.pilot_id in patrol.claims, "the patrol slot is free for someone else")
 
@@ -228,7 +228,7 @@ func test_a_patrol_pilot_ignores_an_intercept_out_of_range() -> void:
 	var seated := _patrol_pilot(carrier)
 	_remember(500, Vector3(15000, 0, 0))
 	_keep(carrier)
-	var held := CrewOrders.claim_best(seated, galaxy)
+	var held := TakeOrders.claim(seated, galaxy)
 	assert_eq(held.type, Objective.Type.PATROL, "stays on patrol")
 
 
@@ -237,7 +237,7 @@ func test_called_off_pilots_rejoin_the_patrol_if_it_has_room() -> void:
 	var seated := _patrol_pilot(carrier)
 	_remember(500, Vector3(8000, 0, 0))
 	var o := _keep(carrier)[0]
-	CrewOrders.claim_best(seated, galaxy)
+	TakeOrders.claim(seated, galaxy)
 	b5.contact_memory.erase(500)
 	_keep(carrier)
 	assert_eq(o.state, Objective.State.CANCELLED)

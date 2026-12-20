@@ -57,7 +57,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   `UtilityConsideration`s (an input 0..1 through a `Curve`, with a weight); `CrewOrders.can_do` lets only
   the posting carrier's air group (`flies_for`), or the
   pilot an order was given to outright (`given_to`: the WaveDirector's Raiders), PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
-  `claim_best` keeps a held claim, except that a pilot on PATROL breaks off for an INTERCEPT it can take. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
+  The take-orders tree (`trees/take_orders.tres`; tasks in `tasks/crew/`) picks: a pilot on PATROL breaks off for an INTERCEPT it can take, else a held claim is kept, else an order given to it, else the best posted (none while it has a console order); `ClaimObjective` runs it every `think_ticks` (0 in both role trees for now). Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
 - **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a
   dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Hyperspace patrol, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot (`Hostility.hostile_to`: their faction, or in an arena another wing of their air group)
   in its player's fog-of-war picture (`FogOfWar.view_of`), within doctrine `intercept_range` of its own ship,

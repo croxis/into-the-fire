@@ -81,7 +81,7 @@ func test_an_npc_pilot_launches_from_the_ready_room() -> void:
 	CrewConsoles.order_to(galaxy.state.objectives, 99, pilot, carrier.ready_room())
 	CrewConsoles.fill(carrier, galaxy.state.objectives)
 	assert_eq(pilot.current_console, carrier.ready_room(), "ordered to wait there")
-	CrewOrders.claim_best(pilot, galaxy)
+	TakeOrders.claim(pilot, galaxy)
 	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
 
 

@@ -2,7 +2,7 @@ class_name CrewOrders
 extends RefCounted
 ## Server: crew taking orders, without nodes of its own (the crew and pilot
 ## trees' tasks call these). An idle NPC scores the open objectives it can do
-## and claims the best (claim_best, utility); aboard a carrier with a patrol
+## and claims the best (the take-orders tree, utility); aboard a carrier with a patrol
 ## claimed it asks to launch, as a player would (launch_for_orders); at a
 ## fighter's helm it flies the patrol (fly_orders).
 ##
@@ -92,35 +92,60 @@ static func in_engage_range(character: Character, objective: Objective) -> bool:
 	return ship.global_position.distance_to(at) <= doctrine.intercept_range
 
 
-## The objective [param character] has claimed, or claims now the best it can
-## do (scored). A pilot on patrol breaks off for an intercept it can take (in
-## range). Null when there is nothing for it.
-static func claim_best(character: Character, galaxy: Galaxy) -> Objective:
+## What [param character] takes on is decided by the take-orders tree
+## (ai/trees/take_orders.tres): break off a patrol for an intercept, keep a
+## held claim, else an order given to it, else the best posted. These are its
+## tasks' steps.
+
+## The objective [param character] has claimed (the first), or null.
+static func held_claim(character: Character, galaxy: Galaxy) -> Objective:
+	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
+	return held[0] if not held.is_empty() else null
+
+
+## A pilot on patrol breaks off for an intercept it can take (in range): its
+## patrol let go, the best intercept claimed. Back to the patrol if the board
+## refuses it. True when it took the intercept.
+static func break_off_for_intercept(character: Character, galaxy: Galaxy) -> bool:
+	var patrol := held_claim(character, galaxy)
+	if patrol == null or patrol.type != Objective.Type.PATROL or character.faction == null:
+		return false
 	var board := galaxy.state.objectives
-	var held := board.claimed_by(character.pilot_id)
-	if not held.is_empty():
-		if held[0].type != Objective.Type.PATROL:
-			return held[0]
-		var engage := _best_of(character, board.open_for(character.faction, galaxy.factions).filter(
-				func(o: Objective) -> bool: return o.type == Objective.Type.INTERCEPT), galaxy)
-		if engage == null:
-			return held[0]
-		board.release(held[0].id, character.pilot_id)
-		Log.log([character.name, " breaks off ", held[0], " to intercept"], Log.MessageType.INFO)
-		var taken := _claim(character, engage, galaxy)
-		return taken if taken else _claim(character, held[0], galaxy)  # Couldn't: back to the patrol.
-	# An order given to this character comes before anything posted, and one to
-	# man a console (not a ready room) keeps it there: it takes no posting.
-	var assigned := board.assigned_to(character.pilot_id)
-	if assigned.any(func(o: Objective) -> bool:
-			return o.type == Objective.Type.MAN_CONSOLE and not o.params.get("hangar", false)):
-		return null
-	var options: Array[Objective] = assigned.filter(
+	var engage := _best_of(character, board.open_for(character.faction, galaxy.factions).filter(
+			func(o: Objective) -> bool: return o.type == Objective.Type.INTERCEPT), galaxy)
+	if engage == null:
+		return false
+	board.release(patrol.id, character.pilot_id)
+	Log.log([character.name, " breaks off ", patrol, " to intercept"], Log.MessageType.INFO)
+	if _claim(character, engage, galaxy):
+		return true
+	_claim(character, patrol, galaxy)  # Couldn't: back to the patrol.
+	return false
+
+
+## Whether [param character] was ordered to man a console (not a ready room):
+## it keeps to it and takes no posting.
+static func has_console_order(character: Character, galaxy: Galaxy) -> bool:
+	return galaxy.state.objectives.assigned_to(character.pilot_id).any(func(o: Objective) -> bool:
+			return o.type == Objective.Type.MAN_CONSOLE and not o.params.get("hangar", false))
+
+
+## Claims the best scored of the orders given to [param character] outright
+## that it can carry out (they come before anything posted). True when it did.
+static func claim_assigned(character: Character, galaxy: Galaxy) -> bool:
+	var options: Array[Objective] = galaxy.state.objectives.assigned_to(character.pilot_id).filter(
 			func(o: Objective) -> bool: return can_do(character, o))
-	if options.is_empty() and character.faction:
-		options = board.open_for(character.faction, galaxy.factions)
 	var best := _best_of(character, options, galaxy)
-	return _claim(character, best, galaxy) if best else null
+	return best != null and _claim(character, best, galaxy) != null
+
+
+## Claims the best scored of the open postings [param character] can carry out
+## for its faction. True when it did.
+static func claim_posted(character: Character, galaxy: Galaxy) -> bool:
+	if character.faction == null:
+		return false
+	var best := _best_of(character, galaxy.state.objectives.open_for(character.faction, galaxy.factions), galaxy)
+	return best != null and _claim(character, best, galaxy) != null
 
 
 ## The best scored of [param options] for [param character], or null when it

@@ -111,7 +111,7 @@ func test_utility_prefers_the_nearer_patrol() -> void:
 	var far_patrol := board.assign(Objective.Type.PATROL, 99, pilot.pilot_id, b5.faction_id,
 			{"anchor_ship_id": far.ship_id, "system": "epsilon", "route": []}, "Patrol")
 	assert_gt(CrewOrders.score(pilot, near_patrol, galaxy), CrewOrders.score(pilot, far_patrol, galaxy))
-	assert_eq(CrewOrders.claim_best(pilot, galaxy), near_patrol)
+	assert_eq(TakeOrders.claim(pilot, galaxy), near_patrol)
 	assert_has(near_patrol.claims, pilot.pilot_id)
 
 
@@ -119,15 +119,56 @@ func test_a_pilot_holds_one_claim_at_a_time() -> void:
 	var carrier := _carrier()
 	var first := _patrol(carrier)
 	var pilot := _pilot(carrier)
-	assert_eq(CrewOrders.claim_best(pilot, galaxy), first)
-	assert_eq(CrewOrders.claim_best(pilot, galaxy), first, "keeps what it has")
+	assert_eq(TakeOrders.claim(pilot, galaxy), first)
+	assert_eq(TakeOrders.claim(pilot, galaxy), first, "keeps what it has")
 	assert_eq(first.claims.size(), 1)
 
 
 func test_nothing_to_claim_for_staff() -> void:
 	var carrier := _carrier()
 	_patrol(carrier)
-	assert_null(CrewOrders.claim_best(_aboard(carrier, "Ivanova", b5), galaxy))
+	assert_null(TakeOrders.claim(_aboard(carrier, "Ivanova", b5), galaxy))
+
+
+func test_the_take_orders_tree_tries_break_off_then_keep_then_a_new_order() -> void:
+	var tree: BehaviorTree = load(TakeOrders.TREE)
+	var root: BTTask = tree.root_task
+	assert_true(root is BTSelector)
+	assert_eq(root.get_child_count(), 3)
+	assert_eq(root.get_child(0).get_script(), preload("res://ai/tasks/crew/break_off_for_intercept.gd"))
+	assert_eq(root.get_child(1).get_script(), preload("res://ai/tasks/crew/holds_claim.gd"))
+	var fresh: BTTask = root.get_child(2)
+	assert_true(fresh is BTSequence)
+	assert_true(fresh.get_child(0) is BTInvert, "a console order blocks taking a posting")
+	assert_eq(fresh.get_child(0).get_child(0).get_script(), preload("res://ai/tasks/crew/has_console_order.gd"))
+	assert_eq(fresh.get_child(1).get_child(0).get_script(), preload("res://ai/tasks/crew/claim_assigned.gd"),
+			"an order given to it comes before anything posted")
+	assert_eq(fresh.get_child(1).get_child(1).get_script(), preload("res://ai/tasks/crew/claim_best_posted.gd"))
+
+
+func test_claim_objective_thinks_every_so_many_ticks() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var pilot := _pilot(carrier)
+	var claim := preload("res://ai/tasks/crew/claim_objective.gd").new()
+	claim.think_ticks = 60
+	var subtree := BTSubtree.new()
+	subtree.subtree = load(TakeOrders.TREE)
+	subtree.blackboard_plan = BlackboardPlan.new()
+	claim.add_child(subtree)
+	var tree := BehaviorTree.new()
+	tree.root_task = claim
+	var runner := TreeRunner.of(tree, pilot)
+	NetworkTime._tick = 100
+	assert_eq(runner.tick(), BT.SUCCESS, "thinks at once and claims")
+	assert_has(patrol.claims, pilot.pilot_id)
+	galaxy.state.objectives.release(patrol.id, pilot.pilot_id)
+	NetworkTime._tick = 101
+	assert_eq(runner.tick(), BT.FAILURE, "between thoughts it only looks at what it holds")
+	assert_eq(patrol.claims.size(), 0, "and does not claim")
+	NetworkTime._tick = 160
+	assert_eq(runner.tick(), BT.SUCCESS, "thinks again 60 ticks on")
+	assert_has(patrol.claims, pilot.pilot_id)
 
 
 func test_utility_scores_from_curves() -> void:
@@ -166,7 +207,7 @@ func test_a_claimed_patrol_launches_the_pilot() -> void:
 	var carrier := _carrier()
 	_patrol(carrier)
 	var pilot := _pilot(carrier)
-	CrewOrders.claim_best(pilot, galaxy)
+	TakeOrders.claim(pilot, galaxy)
 	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
 	assert_eq(system.get_ships().size(), 2, "a fighter is out")
 
@@ -184,7 +225,7 @@ func test_a_pilot_flies_its_patrol_round_the_anchor() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
 	var pilot := _pilot(carrier)
-	CrewOrders.claim_best(pilot, galaxy)
+	TakeOrders.claim(pilot, galaxy)
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
@@ -299,7 +340,7 @@ func _commander_id(world: Galaxy) -> int:
 func _recalled_fighter(carrier: Ship) -> Character:
 	var pilot := _pilot(carrier)
 	_patrol(carrier)
-	CrewOrders.claim_best(pilot, galaxy)
+	TakeOrders.claim(pilot, galaxy)
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
@@ -314,7 +355,7 @@ func _recalled_fighter(carrier: Ship) -> Character:
 func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
 	var carrier := _carrier()
 	var seated := _recalled_fighter(carrier)
-	var order := CrewOrders.claim_best(seated, galaxy)
+	var order := TakeOrders.claim(seated, galaxy)
 	assert_not_null(order)
 	assert_eq(order.type, Objective.Type.DOCK, "an order beats any posting")
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
@@ -337,7 +378,7 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 			carrier.deck.release(other)
 			break
 		others.append(other)
-	CrewOrders.claim_best(seated, galaxy)
+	TakeOrders.claim(seated, galaxy)
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
 	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
 	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position)
@@ -418,7 +459,7 @@ func test_a_bay_is_not_held_for_a_far_ship_while_a_near_one_waits() -> void:
 func test_a_pilot_whose_clearance_lapsed_asks_again() -> void:
 	var carrier := _carrier()
 	var seated := _recalled_fighter(carrier)
-	CrewOrders.claim_best(seated, galaxy)
+	TakeOrders.claim(seated, galaxy)
 	assert_true(CrewOrders.fly_orders(seated, galaxy))
 	var ship := seated.current_ship
 	assert_not_null(carrier.deck.cleared_lane(ship))
@@ -431,7 +472,7 @@ func test_a_pilot_whose_clearance_lapsed_asks_again() -> void:
 func test_docking_completes_the_order() -> void:
 	var carrier := _carrier()
 	var seated := _recalled_fighter(carrier)
-	var order := CrewOrders.claim_best(seated, galaxy)
+	var order := TakeOrders.claim(seated, galaxy)
 	var fighter := seated.current_ship
 	fighter.is_spawning = false  # Clear of the bay (a launch takes 2 s).
 	fighter.linear_velocity = carrier.linear_velocity

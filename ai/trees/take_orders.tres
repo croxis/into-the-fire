@@ -1,0 +1,44 @@
+[gd_resource type="BehaviorTree" format=3]
+
+[ext_resource type="Script" uid="uid://jma04k7fo7yl" path="res://ai/tasks/crew/break_off_for_intercept.gd" id="1_breakoff"]
+[ext_resource type="Script" uid="uid://covlu7jpr7v5s" path="res://ai/tasks/crew/holds_claim.gd" id="2_holds"]
+[ext_resource type="Script" uid="uid://ccj35pswrt8sd" path="res://ai/tasks/crew/has_console_order.gd" id="3_console"]
+[ext_resource type="Script" uid="uid://dx54ojyb2pncy" path="res://ai/tasks/crew/claim_assigned.gd" id="4_assigned"]
+[ext_resource type="Script" uid="uid://u5vler6uwepk" path="res://ai/tasks/crew/claim_best_posted.gd" id="5_posted"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_take"]
+
+[sub_resource type="BTAction" id="BTAction_breakoff"]
+script = ExtResource("1_breakoff")
+
+[sub_resource type="BTCondition" id="BTCondition_holds"]
+script = ExtResource("2_holds")
+
+[sub_resource type="BTCondition" id="BTCondition_console"]
+script = ExtResource("3_console")
+
+[sub_resource type="BTInvert" id="BTInvert_console"]
+custom_name = "Not ordered to man a console"
+children = [SubResource("BTCondition_console")]
+
+[sub_resource type="BTAction" id="BTAction_assigned"]
+script = ExtResource("4_assigned")
+
+[sub_resource type="BTAction" id="BTAction_posted"]
+script = ExtResource("5_posted")
+
+[sub_resource type="BTSelector" id="BTSelector_new"]
+custom_name = "An order given to it, else the best posted"
+children = [SubResource("BTAction_assigned"), SubResource("BTAction_posted")]
+
+[sub_resource type="BTSequence" id="BTSequence_new"]
+custom_name = "Take a new order"
+children = [SubResource("BTInvert_console"), SubResource("BTSelector_new")]
+
+[sub_resource type="BTSelector" id="BTSelector_take"]
+custom_name = "Take orders: break off a patrol, keep a claim, else take a new one"
+children = [SubResource("BTAction_breakoff"), SubResource("BTCondition_holds"), SubResource("BTSequence_new")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_take")
+root_task = SubResource("BTSelector_take")

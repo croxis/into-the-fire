@@ -331,7 +331,7 @@ func test_a_downed_patrol_pilot_respawns_and_flies_out_again() -> void:
 	var id := pilot.pilot_id
 	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", id)  # Flies for this carrier.
 	galaxy.state.air_groups.tag(pilot)
-	assert_not_null(CrewOrders.claim_best(pilot, galaxy))
+	assert_not_null(TakeOrders.claim(pilot, galaxy))
 	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	fighter.health = 0  # Shot down: Ship.destroy, crew to the nearest carrier.

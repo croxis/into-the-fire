@@ -151,7 +151,7 @@ func test_an_npc_on_console_duty_takes_no_posting() -> void:
 	var pilot := ship.spawn_crew(Character.pilot_data("Zeta 1", aircrew().faction_id, 0, galaxy.ids.next_pilot()))
 	CrewConsoles.order_to(board, 99, pilot, helm)
 	CommanderPatrol.keep_patrol_posted(board, 99, ship, 1, 20000.0)
-	assert_null(CrewOrders.claim_best(pilot, galaxy), "on duty at the helm")
+	assert_null(TakeOrders.claim(pilot, galaxy), "on duty at the helm")
 
 
 func test_players_get_no_console_orders_yet() -> void:

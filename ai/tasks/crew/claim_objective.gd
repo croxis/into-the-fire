@@ -1,16 +1,28 @@
 @tool
-extends BTAction
-## Crew: keeps the objective this character has claimed, or claims the best
-## open one it can do (CrewOrders.claim_best, utility). Fails with none.
+extends BTDecorator
+## Crew: takes orders by running its child (the take-orders tree,
+## ai/trees/take_orders.tres), but only every [member think_ticks] netfox ticks
+## (a pilot's tree runs every tick; a claim is thought about once a second).
+## Between thoughts it succeeds while the character still holds a claim and
+## fails when it holds none. Counted in ticks, not seconds, so tests that run
+## ticks by hand see it too. 0: think every time.
+
+@export var think_ticks := 60
+
+var _thought_at := -1  # Kept across passes: a task that succeeds is entered afresh next tick.
 
 
 func _generate_name() -> String:
-	return "ClaimObjective"
+	return "ClaimObjective (every %d ticks)" % think_ticks
 
 
-func _tick(_delta: float) -> Status:
+func _tick(delta: float) -> Status:
 	var character := CommanderPatrol.character_of(agent)
 	var galaxy := Galaxy.find_for(character) if character else null
-	if galaxy == null:
+	if galaxy == null or get_child_count() == 0:
 		return FAILURE
-	return SUCCESS if CrewOrders.claim_best(character, galaxy) else FAILURE
+	var now := NetworkTime.tick
+	if think_ticks > 0 and _thought_at >= 0 and now >= _thought_at and now - _thought_at < think_ticks:
+		return SUCCESS if CrewOrders.held_claim(character, galaxy) else FAILURE
+	_thought_at = now
+	return get_child(0).execute(delta)
