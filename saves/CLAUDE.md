@@ -28,9 +28,11 @@ doc's Saves section; build slices are GitLab #36-#43.
 - `WorldSaver` (`Galaxy.saver`): autosave every `--autosave` minutes (frame time: a world paused while empty
   saves nothing new), and a waiting save in `_exit_tree` (a clean shutdown). Children leave the tree last
   first, so anything Galaxy-level a shutdown save reads must not be cleared in an `_exit_tree` of a later
-  child (`WaveDirector` lets go of `Galaxy.waves` on `tree_exited`). Godot does not catch SIGINT/SIGTERM: a
-  killed server keeps only its last autosave.
+  child (`WaveDirector` lets go of `Galaxy.waves` on `tree_exited`). SIGTERM and SIGINT quit cleanly (and so
+  save) only with godot-custom's patch 0003 (4.8-itf.7 and later; stock Godot dies at once); a second signal
+  or SIGKILL keeps only the last autosave.
 - Not kept yet (#39): objects and their components, so a `survives_zero_hull` object's lost state isn't
   either (`hull_lost` would fire again after a load); the economy's ledger (#42); the journal (#41).
-- Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir). The other smoke and lag scripts
+- Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
+  by SIGTERM, then SIGINT; not in CI until the CI image is 4.8-itf.7). The other smoke and lag scripts
   pass a temporary `--save-dir`, so test runs never touch `user://saves`.

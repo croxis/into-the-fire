@@ -51,11 +51,24 @@ client_markers=(
 
 server=""
 client=""
-cleanup() {
-	for pid in $client $server; do
-		kill "$pid" 2>/dev/null
+# Stops PID with SIGTERM, a clean quit with godot-custom 4.8-itf.7 and later, and waits up to 30 s for it
+# before killing it.
+stop() {
+	local pid="$1" waited=0
+	[ -n "$pid" ] || return 0
+	kill "$pid" 2>/dev/null || return 0
+	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 60 ]; do
+		sleep 0.5
+		waited=$((waited + 1))
 	done
-	wait 2>/dev/null
+	kill -KILL "$pid" 2>/dev/null
+	wait "$pid" 2>/dev/null
+}
+# The client first, as a player leaves a running server: a client quitting after its server has gone logs
+# a DTLS send error (bio_send) as it says goodbye.
+cleanup() {
+	stop "$client"
+	stop "$server"
 }
 trap cleanup EXIT
 
