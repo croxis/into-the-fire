@@ -1,11 +1,11 @@
 @tool
 extends BTDecorator
 ## Crew: takes orders by running its child (the take-orders tree,
-## ai/trees/take_orders.tres), but only every [member think_ticks] netfox ticks
-## (a pilot's tree runs every tick; a claim is thought about once a second).
-## Between thoughts it succeeds while the character still holds a claim and
-## fails when it holds none. Counted in ticks, not seconds, so tests that run
-## ticks by hand see it too. 0: think every time.
+## ai/trees/take_orders.tres). A character holding a claim looks again only
+## every [member think_ticks] netfox ticks (to break off for something better):
+## between thoughts it succeeds without running the tree. One holding none
+## thinks every time (its tree's wait bounds how often). Counted in ticks, not
+## seconds, so tests that run ticks by hand see it too. 0: think every time.
 
 @export var think_ticks := 60
 
@@ -22,7 +22,8 @@ func _tick(delta: float) -> Status:
 	if galaxy == null or get_child_count() == 0:
 		return FAILURE
 	var now := NetworkTime.tick
-	if think_ticks > 0 and _thought_at >= 0 and now >= _thought_at and now - _thought_at < think_ticks:
-		return SUCCESS if CrewOrders.held_claim(character, galaxy) else FAILURE
+	if think_ticks > 0 and _thought_at >= 0 and now >= _thought_at and now - _thought_at < think_ticks \
+			and CrewOrders.held_claim(character, galaxy):
+		return SUCCESS
 	_thought_at = now
 	return get_child(0).execute(delta)

@@ -1,0 +1,70 @@
+[gd_resource type="BehaviorTree" format=3]
+
+[ext_resource type="Script" uid="uid://bol2o5x7o7lvq" path="res://ai/tasks/crew/held_is.gd" id="1_held"]
+[ext_resource type="Script" uid="uid://de42k2e8wgj82" path="res://ai/tasks/crew/fly_intercept.gd" id="2_intercept"]
+[ext_resource type="Script" uid="uid://08w6iu1jkv04" path="res://ai/tasks/crew/fly_patrol_route.gd" id="3_patrol"]
+[ext_resource type="Script" uid="uid://cxqmbcrld5e3v" path="res://ai/tasks/crew/dock_order.gd" id="4_dock_order"]
+[ext_resource type="Script" uid="uid://c1eoxrdpq8bjp" path="res://ai/tasks/crew/has_dock_clearance.gd" id="5_clearance"]
+[ext_resource type="Script" uid="uid://gt7m1jbusr3f" path="res://ai/tasks/crew/dock_in.gd" id="6_dock_in"]
+[ext_resource type="Script" uid="uid://phf40sx4j2c4" path="res://ai/tasks/crew/hold_off_for_clearance.gd" id="7_hold_off"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_fly"]
+
+[sub_resource type="BTCondition" id="BTCondition_intercept"]
+script = ExtResource("1_held")
+type = 15
+
+[sub_resource type="BTAction" id="BTAction_intercept"]
+script = ExtResource("2_intercept")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_intercept"]
+custom_name = "Intercept: fly to where the contact was seen"
+children = [SubResource("BTCondition_intercept"), SubResource("BTAction_intercept")]
+
+[sub_resource type="BTCondition" id="BTCondition_dock"]
+script = ExtResource("1_held")
+type = 6
+
+[sub_resource type="BTCondition" id="BTCondition_clearance"]
+script = ExtResource("5_clearance")
+
+[sub_resource type="BTAction" id="BTAction_dock_in"]
+script = ExtResource("6_dock_in")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_cleared"]
+custom_name = "Cleared: in to the bay"
+children = [SubResource("BTCondition_clearance"), SubResource("BTAction_dock_in")]
+
+[sub_resource type="BTAction" id="BTAction_hold_off"]
+script = ExtResource("7_hold_off")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_dock"]
+custom_name = "Cleared, else hold off and ask"
+children = [SubResource("BTDynamicSequence_cleared"), SubResource("BTAction_hold_off")]
+
+[sub_resource type="BTDecorator" id="BTDecorator_dock"]
+script = ExtResource("4_dock_order")
+children = [SubResource("BTDynamicSelector_dock")]
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_dock"]
+custom_name = "Dock: home to the carrier's bay"
+children = [SubResource("BTCondition_dock"), SubResource("BTDecorator_dock")]
+
+[sub_resource type="BTCondition" id="BTCondition_patrol"]
+script = ExtResource("1_held")
+type = 10
+
+[sub_resource type="BTAction" id="BTAction_patrol"]
+script = ExtResource("3_patrol")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_patrol"]
+custom_name = "Patrol: round the carrier"
+children = [SubResource("BTCondition_patrol"), SubResource("BTAction_patrol")]
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_fly"]
+custom_name = "Fly the order it holds"
+children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_fly")
+root_task = SubResource("BTDynamicSelector_fly")

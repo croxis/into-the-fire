@@ -1,13 +1,13 @@
 [gd_resource type="BehaviorTree" format=3 uid="uid://berd2hxxfpfuf"]
 
 [ext_resource type="Script" uid="uid://dm088bki4q5ko" path="res://ai/tasks/crew/claim_objective.gd" id="1_claim"]
-[ext_resource type="Script" uid="uid://btt15bxcqyolu" path="res://ai/tasks/crew/fly_objective.gd" id="2_fly"]
 [ext_resource type="Script" uid="uid://cvrvjvhg1tpab" path="res://ai/tasks/crew/engage_hostiles.gd" id="3_engage"]
 [ext_resource type="Script" uid="uid://dm5kbd4vog3mc" path="res://ai/tasks/travel/has_travel_order.gd" id="4_travel"]
 [ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="5_travel_tree"]
 [ext_resource type="Script" uid="uid://buftqkajvvpd7" path="res://ai/tasks/hyperspace_patrol/has_hyperspace_patrol.gd" id="6_hs_patrol"]
 [ext_resource type="BehaviorTree" uid="uid://bgto4eg4ssb6m" path="res://ai/trees/hyperspace_patrol.tres" id="7_hs_patrol_tree"]
 [ext_resource type="BehaviorTree" path="res://ai/trees/take_orders.tres" id="8_take"]
+[ext_resource type="BehaviorTree" path="res://ai/trees/fly_orders.tres" id="9_fly_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -58,18 +58,20 @@ subtree = ExtResource("8_take")
 [sub_resource type="BTDecorator" id="BTDecorator_claim"]
 children = [SubResource("BTSubtree_take")]
 script = ExtResource("1_claim")
-think_ticks = 0
 
-[sub_resource type="BTAction" id="BTAction_fly"]
-script = ExtResource("2_fly")
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_fly"]
 
-[sub_resource type="BTSequence" id="BTSequence_orders"]
-custom_name = "Fly orders"
-children = [SubResource("BTDecorator_claim"), SubResource("BTAction_fly")]
+[sub_resource type="BTSubtree" id="BTSubtree_fly"]
+blackboard_plan = SubResource("BlackboardPlan_fly")
+subtree = ExtResource("9_fly_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_orders"]
+custom_name = "Fly orders (claim again every second, while flying)"
+children = [SubResource("BTDecorator_claim"), SubResource("BTSubtree_fly")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
 custom_name = "Fight, else travel, else patrol hyperspace, else fly orders"
-children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTSequence_orders")]
+children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_orders")]
 
 [sub_resource type="BTSequence" id="BTSequence_pilot"]
 custom_name = "Pilot"

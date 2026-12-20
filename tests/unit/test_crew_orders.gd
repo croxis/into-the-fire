@@ -146,7 +146,9 @@ func test_the_take_orders_tree_tries_break_off_then_keep_then_a_new_order() -> v
 	assert_eq(fresh.get_child(1).get_child(1).get_script(), preload("res://ai/tasks/crew/claim_best_posted.gd"))
 
 
-func test_claim_objective_thinks_every_so_many_ticks() -> void:
+func test_claim_objective_looks_again_only_every_so_many_ticks_while_it_holds_a_claim() -> void:
+	b5.doctrine = FactionDoctrine.new()
+	b5.doctrine.intercept_range = 20000.0
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
 	var pilot := _pilot(carrier)
@@ -160,15 +162,43 @@ func test_claim_objective_thinks_every_so_many_ticks() -> void:
 	tree.root_task = claim
 	var runner := TreeRunner.of(tree, pilot)
 	NetworkTime._tick = 100
-	assert_eq(runner.tick(), BT.SUCCESS, "thinks at once and claims")
+	assert_eq(runner.tick(), BT.SUCCESS, "holding none, it thinks and claims")
 	assert_has(patrol.claims, pilot.pilot_id)
-	galaxy.state.objectives.release(patrol.id, pilot.pilot_id)
+	b5.contact_memory[500] = {"seen": 0.0, "position": Vector3(8000, 0, 0), "system": "epsilon"}
+	var intercept := CommanderIntercept.keep_intercepts_posted(galaxy.state.objectives, 99, carrier, 2, 20000.0)[0]
 	NetworkTime._tick = 101
-	assert_eq(runner.tick(), BT.FAILURE, "between thoughts it only looks at what it holds")
-	assert_eq(patrol.claims.size(), 0, "and does not claim")
+	assert_eq(runner.tick(), BT.SUCCESS)
+	assert_eq(CrewOrders.held_claim(pilot, galaxy), patrol, "between thoughts it keeps its patrol")
 	NetworkTime._tick = 160
-	assert_eq(runner.tick(), BT.SUCCESS, "thinks again 60 ticks on")
-	assert_has(patrol.claims, pilot.pilot_id)
+	assert_eq(runner.tick(), BT.SUCCESS)
+	assert_eq(CrewOrders.held_claim(pilot, galaxy), intercept, "60 ticks on it breaks off for it")
+
+
+func test_the_fly_orders_tree_has_a_branch_for_each_order_it_flies() -> void:
+	var tree: BehaviorTree = load(FlyOrders.TREE)
+	var root: BTTask = tree.root_task
+	assert_true(root is BTDynamicSelector)
+	assert_eq(root.get_child_count(), 3)
+	var types := []
+	for i in root.get_child_count():
+		var branch: BTTask = root.get_child(i)
+		assert_true(branch is BTDynamicSequence, "a branch ends when its order is no longer held")
+		types.append(branch.get_child(0).type)
+	assert_eq(types, [Objective.Type.INTERCEPT, Objective.Type.DOCK, Objective.Type.PATROL])
+	var dock_order: BTTask = root.get_child(1).get_child(1)
+	assert_eq(dock_order.get_script(), preload("res://ai/tasks/crew/dock_order.gd"), "it gives its place up on leaving")
+
+
+func test_a_pilot_who_stops_homing_gives_up_its_clearance() -> void:
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	var order := TakeOrders.claim(seated, galaxy)
+	assert_true(FlyOrders.fly(seated))
+	var ship := seated.current_ship
+	assert_not_null(carrier.deck.cleared_lane(ship))
+	galaxy.state.objectives.cancel(order.id)  # Called off (or done): nothing held.
+	assert_false(FlyOrders.fly(seated), "no order to fly")
+	assert_null(carrier.deck.cleared_lane(ship), "the bay is free for the next")
 
 
 func test_utility_scores_from_curves() -> void:
@@ -229,7 +259,7 @@ func test_a_pilot_flies_its_patrol_round_the_anchor() -> void:
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	assert_true(seated.ai_pilot.has_orders())
 	var first: Vector3 = PatrolRoute.from_anchor(carrier, patrol.params.route)[0]
 	assert_almost_eq(seated.ai_pilot.current_target(), first, Vector3.ONE * 0.01, "the route, round the carrier")
@@ -358,7 +388,7 @@ func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
 	var order := TakeOrders.claim(seated, galaxy)
 	assert_not_null(order)
 	assert_eq(order.type, Objective.Type.DOCK, "an order beats any posting")
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	var lane := carrier.deck.cleared_lane(seated.current_ship)
 	assert_not_null(lane, "cleared (deck control)")
 	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position, lane)
@@ -379,7 +409,7 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 			break
 		others.append(other)
 	TakeOrders.claim(seated, galaxy)
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
 	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position)
 	assert_almost_eq(seated.ai_pilot.current_target().distance_to(way[0]), 250.0, 0.5, "beside the approach point")
@@ -388,7 +418,7 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	others[0].queue_free()
 	await wait_physics_frames(1)
 	carrier.deck.update(30)
-	assert_true(CrewOrders.fly_orders(seated, galaxy), "asks again")
+	assert_true(FlyOrders.fly(seated), "asks again")
 	assert_eq(carrier.deck.cleared_lane(seated.current_ship), freed)
 	assert_eq(seated.ai_pilot._final_speed, AiPilot.DOCK_SPEED, "in it goes")
 
@@ -460,11 +490,11 @@ func test_a_pilot_whose_clearance_lapsed_asks_again() -> void:
 	var carrier := _carrier()
 	var seated := _recalled_fighter(carrier)
 	TakeOrders.claim(seated, galaxy)
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	var ship := seated.current_ship
 	assert_not_null(carrier.deck.cleared_lane(ship))
 	carrier.deck.release(ship)  # As a lapse leaves it: no clearance, not queued.
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	assert_true(carrier.deck.cleared_lane(ship) != null or carrier.deck.place_in_queue(ship) > 0,
 			"cleared again, or waiting for it")
 

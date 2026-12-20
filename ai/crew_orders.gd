@@ -4,7 +4,7 @@ extends RefCounted
 ## trees' tasks call these). An idle NPC scores the open objectives it can do
 ## and claims the best (the take-orders tree, utility); aboard a carrier with a patrol
 ## claimed it asks to launch, as a player would (launch_for_orders); at a
-## fighter's helm it flies the patrol (fly_orders).
+## fighter's helm it flies what it holds (the fly-orders tree).
 ##
 ## PATROL and INTERCEPT, for the pilots of the posting carrier's air group, or
 ## for the pilot they were given to outright; DOCK for anyone in a small craft;
@@ -189,104 +189,32 @@ static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 	return ShipLaunch.launch(carrier, character, galaxy.ids)
 
 
-## At a helm, with a claimed patrol, intercept or dock order: hand it to the AI
-## pilot (a patrol's route round its anchor, an intercept's last known position,
-## or the way into the carrier's bay); once, and again only for a different
-## objective or when an intercept's position moves. True when it is flying one.
-static func fly_orders(character: Character, galaxy: Galaxy) -> bool:
-	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
-	_release_old_dock(character, held[0] if not held.is_empty() else null)
-	if held.is_empty():
-		return false
-	var objective := held[0]
-	# get_meta's default can't be null (it counts as none), so ask has_meta.
-	var flying_to: Variant = character.get_meta(&"flying_to") if character.has_meta(&"flying_to") else null
-	if character.get_meta(&"flying_objective", 0) == objective.id and character.ai_pilot.has_orders() \
-			and flying_to == objective.params.get("position") \
-			and character.get_meta(&"holding_for", 0) != objective.id \
-			and not _lost_clearance(character, objective):  # Holding, or lapsed: ask again.
-		return true
-	character.remove_meta(&"flying_to")
-	if objective.type == Objective.Type.INTERCEPT:
-		var here := System.find_for(character.current_ship) if character.current_ship else null
-		if here == null or String(here.name) != objective.params.get("system", ""):
-			return false
-		var at: Vector3 = objective.params.get("position", Vector3.ZERO)
-		character.ai_pilot.fly_to(at)
-		character.set_meta(&"flying_objective", objective.id)
-		character.set_meta(&"flying_to", at)
-		Log.log([character.name, " intercepting at ", at], Log.MessageType.INFO)
-		return true
-	if objective.type == Objective.Type.DOCK:
-		return _fly_dock(character, objective, galaxy)
-	if objective.type != Objective.Type.PATROL:
-		return false
-	var patrol := objective
-	var anchor := _ship_by_id(galaxy, patrol.params.get("system", ""), patrol.params.get("anchor_ship_id", 0))
-	if anchor == null:
-		return false
+## What a pilot does with the order it holds, at a helm, is the fly-orders tree
+## (ai/trees/fly_orders.tres); these are its tasks' steps.
+
+## Where [param character] flies for INTERCEPT [param objective]: its last known
+## position; null when the character is not in that system.
+static func intercept_point(character: Character, objective: Objective) -> Variant:
+	var here := System.find_for(character.current_ship) if character.current_ship else null
+	if here == null or String(here.name) != objective.params.get("system", ""):
+		return null
+	return objective.params.get("position", Vector3.ZERO)
+
+
+## PATROL [param objective]'s anchor ship and route (relative to it): {"anchor",
+## "route"}, or empty when the anchor is gone or there is no route.
+static func patrol_of(galaxy: Galaxy, objective: Objective) -> Dictionary:
+	var anchor := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("anchor_ship_id", 0))
 	var route: Array[Vector3] = []
-	route.assign(patrol.params.get("route", []))
-	if route.is_empty():
-		return false
-	character.ai_pilot.follow(route, true, anchor)
-	character.set_meta(&"flying_objective", patrol.id)
-	Log.log([character.name, " flying ", patrol, " round ", anchor.name], Log.MessageType.INFO)
-	return true
+	route.assign(objective.params.get("route", []))
+	if anchor == null or route.is_empty():
+		return {}
+	return {"anchor": anchor, "route": route}
 
 
-## A DOCK order: ask the carrier's deck control for a clearance (deck control,
-## 2026-11-30) and fly into the bay it names; while queued, hold off at the
-## nearest bay's approach point, at a spot of its own beside the way in, and ask
-## again on each think (holding_for). A clearance that lapsed is asked for again.
-static func _fly_dock(character: Character, objective: Objective, galaxy: Galaxy) -> bool:
-	var carrier := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
-	var ship := character.current_ship
-	if carrier == null or ship == null:
-		return false
-	var lane := carrier.deck.request_dock(ship)
-	character.set_meta(&"docking_for", objective.id)
-	character.set_meta(&"docking_at", weakref(carrier))
-	if lane == null:
-		if character.get_meta(&"holding_for", 0) == objective.id and character.ai_pilot.has_orders():
-			return true  # Still holding off, still waiting.
-		if not character.ai_pilot.hold_off(carrier, ship.global_position, carrier.deck.hold_slot(ship)):
-			return false
-		character.set_meta(&"flying_objective", objective.id)
-		character.set_meta(&"holding_for", objective.id)
-		Log.log([character.name, " holding off ", carrier.name, ", number ", carrier.deck.place_in_queue(ship),
-				" to dock"], Log.MessageType.INFO)
-		return true
-	if not character.ai_pilot.dock(carrier, ship.global_position, lane):
-		return false
-	character.remove_meta(&"holding_for")
-	character.set_meta(&"flying_objective", objective.id)
-	Log.log([character.name, " heading home to ", carrier.name, " bay ", lane.name], Log.MessageType.INFO)
-	return true
-
-
-## Whether [param character], flying DOCK order [param objective], is no longer
-## cleared for a bay: its clearance lapsed. It once sat in the bay's mouth for good.
-static func _lost_clearance(character: Character, objective: Objective) -> bool:
-	if objective.type != Objective.Type.DOCK or not character.has_meta(&"docking_at"):
-		return false
-	var carrier: Ship = (character.get_meta(&"docking_at") as WeakRef).get_ref()
-	return carrier != null and carrier.deck.cleared_lane(character.current_ship) == null
-
-
-## A pilot whose DOCK order went (done, cancelled, replaced by [param objective])
-## gives up its clearance or place in the carrier's queue.
-static func _release_old_dock(character: Character, objective: Objective) -> void:
-	if not character.has_meta(&"docking_for"):
-		return
-	if objective and objective.id == character.get_meta(&"docking_for"):
-		return
-	var carrier: Ship = (character.get_meta(&"docking_at") as WeakRef).get_ref()
-	if carrier and is_instance_valid(carrier) and character.current_ship:
-		carrier.deck.release(character.current_ship)
-	character.remove_meta(&"docking_for")
-	character.remove_meta(&"docking_at")
-	character.remove_meta(&"holding_for")
+## The carrier DOCK [param objective] sends a pilot home to, or null.
+static func dock_carrier(galaxy: Galaxy, objective: Objective) -> Ship:
+	return _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
 
 
 ## Server: the pilots in [param pilot_ids] are aboard [param carrier] now

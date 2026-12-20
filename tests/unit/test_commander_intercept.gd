@@ -140,17 +140,17 @@ func test_the_pilot_flies_to_the_last_known_position_and_follows_it() -> void:
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	assert_almost_eq(seated.ai_pilot.current_target(), Vector3(8000, 0, 0), Vector3.ONE * 0.01)
 	_remember(500, Vector3(12000, 0, 0))
 	_keep(carrier)
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	assert_almost_eq(seated.ai_pilot.current_target(), Vector3(12000, 0, 0), Vector3.ONE * 0.01,
 			"re-aimed where it was seen next")
 
 
 func test_a_patrol_after_an_intercept_is_not_reflown_every_second() -> void:
-	# fly_orders keeps an intercept's position to notice it move; a later
+	# FlyIntercept keeps an intercept's position to notice it move; a later
 	# patrol must not look "moved" because of it.
 	var carrier := _carrier()
 	_remember(500, Vector3(8000, 0, 0))
@@ -160,13 +160,13 @@ func test_a_patrol_after_an_intercept_is_not_reflown_every_second() -> void:
 	ShipLaunch.launch(carrier, pilot, galaxy.ids)
 	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier)[0]
 	var seated: Character = fighter.get_crew()[0]
-	CrewOrders.fly_orders(seated, galaxy)
+	FlyOrders.fly(seated)
 	galaxy.state.objectives.release(o.id, seated.pilot_id)
 	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, ISSUER, carrier, 3, 20000.0)
 	TakeOrders.claim(seated, galaxy)
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	seated.ai_pilot.waypoint_index = 2  # Partway round: a refly would restart it at 0.
-	assert_true(CrewOrders.fly_orders(seated, galaxy))
+	assert_true(FlyOrders.fly(seated))
 	assert_eq(seated.ai_pilot.waypoint_index, 2, "still flying the same route")
 
 
