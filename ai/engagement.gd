@@ -2,9 +2,11 @@ class_name Engagement
 extends RefCounted
 ## Server: which hostile an NPC pilot fights on its own, without an order
 ## (owner, 2026-11-29: doctrine intercept_range is the farthest a faction's
-## NPCs engage hostiles automatically). Thought about once a second by the
-## pilot tree (EngageHostiles); the AI pilot aims and fires each tick
-## (AiPilot.engage, wants_fire), its shots going the players' way.
+## NPCs engage hostiles automatically). Thought about twice a second by the
+## pilot tree's fight tree (ai/trees/fight.tres): its conditions say why a pilot
+## isn't fighting (is_fighter, a doctrine, retreating, going_home), its tasks
+## pick and engage the target (nearest_hostile); the AI pilot aims and fires
+## each tick (AiPilot.engage, wants_fire), its shots going the players' way.
 ##
 ## Only what its side sees counts: the picture its player would be given
 ## (FogOfWar.view_of: the side's shared picture, its covert wing's if it is in
@@ -16,19 +18,37 @@ extends RefCounted
 ## now: capital ships and stations have turrets to come.
 
 
+## Whether [param character] is a fighter pilot: in a ship that is neither a
+## station nor a capital ship (they have turrets to come), of a faction.
+static func is_fighter(character: Character) -> bool:
+	var ship := character.current_ship
+	return ship != null and character.faction != null and not ship.is_station and not ship.is_capital
+
+
 ## The ship [param character] should fight now, or null: [param current] while
 ## it still qualifies (no flipping between two), else the nearest that does.
+## Null for one that may not fight at all (the fight tree asks that first, in
+## conditions, to show why; this is the same rules in one query).
 static func pick_target(character: Character, current: Ship = null) -> Ship:
+	if not is_fighter(character):
+		return null
+	var doctrine := character.faction.get_doctrine()
+	var galaxy := Galaxy.find_for(character.current_ship)
+	if doctrine == null or retreating(character.current_ship, doctrine) or galaxy == null \
+			or going_home(character, galaxy):
+		return null
+	return nearest_hostile(character, current)
+
+
+## The nearest hostile in the pilot's side's picture within doctrine
+## intercept_range of its ship, in its system; [param current] while it still
+## qualifies. Null with none, or without a doctrine, system or galaxy.
+static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var ship := character.current_ship
-	var faction := character.faction
-	if ship == null or faction == null or ship.is_station or ship.is_capital:
-		return null
-	var doctrine := faction.get_doctrine()
-	if doctrine == null or retreating(ship, doctrine):
-		return null
-	var system := System.find_for(ship)
-	var galaxy := Galaxy.find_for(ship)
-	if system == null or galaxy == null or going_home(character, galaxy):
+	var doctrine := character.faction.get_doctrine() if character.faction else null
+	var system := System.find_for(ship) if ship else null
+	var galaxy := Galaxy.find_for(ship) if ship else null
+	if doctrine == null or system == null or galaxy == null:
 		return null
 	var best: Ship = null
 	var best_distance := INF
@@ -44,25 +64,6 @@ static func pick_target(character: Character, current: Ship = null) -> Ship:
 			best = seen
 			best_distance = d
 	return best
-
-
-## Picks [param character]'s target and hands it to its AI pilot, or stands it
-## down when there is none. True while it is fighting.
-static func think(character: Character) -> bool:
-	var pilot := character.ai_pilot
-	var current := pilot.engaged_target()
-	var target := pick_target(character, current)
-	if target == null:
-		if current:
-			Log.log([character.name, " breaks off from ", current.name], Log.MessageType.INFO)
-		elif pilot.is_engaging():
-			Log.log([character.name, "'s target is gone"], Log.MessageType.INFO)
-		pilot.disengage()
-		return false
-	if target != current:
-		pilot.engage(target)
-		Log.log([character.name, " engages ", target.name], Log.MessageType.INFO)
-	return true
 
 
 ## Whether [param ship]'s hull is below [param doctrine]'s retreat line.

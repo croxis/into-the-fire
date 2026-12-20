@@ -1,7 +1,7 @@
 @tool
 extends BTAction
 ## Pilot: flies to the claimed INTERCEPT's last known position and holds there
-## (no firing: EngageHostiles does that). RUNNING while it holds the order; the
+## (no firing: the fight tree does that). RUNNING while it holds the order; the
 ## AI pilot is sent again only for another order or when the position moves.
 ## FAILURE when it is not in the contact's system.
 

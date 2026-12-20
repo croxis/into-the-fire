@@ -185,10 +185,10 @@ func test_think_engages_and_breaks_off() -> void:
 	var me := _npc_fighter(Vector3.ZERO)
 	var enemy := _rival(Vector3(0, 0, -1000))
 	me.current_ship.detected_ships.append(enemy)
-	assert_true(Engagement.think(me))
+	assert_true(FightTree.think(me))
 	assert_eq(me.ai_pilot.engaged_target(), enemy)
 	enemy.place(Transform3D(Basis(), Vector3(0, 0, -6000)))
-	assert_false(Engagement.think(me), "out of range")
+	assert_false(FightTree.think(me), "out of range")
 	assert_null(me.ai_pilot.engaged_target())
 
 
@@ -199,7 +199,37 @@ func test_the_pilot_tree_fights_before_flying_orders() -> void:
 	assert_true(act is BTDynamicSelector, "fight, else travel, else fly orders")
 	var fight: BTTask = act.get_child(0)
 	assert_true(fight is BTCooldown, "looked for twice a second, not every tick")
-	assert_eq(fight.get_child(0).get_script(), preload("res://ai/tasks/crew/engage_hostiles.gd"))
+	assert_true(fight.get_child(0) is BTSubtree)
+	assert_eq((fight.get_child(0) as BTSubtree).subtree.resource_path, FightTree.TREE)
+
+
+func test_the_fight_tree_asks_why_not_before_it_engages() -> void:
+	var tree: BehaviorTree = load(FightTree.TREE)
+	var root: BTTask = tree.root_task
+	assert_true(root is BTSelector, "fight, else stand down")
+	assert_eq(root.get_child_count(), 2)
+	assert_eq(root.get_child(1).get_script(), preload("res://ai/tasks/crew/stand_down.gd"))
+	var fight: BTTask = root.get_child(0)
+	assert_true(fight is BTSequence)
+	assert_eq(fight.get_child_count(), 5)
+	assert_eq(fight.get_child(0).get_script(), preload("res://ai/tasks/crew/is_fighter.gd"))
+	assert_eq(fight.get_child(1).get_script(), preload("res://ai/tasks/crew/has_doctrine.gd"))
+	assert_true(fight.get_child(2) is BTInvert)
+	assert_eq(fight.get_child(2).get_child(0).get_script(), preload("res://ai/tasks/crew/is_retreating.gd"))
+	assert_true(fight.get_child(3) is BTInvert)
+	assert_eq(fight.get_child(3).get_child(0).get_script(), preload("res://ai/tasks/crew/is_going_home.gd"))
+	assert_eq(fight.get_child(4).get_script(), preload("res://ai/tasks/crew/engage_nearest_hostile.gd"))
+
+
+func test_the_fight_tree_disengages_a_pilot_that_may_not_fight() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var enemy := _rival(Vector3(0, 0, -1000))
+	me.current_ship.detected_ships.append(enemy)
+	assert_true(FightTree.think(me))
+	me.faction.doctrine.retreat_when_hull_percent = 0.5
+	me.current_ship.health = int(me.current_ship.max_health * 0.25)
+	assert_false(FightTree.think(me), "hull under the retreat line")
+	assert_null(me.ai_pilot.engaged_target(), "it stood down")
 
 
 # Firing ------------------------------------------------------------------------

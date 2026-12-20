@@ -1,4 +1,4 @@
-[gd_resource type="BehaviorTree" format=3]
+[gd_resource type="BehaviorTree" format=3 uid="uid://b54vaulpwnqyu"]
 
 [ext_resource type="Script" uid="uid://jma04k7fo7yl" path="res://ai/tasks/crew/break_off_for_intercept.gd" id="1_breakoff"]
 [ext_resource type="Script" uid="uid://covlu7jpr7v5s" path="res://ai/tasks/crew/holds_claim.gd" id="2_holds"]

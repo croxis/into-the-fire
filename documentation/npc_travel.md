@@ -20,7 +20,7 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
 - **The order.** A TRAVEL order is assigned to one pilot. A host can give one with
   `npc_travel <ship> <system>` on its console. Patrols also give one, to send a pilot home.
 - **Where it sits in the pilot tree.** The order runs `DynamicSequence[HasTravelOrder, BTSubtree travel.tres]`,
-  after EngageHostiles, so a traveller still defends itself.
+  after the fight tree (`ai/trees/fight.tres`), so a traveller still defends itself.
   - The act node is dynamic. A plain selector would resume a RUNNING travel leg without first looking for a
     fight.
 - **Picking the leg.** travel.tres picks the leg from where the ship is, and checks again each tick.

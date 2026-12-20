@@ -1,4 +1,4 @@
-[gd_resource type="BehaviorTree" format=3]
+[gd_resource type="BehaviorTree" format=3 uid="uid://1ast1yvl51j7"]
 
 [ext_resource type="Script" uid="uid://bol2o5x7o7lvq" path="res://ai/tasks/crew/held_is.gd" id="1_held"]
 [ext_resource type="Script" uid="uid://de42k2e8wgj82" path="res://ai/tasks/crew/fly_intercept.gd" id="2_intercept"]
@@ -43,8 +43,8 @@ custom_name = "Cleared, else hold off and ask"
 children = [SubResource("BTDynamicSequence_cleared"), SubResource("BTAction_hold_off")]
 
 [sub_resource type="BTDecorator" id="BTDecorator_dock"]
-script = ExtResource("4_dock_order")
 children = [SubResource("BTDynamicSelector_dock")]
+script = ExtResource("4_dock_order")
 
 [sub_resource type="BTDynamicSequence" id="BTDynamicSequence_dock"]
 custom_name = "Dock: home to the carrier's bay"
@@ -52,7 +52,6 @@ children = [SubResource("BTCondition_dock"), SubResource("BTDecorator_dock")]
 
 [sub_resource type="BTCondition" id="BTCondition_patrol"]
 script = ExtResource("1_held")
-type = 10
 
 [sub_resource type="BTAction" id="BTAction_patrol"]
 script = ExtResource("3_patrol")

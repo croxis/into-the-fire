@@ -1,25 +1,28 @@
 [gd_resource type="BehaviorTree" format=3 uid="uid://berd2hxxfpfuf"]
 
 [ext_resource type="Script" uid="uid://dm088bki4q5ko" path="res://ai/tasks/crew/claim_objective.gd" id="1_claim"]
-[ext_resource type="Script" uid="uid://cvrvjvhg1tpab" path="res://ai/tasks/crew/engage_hostiles.gd" id="3_engage"]
 [ext_resource type="Script" uid="uid://dm5kbd4vog3mc" path="res://ai/tasks/travel/has_travel_order.gd" id="4_travel"]
 [ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="5_travel_tree"]
 [ext_resource type="Script" uid="uid://buftqkajvvpd7" path="res://ai/tasks/hyperspace_patrol/has_hyperspace_patrol.gd" id="6_hs_patrol"]
 [ext_resource type="BehaviorTree" uid="uid://bgto4eg4ssb6m" path="res://ai/trees/hyperspace_patrol.tres" id="7_hs_patrol_tree"]
-[ext_resource type="BehaviorTree" path="res://ai/trees/take_orders.tres" id="8_take"]
-[ext_resource type="BehaviorTree" path="res://ai/trees/fly_orders.tres" id="9_fly_tree"]
+[ext_resource type="BehaviorTree" uid="uid://b54vaulpwnqyu" path="res://ai/trees/take_orders.tres" id="8_take"]
+[ext_resource type="BehaviorTree" uid="uid://1ast1yvl51j7" path="res://ai/trees/fly_orders.tres" id="9_fly_tree"]
+[ext_resource type="BehaviorTree" path="res://ai/trees/fight.tres" id="10_fight_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
 [sub_resource type="BTWait" id="BTWait_think"]
 custom_name = "Think every 1 s"
 
-[sub_resource type="BTAction" id="BTAction_engage"]
-script = ExtResource("3_engage")
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_fight"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_fight"]
+blackboard_plan = SubResource("BlackboardPlan_fight")
+subtree = ExtResource("10_fight_tree")
 
 [sub_resource type="BTCooldown" id="BTCooldown_engage"]
 custom_name = "Look for a fight twice a second"
-children = [SubResource("BTAction_engage")]
+children = [SubResource("BTSubtree_fight")]
 duration = 0.5
 trigger_on_failure = true
 

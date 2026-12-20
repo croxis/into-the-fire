@@ -58,8 +58,8 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   the posting carrier's air group (`flies_for`), or the
   pilot an order was given to outright (`given_to`: the WaveDirector's Raiders), PATROL or INTERCEPT (they `fly_to` its position and hold, re-aimed when it moves; no firing).
   The take-orders tree (`trees/take_orders.tres`; tasks in `tasks/crew/`) picks: a pilot on PATROL breaks off for an INTERCEPT it can take, else a held claim is kept, else an order given to it, else the best posted (none while it has a console order); `ClaimObjective` runs it, and while a claim is held only every `think_ticks` (60; the crew tree, which waits a second anyway, 0). A pilot at the helm then flies what it holds with the fly-orders tree (`trees/fly_orders.tres`): one dynamic branch per order type, so a branch ends the moment the claim changes. INTERCEPT: `fly_to` the last known position, re-aimed when it moves. PATROL: `follow` the route round the anchor, sent once (a fight doesn't restart it). DOCK (`DockOrder` gives the clearance or queue place back however it ends): cleared (`HasDockClearance`, which only looks) then `DockIn`, else `HoldOffForClearance`, which asks deck control once a second, since asking renews a clearance and one that is never left to lapse would hold the bay for good. Launch is `ShipLaunch.launch(carrier, character)`, the player path's own.
-- **Fighting** (`engagement.gd`, `tasks/crew/engage_hostiles.gd`): the pilot tree is Wait 1 s, then a
-  dynamic selector: EngageHostiles (behind a 0.5 s Cooldown), else Travel, else Hyperspace patrol, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot (`Hostility.hostile_to`: their faction, or in an arena another wing of their air group)
+- **Fighting** (`engagement.gd`, `trees/fight.tres`): the pilot tree is Wait 1 s, then a
+  dynamic selector: the fight tree (behind a 0.5 s Cooldown; conditions IsFighter, HasDoctrine, not IsRetreating, not IsGoingHome, then EngageNearestHostile, else StandDown, which fails so orders go on), else Travel, else Hyperspace patrol, else Claim + Fly. `Engagement.pick_target`: the nearest ship hostile to the pilot (`Hostility.hostile_to`: their faction, or in an arena another wing of their air group)
   in its player's fog-of-war picture (`FogOfWar.view_of`), within doctrine `intercept_range` of its own ship,
   keeping its current target while that qualifies; none while the hull is under `retreat_when_hull_percent`
   or with a DOCK order; fighters only. Arena wings are one side, which knows all its own ships, so range,
@@ -71,7 +71,7 @@ an AI pilot flies the helm. LimboAI is an engine module here.
   coarse near Babylon 5 and slowed the server to a third of real time).
 - **Travel and hyperspace patrol** (`npc_travel.gd`, `hyperspace_patrol.gd`, `trees/`, `tasks/travel/`,
   `tasks/hyperspace_patrol/`; `documentation/npc_travel.md` has the detail): a TRAVEL order or a claimed
-  HYPERSPACE_PATROL each runs a `DynamicSequence[condition, BTSubtree]` after EngageHostiles (dynamic, so a fight
+  HYPERSPACE_PATROL each runs a `DynamicSequence[condition, BTSubtree]` after the fight tree (dynamic, so a fight
   still interrupts). Their trees pick the leg from where the ship is each tick: a jump makes a new character
   (`ZoneTransfer`), so only plain blackboard data survives. AI pilot primitives: `thread_vortex` (tests
   `test_npc_vortex_entry.gd`), `follow_beam` (braking planned on the main engines, `beam_brake`; tests
