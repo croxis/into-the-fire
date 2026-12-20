@@ -32,3 +32,5 @@ Jump point vortex textures and material design by C@rtman (freeware, not for sal
 Four-pylon jumpgate by Yuri A. Parovin (freeware, non-commercial; credit Foundation Imaging, Netter Digital, Warner Bros. and the author)
 
 Jupiter texture by https://www.solarsystemscope.com
+
+EA trading station by B5X3 Mod https://www.moddb.com/mods/babylon-5-x3-mod
