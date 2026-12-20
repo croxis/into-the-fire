@@ -173,6 +173,9 @@ func _start_test_server() -> void:
 ## Returns false when there is no world to serve.
 func _start_world(host_plays: bool) -> bool:
 	var path := options.save_path()
+	if not path.is_empty() and not $Galaxy.saves_world():
+		Log.log([$Galaxy.scenario_id, " starts fresh every time: not saved"], Log.MessageType.INFO)
+		path = ""
 	if path.is_empty():
 		return $Galaxy.start_new_world(host_plays)
 	var store := _open_save(path)
@@ -183,6 +186,10 @@ func _start_world(host_plays: bool) -> bool:
 				Log.MessageType.ERROR)
 		return false
 	var saved := WorldSave.load_from(store)
+	if saved and not Galaxy.scenario_saved(saved.scenario_id):
+		Log.log(["The save holds ", saved.scenario_id, ", which isn't kept in saves: starting a new world"],
+				Log.MessageType.WARNING)
+		saved = null
 	$Galaxy.saver.store = store
 	$Galaxy.saver.interval_seconds = options.autosave_minutes * 60.0
 	if saved == null:

@@ -2,8 +2,10 @@ class_name WorldSave
 extends RefCounted
 ## Saves and loads a world's own records (saves slice 3, #38) in its database
 ## (SaveStore): the game's name, scenario, seed and time, the mods it was
-## saved with, ID counters, factions, player logins, objectives, air groups,
-## world status and waves. Its objects (ships, stations, gates) are #39.
+## saved with, ID counters, factions, player logins, objectives and air
+## groups. Its objects (ships, stations, gates) are #39. Only scenarios kept in
+## saves (Scenario.saved) are: never a match (PvE, PvP), so waves and game
+## over (WorldStatus) have no tables.
 ##
 ## A save rewrites these tables as one transaction: they are small. The rows
 ## are built on the calling thread (the main one), a copy of the records, so
@@ -45,16 +47,12 @@ const SCHEMA := [
 			+ " PRIMARY KEY (carrier_id, place))",
 	"CREATE TABLE IF NOT EXISTS air_group_pilots (carrier_id BIGINT, wing TEXT, place BIGINT, pilot_id BIGINT,"
 			+ " PRIMARY KEY (carrier_id, wing, place))",
-	"CREATE TABLE IF NOT EXISTS world_status (singleton BIGINT PRIMARY KEY, wave BIGINT,"
-			+ " next_wave_tick BIGINT, over BIGINT, lost TEXT, restart_tick BIGINT)",
-	"CREATE TABLE IF NOT EXISTS wave_state (singleton BIGINT PRIMARY KEY, wave BIGINT,"
-			+ " next_wave_tick BIGINT, wave_tick BIGINT, cleared_tick BIGINT)",
 ]
 
 ## Every table a save rewrites, emptied first.
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
-		"air_group_wings", "air_group_pilots", "world_status", "wave_state"]
+		"air_group_wings", "air_group_pilots"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -105,14 +103,6 @@ static func load_from(store: SaveStore) -> Saved:
 			"players": store.query("SELECT name, player_id, salt, hash FROM players ORDER BY player_id")})
 	saved.objectives = _load_objectives(store)
 	saved.air_groups = _load_air_groups(store)
-	var status := store.query("SELECT wave, next_wave_tick, over, lost, restart_tick FROM world_status")
-	if status.size() == 1:
-		saved.status = status[0]
-		saved.status.over = bool(saved.status.over)
-		saved.status.lost = String(saved.status.lost)
-	var waves := store.query("SELECT wave, next_wave_tick, wave_tick, cleared_tick FROM wave_state")
-	if waves.size() == 1:
-		saved.waves = waves[0]
 	return saved
 
 
@@ -157,13 +147,6 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int) -> Array:
 				out.append(["INSERT INTO air_group_pilots (carrier_id, wing, place, pilot_id) VALUES (?, ?, ?, ?)",
 						[carrier.carrier_id, wing.name, slot, pilot_id]])
 				slot += 1
-	var s := galaxy.status.to_data()
-	out.append(["INSERT INTO world_status (singleton, wave, next_wave_tick, over, lost, restart_tick)"
-			+ " VALUES (1, ?, ?, ?, ?, ?)", [s.wave, s.next_wave_tick, int(s.over), s.lost, s.restart_tick]])
-	if galaxy.waves:
-		var w := galaxy.waves.to_data()
-		out.append(["INSERT INTO wave_state (singleton, wave, next_wave_tick, wave_tick, cleared_tick)"
-				+ " VALUES (1, ?, ?, ?, ?)", [w.wave, w.next_wave_tick, w.wave_tick, w.cleared_tick]])
 	return out
 
 
@@ -332,11 +315,6 @@ class Saved:
 	var players: PlayerRecords
 	var objectives: Array[Objective] = []
 	var air_groups: AirGroups
-	## WorldStatus.to_data(); empty if none was saved.
-	var status := {}
-	## WaveDirector.to_data(); empty in a world without waves. The builder
-	## applies it to the new director (Galaxy.waves).
-	var waves := {}
 
 	## Puts these records into [param galaxy]. [param with_object_records]
 	## false leaves out what points at objects (objectives, air groups): while
@@ -352,5 +330,3 @@ class Saved:
 		if with_object_records:
 			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
 			galaxy.state.air_groups = air_groups
-		if not status.is_empty():
-			galaxy.status.apply(status)

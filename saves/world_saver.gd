@@ -65,6 +65,7 @@ func save_now() -> Error:
 
 
 ## A server with a whole world: not a client, nor a world half built or
-## being taken down (which would save half of one).
+## being taken down (which would save half of one), nor a match (PvE, PvP).
 func _can_save() -> bool:
-	return _galaxy.has_world() and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server())
+	return _galaxy.has_world() and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()) \
+			and _galaxy.saves_world()

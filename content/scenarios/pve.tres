@@ -128,6 +128,7 @@ fighters_per_wave = 2
 [resource]
 script = ExtResource("3_sol30")
 title = "PvE"
+saved = false
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_raiders")])
 systems = Array[StringName]([&"b5:ran"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1")])

@@ -148,7 +148,7 @@ func _ready():
 	add_child(replicator)
 	add_child(status)
 	add_child(empty_pause)
-	add_child(saver)  # Before WaveDirector: it leaves the tree first, so it saves the waves.
+	add_child(saver)
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -233,7 +233,7 @@ func start_new_world(host_plays := false, saved: WorldSave.Saved = null) -> bool
 
 
 ## Server: continues the world [param saved] (WorldSave.load_from): its records
-## come back (name, seed, factions, logins, ID counters, status, waves) and the
+## come back (name, seed, factions, logins, ID counters) and the
 ## game clock goes on from its tick; its objects come from its scenario until
 ## saves keep them (#39), with their objectives and air groups. Call once
 ## netfox runs (WorldClock.set_tick). Returns false as start_new_world does.
@@ -250,6 +250,19 @@ func continue_world(saved: WorldSave.Saved, host_plays := false) -> bool:
 	Log.log(["Continuing ", saved.game_name, " (", scenario_id, ") from tick ", tick, ": ",
 			factions.size(), " factions, ", state.players.size(), " players"], Log.MessageType.INFO)
 	return start_new_world(host_plays, saved)
+
+
+## This world's scenario keeps its worlds in saves (Scenario.saved): not a
+## match such as PvE or PvP, which starts fresh every time.
+func saves_world() -> bool:
+	return scenario_saved(scenario_id)
+
+
+## Whether scenario [param id] keeps its worlds in saves (Scenario.saved);
+## false for one that is missing.
+static func scenario_saved(id: StringName) -> bool:
+	var scenario := load(Content.path_of(id)) as Scenario if Content.registry.has(id) else null
+	return scenario != null and scenario.saved
 
 
 ## Server: a world is built here and not being built or taken down.

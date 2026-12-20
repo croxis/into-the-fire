@@ -116,8 +116,6 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		var director := WaveDirector.new()
 		director.name = "WaveDirector"
 		director.setup(_galaxy, _scenario.waves.duplicate(), NetworkTime.tick)
-		if _saved and not _saved.waves.is_empty():
-			director.apply_data(_saved.waves)
 		_galaxy.waves = director
 		_galaxy.add_child(director)
 	_scenes = null  # Placed ships (and the wave director) hold their own references now.

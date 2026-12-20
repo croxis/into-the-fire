@@ -22,7 +22,7 @@ func _galaxy() -> Galaxy:
 func _played_world() -> Galaxy:
 	var galaxy := _galaxy()
 	galaxy.game_name = "Babylon 4"
-	galaxy.scenario_id = &"b5:pve"
+	galaxy.scenario_id = &"b5:testbox"
 	galaxy.state.world_seed = 123456789
 	var ea := galaxy.factions.create("Earth Alliance")
 	ea.ranks = PackedStringArray(["Ensign", "Lieutenant", "Commander"])
@@ -53,14 +53,6 @@ func _played_world() -> Galaxy:
 	galaxy.state.air_groups.add(1, "Alpha", 4)
 	galaxy.state.air_groups.add(1, "Alpha", 9)
 	galaxy.state.air_groups.add_wing(1, "Zeta")
-	galaxy.status.apply({"wave": 3, "next_wave_tick": 7200, "over": true, "lost": "Babylon 5",
-			"restart_tick": 9001})
-	var director := WaveDirector.new()
-	autofree(director)
-	director.wave = 3
-	director.next_wave_tick = 7200
-	director.wave_tick = 5000
-	galaxy.waves = director
 	return galaxy
 
 
@@ -75,7 +67,7 @@ func test_a_saved_world_loads_into_a_fresh_galaxy_with_the_same_records() -> voi
 
 	assert_eq(saved.tick, 54321, "game time")
 	assert_eq(after.game_name, "Babylon 4")
-	assert_eq(after.scenario_id, &"b5:pve")
+	assert_eq(after.scenario_id, &"b5:testbox")
 	assert_eq(after.state.world_seed, 123456789)
 	assert_eq(after.factions.to_data(), before.factions.to_data(), "factions")
 	assert_eq(after.state.players.to_data(), before.state.players.to_data(), "logins")
@@ -83,8 +75,6 @@ func test_a_saved_world_loads_into_a_fresh_galaxy_with_the_same_records() -> voi
 	assert_eq(after.ids.to_data(), before.ids.to_data(), "ID counters")
 	assert_eq(_objectives(after), _objectives(before), "objectives")
 	assert_eq(after.state.air_groups.to_data(), before.state.air_groups.to_data(), "air groups")
-	assert_eq(after.status.to_data(), before.status.to_data(), "world status")
-	assert_eq(saved.waves, before.waves.to_data(), "wave state")
 
 
 func test_the_mods_it_was_saved_with_are_kept() -> void:

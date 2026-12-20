@@ -12,6 +12,9 @@ extends Resource
 ## never by node path, so a scenario survives scenes being edited.
 
 @export var title := ""
+## Its worlds are kept in saves and continued (saves/; WorldSaver). Off for a
+## match that starts fresh every time (owner, 2026-12-19: PvE and PvP).
+@export var saved := true
 ## In creation order. A faction's parent may be listed before or after it.
 @export var factions: Array[ScenarioFaction] = []
 ## Content IDs of the systems to load, e.g. b5:ran.

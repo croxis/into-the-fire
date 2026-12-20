@@ -73,15 +73,14 @@ func test_the_world_is_saved_when_it_shuts_down() -> void:
 	galaxy.free()
 
 
-func test_the_shutdown_save_keeps_the_waves() -> void:
-	# Children leave the tree last first: the director (added later) leaves
-	# before the saver, and must not have let go of Galaxy.waves by then.
-	var director := WaveDirector.new()
-	director.wave = 4
-	director._galaxy = galaxy  # What setup sets, without its rules and scenes.
-	galaxy.waves = director
-	galaxy.add_child(director)
-	remove_child(galaxy)
-	assert_eq(WorldSave.load_from(store).waves.get("wave"), 4)
-	assert_null(galaxy.waves, "let go once it has left")
-	galaxy.free()
+func test_pve_and_pvp_worlds_are_never_saved() -> void:
+	# Owner, 2026-12-19: only persistent worlds (the Sandbox) use saves.
+	for id in [&"b5:pve", &"b5:pvp"]:
+		galaxy.scenario_id = id
+		assert_false(galaxy.saves_world(), "%s is a match, not a world to keep" % id)
+		galaxy.saver.advance(601.0)
+		remove_child(galaxy)  # Its shutdown save too.
+		add_child(galaxy)
+	assert_null(_saved())
+	galaxy.scenario_id = &"b5:sandbox"
+	assert_true(galaxy.saves_world())
