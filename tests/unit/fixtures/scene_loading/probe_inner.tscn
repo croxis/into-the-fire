@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/unit/fixtures/scene_loading/thread_probe.gd" id="1"]
+
+[node name="Inner" type="Node"]
+script = ExtResource("1")

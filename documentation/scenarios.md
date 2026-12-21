@@ -155,8 +155,8 @@ On the server, `Galaxy.start_new_world()` hands the scenario to a `WorldBuilder`
    them and does not start. A typo gives a clear error, not half a world.
 2. **Factions.** `build_factions()` makes a new `FactionRegistry`. Parents may be listed after their
    children. Doctrines are copied, so play never changes the scenario resource.
-3. **Systems.** Every system and ship scene loads at once through `Galaxy.scene_loader`: the loading
-   screen, on worker threads, in the game; at once (`WorldBuilder.load_now`) in unit tests. The
+3. **Systems.** Every system and ship scene loads first, through `Galaxy.scene_loader`: the loading
+   screen, one a frame, in the game; at once (`WorldBuilder.load_now`) in unit tests. The
    systems are then added in order. A system that fails to load is logged and its ships skipped.
 4. **Ships and crew.** `populate()` places each ship (stations with `add_station`), gives it an ID
    from `Galaxy.ids`, sets its faction, spawns its crew through `Ship.spawn_crew` so clients receive

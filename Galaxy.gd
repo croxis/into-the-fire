@@ -20,7 +20,7 @@ var factions: FactionRegistry:
 var active_galaxy := false
 ## Loads a world's scenes: func(paths, done), calling done with an object whose
 ## [code]scenes[/code] maps path -> PackedScene. Entry sets the loading screen
-## (in the background, on a worker thread); by default they load at once.
+## (one a frame, with a progress bar); by default they load at once.
 var scene_loader: Callable = WorldBuilder.load_now
 ## The content migrations this world knows (ContentMigrations); null: those the
 ## loaded mods list. Tests set their own.

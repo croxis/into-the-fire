@@ -61,8 +61,8 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 	# A copy, as with doctrines: play never changes the scenario resource.
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
 	_galaxy.spawns.players_pick_wing = scenario.players_pick_wing
-	# Every system and ship scene first, on a worker thread, so WorldSpawner
-	# later instantiates from the cache instead of reading files on this thread.
+	# Every system and ship scene first, one a frame, so WorldSpawner later
+	# instantiates from the cache instead of reading all the files in one frame.
 	if Zones.HYPERSPACE in scenario.systems:
 		StarCatalogs.request()  # Loads beside them: the systems' places in hyperspace.
 	load_scenes.call(ScenarioLoader.scene_paths(scenario, Content.registry), _on_scenes_loaded)
@@ -70,8 +70,8 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 
 
 ## Loads [param paths] now, on this thread, then calls [param done]: for when
-## no loading screen is there to do it in the background (unit tests). Plain
-## load(), not threaded requests waited on, which can deadlock this thread.
+## no loading screen is there to spread it over frames (unit tests). Plain
+## load(), not threaded requests, which can deadlock (SceneBatchLoader).
 static func load_now(paths: PackedStringArray, done: Callable) -> void:
 	var scenes := {}
 	for path in paths:

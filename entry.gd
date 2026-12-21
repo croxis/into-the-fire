@@ -41,7 +41,7 @@ func _ready():
 	WorldCommands.new($Galaxy).register()  # game_over, for playtests.
 	if options.frame_log:
 		add_child(FrameProbe.new($Galaxy))
-	$Galaxy.scene_loader = $loading.load_scenes  # In the background, with a progress bar.
+	$Galaxy.scene_loader = $loading.load_scenes  # One a frame, with a progress bar.
 	$Galaxy.leave_requested.connect(_leave_to_menu)
 	$network.server_lost.connect(_on_server_lost)
 	if not options.headless:

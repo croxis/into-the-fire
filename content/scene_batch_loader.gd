@@ -1,13 +1,15 @@
 class_name SceneBatchLoader
 extends RefCounted
-## Loads several scenes in the background, one after another on a worker thread.
-## Call [method poll] once a frame until [method is_done]; [member scenes] then
-## holds every result.
+## Loads several scenes over several frames, one each [method poll]. Call it
+## once a frame until [method is_done]; [member scenes] then holds every result.
 ##
-## One at a time, without sub-threads, because loading in parallel deadlocks
-## Godot (seen 2026-12-13, 4.8): a thread compiling a script holds the script
-## lock while a preload in it waits for another thread's load, and that load
-## waits for the lock to compile a script of its own. Most server boots hung.
+## On the main thread, because loading in Godot's worker pool can deadlock (4.8),
+## even one scene at a time. In a pool task the engine gives every preload a
+## task of its own. The thread compiling the script holds the script lock while
+## it waits for that task; if another worker took it, and the preloaded scene has a
+## script, that worker waits for the lock. Several scenes at once hung most
+## server boots (2026-12-13), one at a time 1 to 2 in 85 (2026-12-20). On the main
+## thread the preloads run in place. The screen is drawn between scenes only.
 ##
 ## The scenes are also left in Godot's resource cache for as long as they are
 ## referenced, so later plain [code]load()[/code] calls for them are instant.
@@ -20,8 +22,7 @@ var scenes := {}
 ## Paths that could not be loaded.
 var failed := PackedStringArray()
 
-var _waiting := PackedStringArray()  # Not asked for yet, in order.
-var _loading := ""  # The path being loaded, or "".
+var _waiting := PackedStringArray()  # Not loaded yet, in order.
 
 
 func _init(p_paths: PackedStringArray) -> void:
@@ -29,61 +30,30 @@ func _init(p_paths: PackedStringArray) -> void:
 		if path in paths:
 			continue
 		paths.append(path)
-		# Checked first: requesting a missing file prints engine errors.
+		# Checked first: loading a missing file prints engine errors.
 		if ResourceLoader.exists(path, "PackedScene"):
 			_waiting.append(path)
 		else:
 			_fail(path)
-	_load_next()
 
 
 func is_done() -> bool:
-	return _loading == "" and _waiting.is_empty()
+	return _waiting.is_empty()
 
 
-## Collects the scene being loaded once it has finished, starts the next, and
-## returns the overall progress, 0 to 1.
+## Loads the next scene, if any are left, and returns the overall progress, 0 to 1.
 func poll() -> float:
 	if paths.is_empty():
 		return 1.0
-	var progress := [0.0]
-	if _loading != "":
-		match ResourceLoader.load_threaded_get_status(_loading, progress):
-			ResourceLoader.THREAD_LOAD_LOADED:
-				_finish(ResourceLoader.load_threaded_get(_loading) as PackedScene)
-			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				return (scenes.size() + float(progress[0])) / paths.size()
-			ResourceLoader.THREAD_LOAD_FAILED:
-				_finish(null)
-			_:
-				# Someone else collected it (ContentRegistry waits on a load in
-				# flight rather than load() it). Take it from the cache, or, if
-				# nothing kept it, ask for it again.
-				if ResourceLoader.has_cached(_loading):
-					_finish(ResourceLoader.load(_loading) as PackedScene)
-				elif ResourceLoader.load_threaded_request(_loading, "PackedScene") != OK:
-					_finish(null)
-	return float(scenes.size()) / paths.size()
-
-
-## Takes [param scene] (null: it failed) as the one being loaded, and starts the next.
-func _finish(scene: PackedScene) -> void:
-	if scene:
-		scenes[_loading] = scene
-	else:
-		_fail(_loading)
-	_loading = ""
-	_load_next()
-
-
-func _load_next() -> void:
-	while _loading == "" and not _waiting.is_empty():
+	if not _waiting.is_empty():
 		var path := _waiting[0]
 		_waiting.remove_at(0)
-		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
-			_loading = path
+		var scene := ResourceLoader.load(path, "PackedScene") as PackedScene
+		if scene:
+			scenes[path] = scene
 		else:
 			_fail(path)
+	return float(scenes.size()) / paths.size()
 
 
 func _fail(path: String) -> void:

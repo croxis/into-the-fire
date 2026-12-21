@@ -114,12 +114,14 @@ wherever the station first appeared (a client's spawn, or fog of war revealing i
 `Content` keeps the scenes, their shapes stay built.
 
 Not on worker threads: background loads of these scenes raced the main thread for the same scripts
-as the game or the test runner started, and deadlocked or failed to parse a scene. Two threads loading at
-once is enough: one compiles a script, holding Godot's script lock, and waits on a resource it preloads;
-the other is loading that resource and waits for the lock. So the loading screen (`SceneBatchLoader`)
-loads one scene at a time, and only once `Content.ships_preloaded()`; when it loaded them all at once, most
-server boots hung at "Loading 6 scenes" (2026-12-13). While it loads, `ContentRegistry.load_scene` waits on
-a scene in flight with `ResourceLoader.load_threaded_get`; a plain `load()` of it can deadlock.
+as the game or the test runner started, and deadlocked or failed to parse a scene. Even a single
+`ResourceLoader.load_threaded_request` can deadlock (Godot 4.8): it runs in the worker pool, where the engine
+gives each `preload` in a script a task of its own. The thread compiling the script holds Godot's script lock
+while it waits for that task; if another worker took it, and the preloaded scene has a script, that worker
+waits for the lock. So the loading screen (`SceneBatchLoader`, and the title screen's `load_scene`) loads on
+the main thread too, one scene a frame. Loading all the world's scenes at once in the pool hung most server
+boots at "Loading 6 scenes" (2026-12-13); one at a time still hung 1 to 2 in 85 (2026-12-20). Don't use
+`load_threaded_request` for a scene or resource whose scripts preload other scenes.
 
 Write IDs as `StringName` literals (`&"b5:omega"`). They are compared faster than Strings, and that
 is the type the registry uses.

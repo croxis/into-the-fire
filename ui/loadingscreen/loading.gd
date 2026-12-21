@@ -1,6 +1,7 @@
 extends Control
 
 var loadpath
+var _draw_first := false  # loadpath was just asked for.
 var parent_node: Node
 var make_active := false
 var callback
@@ -12,9 +13,8 @@ var _batches := []  # Asked for (load_scenes), not started yet: [paths, done].
 var progress = $CenterContainer/VBoxContainer/ProgressBar
 
 func _process(_delta):
-	# Not while Content loads the ships on this thread (the first frames of a
-	# server's boot): two threads loading scripts at once can deadlock
-	# (SceneBatchLoader).
+	# Once Content has loaded the ships (the first frames of a server's boot), one
+	# a frame: the world's ships then come from the cache.
 	if _batch == null and not _batches.is_empty() and Content.ships_preloaded():
 		var next: Array = _batches.pop_front()
 		_batch = SceneBatchLoader.new(next[0])
@@ -22,35 +22,37 @@ func _process(_delta):
 	if _batch:
 		_poll_batch()
 	if loadpath:
-		var progressmeter = []
-		var status = ResourceLoader.load_threaded_get_status(loadpath, progressmeter)
-		Debug.update_widget('LoaderDebugContainer:TextListLoad.add_label', {'name': 'load_counter', 'value': str(progressmeter[0] * 100.0)})
-		progress.value = progressmeter[0] * 100.0
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			var resource:Resource = ResourceLoader.load_threaded_get(loadpath)
-			var new_scene = resource.instantiate()
-			parent_node.add_child(new_scene)
-			if make_active:
-				get_tree().current_scene = new_scene
-			loadpath = null  
-			visible = false
-			Debug.update_widget('LoaderDebugContainer:TextListLoad.remove_label', {'name': 'load_counter'})
-			Log.log(["Scene loaded"], Log.MessageType.INFO)
-			if callback:
-				# Clear first: the callback may start the next load, with its own callback.
-				var finished = callback
-				callback = null
-				finished.call()
-		elif status == ResourceLoader.THREAD_LOAD_FAILED:
-			Log.log(["Scene load failed"], Log.MessageType.ERROR)
-		elif status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			Log.log(["Scene invalid"], Log.MessageType.ERROR)
-	
+		if _draw_first:
+			_draw_first = false  # Loading blocks: let a frame show this screen.
+		else:
+			_load_and_add()
+
+
+## Loads loadpath and adds it to parent_node. On this thread: a background load
+## can deadlock (SceneBatchLoader).
+func _load_and_add() -> void:
+	var resource := ResourceLoader.load(loadpath, "PackedScene") as PackedScene
+	loadpath = null
+	if resource == null:
+		Log.log(["Scene load failed"], Log.MessageType.ERROR)
+		return
+	var new_scene := resource.instantiate()
+	parent_node.add_child(new_scene)
+	if make_active:
+		get_tree().current_scene = new_scene
+	visible = false
+	Log.log(["Scene loaded"], Log.MessageType.INFO)
+	if callback:
+		# Clear first: the callback may start the next load, with its own callback.
+		var finished = callback
+		callback = null
+		finished.call()
+
 
 func load_scene(path, node: Node, make_active_scene: bool, show_load_screen = false, cback = null):
 	Log.log(["Loading scene: ", path, " ", "make_active: ", make_active_scene, " show_load_screen: ", show_load_screen], Log.MessageType.INFO)
-	ResourceLoader.load_threaded_request(path)
 	loadpath = path
+	_draw_first = true
 	parent_node = node
 	make_active = make_active_scene
 	if cback:
@@ -60,7 +62,7 @@ func load_scene(path, node: Node, make_active_scene: bool, show_load_screen = fa
 		visible = show_load_screen
 
 
-## Loads [param paths] in the background, one after another, and shows their combined
+## Loads [param paths], one a frame, and shows their combined
 ## progress; [param done] gets the finished SceneBatchLoader. Asked again before that (a
 ## game left while it loads, another hosted), it loads those next.
 func load_scenes(paths: PackedStringArray, done: Callable) -> void:

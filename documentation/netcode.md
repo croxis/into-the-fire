@@ -265,7 +265,7 @@ Each of these cost a debugging session; the code and its tests now guard against
 - **A server that falls behind runs several ticks in one frame,** with what arrived meanwhile already
   queued. Checked in the first of them, that looked like a backlog.
 - **Loading a scene on a worker thread while the main thread loads it, or its scripts, deadlocked or
-  failed to parse.** `Content` loads on the main thread.
+  failed to parse.** `Content` and the loading screen load on the main thread.
 - **Jolt builds a concave hull shape the first time a body uses it** (Babylon 5's: 277 ms). `Content`
   builds them at startup.
 - **A VoxelGI node in a ship froze every machine that drew one,** each time one appeared. Ships carry
