@@ -1033,10 +1033,20 @@ func has_launch_bays() -> bool:
 
 
 ## [launch_point, position] for a free launch bay, or [] when none is free.
-## launch_point has spawn_ship(ship). Each carrier's Spawner node implements it.
-func find_free_spawner() -> Array:
+## launch_point has spawn_ship(ship). Each carrier's Spawner node implements it,
+## and a hangar may name its own bays instead (ShipStorage.launch_points, #47:
+## Babylon 5's main hangar launches from the main bay): [param hangar]'s, when
+## given and it names any. The Spawner's health stands for all its launch
+## bays, a hangar's own too, until they get health of their own.
+func find_free_spawner(hangar: ShipStorage = null) -> Array:
 	if SystemHealth.efficiency_of($Spawner) <= 0.0:
 		return []  # Its launch bays are destroyed (consoles slice 2).
+	if hangar and not hangar.launch_points.is_empty():
+		for point in hangar.launch_points:
+			var found: Array = point.find_free_spawner(deck.may_launch_from) if point else []
+			if not found.is_empty():
+				return found
+		return []
 	return $Spawner.find_free_spawner(deck.may_launch_from)
 
 

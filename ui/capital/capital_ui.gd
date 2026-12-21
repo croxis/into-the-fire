@@ -73,12 +73,15 @@ func _show_choices(rows: Array) -> void:
 	$Launch.disabled = rows.is_empty()
 
 
-## A row as shown: its type and condition ("Aurora Starfury  100%"), or a new ship.
+## A row as shown: its type, condition and the hangar it launches from
+## ("Aurora Starfury  #12  100%  Cobra Bay Hangar"), or a new ship.
 static func _row_text(row: Dictionary) -> String:
 	var kind := String(row.content_id).get_slice(":", 1).capitalize()
 	if int(row.id) == 0:
 		return "%s (new)" % kind
-	return "%s  #%d  %d%%" % [kind, int(row.id), roundi(float(row.condition) * 100.0)]
+	var text := "%s  #%d  %d%%" % [kind, int(row.id), roundi(float(row.condition) * 100.0)]
+	var hangar := String(row.get("hangar", ""))
+	return text + ("  " + hangar if hangar else "")
 
 
 ## The ID of the ship picked: the one selected, else the first; 0 when none.

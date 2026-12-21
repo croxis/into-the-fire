@@ -16,7 +16,7 @@ extends ConsoleCapability
 ## Client: the server sent the stored ships we may take (choices).
 signal choices_changed(rows: Array)
 
-## Client: the last list the server sent: {id, content_id, condition}, oldest
+## Client: the last list the server sent: {id, content_id, condition, hangar}, oldest
 ## first; id 0 is a new ship (a carrier without a kept one, ShipLaunch.choices_for).
 var choices: Array = []
 

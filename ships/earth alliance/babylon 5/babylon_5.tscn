@@ -9,16 +9,17 @@
 [ext_resource type="PackedScene" uid="uid://4m4y043kimmi" path="res://ships/earth alliance/babylon 5/main_cylinder.scn" id="9_vqaen"]
 [ext_resource type="PackedScene" uid="uid://plbif2bjdaj1" path="res://ships/earth alliance/babylon 5/cobra_bays.tscn" id="10_6fysb"]
 [ext_resource type="PackedScene" uid="uid://4xphnpmnqtfs" path="res://ships/earth alliance/babylon 5/neck_section.scn" id="10_7kgi2"]
+[ext_resource type="Script" uid="uid://byqxmg36a1xm6" path="res://ships/bay_launch.gd" id="10_hmaih"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="12_7kgi2"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="13_e8huj"]
 [ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="16_dkpoy"]
 [ext_resource type="PackedScene" uid="uid://eo2m7y5ei4nq" path="res://ship_systems/docks/capital_dock.tscn" id="17_fo5hp"]
 [ext_resource type="Script" uid="uid://bmf6p1656luf0" path="res://ships/rotating_section.gd" id="18_kr61b"]
+[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/ship_storage.tscn" id="20_act2k"]
 [ext_resource type="Script" uid="uid://dwdl2krk70wrg" path="res://ships/earth alliance/babylon 5/spawner.gd" id="24_empfd"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 [ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
-[ext_resource type="Script" path="res://ships/ship_storage.gd" id="52_hangar"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v4i4k"]
 size = Vector3(2.78468, 17.7212, 53.8007)
@@ -128,6 +129,10 @@ shape = SubResource("BoxShape3D_v4i4k")
 [node name="Approach" type="Marker3D" parent="rotation/Area3DDockRotate" index="1" unique_id=1659047200]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4510.17, 0.699404, -0.363874)
 
+[node name="Launch" type="Marker3D" parent="rotation/Area3DDockRotate" index="2" unique_id=360034197]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3960.17, 0.699404, -0.363874)
+script = ExtResource("10_hmaih")
+
 [node name="Cobra_Bays" parent="rotation" index="5" unique_id=628257355 instance=ExtResource("10_6fysb")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -3529.62)
 
@@ -182,12 +187,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 339.59559884113173, -4418.
 script = ExtResource("51_market")
 docking_fee = 25
 
-[node name="CobraBayHangar" type="Node3D" parent="." index="19" unique_id=1056261358]
-script = ExtResource("52_hangar")
+[node name="CobraBayHangar" parent="." index="19" unique_id=539699113 instance=ExtResource("20_act2k")]
 capacity = 28
 accepts = Array[StringName]([&"b5:aurora_starfury"])
 stock_id = &"b5:aurora_starfury"
 stock_count = 28
+
+[node name="MainHangar" parent="." index="20" unique_id=1902770055 node_paths=PackedStringArray("launch_points") instance=ExtResource("20_act2k")]
+capacity = 50
+launch_points = [NodePath("../rotation/Area3DDockRotate/Launch")]
 
 [connection signal="body_entered" from="rotation/Area3DDockRotate" to="." method="_on_area_3d_dock_body_entered"]
 

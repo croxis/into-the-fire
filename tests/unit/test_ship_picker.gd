@@ -24,11 +24,21 @@ func before_each() -> void:
 	system = preload("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 
+## A Hyperion with no hangar, whatever its scene has: these tests give it their
+## own, or test a carrier without one.
+func _hyperion() -> Ship:
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	for node in carrier.find_children("*", "", true, false):
+		if node is ShipStorage:
+			node.get_parent().remove_child(node)
+			node.free()
+	return carrier
+
 
 ## A Hyperion (it has a ready room) with a Starfury hangar holding
 ## [param count] stored Starfuries of its side, numbered.
 func _carrier(count := 3) -> Ship:
-	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	var carrier: Ship = _hyperion()
 	carrier.ship_id = galaxy.ids.next_ship()
 	var hangar := ShipStorage.new()
 	hangar.name = &"Hangar"
@@ -182,7 +192,7 @@ func test_a_type_can_ask_for_rank() -> void:
 
 
 func test_a_carrier_without_a_hangar_offers_a_new_ship() -> void:
-	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	var carrier: Ship = _hyperion()
 	carrier.ship_id = galaxy.ids.next_ship()
 	system.add_ship(carrier)
 	carrier.faction_id = ea.faction_id

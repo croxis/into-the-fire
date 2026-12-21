@@ -9,7 +9,7 @@ extends SpaceObjectComponent
 ##
 ## Not HangarCapability, the ready room's Launch button: that is a console's
 ## ability, this is where the ships are. A station can have several (Babylon 5:
-## the cobra bays now, the main hangar in #47); SpaceObject.get_components
+## the cobra bays and the main hangar, #47); SpaceObject.get_components
 ## finds them all.
 ##
 ## It holds capacity ships. A ship launched from it is based here and keeps its
@@ -30,9 +30,14 @@ extends SpaceObjectComponent
 ## A player's dock into a hangar is journalled as a stow (PlayerJournal.STOW):
 ## after a crash, replay puts the craft in the hangar rather than dropping it.
 ##
+## Each hangar launches from its own bays (#47): launch_points, else the
+## carrier's Spawner (Babylon 5's cobra bays: their 28 arms; its main hangar:
+## the main bay, BayLaunch). Add one to a ship or station as an instance of
+## res://ship_systems/ship_storage.tscn (owner, 2026-12-21).
+##
 ## Stopgaps: a ship no hangar of its carrier takes docks as before hangars (its
-## node freed, nothing kept) until Babylon 5's main hangar (#47); an empty
-## hangar with room launches a new launch_ship_id until replacements (#48).
+## node freed, nothing kept); an empty hangar with room launches a new
+## launch_ship_id until replacements (#48).
 
 ## How many ships it holds, counting the spaces kept for its ships that are out.
 @export var capacity := 10
@@ -43,6 +48,9 @@ extends SpaceObjectComponent
 ## a scene can't reach its world's WorldIds.
 @export var stock_id: StringName
 @export var stock_count := 0
+## Where its ships launch from: launch points (each with find_free_spawner and
+## spawn_ship, as BayLaunch), tried in order. Empty: the carrier's Spawner.
+@export var launch_points: Array[Node] = []
 
 var _stored: Array[ObjectRecord] = []
 var _based_out: Dictionary[int, bool] = {}  # ship_id -> true: based here, out flying.
@@ -260,10 +268,21 @@ static func all_of(carrier: SpaceObject) -> Array[ShipStorage]:
 	return out
 
 
-## The hangar of [param carrier] that keeps [param ship] when it docks; null
-## when none takes ships like it (it docks as before hangars: it is freed),
-## or all that do are full ([method refusal] says so).
+## Its name as players read it ("Main Hangar"), in the ready room's picker.
+func display_name() -> String:
+	return String(name).capitalize()
+
+
+## The hangar of [param carrier] that keeps [param ship] when it docks: the one
+## keeping a space for it, else the first with room for it, in scene order
+## (Babylon 5: a Starfury goes to the cobra bays, anything else, or a Starfury
+## when they are full, to the main hangar); null when none takes ships like it
+## (it docks as before hangars: it is freed), or all that do are full
+## ([method refusal] says so).
 static func for_ship(carrier: SpaceObject, ship: Ship) -> ShipStorage:
+	for hangar in all_of(carrier):
+		if hangar._based_out.has(ship.ship_id) and hangar.takes(ship):
+			return hangar  # Home first.
 	for hangar in all_of(carrier):
 		if hangar.has_room_for(ship):
 			return hangar
@@ -271,8 +290,7 @@ static func for_ship(carrier: SpaceObject, ship: Ship) -> ShipStorage:
 
 
 ## Why [param carrier]'s hangars can't take [param ship], or "": none takes
-## ships like it (until Babylon 5's main hangar, #47, it docks as before), or
-## one has room for it.
+## ships like it (it docks as before hangars), or one has room for it.
 static func refusal(carrier: SpaceObject, ship: Ship) -> String:
 	var typed := false
 	for hangar in all_of(carrier):

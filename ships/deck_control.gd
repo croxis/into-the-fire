@@ -293,7 +293,11 @@ func _launch_waiting() -> void:
 			_launch_crafts.erase(id)  # Gone from the queue (left, freed): its pick too.
 	if _launch_queue.is_empty() or launch_needs_approval():
 		return
-	_launch(_launch_queue[0].get_ref())
+	# The first that can go: each hangar launches from its own bays (#47), so
+	# one waiting for a held main bay mustn't hold up a cobra arm launch behind it.
+	for w: WeakRef in _launch_queue.duplicate():
+		if _launch(w.get_ref()) != ShipLaunch.NO_FREE_BAY:
+			return
 
 
 ## Launches [param c] from the launch queue if it still may: "" when launched

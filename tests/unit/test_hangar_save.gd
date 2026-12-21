@@ -309,3 +309,48 @@ func test_a_save_from_before_ownership_loads_with_none() -> void:
 	var galaxy := _continue()
 	assert_null(_ship(galaxy, flying_id).ownership, "unknown: its faction's, nobody assigned")
 	assert_eq(_cobra(galaxy).stored().size(), 27)
+
+
+func _main(galaxy: Galaxy) -> ShipStorage:
+	return _b5(galaxy).get_node("MainHangar") as ShipStorage
+
+
+## A cargo shuttle of Babylon 5's side, carrying [param water], docks there:
+## kept in the main hangar (#47). Its ID.
+func _stow_shuttle(galaxy: Galaxy, water := 25) -> int:
+	var b5 := _b5(galaxy)
+	var shuttle: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	shuttle.ship_id = galaxy.ids.next_ship()
+	b5.get_current_system().add_ship(shuttle)
+	shuttle.faction_id = b5.faction_id
+	shuttle.cargo.add(WATER, water)
+	_dock(galaxy, shuttle)
+	assert_eq(_main(galaxy).stored().size(), 1, "in the main hangar")
+	return shuttle.ship_id
+
+
+func test_the_main_hangar_is_saved_like_the_cobra_bays() -> void:
+	var world := _world()
+	var id := _stow_shuttle(world)
+	_save_at(world, 1000)
+	_stop(world)
+	var galaxy := _continue()
+	var main := _main(galaxy)
+	assert_eq(_stored_ids(main), [id] as Array[int], "back in the main hangar")
+	assert_eq(main.stored()[0].cargo.units, {WATER: 25} as Dictionary[StringName, int], "its cargo")
+	assert_eq(_cobra(galaxy).stored().size(), 28, "the cobra bays as saved")
+	assert_null(_ship(galaxy, id), "not flying")
+
+
+func test_a_save_from_before_the_main_hangar_loads_with_it_empty() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	_launch(world)
+	_save_at(world, 1000)
+	_stop(world)
+	# A slice 3 save names only the cobra bays.
+	assert_eq(store.transaction([["DELETE FROM object_hangars WHERE hangar = 'MainHangar'"]]), OK)
+	var galaxy := _continue()
+	assert_eq(_main(galaxy).stored().size(), 0, "empty, as it starts")
+	assert_eq(_main(galaxy).based_out(), [] as Array[int])
+	assert_eq(_cobra(galaxy).stored().size(), 27, "the cobra bays as saved")

@@ -118,11 +118,10 @@ queue; ships over 10 km out only when none nearer waits), the bay rests 3 s afte
 queued, hold on rings round the bay's `Approach*` marker, each at its own `DeckControl.hold_slot`, off the way in
 (`CrewOrders._fly_dock`, `AiPilot.hold_off`). Tests: `test_deck_control.gd`, `test_docking.gd`.
 
-Hangars: `ShipStorage` (#44; not `HangarCapability`), detail in its doc comment. A docked small ship's node is
-freed and its record kept there; `ShipLaunch.launch` builds it again (same ID, damage). Several per station
-(`SpaceObject.get_components`). Saves: `saves/CLAUDE.md`. Ownership (#46): `Ship.ownership`
-(`ShipOwnership`; null = its faction's); who may take a ship: `AccessRules` (`factions/`, #35 too), checked by
-`ShipLaunch.pick_craft` when asked and as a queued launch goes.
+Hangars: `ShipStorage` (#44; not `HangarCapability`), detail in its doc comment; add one as an instance of
+`ship_systems/ship_storage.tscn` (owner). A docked small ship's record is kept there and its node freed;
+`ShipLaunch.launch` builds it again from the hangar's `launch_points` (B5 main bay: `BayLaunch`), else `Spawner`.
+Saves: `saves/CLAUDE.md`. Ownership (#46): `Ship.ownership` (`ShipOwnership`); who may take a ship: `AccessRules`.
 
 ## Health
 

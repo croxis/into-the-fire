@@ -19,10 +19,20 @@ func before_each() -> void:
 	system = preload("res://systems/system_template.tscn").instantiate()
 	galaxy.zones.add_system(system)
 
+## A Hyperion with no hangar, whatever its scene has: these tests give it their
+## own, or test a carrier without one.
+func _hyperion() -> Ship:
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	for node in carrier.find_children("*", "", true, false):
+		if node is ShipStorage:
+			node.get_parent().remove_child(node)
+			node.free()
+	return carrier
+
 
 ## A Hyperion with one hangar of [param capacity] spaces for Starfuries, empty.
 func _carrier(capacity := 4) -> Ship:
-	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	var carrier: Ship = _hyperion()
 	carrier.ship_id = galaxy.ids.next_ship()
 	var hangar := ShipStorage.new()
 	hangar.name = &"Hangar"
@@ -162,8 +172,8 @@ func test_a_hangar_never_takes_a_capital_ship() -> void:
 
 
 func test_a_hangar_takes_only_its_types_and_others_dock_as_before() -> void:
-	# Until Babylon 5's main hangar (#47), a type no hangar takes is freed on
-	# docking, as every docked ship was before hangars.
+	# A type no hangar takes is freed on docking, as every docked ship was
+	# before hangars.
 	var carrier := _carrier()
 	var other := _fighter(&"b5:raider_fighter")
 	assert_false(_hangar(carrier).takes(other))
@@ -188,7 +198,7 @@ func test_an_empty_hangar_launches_a_new_fighter_for_now() -> void:
 
 
 func test_a_carrier_without_a_hangar_launches_new_ships() -> void:
-	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	var carrier: Ship = _hyperion()
 	system.add_ship(carrier)
 	carrier.faction_id = ea.faction_id
 	var fighter := _fighter()
@@ -204,7 +214,7 @@ func test_babylon_5s_cobra_bays_hold_28_starfuries() -> void:
 	var b5: Ship = Content.instantiate(&"b5:babylon_5")
 	system.add_station(b5)
 	var hangars := b5.get_components(ShipStorage)
-	assert_eq(hangars.size(), 1, "the cobra bays (the main hangar is #47)")
+	assert_eq(hangars.size(), 2, "the cobra bays, then the main hangar (#47)")
 	var cobra := hangars[0] as ShipStorage
 	assert_eq(cobra.capacity, 28)
 	assert_eq(cobra.accepts, [&"b5:aurora_starfury"] as Array[StringName], "Starfuries only")
@@ -225,11 +235,14 @@ func test_babylon_5_launches_a_stored_starfury() -> void:
 	assert_eq(Content.registry.id_of(out.scene_file_path), &"b5:aurora_starfury")
 	assert_gt(out.ship_id, 0, "a stocked Starfury gets its ID as it first flies")
 	assert_eq(cobra.stored().size(), 27)
-	assert_ne(DockingPolicy.request_refusal(b5, _fighter()), "", "a visitor: no room")
+	# A visitor: the cobra bays have no room (one space kept for the one out),
+	# so it goes to the main hangar, which takes any small ship (#47).
+	var visitor := _fighter()
+	assert_eq(ShipStorage.for_ship(b5, visitor), b5.get_node("MainHangar"), "a visitor: the main hangar")
 
 
 func test_get_components_finds_every_hangar() -> void:
-	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	var carrier: Ship = _hyperion()
 	for i in 2:
 		carrier.add_child(ShipStorage.new())
 	system.add_ship(carrier)

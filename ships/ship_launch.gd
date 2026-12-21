@@ -78,14 +78,15 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		return "not aboard"
 	if not carrier.has_launch_bays():
 		return "no launch bays"
-	var spawn := carrier.find_free_spawner()
-	if spawn.is_empty():
-		return NO_FREE_BAY
 	var craft := pick_craft(carrier, passenger, craft_id)
 	if craft.has("why"):
 		return craft.why
 	var hangar := craft.get("hangar") as ShipStorage
 	var record := craft.get("record") as ObjectRecord
+	# The craft first: each hangar launches from its own bays (#47).
+	var spawn := carrier.find_free_spawner(hangar)
+	if spawn.is_empty():
+		return NO_FREE_BAY
 	# Before _build sets its faction: a stocked ship's owner is its carrier's side.
 	var ownership := (hangar.ownership_of(record) if record
 			else ShipOwnership.for_faction(carrier.faction_id)).copy()
@@ -114,9 +115,9 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		carrier.galaxy.fog.refresh()
 	var old_pilot: Character = carrier.get_node("Crew").remove_passenger(passenger)
 	var pilot: Character = new_ship.get_node("CrewMultiplayerSpawner").spawn(old_pilot.serialize())
-	#TODO: Genealize this to a multicrew craft
-	var cockpit: Console = new_ship.get_node("Consoles/Cockpit") as Console
-	cockpit.occupy(pilot)
+	var cockpit := helm_console(new_ship)
+	if cockpit:
+		cockpit.occupy(pilot)
 	old_pilot.queue_free()
 	if carrier.galaxy:
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
@@ -124,6 +125,18 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		carrier.disable_capital_ui.rpc_id(pilot.multiplayer_id)
 	_finish(carrier.get_tree(), new_ship, pilot)
 	return ""
+
+
+## Where [param ship]'s pilot sits as it launches: its Cockpit (a fighter),
+## else its first console with a helm (a shuttle's ConsoleHelm); null for none.
+static func helm_console(ship: Ship) -> Console:
+	var cockpit := ship.get_node_or_null("Consoles/Cockpit") as Console
+	if cockpit:
+		return cockpit
+	for console in ship.get_node("Consoles").get_children():
+		if console is Console and (console as Console).get_capability(HelmCapability):
+			return console
+	return null
 
 
 ## What [param carrier] launches for [param passenger]: {"hangar":
@@ -177,7 +190,8 @@ static func min_rank_for(content_id: StringName) -> int:
 
 ## The stored ships of [param carrier] that [param who] may take, oldest
 ## first, as plain rows for their client's picker (HangarCapability):
-## {id, content_id, condition (hull, 0 to 1)}. With none kept but room for a
+## {id, content_id, condition (hull, 0 to 1), hangar (the one it launches
+## from, as players read it: ShipStorage.display_name)}. With none kept but room for a
 ## new launch_ship_id (or no hangar at all), one row of ID 0: "a new one".
 ## Stocked ships are numbered from [param ids] first, so each has an ID to pick.
 static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[Dictionary]:
@@ -189,9 +203,9 @@ static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[D
 			any_kept = true
 			if craft_refusal(hangar, record, who) == "":
 				out.append({"id": record.object_id, "content_id": String(record.content_id),
-						"condition": condition_of(record)})
+						"condition": condition_of(record), "hangar": hangar.display_name()})
 	if not any_kept and not pick_craft(carrier, who).has("why"):
-		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0})
+		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0, "hangar": ""})
 	return out
 
 

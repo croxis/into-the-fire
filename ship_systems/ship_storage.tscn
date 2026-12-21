@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c8qmom8vqkerq"]
+
+[ext_resource type="Script" uid="uid://b6846p8ubb7nr" path="res://ships/ship_storage.gd" id="1_vprnb"]
+
+[node name="ShipStorage" type="Node3D" unique_id=539699113]
+script = ExtResource("1_vprnb")
