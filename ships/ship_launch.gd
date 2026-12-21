@@ -51,7 +51,7 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> Strin
 static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String:
 	if passenger == null or passenger.is_queued_for_deletion() or not passenger in carrier.get_crew():
 		return "not aboard"
-	if not carrier.get_node("Spawner").has_method("find_free_spawner"):
+	if not carrier.has_launch_bays():
 		return "no launch bays"
 	var spawn := carrier.find_free_spawner()
 	if spawn.is_empty():

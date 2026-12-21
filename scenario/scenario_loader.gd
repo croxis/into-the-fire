@@ -226,7 +226,8 @@ static func to_records(scenario: Scenario, content: ContentRegistry, registry: F
 			record.rails = ObjectRecord.Rails.new()
 			record.rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
 			record.rails.offset = entry.rails_offset
-		var near := _near_body(entry, ephemerides.get(entry.system), tick)
+		# A system that isn't here (it failed to load) is built without its ships.
+		var near := _near_body(entry, ephemerides[entry.system], tick) if ephemerides.has(entry.system) else {}
 		if not near.is_empty():
 			record.motion.position = near.position + entry.position
 			record.motion.linear_velocity = near.velocity

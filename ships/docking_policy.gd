@@ -14,6 +14,9 @@ extends RefCounted
 
 ## Ticks between a carrier's checks of its bays.
 const CHECK_TICKS := 15
+## A ship whose port is this near a dock's face (m) as its world is built was
+## docked there (hold_at_docks).
+const BUILT_AT_DOCK := 5.0
 
 
 ## Why [param ship] may not dock with [param carrier] now, or "" when it may.
@@ -96,6 +99,38 @@ static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 	ship.queue_free()
 	CrewOrders.docked(carrier, pilots)  # Orders to come home here are done.
 	return true
+
+
+## Holds the capital ships of [param placed] that a world is built with at a
+## dock: one a scenario starts docked, or one docked when the world was saved (a
+## save keeps only where it was). Left free, it would drift: near Io a ship
+## moves at 17 km/s, too fast for Jolt's 32-bit velocity to hold still beside a
+## station (0.06 m/s^2, 2026-12-21). No fee: it isn't arriving.
+static func hold_at_docks(placed: Array[SpaceObject], tick: int) -> void:
+	var ships: Array[Ship] = []
+	var docks: Array[CapitalDock] = []
+	for object in placed:
+		if not object is Ship:
+			continue
+		ships.append(object)
+		if (object as Ship).accepts_docking:
+			docks.append_array(capital_docks_of(object))
+	for dock in docks:
+		var free := true
+		for ship in ships:
+			free = free and not (ship.docking and ship.docking.holds_to(dock))
+		for ship in ships:
+			if free and _was_at(ship, dock):
+				ship.docking.dock_at(dock, tick)
+				free = false  # One ship a dock.
+
+
+## Whether [param ship], free, is placed as one docked at [param dock] would be.
+static func _was_at(ship: Ship, dock: CapitalDock) -> bool:
+	return ship.is_capital and ship.docking != null and not ship.is_docked() \
+			and _same_side(dock.station(), ship) and System.find_for(dock) == System.find_for(ship) \
+			and ship.docking.angle_to(dock) <= CapitalDocking.MAX_ANGLE_DEG \
+			and ship.docking.global_position.distance_to(dock.global_position) <= BUILT_AT_DOCK
 
 
 ## Docks every ship in [param carrier]'s bays that may dock now.

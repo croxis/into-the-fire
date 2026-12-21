@@ -72,6 +72,8 @@ func _playtest_tree(registry: FactionRegistry) -> Dictionary:
 func _ship_in(system: System, registry: FactionRegistry, faction: Faction, ship_name := "",
 		x := 0.0) -> Ship:
 	var ship: Ship = ShipScene.instantiate()
+	# With launch bays: only a ship that has them is a carrier.
+	ship.get_node("Spawner").set_script(preload("res://ships/earth alliance/hyperion/spawner.gd"))
 	if ship_name:
 		ship.name = ship_name
 	ship.faction_registry = registry

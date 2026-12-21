@@ -135,8 +135,12 @@ What happens:
 Code asks `CapitalDocking.joined(ship, station)` whether two are docked together; trade uses it: a
 station trades if it has a `CargoHold` (`capacity_m3`) and a `Market` (`docking_fee`), with what it wants, holds
 and has to spend set in the scenario ([scenarios.md](scenarios.md)); a ship trades if it has a `CargoHold`. Not
-there yet: NPCs docking capital ships, and saving that a ship is docked (it loads floating at the
-dock).
+there yet: NPCs docking capital ships.
+
+A capital ship whose port is within 5 m of a dock's face when its world is built is held there
+(`DockingPolicy.hold_at_docks`): one that was docked when the world was saved, or one a scenario starts docked
+(place it with `near_body`, its port on the dock's: "EAS Tradewind" at Io). Don't park a ship loose beside a
+station near Io: it drifts away.
 
 ## 9. Orbits and patrols
 

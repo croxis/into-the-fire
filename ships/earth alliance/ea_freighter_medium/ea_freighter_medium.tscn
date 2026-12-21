@@ -6,6 +6,7 @@
 
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_helm"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_bridge"]
+[ext_resource type="Script" uid="uid://6gti6ergmlbu" path="res://ships/capital_docking.gd" id="6_docking"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_xktxi"]
 radius = 18.151926
@@ -26,6 +27,11 @@ inertia = Vector3(1354000000000, 1909000000000, 622000000000)
 camera_path = NodePath("Camera3DBridge")
 ship_class = "Freighter"
 is_capital = true
+has_spawn_points = true
+accepts_docking = false
+
+[node name="Crew" parent="." index="3" unique_id=1064126352]
+max_crew = 20
 
 [node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=1557677129 instance=ExtResource("3_m7s1t")]
 transform = Transform3D(5, 0, 0, 0, -5, 6.123233995736766e-16, 0, -6.123233995736766e-16, -5, 0, 7.566042982553952, 163.19988918938822)
@@ -142,3 +148,7 @@ far = 50000.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 53.37750284740503, 253.71205467342543)
 near = 5.0
 far = 50000.0
+
+[node name="CapitalDocking" type="Node3D" parent="." index="20" unique_id=731904563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -164.6)
+script = ExtResource("6_docking")

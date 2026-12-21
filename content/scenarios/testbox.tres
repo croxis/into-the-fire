@@ -130,12 +130,22 @@ market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
 operating_funds = 20000
 
+[sub_resource type="Resource" id="Resource_freighter"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:ea_freighter_medium"
+ship_name = "EAS Tradewind"
+system = &"b5:sol_system"
+position = Vector3(313.04, 1.358, 360.14)
+rotation_degrees = Vector3(0, 20, 0)
+faction = "Io Station"
+near_body = &"io_station"
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Testbox"
 starting_money = 1000
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_iofaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation")])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter")])
 any_console_systems = Array[StringName]([&"b5:ran", &"b5:sol_system"])
 players_pick_wing = true

@@ -1020,6 +1020,11 @@ func show_turret_angles(angles: PackedFloat32Array) -> void:
 		turrets[i].show_angles()
 
 
+## Whether it launches fighters: a freighter doesn't (Ship.tscn's bare Spawner).
+func has_launch_bays() -> bool:
+	return $Spawner.has_method(&"find_free_spawner")
+
+
 ## [launch_point, position] for a free launch bay, or [] when none is free.
 ## launch_point has spawn_ship(ship). Each carrier's Spawner node implements it.
 func find_free_spawner() -> Array:

@@ -121,6 +121,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	if from_save:
 		_saved.objects.note_built(placed)
 		_saved.objects.records.clear()  # Built: the nodes hold them now.
+	DockingPolicy.hold_at_docks(placed, NetworkTime.tick)
 	_galaxy.saver.objects = _saved.objects if from_save else ObjectSave.new()
 	_galaxy.saver.journal = PlayerJournal.new()
 	if _saved:

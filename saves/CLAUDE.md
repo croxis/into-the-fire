@@ -32,7 +32,7 @@ doc's Saves section; build slices are GitLab #36-#43.
   `ObjectRecord.lasting`); a gone ship's rows go (owner). A new world's first save drops an old world's
   tombstones. A loaded object that couldn't be built (mod removed) stays in the save untouched
   (`note_built`). On rails: no motion row, its turn beside its body (format 7; an older
-  save takes the scenario's). Tests: `test_object_save.gd`.
+  save takes the scenario's). A docked capital is held again by where it is (`DockingPolicy.hold_at_docks`). Tests: `test_object_save.gd`.
 - Cargo (format 6, `object_cargo`, `CargoHold.contents`/`restore`): one row per good, 0 for a good the hold wants
   and has none of. So no rows means a hold no save has known (an older save, a hold added since), which opens
   with its scenario's stock; any row, and the stock is the save's. Targets always come from the scenario. A

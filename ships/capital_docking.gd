@@ -19,7 +19,8 @@ extends SpaceObjectComponent
 ##
 ## Players only for now: NPCs get no order to dock a capital ship.
 ##
-## Not kept in saves: after a restart the ship floats at the port, free.
+## Saves keep only where the ship is; one at a dock when its world is built is
+## held there again (DockingPolicy.hold_at_docks), its crew ashore staying there.
 
 ## How far off the dock's axis the ship may point, in degrees.
 const MAX_ANGLE_DEG := 15.0
@@ -74,6 +75,11 @@ func apply_state(state: Variant) -> void:
 ## Whether it is docked, from touching the dock until it is clear of it again.
 func is_docked() -> bool:
 	return _station_id != 0
+
+
+## Server: whether [param dock] holds it.
+func holds_to(dock: CapitalDock) -> bool:
+	return is_docked() and _dock != null and _dock.get_ref() == dock
 
 
 ## Whether it is on its way out: no more crossing.

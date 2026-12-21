@@ -246,6 +246,8 @@ func nearest_carrier_on_side(faction: Faction, destroyed: Ship) -> Ship:
 	for target in get_ships():
 		if target == destroyed or not (target.is_capital or target.is_station):
 			continue
+		if not target.has_launch_bays():
+			continue  # A freighter: nobody could fly again from there.
 		if not _on_side(target, faction):
 			continue
 		var d := target.global_position.distance_to(destroyed.global_position)
