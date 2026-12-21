@@ -15,7 +15,8 @@ extends SpaceObjectComponent
 ## It holds capacity ships. A ship launched from it is based here and keeps its
 ## space while it is out (owner: a full hangar turns visitors away, but its own
 ## ships can always come home); it gives the space up when it is destroyed.
-## Server only: clients have no use for it yet (the ship picker is #46).
+## Server only: clients see what it holds through the ready room's picker
+## (HangarCapability, #46), never the records themselves.
 ##
 ## Saved with its carrier (#45): each kept ship is a record of its own with a
 ## `stowed` row (its carrier, this hangar's node name, its place), and the
@@ -24,7 +25,8 @@ extends SpaceObjectComponent
 ## (restore); one it doesn't (an older save, a hangar added since) keeps its
 ## scene's stock. A kept ship is not built: WorldBuilder puts it back (put_all).
 ## Stocked ships get their IDs as a save starts, before it reads the counters
-## (number_stored): rows are keyed by ID, and a world never saved spends none.
+## (number_stored): rows are keyed by ID, and a world never saved spends none
+## (unless a player opens the ready room's picker, which needs IDs to pick by).
 ## A player's dock into a hangar is journalled as a stow (PlayerJournal.STOW):
 ## after a crash, replay puts the craft in the hangar rather than dropping it.
 ##
@@ -88,6 +90,19 @@ func has_room_for(ship: Ship) -> bool:
 ## Whether it has room for one more ship not based here.
 func has_room() -> bool:
 	return spaces_used() < capacity
+
+
+## Who owns [param record]'s ship (hangars #46): its own ownership, else a
+## faction ship of its faction, else (a stocked ship, which has none yet) of
+## this hangar's carrier's side, based here.
+func ownership_of(record: ObjectRecord) -> ShipOwnership:
+	if record.ownership:
+		return record.ownership
+	if record.faction_id != FactionRegistry.NO_FACTION:
+		return ShipOwnership.for_faction(record.faction_id)
+	var carrier := SpaceObject.owning(self)
+	return ShipOwnership.for_faction(carrier.faction_id if carrier else FactionRegistry.NO_FACTION,
+			carrier.ship_id if carrier else 0)
 
 
 ## Server: keeps [param ship] as a record: its state now (SpaceObject.to_record)

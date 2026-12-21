@@ -9,24 +9,42 @@ extends RefCounted
 const NO_FREE_BAY := "no free launch bay"
 
 
-## [param sender] asked [param carrier] to launch them. The peer comes from the
+## [param sender] asked [param carrier] to launch them, in the stored ship
+## [param craft_id] (0: the first they may take). The peer comes from the
 ## connection, never from arguments, so nobody can launch someone else (or an
-## NPC) by sending their ID.
-static func request(carrier: Ship, sender: int) -> void:
+## NPC) by sending their ID; the craft ID is only a choice, checked against
+## what the carrier holds and the rules (AccessRules) here and again when a
+## queued launch goes.
+static func request(carrier: Ship, sender: int, craft_id := 0) -> void:
 	var galaxy := carrier.galaxy
 	var player: Player = galaxy.get_node("Players").find_player_by_netid(sender)
 	if player == null:
 		Log.log(["Launch refused for peer ", sender, ": not logged in"], Log.MessageType.WARNING)
 		return
-	var refusal := launch_player(carrier, player.player_id, galaxy.ids)
+	var refusal := launch_player(carrier, player.player_id, galaxy.ids, craft_id)
 	if refusal:
 		Log.log(["Launch refused for ", player.name, " from ", carrier.name, ": ", refusal],
 				Log.MessageType.WARNING)
+		_tell(carrier, galaxy.zones.player_character(player.player_id), "Launch refused: " + refusal)
 
 
-## Launches player [param player_id]'s character from [param carrier] in a new
-## fighter. Returns why not ("" when launched).
-static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> String:
+## Tells [param who] (a player aboard [param carrier]) [param text] by comms
+## (its HUD's CommsReplyLabel): why a launch was refused, such as a picked
+## ship that someone else took first (their list then refreshes).
+static func _tell(carrier: Ship, who: Character, text: String) -> void:
+	if who == null or who.current_ship != carrier or not who.player_connected:
+		return
+	if who._plays_here():
+		carrier._receive_comms_reply(text)
+	elif who.multiplayer_id in carrier.multiplayer.get_peers():
+		carrier._receive_comms_reply.rpc_id(who.multiplayer_id, text)
+
+
+## Launches player [param player_id]'s character from [param carrier] in the
+## stored ship [param craft_id] (0: the first they may take). Returns why not
+## ("" when launched or waiting for a bay). A ship they may not take is refused
+## before it waits.
+static func launch_player(carrier: Ship, player_id: int, ids: WorldIds, craft_id := 0) -> String:
 	for c in carrier.get_crew():
 		if c._player_pilot_id == player_id and c.is_player():
 			# A carrier with a ready room launches players from it (consoles
@@ -34,12 +52,15 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> Strin
 			var room := carrier.ready_room()
 			if room and c.current_console != room:
 				return "not in the ready room"
+			var picked := pick_craft(carrier, c, craft_id)
+			if picked.has("why"):
+				return picked.why
 			if carrier.deck.launch_needs_approval():
-				carrier.deck.queue_launch(c)  # The deck controller decides (ships wait to dock).
+				carrier.deck.queue_launch(c, craft_id)  # The deck controller decides (ships wait to dock).
 				return ""
-			var why := launch(carrier, c, ids)
+			var why := launch(carrier, c, ids, craft_id)
 			if why == NO_FREE_BAY:
-				carrier.deck.queue_launch(c)  # Goes when a bay is free (deck control).
+				carrier.deck.queue_launch(c, craft_id)  # Goes when a bay is free (deck control).
 				return ""
 			return why
 	return "not aboard"
@@ -48,9 +69,11 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> Strin
 ## Launches [param passenger] (a player or an NPC aboard [param carrier]) in a
 ## fighter, seated at its controls: one kept in the carrier's hangars
 ## (ShipStorage, hangars #44), the same ship that docked, or a new one of
-## launch_ship_id from a carrier with no hangar. Returns why not ("" when
-## launched). Everything is checked before anything is built.
-static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String:
+## launch_ship_id from a carrier with no hangar. [param craft_id] picks the
+## stored ship (0: the first [param passenger] may take, pick_craft). Returns
+## why not ("" when launched). Everything is checked before anything is
+## built, access too (AccessRules), so a queued launch is checked again here.
+static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id := 0) -> String:
 	if passenger == null or passenger.is_queued_for_deletion() or not passenger in carrier.get_crew():
 		return "not aboard"
 	if not carrier.has_launch_bays():
@@ -58,16 +81,22 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 	var spawn := carrier.find_free_spawner()
 	if spawn.is_empty():
 		return NO_FREE_BAY
-	var craft: Variant = pick_craft(carrier)
-	if craft == null:
-		return "no craft in the hangar"
-	var hangar := (craft as Dictionary).get("hangar") as ShipStorage
-	var record := (craft as Dictionary).get("record") as ObjectRecord
+	var craft := pick_craft(carrier, passenger, craft_id)
+	if craft.has("why"):
+		return craft.why
+	var hangar := craft.get("hangar") as ShipStorage
+	var record := craft.get("record") as ObjectRecord
+	# Before _build sets its faction: a stocked ship's owner is its carrier's side.
+	var ownership := (hangar.ownership_of(record) if record
+			else ShipOwnership.for_faction(carrier.faction_id)).copy()
+	if ownership.home_id == 0 and hangar:
+		ownership.home_id = carrier.ship_id  # Based where it first flew from.
 	var new_ship := _build(carrier, record, passenger.faction_id, ids)
 	if new_ship == null:
 		var id: StringName = record.content_id if record else carrier.launch_ship_id
 		Log.log(["Cannot launch ", id, " from ", carrier.name], Log.MessageType.ERROR)
 		return "no craft to launch"
+	new_ship.ownership = ownership
 	if record:
 		hangar.take(record)
 	if hangar:
@@ -97,23 +126,91 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 	return ""
 
 
-## What [param carrier] launches next: {"hangar": ShipStorage, "record":
-## ObjectRecord} for a kept ship, the oldest first (more time to be repaired,
-## #48); {"hangar": ShipStorage} for a new launch_ship_id when its hangars are
-## empty but one has room for it (a stopgap until replacements, #48); {} for a
-## new one from a carrier with no hangar; or null when nothing can launch.
-## Slice 3 (#46) lets the pilot pick.
-static func pick_craft(carrier: Ship) -> Variant:
+## What [param carrier] launches for [param passenger]: {"hangar":
+## ShipStorage, "record": ObjectRecord} for a kept ship: the one with ID
+## [param craft_id], or for 0 the oldest they may take (more time for the
+## others to be repaired, #48); {"hangar": ShipStorage} for a new
+## launch_ship_id when its hangars are empty but one has room for it (a stopgap
+## until replacements, #48); {} for a new one from a carrier with no hangar; or
+## {"why": String} when nothing can launch: no such ship aboard, or one they
+## may not take (AccessRules). The new-ship stopgaps check no access, as before.
+static func pick_craft(carrier: Ship, passenger: Character, craft_id := 0) -> Dictionary:
 	var hangars := ShipStorage.all_of(carrier)
 	if hangars.is_empty():
-		return {}
+		return {} if craft_id == 0 else {"why": "no such ship aboard"}
+	var refused := ""
 	for hangar in hangars:
-		if not hangar.stored().is_empty():
-			return {"hangar": hangar, "record": hangar.stored()[0]}
+		for record in hangar.stored():
+			if craft_id != 0 and record.object_id != craft_id:
+				continue
+			var why := craft_refusal(hangar, record, passenger)
+			if why == "":
+				return {"hangar": hangar, "record": record}
+			if craft_id != 0:
+				return {"why": why}
+			refused = why
+	if craft_id != 0:
+		return {"why": "no such ship aboard"}
+	if refused:
+		return {"why": "no ship you may take (%s)" % refused}
 	for hangar in hangars:
 		if hangar.takes_id(carrier.launch_ship_id) and hangar.has_room():
 			return {"hangar": hangar}
-	return null
+	return {"why": "no craft in the hangar"}
+
+
+## Why [param who] may not take [param record]'s ship from [param hangar], or
+## "" when they may (AccessRules, with its type's rank: min_rank_for).
+static func craft_refusal(hangar: ShipStorage, record: ObjectRecord, who: Character) -> String:
+	if not Content.registry.has(record.content_id):
+		return "its mod is gone"  # Kept, never launched.
+	return AccessRules.refusal(who, hangar.ownership_of(record), min_rank_for(record.content_id))
+
+
+## The rank a ship of [param content_id] asks of a pilot when nobody is
+## assigned to it: its scene's Ship.min_pilot_rank (0 unless set). The
+## owner's rule is unconfirmed (Q9: a rank per ship type, Starfuries the
+## lowest): change it here.
+static func min_rank_for(content_id: StringName) -> int:
+	return int(Content.registry.scene_property(content_id, &"min_pilot_rank", 0))
+
+
+## The stored ships of [param carrier] that [param who] may take, oldest
+## first, as plain rows for their client's picker (HangarCapability):
+## {id, content_id, condition (hull, 0 to 1)}. With none kept but room for a
+## new launch_ship_id (or no hangar at all), one row of ID 0: "a new one".
+## Stocked ships are numbered from [param ids] first, so each has an ID to pick.
+static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[Dictionary]:
+	ShipStorage.number_stored([carrier] as Array[SpaceObject], ids)
+	var out: Array[Dictionary] = []
+	var any_kept := false
+	for hangar in ShipStorage.all_of(carrier):
+		for record in hangar.stored():
+			any_kept = true
+			if craft_refusal(hangar, record, who) == "":
+				out.append({"id": record.object_id, "content_id": String(record.content_id),
+						"condition": condition_of(record)})
+	if not any_kept and not pick_craft(carrier, who).has("why"):
+		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0})
+	return out
+
+
+## The stored ship of [param carrier] that [param who] (an NPC pilot: its
+## LimboAI task asks, LaunchForObjective) takes: the oldest it may, by the
+## rules a player's pick is checked by; 0 when none (a carrier without a kept
+## ship launches a new one; else launch refuses).
+static func choose_craft(carrier: Ship, who: Character) -> int:
+	var picked := pick_craft(carrier, who)
+	var record := picked.get("record") as ObjectRecord
+	return record.object_id if record else 0
+
+
+## [param record]'s hull, 0 to 1 of its type's max_health (1: never hurt).
+static func condition_of(record: ObjectRecord) -> float:
+	if record.health == null or record.health.hull < 0:
+		return 1.0
+	var full := int(Content.registry.scene_property(record.content_id, &"max_health", 100))
+	return clampf(float(record.health.hull) / maxf(full, 1.0), 0.0, 1.0)
 
 
 ## [param record]'s ship (a new launch_ship_id for none), in [param carrier]'s
@@ -131,7 +228,7 @@ static func _build(carrier: Ship, record: ObjectRecord, faction_id: int, ids: Wo
 		return fresh
 	if not Content.registry.has(record.content_id):
 		return null  # Its mod is gone: kept, not launched.
-	record.faction_id = faction_id  # Ownership waits for #46: the pilot's side flies it, as before.
+	record.faction_id = faction_id  # The side it flies for is its pilot's; who owns it is ownership (#46).
 	if record.object_id == 0:
 		record.object_id = ids.next_ship()
 	return WorldSpawner.spawn(record, system, Content.registry, carrier.factions,

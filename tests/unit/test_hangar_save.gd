@@ -259,3 +259,53 @@ func test_a_dock_and_a_launch_after_the_save_leave_no_ship_twice() -> void:
 	assert_eq(all.count(fighter_id), 1, "the first, once")
 	assert_eq(all.count(second_id), 1, "the second, once")
 	assert_eq(_stored_ids(_cobra(galaxy)), ids, "the hangar as saved")
+
+
+## Hangars slice 3 (#46): who owns a ship, who flies it and where it is based
+## are saved, for ships flying and ships kept in hangars.
+func test_ownership_survives_a_save_and_reload() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var fighter := _launch(world)
+	var b5_id := _b5(world).ship_id
+	assert_eq(fighter.ownership.owner_faction_id, _b5(world).faction_id, "a stocked Starfury is B5's side's")
+	assert_eq(fighter.ownership.home_id, b5_id, "based at Babylon 5")
+	fighter.ownership.assigned_pilot_id = 77
+	fighter.ownership.allowed = PackedInt64Array([5, 9])
+	var kept: ObjectRecord = _cobra(world).stored()[2]
+	kept.ownership = ShipOwnership.for_pilot(42)
+	kept.ownership.home_id = b5_id
+	kept.ownership.allowed = PackedInt64Array([8])
+	_save_at(world, 1000)
+	var kept_id := kept.object_id
+	var flying_id := fighter.ship_id
+	_stop(world)
+
+	var galaxy := _continue()
+	var flying := _ship(galaxy, flying_id).ownership
+	assert_eq(flying.owner_faction_id, _b5(galaxy).faction_id)
+	assert_eq(flying.assigned_pilot_id, 77)
+	assert_eq(flying.home_id, b5_id)
+	assert_eq(Array(flying.allowed), [5, 9])
+	var again: ObjectRecord = _cobra(galaxy).stored()[2]
+	assert_eq(again.object_id, kept_id)
+	assert_true(again.ownership.is_private())
+	assert_eq(again.ownership.owner_pilot_id, 42)
+	assert_eq(again.ownership.home_id, b5_id)
+	assert_eq(Array(again.ownership.allowed), [8])
+	assert_null(_cobra(galaxy).stored()[0].ownership, "never set: its carrier's side's, as before")
+
+
+func test_a_save_from_before_ownership_loads_with_none() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var flying_id := _launch(world).ship_id
+	_save_at(world, 1000)
+	_stop(world)
+	assert_eq(store.transaction([["DROP TABLE object_owner"], ["DROP TABLE object_access"],
+			store.version_statement(8)]), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	var galaxy := _continue()
+	assert_null(_ship(galaxy, flying_id).ownership, "unknown: its faction's, nobody assigned")
+	assert_eq(_cobra(galaxy).stored().size(), 27)

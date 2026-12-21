@@ -1,0 +1,45 @@
+class_name AccessRules
+extends RefCounted
+## Who may take something someone owns (hangars slice 3, #46; owner
+## 2026-12-21). The one place the rules live: a launch, the ready room's ship
+## picker and NPC pilots ask it, and a captain's access (economy slice 7, #35)
+## builds on it by filling ShipOwnership.assigned_pilot_id and allowed.
+##
+## - A private ship (ShipOwnership.is_private): its owner, and the pilots they
+##   allow (my proposal, shown to the owner with the question, not objected to).
+## - A faction ship: only characters of its side (the same top-level faction,
+##   as consoles: Console.refusal). Assigned: its pilot only, whatever their
+##   rank. Unassigned: those it allows, or anyone of at least the rank asked
+##   for, on the owning faction's ladder (Console.rank_on).
+##
+## What rank a ship asks for is the caller's (ShipLaunch.min_rank_for: a ship
+## type's min_pilot_rank, unconfirmed), so changing that rule changes nothing here.
+
+
+## Why [param who] may not take what [param ownership] describes, needing
+## rank [param min_rank] when that matters, or "" when they may. Server.
+static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> String:
+	if who == null or who.is_queued_for_deletion():
+		return "nobody"
+	if ownership.is_private():
+		if who.pilot_id == ownership.owner_pilot_id or who.pilot_id in ownership.allowed:
+			return ""
+		return "not yours"
+	var registry := who.factions
+	var owner := registry.get_by_id(ownership.owner_faction_id) if registry else null
+	if owner:
+		var mine := who.faction
+		if mine == null or mine.top_faction != owner.top_faction:
+			return "not your side's"
+	if ownership.assigned_pilot_id != 0:
+		return "" if who.pilot_id == ownership.assigned_pilot_id else "assigned to another pilot"
+	if who.pilot_id in ownership.allowed:
+		return ""
+	if min_rank <= 0:
+		return ""  # Any rank: a rank name off the owner's ladder (rank_on -1) is no bar.
+	var ladder := owner.get_ranks() if owner else PackedStringArray()
+	if Console.rank_on(who, ladder) < min_rank:
+		var named := owner if owner else who.faction
+		var needed := named.rank_name(min_rank) if named else ""
+		return "needs rank %s" % (needed if needed else str(min_rank))
+	return ""

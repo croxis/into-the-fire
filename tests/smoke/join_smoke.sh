@@ -7,7 +7,8 @@
 #
 # Unit tests run in one process, with no real connection. This is the test of
 # the whole path over ENet: login handshake, interest, spawning on the client,
-# snapshots, launch, and the pilot's input reaching the server.
+# snapshots, the ready room's ship picker (its list and the launch it asks
+# for, hangars #46), launch, and the pilot's input reaching the server.
 #
 # Usage: GODOT=/path/to/godot tests/smoke/join_smoke.sh
 # Env:   GODOT (default: godot), JOIN_PORT (default: 2270, so a game on 2258 can keep running),
@@ -37,6 +38,7 @@ server_markers=(
 	"A player connected: the world goes on"
 	"Created pilot: Test Player in faction Babylon 5"
 	"Interest: peer"
+	"Hangar choices for Test Player on "
 	"Launching Test Player"
 	"First input from Test Player applied"
 	"Spawn complete for Test Player"
@@ -45,7 +47,8 @@ client_markers=(
 	"Connection Succeded"
 	"factions from server"
 	"First snapshot for EASS Hyperion"
-	"Asking to launch"
+	"Hangar choices from "
+	"Asking to launch ship "
 	"Ship Auora_Starfury faction"
 )
 

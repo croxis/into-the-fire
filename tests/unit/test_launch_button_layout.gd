@@ -1,5 +1,5 @@
 extends GutTest
-## Where the ready room's Launch button sits (ui/capital/capital_ui.tscn): on
+## Where the ready room's Launch button and ship picker sit (ui/capital/capital_ui.tscn): on
 ## screen and clear of the other panels a crew member aboard a capital ship or
 ## station sees. Laid out in a 1920x1080 viewport of its own, with the
 ## Hyperion's consoles, the longest console list there is.
@@ -53,4 +53,12 @@ func test_the_launch_button_is_clear_of_the_other_panels() -> void:
 			"clear of the objectives: %s, %s" % [rect, objectives.get_global_rect()])
 	# The centred lines and the comms menu hang from the top edge.
 	assert_gt(rect.position.y, SCREEN.y / 2.0, "below the middle")
-	assert_almost_eq(rect.get_center().x, SCREEN.x / 2.0, 1.0, "centred")
+	# With the ship picker beside it (hangars #46), the two are centred together.
+	var whole := (hud.console_hud as Control).get_global_rect()
+	assert_almost_eq(whole.get_center().x, SCREEN.x / 2.0, 1.0, "centred")
+	var picker := hud.console_hud.find_child("Ships", true, false) as Control
+	assert_not_null(picker, "the ready room's ship picker")
+	var list := picker.get_global_rect()
+	assert_true(Rect2(Vector2.ZERO, SCREEN).encloses(list), "the picker on screen: %s" % list)
+	assert_false(list.intersects(consoles.get_global_rect()), "the picker clear of the console list")
+	assert_false(list.intersects(objectives.get_global_rect()), "the picker clear of the objectives")

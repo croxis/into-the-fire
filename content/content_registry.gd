@@ -18,6 +18,8 @@ var _manifests: Array[Dictionary] = []
 ## id (StringName) -> {"kind": StringName, "path": String, "source": String}
 var _entries := {}
 var _id_regex := RegEx.create_from_string(_ID_PATTERN)
+## id -> {property: value}: what scene_property read (content data, not game state).
+var _scene_properties := {}
 
 
 static func is_valid_id(id: StringName) -> bool:
@@ -209,6 +211,28 @@ func _load_of_kind(id: StringName, kind: StringName, type: Script) -> Resource:
 		push_error("Content: '%s' (%s) is not a %s resource" % [id, _entries[id]["path"], kind])
 		return null
 	return resource
+
+
+## The value its scene gives the root node's [param property] (an exported
+## variable such as max_health), without building the scene: from the scene
+## or those it inherits; [param default] when none sets it (the script's own
+## default) or [param id] is no scene. Read once per ID and property.
+func scene_property(id: StringName, property: StringName, default: Variant) -> Variant:
+	var known: Dictionary = _scene_properties.get_or_add(id, {})
+	if not known.has(property):
+		var scene := load_scene(id) if has(id) else null
+		known[property] = _root_property(scene, property, default) if scene else default
+	return known[property]
+
+
+static func _root_property(scene: PackedScene, property: StringName, default: Variant) -> Variant:
+	while scene:
+		var state := scene.get_state()
+		for i in state.get_node_property_count(0):
+			if state.get_node_property_name(0, i) == property:
+				return state.get_node_property_value(0, i)
+		scene = state.get_node_instance(0)  # The scene this one inherits, if any.
+	return default
 
 
 ## Instantiates the scene for [param id], or null.

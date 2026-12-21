@@ -47,6 +47,8 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `ui/capital/capital_ui.tscn` via `bind_console`): `Ship.spawn_crew` seats arriving players there
   (`Ship.ready_room()`); else the old passenger HUD. Launching vacates the seat. Babylon 5 and the
   Hyperion have one; Babylon 5's `StationCommand` needs rank 5 (Commander on the playtest ladder).
+  Ship picker (#46): the HUD lists the stored ships the seated player may take (`HangarCapability`:
+  `request_ships` answered to that peer only, `request_launch_ship(id)`; `ShipLaunch.choices_for`). Test: `test_ship_picker.gd`.
 - **Hyperion** (added in the editor): `Consoles/Bridge` (`console_command.tscn`, min rank 5, priority 10),
   `Consoles/Helm` (`console_helm.tscn`: a Console with a Helm, min rank 3, priority 8, bound to `Engines`),
   both on the ship's `Camera3D`, switching to `Camera3DChase` and back (`Console.other_cameras`;

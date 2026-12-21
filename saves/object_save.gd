@@ -33,6 +33,16 @@ const HANGAR_TABLES := [
 			+ " PRIMARY KEY (object_id, hangar, ship_id))",
 ]
 
+## Ownership (#46, format 9): who owns a ship (a faction or a pilot), whom it
+## is assigned to and where it is based; and the pilots let fly it. No row: its
+## faction's, nobody assigned (ShipOwnership.resolve).
+const OWNER_TABLES := [
+	"CREATE TABLE IF NOT EXISTS object_owner (object_id BIGINT PRIMARY KEY, owner_faction_id BIGINT,"
+			+ " owner_pilot_id BIGINT, assigned_pilot_id BIGINT, home_id BIGINT)",
+	"CREATE TABLE IF NOT EXISTS object_access (object_id BIGINT, pilot_id BIGINT,"
+			+ " PRIMARY KEY (object_id, pilot_id))",
+]
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -55,7 +65,7 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-] + HANGAR_TABLES
+] + HANGAR_TABLES + OWNER_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -72,11 +82,14 @@ const COLUMNS := {
 	"object_stowed": ["object_id", "carrier_id", "hangar", "place"],
 	"object_hangars": ["object_id", "hangar"],
 	"object_hangar_out": ["object_id", "hangar", "ship_id"],
+	"object_owner": ["object_id", "owner_faction_id", "owner_pilot_id", "assigned_pilot_id", "home_id"],
+	"object_access": ["object_id", "pilot_id"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
-		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out"]
+		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
+		"object_owner", "object_access"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -321,6 +334,18 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			var ids: PackedInt64Array = r.hangars.based_out[StringName(row.hangar)]
 			ids.append(int(row.ship_id))  # A packed array is a copy: put it back.
 			r.hangars.based_out[StringName(row.hangar)] = ids
+	for row in _rows(store, "object_owner", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.ownership = ShipOwnership.new()
+			r.ownership.owner_faction_id = int(row.owner_faction_id)
+			r.ownership.owner_pilot_id = int(row.owner_pilot_id)
+			r.ownership.assigned_pilot_id = int(row.assigned_pilot_id)
+			r.ownership.home_id = int(row.home_id)
+	for row in _rows(store, "object_access", "object_id, pilot_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r and r.ownership:
+			r.ownership.allowed.append(int(row.pilot_id))
 	# What it holds now, in the form a save compares with. Tombstones aren't
 	# remembered: never touched again.
 	for r in loaded.records:
@@ -404,4 +429,11 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 				spaces.append([id, h, ship_id])
 		if not spaces.is_empty():
 			out["object_hangar_out"] = spaces
+	if r.ownership:
+		var o := r.ownership
+		out["object_owner"] = [[id, o.owner_faction_id, o.owner_pilot_id, o.assigned_pilot_id, o.home_id]]
+		var allowed := Array(o.allowed)
+		allowed.sort()  # In one order, so an unchanged list compares equal.
+		if not allowed.is_empty():
+			out["object_access"] = allowed.map(func(pilot: int) -> Array: return [id, pilot])
 	return out

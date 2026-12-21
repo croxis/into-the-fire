@@ -12,7 +12,7 @@ doc's Saves section; build slices are GitLab #36-#43.
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION` (8). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (9). Tests: `test_world_save.gd`.
 - Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
   one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
   copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the
@@ -99,9 +99,9 @@ doc's Saves section; build slices are GitLab #36-#43.
   `W.sqlite.lock` (freed by the OS on a crash; the file staying means nothing), else `ERR_BUSY`. Never open a
   lock file, or a save in use, with `FileAccess`: closing it drops the process's locks (POSIX). Test:
   `test_save_lock.gd` (a second real process).
-- Hangars (#45, format 8): `object_stowed`, `object_hangars`, `object_hangar_out`; the rules are in
-  `ShipStorage`'s doc comment. Tests: `test_hangar_save.gd`.
-- Not kept yet: deck queues, turret aim.
+- Hangars (#45, format 8): `object_stowed`, `_hangars`, `_hangar_out`, rules: `ShipStorage`'s
+  doc; owners (#46, format 9): `object_owner`, `_access`. Tests: `test_hangar_save.gd`.
+- Not kept: deck queues, turret aim.
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts
   pass a temporary `--save-dir`, so test runs never touch `user://saves`.

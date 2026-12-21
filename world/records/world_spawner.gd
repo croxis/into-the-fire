@@ -90,6 +90,8 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 		system.add_station(ship)
 	else:
 		system.add_ship(ship)
+	if ship and record.ownership:
+		ship.ownership = record.ownership.copy()
 	if ship and record.motion:
 		ship.linear_velocity = record.motion.linear_velocity
 		ship.angular_velocity = record.motion.angular_velocity
@@ -240,6 +242,8 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 			r.hangars.based_out[hangar.name] = out
 	var ship := object as Ship
 	r.is_station = ship != null and ship.is_station
+	if ship and ship.ownership:
+		r.ownership = ship.ownership.copy()
 	if ship:
 		for c in ship.get_crew():
 			if c.is_queued_for_deletion() or c.is_player():

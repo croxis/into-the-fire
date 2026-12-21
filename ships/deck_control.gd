@@ -57,6 +57,7 @@ var _now := 0
 var _dock_queue: Array[WeakRef] = []  # Ships waiting for a lane, in order.
 var _hold_slots := {}  # Waiting ship's instance id -> the spot it holds at (hold_slot).
 var _launch_queue: Array[WeakRef] = []  # Characters waiting to launch, in order.
+var _launch_crafts := {}  # Waiting character's instance id -> the stored ship it picked (0: any it may take).
 var _denied := {}  # Ship instance id -> the tick its requests are heard again.
 var _launch_denied := {}  # Pilot id -> the tick it may ask to launch again.
 var _told := {}  # Ship instance id -> hash of the dock status its players last got.
@@ -167,19 +168,28 @@ func may_launch_from(area: Node) -> bool:
 	return true
 
 
-## [param character] waits for a free launch bay; launched by update. True when
-## added (false when already waiting).
-func queue_launch(character: Character) -> bool:
+## [param character] waits for a free launch bay, to fly out in the stored ship
+## [param craft_id] (0: the first it may take; checked again as it goes,
+## ShipLaunch.launch); launched by update. True when added (false when already
+## waiting: its pick is updated).
+func queue_launch(character: Character, craft_id := 0) -> bool:
 	if _now < _launch_denied.get(character.pilot_id, 0):
 		return false
 	_prune(_launch_queue)
 	for w in _launch_queue:
 		if w.get_ref() == character:
+			_launch_crafts[character.get_instance_id()] = craft_id
 			return false
 	_launch_queue.append(weakref(character))
+	_launch_crafts[character.get_instance_id()] = craft_id
 	Log.log([character.name, " waits for a launch bay on ", _carrier.name, " (", _launch_queue.size(),
 			" waiting)"], Log.MessageType.INFO)
 	return true
+
+
+## The stored ship [param character] waits to launch in (0: any it may take).
+func launch_craft(character: Character) -> int:
+	return _launch_crafts.get(character.get_instance_id(), 0)
 
 
 ## How many wait to launch.
@@ -277,6 +287,10 @@ func _launch_waiting() -> void:
 	# One a pass: a ship just launched only shows in its bay after a physics
 	# step (mark_used covers the Hyperion's bays; B5's arms keep their own state).
 	_prune(_launch_queue)
+	var waiting := _launch_queue.map(func(w: WeakRef) -> int: return w.get_ref().get_instance_id())
+	for id: int in _launch_crafts.keys():
+		if not id in waiting:
+			_launch_crafts.erase(id)  # Gone from the queue (left, freed): its pick too.
 	if _launch_queue.is_empty() or launch_needs_approval():
 		return
 	_launch(_launch_queue[0].get_ref())
@@ -288,10 +302,11 @@ func _launch(c: Character) -> String:
 	var galaxy := _carrier.galaxy
 	var why := _still_waiting(c)
 	if why == "":
-		why = ShipLaunch.launch(_carrier, c, galaxy.ids) if galaxy else "no world"
+		why = ShipLaunch.launch(_carrier, c, galaxy.ids, launch_craft(c)) if galaxy else "no world"
 	if why == ShipLaunch.NO_FREE_BAY:
 		return why
 	_remove(_launch_queue, c)
+	_launch_crafts.erase(c.get_instance_id())
 	if why:
 		Log.log([c.name, " stops waiting to launch from ", _carrier.name, ": ", why], Log.MessageType.INFO)
 	return ""
@@ -455,6 +470,7 @@ func deny_launch(pilot_id: int) -> String:
 	if c == null:
 		return "not waiting"
 	_remove(_launch_queue, c)
+	_launch_crafts.erase(c.get_instance_id())
 	_launch_denied[c.pilot_id] = _now + DENY_TICKS
 	Log.log([c.name, " denied a launch from ", _carrier.name], Log.MessageType.INFO)
 	return ""

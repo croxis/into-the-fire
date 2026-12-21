@@ -173,8 +173,10 @@ static func _claim(character: Character, objective: Objective, galaxy: Galaxy) -
 
 
 ## Aboard a carrier, with a claimed patrol or intercept: launch in a fighter
-## (ShipLaunch, the same path as a player's). Returns why not ("" when launched).
-static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
+## (ShipLaunch, the same path as a player's), the stored ship [param craft_id]
+## its task picked (ShipLaunch.choose_craft; 0: the first it may take).
+## Returns why not ("" when launched).
+static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 0) -> String:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
 	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT,
 			Objective.Type.HYPERSPACE_PATROL]:
@@ -184,9 +186,9 @@ static func launch_for_orders(character: Character, galaxy: Galaxy) -> String:
 	if carrier == null or (console != null and console.get_capability(HangarCapability) == null):
 		return "not a passenger or in a ready room"
 	if carrier.deck.launch_needs_approval():
-		carrier.deck.queue_launch(character)  # Once; asked again each think, it stays queued.
+		carrier.deck.queue_launch(character, craft_id)  # Once; asked again each think, it stays queued.
 		return "waiting for deck control"
-	return ShipLaunch.launch(carrier, character, galaxy.ids)
+	return ShipLaunch.launch(carrier, character, galaxy.ids, craft_id)
 
 
 ## What a pilot does with the order it holds, at a helm, is the fly-orders tree

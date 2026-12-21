@@ -50,7 +50,9 @@ var stowed: Stowed
 ## Its hangars' state, by hangar node name; null: not known (a scenario's record,
 ## or a save from before hangars), so each starts with its scene's stock.
 var hangars: Hangars
-
+## Who owns it, who flies it, where it is based (hangars #46); null: its
+## faction's, nobody assigned, no home (ShipOwnership.resolve).
+var ownership: ShipOwnership
 
 
 ## Whether a save keeps it as destroyed (a tombstone) once it is gone: a

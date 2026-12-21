@@ -32,6 +32,13 @@ class_name Ship
 @export var has_spawn_points := false
 ## Content ID of the craft this ship launches from its spawn points.
 @export var launch_ship_id: StringName = &"b5:aurora_starfury"
+## The lowest rank (on its owning faction's ladder) that may take this ship
+## when nobody is assigned to it (hangars #46, AccessRules). Unconfirmed rule:
+## 0, the lowest, unless a ship type asks for more (ShipLaunch.min_rank_for).
+@export var min_pilot_rank := 0
+## Server: who owns it, who flies it, where it is based (ShipOwnership, #46);
+## null: its faction's, nobody assigned, no home. Saved with its record.
+var ownership: ShipOwnership
 
 @export var sensor: Sensor
 @onready var crew := $Crew

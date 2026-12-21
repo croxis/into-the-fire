@@ -263,7 +263,21 @@ func _launch_when_aboard() -> void:
 	var carrier: Ship = me.current_ship if me else null
 	Log.log(["Test player launching"], Log.MessageType.INFO)
 	_launch_hud(hud).request_launch.emit()
+	_press_launch_again(hud, carrier)  # Not awaited: the steps after a launch start as before.
 	await _after_launch(carrier)
+
+
+## --launch refused (the ship picked went to someone first, hangars #46):
+## press again every 3 s while still aboard [param carrier], as a player would
+## once their list refreshes.
+func _press_launch_again(hud: HudLayer, carrier: Ship) -> void:
+	for again in 10:
+		await get_tree().create_timer(3.0).timeout
+		var me: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
+		if me == null or me.current_ship != carrier or _launch_hud(hud) == null:
+			return
+		Log.log(["Test player launching again"], Log.MessageType.INFO)
+		_launch_hud(hud).request_launch.emit()
 
 
 ## --gun: once aboard, ask for the first turret console, as a player would from

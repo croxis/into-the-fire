@@ -49,6 +49,11 @@ static func steps() -> Array:
 		{to = 8, name = "hangars", statements = func(store: SaveStore) -> Array:
 			return ObjectSave.HANGAR_TABLES.map(func(sql: String) -> Array: return [sql]) \
 					if store.has_table("objects") else []},
+		# Ship ownership (#46). Empty: a ship with no owner row is its
+		# faction's with nobody assigned, as every ship was then.
+		{to = 9, name = "ship ownership", statements = func(store: SaveStore) -> Array:
+			return ObjectSave.OWNER_TABLES.map(func(sql: String) -> Array: return [sql]) \
+					if store.has_table("objects") else []},
 	]
 
 
