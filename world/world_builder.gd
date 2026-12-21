@@ -91,6 +91,11 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		return
 	_scenes = batch
 	var scenes: Dictionary = batch.scenes
+	if _saved:
+		# Back to the saved tick (continue_world set it before loading): ticks ran while
+		# the scenes loaded, and would put what rides rails (placed by the clock) past
+		# the ships (placed where the save has them), 46 m a tick at Babylon 5.
+		WorldClock.set_tick(WorldClock.at_rate(_saved.tick, _saved.tickrate))
 	var systems := {}
 	for id in _scenario.systems:
 		var scene := scenes.get(Content.path_of(id)) as PackedScene

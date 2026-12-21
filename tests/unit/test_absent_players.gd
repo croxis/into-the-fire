@@ -103,7 +103,7 @@ func test_ai_gives_her_an_order_to_dock_and_flies_her_after_the_grace() -> void:
 	assert_true(ivanova.hsm.is_active(), "her brain runs")
 	assert_eq(ivanova.hsm.get_active_state().name, &"OperatingConsoleState", "at her console's trees")
 	assert_eq(TakeOrders.claim(ivanova, galaxy), orders[0], "her pilot tree takes the order")
-	assert_true(CrewOrders.fly_orders(ivanova, galaxy), "and flies it")
+	assert_true(FlyOrders.fly(ivanova), "and flies it")
 
 
 func test_a_player_who_logs_in_in_time_keeps_their_character_as_it_is() -> void:

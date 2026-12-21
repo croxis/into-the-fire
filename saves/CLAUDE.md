@@ -45,6 +45,8 @@ doc's Saves section; build slices are GitLab #36-#43.
   started: it resets the tick to 0). No separate epoch: `System.seconds_at(tick)` stays right, and so does
   every saved tick. A save from another tickrate converts only its headline tick (`WorldClock.at_rate`);
   the other saved ticks (objective expiry) are not: changing the tickrate is unsupported.
+  `WorldBuilder` sets the tick again once the scenes are loaded: ticks run while they load, and moved
+  stations on rails away from the restored ships (the Hyperion came back inside Babylon 5, 2026-12-20).
 - `WorldSaver` (`Galaxy.saver`): autosave every `--autosave` minutes (frame time: a world paused while empty
   saves nothing new), and a waiting save in `_exit_tree` (a clean shutdown). Children leave the tree last
   first, so anything Galaxy-level a shutdown save reads must not be cleared in the `_exit_tree` of a child

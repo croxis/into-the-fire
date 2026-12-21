@@ -3,6 +3,8 @@ extends GutTest
 ## save. The world's records come back (factions, logins, game time, ID
 ## counters), and so do its objects, with their components and crews.
 
+const Ticks := preload("res://tests/unit/ticks.gd")
+
 var store: SaveStore
 
 
@@ -89,6 +91,32 @@ func test_a_continued_world_goes_on_from_its_game_time() -> void:
 	var galaxy := _galaxy()
 	galaxy.continue_world(WorldSave.load_from(store))
 	assert_eq(NetworkTime.tick, 5000, "the clock goes on from the save")
+
+
+func test_ships_come_back_where_they_were_from_a_station_on_rails_however_long_loading_takes() -> void:
+	# Babylon 5 moves about 46 m a tick on its rails; the save holds a ship's place
+	# in its system. Game time that passed while the scenes loaded moved the
+	# station alone: the Hyperion came back inside it, blocking its bay (2026-12-20).
+	var first := _galaxy()
+	assert_true(first.start_new_world())
+	NetworkTime._tick = 5000
+	await Ticks.run(1, 5000)
+	var before := _hyperion_from_babylon_5(first)
+	assert_eq(WorldSave.save(first, store, 5001), OK)
+	remove_child(first)
+	first.free()
+	var galaxy := _galaxy()
+	galaxy.scene_loader = func(paths: PackedStringArray, done: Callable) -> void:
+			NetworkTime._tick += 120  # The loading screen's frames: netfox ticks on.
+			WorldBuilder.load_now(paths, done)
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	assert_eq(NetworkTime.tick, 5001, "no game time passes while it loads")
+	assert_almost_eq(_hyperion_from_babylon_5(galaxy), before, Vector3.ONE, "as far from the station as it was")
+
+
+func _hyperion_from_babylon_5(galaxy: Galaxy) -> Vector3:
+	var station: Ship = _named(galaxy, "Babylon 5")[0]
+	return (_named(galaxy, "EASS Hyperion")[0] as Ship).global_position - station.global_position
 
 
 func test_a_continued_world_keeps_the_scenario_factions_doctrine() -> void:
