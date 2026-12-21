@@ -1,8 +1,10 @@
-[gd_resource type="BehaviorTree" format=3]
+[gd_resource type="BehaviorTree" format=3 uid="uid://bgto4eg4ssb6m"]
 
 [ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="1_ride"]
 [ext_resource type="Script" uid="uid://c1ya3m8mec62c" path="res://ai/tasks/travel/in_hyperspace.gd" id="2_hyper"]
-[ext_resource type="Script" uid="uid://cpqcidd4dv23t" path="res://ai/tasks/hyperspace_patrol/fly_beam_circuit.gd" id="3_circuit"]
+[ext_resource type="Script" path="res://ai/tasks/hyperspace_patrol/circuit_finished.gd" id="3_finished"]
+[ext_resource type="Script" path="res://ai/tasks/hyperspace_patrol/send_patrol_home.gd" id="3_home"]
+[ext_resource type="Script" path="res://ai/tasks/hyperspace_patrol/fly_leg.gd" id="3_leg"]
 [ext_resource type="Script" uid="uid://xtx58m8ixbgy" path="res://ai/tasks/travel/fly_to_gate_approach.gd" id="4_approach"]
 [ext_resource type="Script" uid="uid://ckujwwgid1ik3" path="res://ai/tasks/travel/request_jump.gd" id="5_request"]
 [ext_resource type="Script" uid="uid://bfoyes2epfa63" path="res://ai/tasks/travel/await_vortex.gd" id="6_await"]
@@ -16,12 +18,26 @@ script = ExtResource("1_ride")
 [sub_resource type="BTCondition" id="BTCondition_hyper"]
 script = ExtResource("2_hyper")
 
-[sub_resource type="BTAction" id="BTAction_circuit"]
-script = ExtResource("3_circuit")
+[sub_resource type="BTCondition" id="BTCondition_finished"]
+script = ExtResource("3_finished")
+
+[sub_resource type="BTAction" id="BTAction_home"]
+script = ExtResource("3_home")
+
+[sub_resource type="BTSequence" id="BTSequence_finish"]
+custom_name = "Circuit flown: go home"
+children = [SubResource("BTCondition_finished"), SubResource("BTAction_home")]
+
+[sub_resource type="BTAction" id="BTAction_leg"]
+script = ExtResource("3_leg")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_circuit"]
+custom_name = "Done, or the next leg"
+children = [SubResource("BTSequence_finish"), SubResource("BTAction_leg")]
 
 [sub_resource type="BTSequence" id="BTSequence_circuit"]
 custom_name = "Out along each beam and back"
-children = [SubResource("BTCondition_hyper"), SubResource("BTAction_circuit")]
+children = [SubResource("BTCondition_hyper"), SubResource("BTDynamicSelector_circuit")]
 
 [sub_resource type="BTAction" id="BTAction_approach"]
 script = ExtResource("4_approach")

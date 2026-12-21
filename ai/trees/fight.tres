@@ -1,4 +1,4 @@
-[gd_resource type="BehaviorTree" format=3]
+[gd_resource type="BehaviorTree" format=3 uid="uid://cnowm8vxnu6de"]
 
 [ext_resource type="Script" uid="uid://cw74ou0dnta7f" path="res://ai/tasks/crew/is_fighter.gd" id="1_fighter"]
 [ext_resource type="Script" uid="uid://dfvaawlcw6ro7" path="res://ai/tasks/crew/has_doctrine.gd" id="2_doctrine"]

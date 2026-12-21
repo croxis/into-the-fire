@@ -7,7 +7,7 @@
 [ext_resource type="BehaviorTree" uid="uid://bgto4eg4ssb6m" path="res://ai/trees/hyperspace_patrol.tres" id="7_hs_patrol_tree"]
 [ext_resource type="BehaviorTree" uid="uid://b54vaulpwnqyu" path="res://ai/trees/take_orders.tres" id="8_take"]
 [ext_resource type="BehaviorTree" uid="uid://1ast1yvl51j7" path="res://ai/trees/fly_orders.tres" id="9_fly_tree"]
-[ext_resource type="BehaviorTree" path="res://ai/trees/fight.tres" id="10_fight_tree"]
+[ext_resource type="BehaviorTree" uid="uid://cnowm8vxnu6de" path="res://ai/trees/fight.tres" id="10_fight_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 

@@ -107,7 +107,8 @@ Code: `ai/hyperspace_patrol.gd` (`HyperspacePatrol`), `ai/trees/hyperspace_patro
   - back to the turn.
 - **Why it turns 20 km out.** A ship coming back within 15 km of a beacon after being further out opens that
   beacon's gate (`BeaconRoute`). Turning at the beacon itself would cycle the home gate on every beam.
-- **Flying it.** `FlyBeamCircuit` follows the beam to each point in turn. The leg number is kept on the
+- **Flying it.** A dynamic selector asks `CircuitFinished` every tick: the circuit done (or gone), then
+  `SendPatrolHome`; else `FlyLeg` follows the beam to the leg it picked. The leg number is kept on the
   blackboard, so a fight in between resumes the circuit.
 - **Coming home.** `HyperspacePatrol.send_home` releases the claim, which opens the slot again. It assigns TRAVEL
   home and DOCK on the carrier: the travel tree takes the pilot out through the exit, then it lands. Docked, it

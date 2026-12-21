@@ -196,7 +196,13 @@ func test_the_patrol_tree_rides_in_then_flies_the_circuit_else_leaves_by_the_gat
 	assert_eq(legs.get_child(0).get_script(), preload("res://ai/tasks/travel/ride_in.gd"))
 	var circuit: BTTask = legs.get_child(1)
 	assert_eq(circuit.get_child(0).get_script(), preload("res://ai/tasks/travel/in_hyperspace.gd"))
-	assert_eq(circuit.get_child(1).get_script(), preload("res://ai/tasks/hyperspace_patrol/fly_beam_circuit.gd"))
+	# Dynamic, so "is the circuit done" is asked again on every tick of a leg.
+	var legs_or_home: BTTask = circuit.get_child(1)
+	assert_true(legs_or_home is BTDynamicSelector)
+	var finish: BTTask = legs_or_home.get_child(0)
+	assert_eq(finish.get_child(0).get_script(), preload("res://ai/tasks/hyperspace_patrol/circuit_finished.gd"))
+	assert_eq(finish.get_child(1).get_script(), preload("res://ai/tasks/hyperspace_patrol/send_patrol_home.gd"))
+	assert_eq(legs_or_home.get_child(1).get_script(), preload("res://ai/tasks/hyperspace_patrol/fly_leg.gd"))
 	var origin: BTTask = legs.get_child(2)
 	assert_eq(origin.get_child(0).get_script(), preload("res://ai/tasks/travel/fly_to_gate_approach.gd"))
 	assert_eq(origin.get_child(origin.get_child_count() - 1).get_script(),
