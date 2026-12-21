@@ -93,6 +93,13 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 		ship.angular_velocity = record.motion.angular_velocity
 	# Once in the world: its faction finds it through Galaxy and owns it.
 	object.faction_id = record.faction_id
+	if record.cargo:
+		var hold := object.get_component(CargoHold) as CargoHold
+		if hold:
+			hold.restore(record.cargo.units)
+		else:
+			Log.log(["Records: ", object.name, " has no hold for its saved cargo ", record.cargo.units],
+					Log.MessageType.WARNING)
 	if ship == null:
 		return object
 	for wing in record.wings if air_groups else PackedStringArray():
@@ -187,6 +194,10 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 		r.jump_drive.target = drive.target
 		r.jump_drive.since_tick = drive.since_tick
 		r.jump_drive.direction = drive.direction()
+	var hold := object.get_component(CargoHold) as CargoHold
+	if hold and not hold.contents().is_empty():
+		r.cargo = ObjectRecord.Cargo.new()
+		r.cargo.units = hold.contents()
 	var ship := object as Ship
 	r.is_station = ship != null and ship.is_station
 	if ship:

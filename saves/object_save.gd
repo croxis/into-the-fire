@@ -17,6 +17,11 @@ extends RefCounted
 ## It remembers its world's tombstones, so a full rewrite keeps them, and a
 ## new world's first save drops an old world's.
 
+## What each hold has (CargoHold.contents), one row per good: 0 units for a good
+## it wants and has none of, so no rows at all means a hold no save has known.
+const CARGO_TABLE := "CREATE TABLE IF NOT EXISTS object_cargo (object_id BIGINT, good_id TEXT, units BIGINT,"\
+		+ " PRIMARY KEY (object_id, good_id))"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -33,6 +38,7 @@ const SCHEMA := [
 			+ " ox DOUBLE PRECISION, oy DOUBLE PRECISION, oz DOUBLE PRECISION)",
 	"CREATE TABLE IF NOT EXISTS object_jump_drive (object_id BIGINT PRIMARY KEY, target BIGINT,"
 			+ " since_tick BIGINT, direction BIGINT)",
+	CARGO_TABLE,
 	"CREATE TABLE IF NOT EXISTS object_crew (pilot_id BIGINT PRIMARY KEY, object_id BIGINT, place BIGINT,"
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
@@ -48,13 +54,14 @@ const COLUMNS := {
 	"object_systems": ["object_id", "place", "points"],
 	"object_rails": ["object_id", "body_id", "ox", "oy", "oz"],
 	"object_jump_drive": ["object_id", "target", "since_tick", "direction"],
+	"object_cargo": ["object_id", "good_id", "units"],
 	"object_crew": ["object_id", "pilot_id", "place", "name", "faction_id", "rank", "on_duty", "wing",
 			"wing_carrier_id", "seat"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
-		"object_crew"]
+		"object_cargo", "object_crew"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -254,6 +261,12 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			r.jump_drive.target = int(row.target)
 			r.jump_drive.since_tick = int(row.since_tick)
 			r.jump_drive.direction = int(row.direction)
+	for row in _rows(store, "object_cargo", "object_id, good_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			if r.cargo == null:
+				r.cargo = ObjectRecord.Cargo.new()
+			r.cargo.units[StringName(row.good_id)] = int(row.units)
 	for row in _rows(store, "object_crew", "object_id, place"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -324,6 +337,11 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 				r.rails.offset.z]]
 	if r.jump_drive:
 		out["object_jump_drive"] = [[id, r.jump_drive.target, r.jump_drive.since_tick, r.jump_drive.direction]]
+	if r.cargo and not r.cargo.units.is_empty():
+		var goods: Array = r.cargo.units.keys().map(func(good: StringName) -> String: return String(good))
+		goods.sort()  # In one order, so an unchanged hold compares equal.
+		out["object_cargo"] = goods.map(
+				func(good: String) -> Array: return [id, good, r.cargo.units[StringName(good)]])
 	var crew := []
 	for i in r.crew.size():
 		var c := r.crew[i]

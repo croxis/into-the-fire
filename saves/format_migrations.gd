@@ -33,6 +33,10 @@ static func steps() -> Array:
 		# opens them as it goes on, as a new world does.
 		{to = 5, name = "economy", statements = func(_store: SaveStore) -> Array:
 			return EconomySave.SCHEMA.map(func(sql: String) -> Array: return [sql])},
+		# Cargo holds (after #42). Empty: a hold without rows is one no save has
+		# known, so a station opens with its scenario's stock, as it did then.
+		{to = 6, name = "cargo holds", statements = func(_store: SaveStore) -> Array:
+			return [[ObjectSave.CARGO_TABLE]]},
 	]
 
 

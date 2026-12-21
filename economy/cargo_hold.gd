@@ -14,6 +14,8 @@ extends SpaceObjectComponent
 
 ## Where goods are looked up. Null: the game's (Content). Tests set their own.
 var content: ContentRegistry
+## Filled from a save (restore): its scenario's stock doesn't go in on top.
+var restored := false
 
 ## Floating point slack when fitting units: ten 0.1 m3 units fill 1 m3.
 const _EPSILON_M3 := 1.0e-6
@@ -24,6 +26,9 @@ var _units: Dictionary[StringName, int] = {}
 var _volumes: Dictionary[StringName, float] = {}
 ## Good ID -> the stock wanted (slice 3 prices by stock against it).
 var _targets: Dictionary[StringName, int] = {}
+## Units a save had of goods no mod has now (restore), kept for the next save:
+## they take no room, since nothing knows their volume, and nobody sees them.
+var _unknown: Dictionary[StringName, int] = {}
 
 
 ## Adds up to [param count] units of [param good_id], as many whole units as
@@ -101,6 +106,39 @@ func set_target(good_id: StringName, count: int) -> void:
 		_targets.erase(good_id)
 	else:
 		_targets[good_id] = count
+
+
+## What a save keeps of it (ObjectRecord.Cargo): good ID -> units. A good it
+## wants and has none of is there with 0, so a save tells a sold-out hold from
+## one it never knew. Targets themselves come from the scenario.
+func contents() -> Dictionary[StringName, int]:
+	var out := _units.duplicate()
+	out.merge(_unknown)
+	for id in _targets:
+		if not out.has(id):
+			out[id] = 0
+	return out
+
+
+## Holds what a save kept (contents), in place of anything it has: all of it,
+## even if its capacity is smaller now. A good no mod has is only kept for the
+## next save.
+func restore(saved: Dictionary[StringName, int]) -> void:
+	if not _may_change("restore"):
+		return
+	restored = true
+	_units.clear()
+	_unknown.clear()
+	for id in saved:
+		if saved[id] <= 0:
+			continue
+		var goods_known := content if content else Content.registry
+		if goods_known.get_kind(id) == &"good" and _volume_of(id) > 0.0:
+			_units[id] = saved[id]
+		else:
+			_unknown[id] = saved[id]
+			Log.log(["Good ", id, " is missing (mod removed?): ", saved[id], " units on ",
+					object.name if object else name, " kept in the save"], Log.MessageType.WARNING)
 
 
 func _volume_of(good_id: StringName) -> float:

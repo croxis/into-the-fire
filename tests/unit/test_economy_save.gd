@@ -317,7 +317,7 @@ func test_a_format_4_save_gets_an_empty_economy_and_keeps_money_from_then_on() -
 	assert_eq(undo.size(), 9)
 	assert_eq(store.transaction(undo + [store.version_statement(4)]), OK)
 	assert_eq(WorldSave.migrate(store), OK)
-	assert_eq(store.get_version(), 5)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
 	var after := _reload()
 	assert_eq(after.treasury(b5).balance, 0)
 	after.ledger.mint(after.treasury(b5), 5, "first pay")

@@ -141,8 +141,9 @@ func _on_scenes_loaded(batch: Variant) -> void:
 
 
 ## The scenario's money and markets. Accounts open with starting money once, so a
-## continued world keeps the balances and spending rules it saved; markets open
-## again as the scenario has them (holds aren't saved yet).
+## continued world keeps the balances and spending rules it saved. Markets want
+## what the scenario says, now as before; its stock goes only into a hold the
+## save didn't have (Market.open).
 func _set_up_economy(placed: Array[SpaceObject]) -> void:
 	var economy := _galaxy.state.economy
 	_galaxy.spawns.starting_money = _scenario.starting_money

@@ -12,7 +12,7 @@ doc's Saves section; build slices are GitLab #36-#43.
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION` (5). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (6). Tests: `test_world_save.gd`.
 - Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
   one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
   copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the
@@ -25,13 +25,17 @@ doc's Saves section; build slices are GitLab #36-#43.
   A save whose scenario no mod has refuses to boot (it would be overwritten). `--dump-save` prints a save
   (`SaveDump`, salts and hashes hidden; `test_save_dump.gd`).
 - `ObjectSave` (#39, format 2): `objects` plus one table per component (`object_motion`, `_hull`,
-  `_systems`, `_rails`, `_jump_drive`, `_crew`), vectors split into columns. No row, or no table (older
+  `_systems`, `_rails`, `_jump_drive`, `_cargo`, `_crew`), vectors split into columns. No row, or no table (older
   save): null component, the scene's defaults. Saves write only changed rows: it remembers what it last
   wrote (`WorldSaver.objects`, set per world by `WorldBuilder`); a failed write `forget`s, and the next save
   rewrites every object table. Gone stations and gates stay as tombstones (`destroyed` 1,
   `ObjectRecord.lasting`); a gone ship's rows go (owner). A new world's first save drops an old world's
   tombstones. A loaded object that couldn't be built (mod removed) stays in the save untouched
   (`note_built`). On rails: no motion row. Tests: `test_object_save.gd`.
+- Cargo (format 6, `object_cargo`, `CargoHold.contents`/`restore`): one row per good, 0 for a good the hold wants
+  and has none of. So no rows means a hold no save has known (an older save, a hold added since), which opens
+  with its scenario's stock; any row, and the stock is the save's. Targets always come from the scenario. A
+  good no mod has stays in the hold unseen and is written back. Tests: `test_cargo_save.gd`.
 - Continuing (`Galaxy.continue_world`, from entry's `_start_world`): records restored, objects built from
   the save's records with their IDs, then the saved counters raised to (`WorldIds.raise_to`); objectives,
   air groups, faction members and leaders from the save. The save's factions replace the scenario's,
@@ -65,13 +69,14 @@ doc's Saves section; build slices are GitLab #36-#43.
   player. `AbsentPlayers` (`Galaxy.absent`): after `--absent-grace` minutes of game time (a paused world
   waits), one not back is docked aboard the nearest carrier on their side in their system
   (`DockingPolicy.bring_aboard`) or, `--absent-players=ai`, given a DOCK order and flown by their brain
-  (`Character.ai_flies`) until they log in. Money is never journalled (below). Tests:
+  (`Character.ai_flies`) until they log in. Money and cargo are never journalled (below): a dock that ended a craft
+  saved with cargo is undone, its pilot back at its helm, or the cargo would go while its price came back. Tests:
   `test_player_journal.gd`, `test_journal_recovery.gd` (crash = galaxy freed with no save),
   `test_absent_players.gd`.
 - `EconomySave` (#42, format 5): `accounts`, each faction's rules, allowances spent, requests, payments and
   service, rewritten by every save; `transfers` and `faction_audit` only grow. In the save's one transaction
-  (owner 2026-12-21, not journalled as it moves): cargo and ships are only in autosaves, so money saved ahead of
-  them would be duplicated or paid for nothing. When cargo or ships are saved, keep them in that transaction.
+  (owner 2026-12-21, not journalled as it moves): cargo and ships are only in that transaction too, so money saved
+  ahead of them would be duplicated or paid for nothing. Keep them together.
   - The game holds only history the database isn't known to have. A save writes it all again
     (`DELETE ... seq > saved_through`, then inserts); once `WorldSaver` learns the write worked (its next
     flush, or a save waited for) `Economy.forget_saved` drops it. So a failed save loses no rows, and a new
@@ -81,7 +86,7 @@ doc's Saves section; build slices are GitLab #36-#43.
     it plus the transfers left = the balance) and deletes old audit rows; never a row still in memory.
   - Reads while the game runs use `SaveStore.query_later` (answers on the main thread), never `query`.
   - Tests: `test_economy_save.gd`.
-- Not kept yet: cargo holds (an economy slice that trades), deck queues, turret aim.
+- Not kept yet: deck queues, turret aim.
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts
   pass a temporary `--save-dir`, so test runs never touch `user://saves`.

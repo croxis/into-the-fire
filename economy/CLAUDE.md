@@ -37,7 +37,8 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   is its object's owner's. Server only: clients see a ship's through `Purse`, a station's through `Market`; on a connected client `add`, `remove` and
   `set_target` refuse with an error (a check for mistakes, not a defence: only server code may call them).
   Holds a per-good target stock for slice 3 pricing (`set_target`, a wish, not a cap).
-  Not saved yet (no `to_data`): saves of objects come with the persistence slices.
+  Saved with its object (`contents`, `restore`; `saves/CLAUDE.md`), never its targets. A good whose mod is gone
+  is kept for the next save but takes no room and isn't in `goods()`.
 - **`Market`** (slice 3): a component beside a station's `CargoHold`. Trades the goods the hold has a target for;
   each unit is priced at the stock it moves, so buying and selling back gains nothing. Its offers are its
   component state, so they reach only clients that know the station, on change; `stock`, `price` and the quotes
@@ -49,7 +50,8 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
 - **`Purse`** (`Galaxy.purse`, slice 3): each player's own money, spendable faction budget and ship's cargo, sent
   to them alone on change. HUD: `BalanceLabel`, `TradeScreen` in `ui/hud/`.
 - **Starting money** (`Scenario`, `WorldBuilder._set_up_economy`): `Ledger.open_with` mints only into an account
-  not opened yet, so saves and respawns never get it twice.
+  not opened yet, so saves and respawns never get it twice. `Market.open` likewise puts `market_stock` only into a hold that
+  didn't come from a save (`CargoHold.restored`).
 - **Saves** (`saves/CLAUDE.md`, `EconomySave`, #42): real tables, filled from `to_data`/`from_data`; new state
   here needs a column or table there and a format step. Never JSON: it turns ints into floats (exact only to 2^53).
 - Open: whoever flies a ship may sell its cargo into their own wallet (ships have no owner yet); no cap on a

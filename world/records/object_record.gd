@@ -40,6 +40,8 @@ var motion: Motion
 var health: Hull
 var rails: Rails
 var jump_drive: Drive
+## What its CargoHold has. Null: not known (an older save), or nothing to keep.
+var cargo: Cargo
 ## Its NPC crew, in spawn order (players come back through their logins).
 var crew: Array[Crew] = []
 
@@ -80,6 +82,12 @@ class Drive:
 	var target := TimedEffect.Target.CLOSED
 	var since_tick := -1
 	var direction := 0
+
+
+## What its hold has (CargoHold.contents): good ID -> units, 0 for a good it
+## wants and has none of. The goods it wants, and how many, are the scenario's.
+class Cargo:
+	var units: Dictionary[StringName, int] = {}
 
 
 ## One crew member aboard (Character.serialize / restore keys, without the

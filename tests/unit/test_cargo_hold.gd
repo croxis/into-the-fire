@@ -164,3 +164,27 @@ func test_only_the_server_changes_cargo() -> void:
 	assert_push_error_count(3)
 	assert_eq(hold.units(&"t:crate"), 2)
 	assert_eq(hold.target(&"t:crate"), 0)
+
+
+# Saves -------------------------------------------------------------------------
+
+func test_contents_count_what_it_holds_and_what_it_wants_and_lacks() -> void:
+	var hold := _hold(10.0)
+	hold.set_target(&"t:crate", 5)
+	hold.set_target(&"t:half", 5)
+	hold.add(&"t:crate", 3)
+	hold.add(&"t:big", 1)
+	assert_eq(hold.contents(), {&"t:crate": 3, &"t:big": 1, &"t:half": 0} as Dictionary[StringName, int])
+
+
+func test_restoring_brings_back_exactly_what_it_held() -> void:
+	var hold := _hold(4.0)
+	hold.add(&"t:half", 1)
+	assert_false(hold.restored)
+	hold.restore({&"t:crate": 6, &"t:big": 0, &"gone:spice": 2})
+	assert_true(hold.restored)
+	assert_eq(hold.units(&"t:crate"), 6, "all of it, though its hold was made smaller since")
+	assert_eq(hold.free_m3(), 0.0)
+	assert_eq(hold.goods(), [&"t:crate"] as Array[StringName], "in place of what it had")
+	assert_eq(hold.contents(), {&"t:crate": 6, &"gone:spice": 2} as Dictionary[StringName, int],
+			"with what no mod has, for the next save")

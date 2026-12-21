@@ -44,7 +44,7 @@ extends Resource
 ## Its market (Market, on a station with one): the stock it wants of each good,
 ## by content ID, which prices it. A good not here isn't traded.
 @export var market_targets: Dictionary[StringName, int] = {}
-## What its cargo hold has when the world is built.
+## What its cargo hold has in a new world. A continued one has what was saved.
 @export var market_stock: Dictionary[StringName, int] = {}
 ## Credits in its operating fund in a new world: what it buys with.
 @export var operating_funds := 0

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ships/earth alliance/aurora_starfury/auora_starfury.scn" id="1_ship"]
+[ext_resource type="Script" path="res://economy/cargo_hold.gd" id="2_hold"]
+[ext_resource type="Script" path="res://ships/capital_docking.gd" id="3_docking"]
+
+[node name="Trader" instance=ExtResource("1_ship")]
+is_capital = true
+
+[node name="CargoHold" type="Node3D" parent="."]
+script = ExtResource("2_hold")
+capacity_m3 = 1000.0
+
+[node name="CapitalDocking" type="Node3D" parent="."]
+script = ExtResource("3_docking")

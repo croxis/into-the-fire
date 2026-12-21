@@ -239,7 +239,7 @@ func test_a_lost_hull_is_not_lost_again_after_a_load() -> void:
 func _make_format_1() -> void:
 	var drops := []
 	for table in ["objects", "object_motion", "object_hull", "object_systems", "object_rails",
-			"object_jump_drive", "object_crew", "migrations"]:
+			"object_jump_drive", "object_crew", "object_cargo", "migrations"]:
 		drops.append(["DROP TABLE IF EXISTS " + table])
 	drops.append(store.version_statement(1))
 	assert_eq(store.transaction(drops), OK)

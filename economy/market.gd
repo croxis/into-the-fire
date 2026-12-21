@@ -30,10 +30,13 @@ var _goods := {}  # Good ID -> Good, read once: offers are made every network fr
 
 
 ## Server: sets what it wants, [param targets], and fills its hold with [param stock]
-## (ScenarioShip). For a continued world too: holds are not saved yet.
+## (ScenarioShip). A hold that came back from a save (CargoHold.restored) keeps
+## the stock it had then.
 func open(targets: Dictionary[StringName, int], stock: Dictionary[StringName, int]) -> void:
 	for id in targets:
 		hold.set_target(id, targets[id])
+	if hold.restored:
+		return
 	for id in stock:
 		hold.add(id, stock[id])
 

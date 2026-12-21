@@ -86,7 +86,10 @@ func statements(galaxy: Galaxy, tick: int) -> Array:
 ## written after its save (any event but the save's own, from its tick on: a
 ## tick spans frames) move their ships (a jump), drop the craft a dock ended,
 ## and send a pilot whose craft the save lacks (launched after it) back aboard
-## their home. Oldest first, so the latest row about a ship wins. The save's
+## their home. A dock is undone when the craft was saved with cargo: whatever
+## became of the cargo since, its price is back in the save's wallets, so the
+## craft keeps it and its pilot is at its helm again. Oldest first, so the
+## latest row about a ship wins. The save's
 ## ID counters are raised past every ID the journal holds, so nobody's pilot
 ## ID (or a ship's) is handed out again.
 static func replay(saved: WorldSave.Saved) -> void:
@@ -105,6 +108,11 @@ static func replay(saved: WorldSave.Saved) -> void:
 	later.sort_custom(func(a: Entry, b: Entry) -> bool: return a.tick < b.tick)
 	for e: Entry in later:
 		if e.left_ship_id and by_id.has(e.left_ship_id):
+			if _has_cargo(by_id[e.left_ship_id]):
+				e.ship_id = e.left_ship_id
+				e.seat = NodePath()
+				e.at_helm = true
+				continue
 			saved.objects.drop(e.left_ship_id)
 			by_id.erase(e.left_ship_id)
 		var r: ObjectRecord = by_id.get(e.ship_id)
@@ -115,6 +123,10 @@ static func replay(saved: WorldSave.Saved) -> void:
 		if e.motion and r.rails == null:
 			r.system = e.system
 			r.motion = e.motion
+
+
+static func _has_cargo(r: ObjectRecord) -> bool:
+	return r.cargo != null and r.cargo.units.values().any(func(count: int) -> bool: return count > 0)
 
 
 ## Brings back [param entries]' characters into [param galaxy], built from
@@ -149,6 +161,8 @@ func restore(galaxy: Galaxy, entries: Array[Entry]) -> Array[Character]:
 		if e.wing and (groups.carrier_of(c.pilot_id) != e.wing_carrier_id or groups.wing_of(c.pilot_id) != e.wing):
 			groups.add(e.wing_carrier_id, e.wing, c.pilot_id)
 		groups.tag(c)
+		if e.at_helm:
+			e.seat = _free_helm(ship)
 		if not e.seat.is_empty():
 			var console := ship.get_node_or_null(e.seat) as Console
 			if console and c.current_console != console:
@@ -159,6 +173,15 @@ func restore(galaxy: Galaxy, entries: Array[Entry]) -> Array[Character]:
 		Log.log(["Journal: ", e.name, " back aboard ", ship.name], Log.MessageType.INFO)
 		out.append(c)
 	return out
+
+
+## The path from [param ship] of a helm nobody sits at; empty: none.
+static func _free_helm(ship: Ship) -> NodePath:
+	for console: Console in ship.get_node("Consoles").get_children().filter(
+			func(n: Node) -> bool: return n is Console):
+		if console.get_capability(HelmCapability) and console.occupant == null:
+			return ship.get_path_to(console)
+	return NodePath()
 
 
 static func _player_characters(galaxy: Galaxy) -> Array[Character]:
@@ -252,3 +275,5 @@ class Entry:
 	## The server tick of the event, and which (spawn, launch, dock, jump, save).
 	var tick := 0
 	var event: StringName
+	## Not in the row: replay put them back in the craft they docked, to fly it.
+	var at_helm := false

@@ -21,8 +21,9 @@ extends RefCounted
 ## 2: objects and their components (#39); a format 1 save has none, and its
 ## objects come from its scenario. 3: the content migrations applied (#40).
 ## 4: the player journal (#41, PlayerJournal). 5: the economy (#42, EconomySave).
+## 6: what cargo holds have (ObjectSave's object_cargo).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 5
+const FORMAT_VERSION := 6
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

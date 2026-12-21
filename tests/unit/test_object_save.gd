@@ -129,6 +129,23 @@ func test_a_save_missing_a_component_table_loads_that_component_as_defaults() ->
 	assert_eq(ship.crew.size(), 2)
 
 
+func test_cargo_comes_back_and_only_a_changed_hold_is_written() -> void:
+	var ship := _starfury()
+	ship.cargo = ObjectRecord.Cargo.new()
+	ship.cargo.units = {&"b5:water": 12, &"b5:foodstuffs": 0}
+	_save(ObjectSave.new(), [_station(), ship])
+	var loaded := ObjectSave.load_from(store)
+	var got := _by_id(loaded.records)
+	assert_eq(got[7].cargo.units, ship.cargo.units, "a good it has none of too")
+	assert_null(got[1].cargo, "no rows: not known")
+	_save(loaded, [got[1], got[7]])  # A load's first save may write its motion again.
+	assert_eq(_writes(loaded, [got[1], got[7]]).size(), 0, "nothing changed, nothing written")
+	got[7].cargo.units[&"b5:water"] = 11
+	var writes := _writes(loaded, [got[1], got[7]])
+	assert_true(writes.all(func(w: Array) -> bool: return "object_cargo" in String(w[0])), "its hold only")
+	assert_eq(writes.size(), 3, "out, and both rows in")
+
+
 func test_a_save_from_before_objects_were_kept_holds_none() -> void:
 	assert_null(ObjectSave.load_from(store), "no objects table: its objects come from its scenario")
 
