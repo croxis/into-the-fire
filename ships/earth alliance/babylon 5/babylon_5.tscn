@@ -17,6 +17,8 @@
 [ext_resource type="Script" uid="uid://dwdl2krk70wrg" path="res://ships/earth alliance/babylon 5/spawner.gd" id="24_empfd"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
+[ext_resource type="Script" uid="uid://y01lcuum3lnm" path="res://economy/cargo_hold.gd" id="50_hold"]
+[ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v4i4k"]
 size = Vector3(2.78468, 17.7212, 53.8007)
@@ -174,6 +176,14 @@ script = ExtResource("16_dkpoy")
 
 [node name="CapitalDock" parent="." index="17" unique_id=397743604 instance=ExtResource("17_fo5hp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 339.59559884113173, -4047.4006662115817)
+
+[node name="CargoHold" type="Node3D" parent="." index="18" unique_id=1183420552]
+script = ExtResource("50_hold")
+capacity_m3 = 50000.0
+
+[node name="Market" type="Node3D" parent="." index="19" unique_id=1660931275]
+script = ExtResource("51_market")
+docking_fee = 25
 
 [connection signal="body_entered" from="rotation/Area3DDockRotate" to="." method="_on_area_3d_dock_body_entered"]
 

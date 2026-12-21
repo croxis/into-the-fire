@@ -12,11 +12,8 @@ extends SpaceObjectComponent
 ## The server answered this player's trade: why not, or "" when it was done.
 signal trade_answered(why: String)
 
-## What the station wants: good ID -> target stock. A good not here isn't traded.
-@export var targets: Dictionary[StringName, int] = {}
-## What its hold has when the station is made.
-## Holds are not saved yet, so a restart fills it like this again.
-@export var starting_stock: Dictionary[StringName, int] = {}
+## Credits a ship with a cargo hold pays to dock here.
+@export var docking_fee := 0
 
 ## Where goods are looked up. Null: its hold's (the game's Content by default).
 var content: ContentRegistry
@@ -32,13 +29,13 @@ var _shown := {}  # Clients: the offers the server sent.
 var _goods := {}  # Good ID -> Good, read once: offers are made every network frame.
 
 
-func _ready() -> void:
-	if hold == null or not _is_server():
-		return
+## Server: sets what it wants, [param targets], and fills its hold with [param stock]
+## (ScenarioShip). For a continued world too: holds are not saved yet.
+func open(targets: Dictionary[StringName, int], stock: Dictionary[StringName, int]) -> void:
 	for id in targets:
 		hold.set_target(id, targets[id])
-	for id in starting_stock:
-		hold.add(id, starting_stock[id])
+	for id in stock:
+		hold.add(id, stock[id])
 
 
 ## Whether it trades [param good_id]: its hold has a target for it.

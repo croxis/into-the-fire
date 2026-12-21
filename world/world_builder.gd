@@ -126,6 +126,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_galaxy.absent.watch(back, NetworkTime.tick)
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
+	_set_up_economy(placed)
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.
 	if _scenario.waves:
 		# A copy: play (and tests) never change the scenario resource. Set up
@@ -137,6 +138,35 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_galaxy.add_child(director)
 	_scenes = null  # Placed ships (and the wave director) hold their own references now.
 	built.emit()
+
+
+## The scenario's money and markets. Accounts open with starting money once, so a
+## continued world keeps the balances it saved; markets and spending rules open
+## again as the scenario has them (holds aren't saved yet).
+func _set_up_economy(placed: Array[SpaceObject]) -> void:
+	var economy := _galaxy.state.economy
+	_galaxy.spawns.starting_money = _scenario.starting_money
+	for entry in _scenario.factions:
+		var faction := _galaxy.factions.find_by_name(entry.name)
+		if faction == null:
+			continue
+		economy.ledger.open_with(Account.Owner.FACTION, faction.faction_id, entry.starting_money)
+		if entry.spend_min_rank >= 0:
+			economy.set_spending_rules(faction, entry.spend_min_rank, entry.spend_allowance,
+					entry.spend_approval_over)
+	for i in _scenario.ships.size():
+		var entry := _scenario.ships[i]
+		if entry.market_targets.is_empty() and entry.operating_funds == 0:
+			continue
+		for object in placed:
+			# to_records hands out IDs in the scenario's order from 1, and saves keep them.
+			if object.ship_id != i + 1:
+				continue
+			economy.ledger.open_with(Account.Owner.STATION, object.ship_id, entry.operating_funds,
+					Account.FUND_OPERATING)
+			var market := object.get_component(Market) as Market
+			if market:
+				market.open(entry.market_targets, entry.market_stock)
 
 
 ## Where system [param id], round star [param star], is in hyperspace: where

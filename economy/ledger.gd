@@ -29,6 +29,18 @@ func account(kind: Account.Owner, owner_id: int, fund := &"") -> Account:
 	return _by_owner[key]
 
 
+## Whether that account has been opened (account).
+func has_account(kind: Account.Owner, owner_id: int, fund := &"") -> bool:
+	return _by_owner.has(_key(kind, owner_id, fund))
+
+
+## Opens that account with [param amount] new credits: a world's starting money.
+## One already open is left as it is, so it is only ever given once.
+func open_with(kind: Account.Owner, owner_id: int, amount: int, fund := &"") -> void:
+	if not has_account(kind, owner_id, fund):
+		mint(account(kind, owner_id, fund), amount, "starting money")
+
+
 ## The account with [param id], or null.
 func get_account(id: int) -> Account:
 	return _accounts.get(id)

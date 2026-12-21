@@ -53,6 +53,11 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				errors.append("faction '%s': relation with '%s' is %d, outside -10..10" % [
 						f.name, other, f.relations[other]])
 
+	if scenario.starting_money < 0:
+		errors.append("starting money is below 0")
+	for f in scenario.factions:
+		if f.starting_money < 0:
+			errors.append("faction '%s': starting money is below 0" % f.name)
 	for id in scenario.systems:
 		if not content.has(id):
 			errors.append("unknown system '%s'" % id)
@@ -68,6 +73,14 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	for ship in scenario.ships:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)
 		var kind := content.get_kind(ship.content_id)
+		if ship.operating_funds < 0:
+			errors.append("ship '%s': operating funds are below 0" % label)
+		for goods: Dictionary[StringName, int] in [ship.market_targets, ship.market_stock]:
+			for id in goods:
+				if not content.has(id) or content.get_kind(id) != &"good":
+					errors.append("ship '%s': its market has '%s', which is not a good" % [label, id])
+				elif goods[id] < 0:
+					errors.append("ship '%s': its market has %d of '%s'" % [label, goods[id], id])
 		if not content.has(ship.content_id):
 			errors.append("ship '%s': unknown content '%s'" % [label, ship.content_id])
 		elif kind not in PLACEABLE_KINDS:

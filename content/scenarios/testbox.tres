@@ -25,6 +25,10 @@ parent = "Earth Alliance"
 accept_players = true
 doctrine = SubResource("Resource_4cmn0")
 ranks = PackedStringArray()
+starting_money = 50000
+spend_min_rank = 0
+spend_allowance = 2000
+spend_approval_over = 1000
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
@@ -48,6 +52,9 @@ crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource
 wings = PackedStringArray("Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing")
 invulnerable = true
 rails_body = &"babylon_5"
+market_targets = Dictionary[StringName, int]({&"b5:water": 5000, &"b5:luxury_foods": 1000})
+market_stock = Dictionary[StringName, int]({&"b5:water": 500, &"b5:luxury_foods": 100})
+operating_funds = 100000
 
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")
@@ -119,10 +126,14 @@ rotation_degrees = Vector3(0, 200, 0)
 faction = "Io Station"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3")])
 rails_body = &"io_station"
+market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 200})
+market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
+operating_funds = 20000
 
 [resource]
 script = ExtResource("3_sol30")
 title = "Testbox"
+starting_money = 1000
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_iofaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation")])

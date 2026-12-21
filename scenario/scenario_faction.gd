@@ -18,3 +18,11 @@ extends Resource
 ## hostile (Hostility). Covers the factions below each; its own child factions
 ## inherit it.
 @export var relations: Dictionary[String, int] = {}
+## Credits its treasury has in a new world.
+@export var starting_money := 0
+## Who may spend its treasury (Economy.set_spending_rules): members of this rank
+## and up, by place in its ladder from 0. -1: only its leader.
+@export var spend_min_rank := -1
+## The most each of them may spend in a period, and the most at once.
+@export var spend_allowance := 0
+@export var spend_approval_over := 0

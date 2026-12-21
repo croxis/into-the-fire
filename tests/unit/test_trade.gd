@@ -54,8 +54,6 @@ func _equip(at: Ship, capacity: float) -> Market:
 	if made == null:
 		made = Market.new()
 		at.add_child(made)
-	made.targets = {}
-	made.starting_stock = {}
 	return made
 
 
@@ -231,16 +229,15 @@ func test_what_a_member_may_still_spend() -> void:
 	assert_eq(economy.budget_left(pilot), 965, "a leader: all of it")
 
 
-func test_a_scene_sets_its_targets_and_stock() -> void:
+func test_it_opens_with_targets_and_stock() -> void:
 	var made := SpaceObject.new()
 	var hold := CargoHold.new()
 	hold.capacity_m3 = 100.0
 	made.add_child(hold)
 	var shop := Market.new()
-	shop.targets = {&"b5:water": 50}
-	shop.starting_stock = {&"b5:water": 20}
 	made.add_child(shop)
 	add_child_autofree(made)
+	shop.open({&"b5:water": 50}, {&"b5:water": 20})
 	assert_eq(shop.offers(), {&"b5:water": [14, 20, 30]})
 
 

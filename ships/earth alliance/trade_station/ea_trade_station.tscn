@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://ships/earth alliance/hyperion/spawner.gd" id="12_spawner"]
 [ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="13_rails"]
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="14_route"]
+[ext_resource type="Script" uid="uid://y01lcuum3lnm" path="res://economy/cargo_hold.gd" id="50_hold"]
+[ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8fsea"]
 size = Vector3(88.6387378099389, 27.87883266559311, 20.814653592378814)
@@ -106,5 +108,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5000, -800, -3500)
 
 [node name="Waypoint5" type="Marker3D" parent="PatrolRoutes/Inner" index="4" unique_id=783640192]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1500, 0, -6000)
+
+[node name="CargoHold" type="Node3D" parent="." index="16" unique_id=1183420551]
+script = ExtResource("50_hold")
+capacity_m3 = 20000.0
+
+[node name="Market" type="Node3D" parent="." index="17" unique_id=1660931274]
+script = ExtResource("51_market")
+docking_fee = 25
 
 [editable path="Consoles/StationCommand"]

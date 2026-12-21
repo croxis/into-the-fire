@@ -18,6 +18,8 @@ var rules := RespawnRules.new()
 ## Server: players pick which wing of their spawn ship's air group they join
 ## (Scenario.players_pick_wing; owner, 2026-12-15: PvE; 2026-12-16: Testbox). Off: the smallest.
 var players_pick_wing := false
+## Server: credits a player's wallet opens with (Scenario.starting_money).
+var starting_money := 0
 
 var _galaxy: Galaxy
 
@@ -205,6 +207,7 @@ func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: 
 	if player_pilot == null:
 		return null
 	faction.add_member(player_pilot)
+	_galaxy.state.economy.ledger.open_with(Account.Owner.PLAYER, player_id, starting_money)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
 	join_air_group(spawn_ship, player_pilot, wing)
 	_galaxy.saver.note(player_pilot, &"spawn", spawn_ship)
