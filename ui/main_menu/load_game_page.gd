@@ -137,7 +137,7 @@ static func played_text(unix: int) -> String:
 func _show_choice() -> void:
 	var world := chosen()
 	continue_button.disabled = world == null or world.problem != ""
-	delete_button.disabled = world == null or world.world == playing
+	delete_button.disabled = world == null or world.world == playing or world.in_use
 	message.text = "No saved worlds yet: start one with New Game." if world == null else world.problem
 
 
@@ -156,13 +156,12 @@ func _on_continue() -> void:
 
 func _on_delete() -> void:
 	var world := chosen()
-	if world == null or world.world == playing:
+	if world == null or world.world == playing or world.in_use:
 		return
 	confirm.set_meta(&"world", world.world)
 	confirm.dialog_text = "Move the world \"%s\" and its backups to the trash?" % title_of(world)
 	if world.unclean:
-		confirm.dialog_text += "\n\nIt wasn't closed properly, or a server on this machine is running it now." \
-				+ " Stop that server first."
+		confirm.dialog_text += "\n\nIt wasn't closed properly: the server or game running it stopped suddenly."
 	confirm.popup_centered()
 
 
@@ -171,7 +170,9 @@ func _on_delete_confirmed() -> void:
 	var world: String = confirm.get_meta(&"world")
 	var err := WorldList.delete(dir, world, to_trash)
 	refresh()
-	if err != OK:
+	if err == ERR_BUSY:  # Started since the list was read.
+		message.text = "\"%s\" was not deleted. In use: a server or game on this machine is running it." % world
+	elif err != OK:
 		message.text = "\"%s\" could not be moved to the trash: %s." % [world, error_string(err)]
 	else:
 		Log.log(["Moved the world ", world, " to the trash"], Log.MessageType.INFO)

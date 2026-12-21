@@ -27,7 +27,7 @@ var _writer: _Writer
 var _thread: Thread
 
 
-func open(path: String) -> Error:
+func open(path: String, alone := false) -> Error:
 	if _thread != null:
 		return ERR_ALREADY_IN_USE
 	if not ClassDB.class_exists(&"SQLite"):
@@ -36,6 +36,7 @@ func open(path: String) -> Error:
 	_writer = _Writer.new()
 	_thread = Thread.new()
 	var opened := _Writer.job(&"open", path)
+	opened.alone = alone and path != ":memory:"
 	_thread.start(_writer.run.bind(opened))
 	opened.done.wait()
 	if opened.result != OK:
@@ -206,7 +207,13 @@ class _Writer:
 
 	func run(opened: Dictionary) -> void:
 		var db: Object = ClassDB.instantiate(&"SQLite")
-		opened.result = _open(db, opened.arg)
+		# Before the save is touched, and let go only after it is closed.
+		var lock := SaveLock.new()
+		opened.result = lock.take(opened.arg) if opened.alone else OK
+		if opened.result == OK:
+			opened.result = _open(db, opened.arg)
+			if opened.result != OK:
+				lock.release()
 		opened.done.post()
 		if opened.result != OK:
 			return
@@ -217,6 +224,7 @@ class _Writer:
 			_mutex.unlock()
 			if next.kind == &"close":
 				db.close_db()
+				lock.release()
 				return
 			next.result = _run_job(db, next)
 			if next.done != null:

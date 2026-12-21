@@ -17,7 +17,11 @@ extends RefCounted
 
 ## Opens (creating if needed) the database at `path`, an absolute or `user://`
 ## path, or ":memory:" for one that lives only as long as the store (tests).
-func open(_path: String) -> Error:
+## [param _alone]: to play its world. Refused with ERR_BUSY, having touched
+## nothing, while another store (in any process) has it open that way; held until
+## closed, or until this process ends in any way (SQLite: SaveLock; PostgreSQL: an
+## advisory lock). Without it, a store may read beside the one that plays it.
+func open(_path: String, _alone := false) -> Error:
 	return ERR_UNAVAILABLE
 
 

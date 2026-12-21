@@ -3,7 +3,8 @@
 # with SIGTERM and a terminal with Ctrl+C sends SIGINT; the godot-custom patch
 # 0003-unix-quit-on-sigterm turns both into a clean quit (like closing the window), so WorldSaver's
 # _exit_tree save runs. Boot 1 starts a new world and is stopped with SIGTERM, boot 2 must continue it
-# and is stopped with SIGINT. Needs godot-custom 4.8-itf.7 or later: stock Godot just dies.
+# and is stopped with SIGINT. While boot 1 runs, a second server on its save must be refused (SaveLock) and
+# --dump-save must still read it. Needs godot-custom 4.8-itf.7 or later: stock Godot just dies.
 #
 # Usage: GODOT=/path/to/godot tests/smoke/save_on_signal_smoke.sh
 # Env:   GODOT (default: godot), SMOKE_RUN_SECONDS (default: 5; how long the world runs before the signal)
@@ -25,8 +26,8 @@ set -m
 server=""
 trap 'if [ -n "$server" ]; then kill -KILL "$server" 2>/dev/null; fi; rm -rf "$work"' EXIT
 
-# boot LOG SIGNAL READY_LINE: starts the server, waits for READY_LINE in its log, lets the world run, sends
-# SIGNAL and waits for the process to end. Fails if it is not ready in 300 s or does not end within 60 s.
+# boot LOG SIGNAL READY_LINE [CHECK]: starts the server, waits for READY_LINE in its log, lets the world run, sends
+# runs CHECK, sends SIGNAL and waits for the process to end. Fails if it is not ready in 300 s or does not end within 60 s.
 boot() {
 	local log="$1" sig="$2" ready="$3" waited=0
 	# No --quit-after: only the signal may stop it. Started directly (no timeout wrapper), so $! is godot.
@@ -46,6 +47,9 @@ boot() {
 		waited=$((waited + 1))
 	done
 	sleep "$run_seconds"
+	if [ -n "${4:-}" ] && ! "$4"; then
+		return 1
+	fi
 	kill -"$sig" "$server"
 	waited=0
 	while kill -0 "$server" 2>/dev/null; do
@@ -65,6 +69,28 @@ boot() {
 	fi
 }
 
+# A second server on the running one's save, on another port: it must stop with an error, saying why.
+second_server_is_refused() {
+	local log="$work/second.log"
+	if timeout 120 "$godot" --headless --path "$project" --server --port=22599 \
+			--save-dir="$work/saves" --world=smoke --quit-after 600 >"$log" 2>&1; then
+		echo "FAIL: a second server ran the same save"
+		return 1
+	fi
+	if ! grep -qF "is in use" "$log"; then
+		echo "FAIL: the second server did not say the save is in use"
+		tail -n 30 "$log"
+		return 1
+	fi
+	if ! timeout 120 "$godot" --headless --path "$project" --dump-save=smoke --save-dir="$work/saves" \
+			>"$work/dump.txt" 2>&1 || ! grep -qE '^format [0-9]+' "$work/dump.txt"; then
+		echo "FAIL: --dump-save could not read the running world"
+		tail -n 30 "$work/dump.txt"
+		return 1
+	fi
+	echo "Save on signal: a second server was refused, --dump-save read the running world"
+}
+
 failed=0
 check_log() {
 	strip_colours "$1"
@@ -78,7 +104,7 @@ check_log() {
 }
 
 echo "Save on signal: boot 1, new world, stopped with SIGTERM"
-boot "$work/boot1.log" TERM "New world, saved to" || { tail -n 50 "$work/boot1.log"; exit 1; }
+boot "$work/boot1.log" TERM "New world, saved to" second_server_is_refused || { tail -n 50 "$work/boot1.log"; exit 1; }
 check_log "$work/boot1.log"
 saved="$(grep -oE 'Saved .* at tick [0-9]+' "$work/boot1.log" | tail -1)"
 if [ -z "$saved" ]; then

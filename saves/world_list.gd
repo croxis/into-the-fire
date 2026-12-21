@@ -9,6 +9,9 @@ extends RefCounted
 ## file to WAL mode, makes the -wal and -shm files, and folds a crashed
 ## server's -wal into it), and the binding's read-only mode can't read a WAL
 ## database at all. So each is read from a copy of its files, removed again.
+## One in use (SaveLock) is read in place: it is open already, so a second
+## connection changes nothing, while a copy could catch it between two writes
+## and, in the process that plays it, would drop SQLite's own locks on it.
 
 const EXTENSION := ".sqlite"
 ## SQLite's write-ahead log, beside a database that is open or wasn't closed.
@@ -33,7 +36,9 @@ class Entry:
 	var last_played := 0
 	## Why it can't be continued, for the player; empty when it can.
 	var problem := ""
-	## Its log is still there: a server has it open now, or one crashed.
+	## A server or game, this one too, is playing it now.
+	var in_use := false
+	## Its log is still there: it is in use, or what ran it crashed.
 	var unclean := false
 
 
@@ -50,7 +55,7 @@ static func in_dir(dir: String) -> Array[Entry]:
 	return out
 
 
-## What the save at [param path] holds, read from a copy.
+## What the save at [param path] holds.
 static func read(path: String) -> Entry:
 	var entry := Entry.new()
 	entry.path = path
@@ -59,6 +64,12 @@ static func read(path: String) -> Entry:
 	entry.last_played = FileAccess.get_modified_time(path)
 	if not valid_name(entry.world):
 		entry.problem = "Rename its file: only letters, digits, _ and - can be loaded"
+		return entry
+	entry.in_use = SaveLock.is_held(path)
+	if entry.in_use:
+		if entry.unclean:  # Else it is only being made now.
+			_read_save(path, entry)
+		entry.problem = "In use: a server or game on this machine is running it. Stop that first."
 		return entry
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
@@ -76,7 +87,7 @@ static func read(path: String) -> Entry:
 	if err == OK and entry.unclean:
 		err = DirAccess.copy_absolute(path + LOG_SUFFIX, copy + LOG_SUFFIX)
 	if err == OK:
-		_read_copy(copy, entry)
+		_read_save(copy, entry)
 	else:
 		entry.problem = "Its file can't be read"
 	for suffix in ["", LOG_SUFFIX, "-shm"]:  # It holds logins: never left behind.
@@ -86,9 +97,9 @@ static func read(path: String) -> Entry:
 	return entry
 
 
-static func _read_copy(copy: String, entry: Entry) -> void:
+static func _read_save(path: String, entry: Entry) -> void:
 	var store := SqliteSaveStore.new()
-	if store.open(copy) != OK:
+	if store.open(path) != OK:
 		entry.problem = "Damaged: it can't be opened"
 		return
 	var meta := WorldSave.meta(store)
@@ -170,11 +181,16 @@ static func _taken(dir: String, world: String) -> bool:
 ## before migrations, to the system's trash ([param to_trash], called with
 ## each OS path; owner, 2026-12-21: a mistake can be undone). Stops at the first
 ## that fails. The log goes first: left behind, it would be replayed into a new
-## world of that name.
+## world of that name. ERR_BUSY while a process plays it, and none can start to
+## until the files are gone.
 static func delete(dir: String, world: String, to_trash := Callable(OS, &"move_to_trash")) -> Error:
 	var save := world + EXTENSION
 	if not FileAccess.file_exists(dir.path_join(save)):
 		return ERR_FILE_NOT_FOUND
+	var lock := SaveLock.new()
+	var locked := lock.take(dir.path_join(save))
+	if locked != OK:
+		return locked
 	var files := PackedStringArray([save])
 	if FileAccess.file_exists(dir.path_join(save + LOG_SUFFIX)):
 		files.insert(0, save + LOG_SUFFIX)
@@ -185,6 +201,8 @@ static func delete(dir: String, world: String, to_trash := Callable(OS, &"move_t
 		var err: Error = to_trash.call(ProjectSettings.globalize_path(dir.path_join(file)))
 		if err != OK:
 			return err
+	lock.release()  # Windows can't remove an open file.
+	DirAccess.remove_absolute(dir.path_join(save + SaveLock.SUFFIX))
 	if FileAccess.file_exists(dir.path_join(save + "-shm")):  # An index of the log, nothing of its own.
 		DirAccess.remove_absolute(dir.path_join(save + "-shm"))
 	return OK

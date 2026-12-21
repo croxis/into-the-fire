@@ -534,6 +534,7 @@ func _on_continue_game(world: String, player_name: String, port: int, server_pas
 	if opened.problem or opened.saved == null:
 		_tell(opened.problem if opened.problem else "The save \"%s\" holds no world." % world)
 		opened.close()
+		main_menu.load_page.refresh()  # It may be in use by now.
 		return
 	if opened.saved.players.log_in(player_name, player_password) == PlayerRecords.REFUSED:
 		_tell("Wrong player password: this world already knows \"%s\"." % player_name)

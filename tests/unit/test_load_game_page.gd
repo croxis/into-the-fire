@@ -88,6 +88,33 @@ func test_the_world_being_played_is_left_alone() -> void:
 	assert_true(page.delete_button.disabled)
 
 
+func test_a_world_in_use_says_so_and_can_be_neither_continued_nor_deleted() -> void:
+	_save("w", "w", 1000)
+	var lock := SaveLock.new()
+	assert_eq(lock.take(dir.path_join("w.sqlite")), OK)
+	page.refresh()
+	assert_true(page.continue_button.disabled)
+	assert_true(page.delete_button.disabled)
+	assert_string_contains(page.message.text, "In use")
+	lock.release()
+	page.refresh()
+	assert_false(page.continue_button.disabled)
+
+
+func test_a_world_put_in_use_while_delete_asks_is_kept() -> void:
+	_save("w", "w", 1000)
+	page.to_trash = func(path: String) -> Error: return DirAccess.remove_absolute(path)
+	page.refresh()
+	page.delete_button.pressed.emit()
+	var lock := SaveLock.new()
+	lock.take(dir.path_join("w.sqlite"))
+	page.confirm.confirmed.emit()
+	page.confirm.hide()
+	assert_true(FileAccess.file_exists(dir + "/w.sqlite"))
+	assert_string_contains(page.message.text, "In use")
+	lock.release()
+
+
 func test_delete_asks_first_and_takes_the_world_asked_about() -> void:
 	_save("a", "a", 1000)
 	_save("b", "b", 2000)

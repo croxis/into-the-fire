@@ -94,8 +94,12 @@ doc's Saves section; build slices are GitLab #36-#43.
   Unloadable worlds are listed with why. A new world's save is named after its game (`name_for`), a taken name
   refused; delete goes to the system trash. `OpenedWorld.open` is what the server and the menu both start from;
   a menu host logs in to the save's players before hosting, and `Galaxy._host_enters` resumes their character.
-  Nothing locks a save: two processes must not run one world. Tests: `test_world_list.gd`,
+  Tests: `test_world_list.gd`,
   `test_opened_world.gd`, `test_load_game_page.gd`, `test_host_continues.gd`.
+- One process per world: `SaveStore.open(path, true)` takes `SaveLock`, an SQLite lock on an empty
+  `W.sqlite.lock` (freed by the OS on a crash; the file staying means nothing), else `ERR_BUSY`. Never open a
+  lock file, or a save in use, with `FileAccess`: closing it drops the process's locks (POSIX). Test:
+  `test_save_lock.gd` (a second real process).
 - Not kept yet: deck queues, turret aim.
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts

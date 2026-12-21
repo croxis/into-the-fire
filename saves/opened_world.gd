@@ -15,12 +15,17 @@ var problem := ""
 
 ## Opens the save at [param at], making it, with its folder, if new, and
 ## bringing an older one up to this format (WorldSave.migrate, after a backup).
+## Refused while another process plays it: both would save over each other.
 static func open(at: String) -> OpenedWorld:
 	var out := OpenedWorld.new()
 	out.path = at
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(at.get_base_dir()))
 	var database := SqliteSaveStore.new()
-	var err := database.open(ProjectSettings.globalize_path(at))
+	var err := database.open(ProjectSettings.globalize_path(at), true)
+	if err == ERR_BUSY:
+		out.problem = ("The save %s is in use: another server or game on this machine is running that world."
+				+ " Stop it first, or choose another world") % at
+		return out
 	if err != OK:
 		out.problem = "Can't open the save %s: %s" % [at, error_string(err)]
 		return out
