@@ -5,6 +5,9 @@ extends RefCounted
 ## is in refusal; since deck control (2026-11-30) a bay takes only the ship
 ## cleared for it (DeckControl.request_dock).
 ##
+## A capital ship docks at a station's CapitalDock instead: the same rules, lined
+## up too, and it stays in the world, held there (CapitalDocking).
+##
 ## A carrier checks the ships in its dock areas a few times a second
 ## (check_bays), not only when one enters: a ship that came in too fast and
 ## slows inside docks then.
@@ -23,20 +26,28 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 		return "not in the world yet"
 	if not carrier.accepts_docking:
 		return "%s takes no ships" % carrier.name
-	if ship.is_station or ship.is_capital:
-		return "too big for a bay"
+	if berths_for(carrier, ship).is_empty():
+		return "too big for a bay" if ship.is_station or ship.is_capital else "%s has no bays" % carrier.name
+	if ship.is_docked():
+		return "docked already"
 	if not _same_side(carrier, ship):
 		return "not on %s's side" % carrier.name
 	if bay:
 		var cleared := carrier.deck.cleared_lane(ship)
-		if not bay in carrier.deck.lanes():
-			return "%s is no bay for small craft" % bay.name
+		if not bay in berths_for(carrier, ship):
+			return "%s is not for ships like this" % bay.name
 		if cleared != bay:
 			return "cleared for %s, not %s" % [cleared.name, bay.name] if cleared else "no clearance"
 	# motion_velocity: a carrier on rails is kinematic, its linear_velocity zero (OrbitRails).
 	var speed := (ship.linear_velocity - carrier.motion_velocity()).length()
 	if speed > carrier.max_docking_speed:
 		return "too fast (%d m/s, at most %d)" % [roundi(speed), roundi(carrier.max_docking_speed)]
+	if ship.is_capital:  # Its crew stay aboard it.
+		var dock := bay as CapitalDock
+		var angle := ship.docking.angle_to(dock) if dock else 0.0
+		if angle > CapitalDocking.MAX_ANGLE_DEG:
+			return "not lined up (%d degrees off, at most %d)" % [roundi(angle), roundi(CapitalDocking.MAX_ANGLE_DEG)]
+		return ""
 	var crew := ship.get_crew().size()
 	if carrier.get_node("Crew").get_child_count() + crew > carrier.get_node("Crew").max_crew:
 		return "no room for its %d crew" % crew
@@ -52,6 +63,12 @@ static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 	var why := refusal(carrier, ship, bay)
 	if why:
 		return why
+	if ship.is_capital:  # Held at its dock, never brought aboard.
+		if not bay is CapitalDock:
+			return "not at a dock"
+		carrier.deck.release(ship)
+		ship.docking.dock_at(bay, NetworkTime.tick)
+		return ""
 	bring_aboard(carrier, ship)
 	return ""
 
@@ -81,6 +98,12 @@ static func check_bays(carrier: Ship) -> void:
 		for body in bay.get_overlapping_bodies():
 			if body is Ship:
 				try_dock(carrier, body, bay)
+	for dock in capital_docks_of(carrier):
+		for ship in dock.ships_touching():
+			if ship.docking and not ship.is_docked():
+				var why := try_dock(carrier, ship, dock)
+				if why:
+					ship.docking.tell_refusal(carrier, why)
 
 
 ## [param carrier]'s bays for small craft: Ship.small_craft_bays when set, else
@@ -100,6 +123,30 @@ static func bays_of(carrier: Ship) -> Array[Area3D]:
 	return out
 
 
+## [param carrier]'s docks for capital ships, in scene order. Only a station has them.
+static func capital_docks_of(carrier: Ship) -> Array[CapitalDock]:
+	var out: Array[CapitalDock] = []
+	if not carrier.is_station:
+		return out
+	for node in carrier.find_children("*", "Area3D", true, false):
+		if node is CapitalDock:
+			out.append(node)
+	return out
+
+
+## Where [param ship] could dock at [param carrier]: its bays for small craft,
+## its capital docks for a capital ship with a docking port, none for a station.
+static func berths_for(carrier: Ship, ship: Ship) -> Array[Area3D]:
+	var out: Array[Area3D] = []
+	if ship.is_station or (ship.is_capital and ship.docking == null):
+		return out
+	if ship.is_capital:
+		out.assign(carrier.deck.capital_docks())
+	else:
+		out.assign(carrier.deck.lanes())
+	return out
+
+
 static func _same_side(carrier: Ship, ship: Ship) -> bool:
 	var a := carrier.faction
 	var b := ship.faction
@@ -116,10 +163,12 @@ static func request_refusal(carrier: Ship, ship: Ship) -> String:
 		return "no ship to dock"
 	if ship.is_queued_for_deletion() or ship.is_spawning:
 		return "not in the world yet"
-	if not carrier.accepts_docking or carrier.deck.lanes().is_empty():
+	if not carrier.accepts_docking:
 		return "%s takes no ships" % carrier.name
-	if ship.is_station or ship.is_capital:
-		return "too big for a bay"
+	if berths_for(carrier, ship).is_empty():
+		return "too big for a bay" if ship.is_station or ship.is_capital else "%s takes no ships" % carrier.name
+	if ship.is_docked():
+		return "docked already"
 	if not _same_side(carrier, ship):
 		return "not on %s's side" % carrier.name
 	if System.find_for(ship) != System.find_for(carrier):

@@ -268,7 +268,7 @@ Jupiter, Io, and the Sol jump gate. Only these four so far.
   Jupiter's equator, which is not modelled.
 - **The gate** is a body orbiting Io at 4,500 km (about 2.5 Io radii, inside Io's 8,000 km sphere of
   influence), on its own rails like Ran's. The distance is a placeholder: there is no canon figure, only a
-  screenshot (Io filling the frame). A future station will share the orbit. The sandbox scenario places
+  screenshot (Io filling the frame). The trade station (`io_station`) shares the orbit, 50 km from the gate towards Io, held there by an `offset` from the gate (2026-12-20). The sandbox scenario places
   "Sol Jump Gate" (Earth Alliance) on it.
 - **Looks:** the Sun is an unshaded scene (`bodies/sun.tscn`), Jupiter and Io are `BodyLook`s
   (`jupiter_look.tres`, `io_look.tres`, the textures in `bodies/Jovian/`, imported VRAM-compressed with

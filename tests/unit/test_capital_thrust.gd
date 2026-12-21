@@ -51,8 +51,36 @@ func test_its_main_engines_give_two_g() -> void:
 	assert_almost_eq(engines.max_force_along(main) / hyperion.mass, 2.0 * G, 0.1)
 
 
-func test_it_has_no_reverse_thrust() -> void:
-	assert_eq(engines.max_force_along(-engines.main_axis()), 0.0)
+func test_its_braking_jets_are_too_weak_to_replace_flip_and_burn() -> void:
+	# Owner, 2026-12-20: manoeuvring jets to line up with a dock; big changes of
+	# speed still need the main engines, so autobreak and NPCs flip.
+	var share: float = engines.max_force_along(-engines.main_axis()) / engines.max_force_along(engines.main_axis())
+	assert_gt(share, 0.0)
+	assert_lt(share, HelmCapability.FLIP_SHARE)
+
+
+func test_turning_does_not_push_it_along() -> void:
+	# Its engines all pushed forward: 1 degree a second of turn cost 44 m/s.
+	for axis in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0)]:
+		engines.request_thrust(Vector3.ZERO, axis)
+		assert_gt(engines.torque_force.dot(axis), 0.0, "%s turns it" % axis)
+		assert_almost_eq(engines.linear_force / hyperion.mass, Vector3.ZERO, Vector3.ONE * 0.001, "%s and no more" % axis)
+
+
+func test_its_jets_push_it_every_way_without_turning_it() -> void:
+	for way in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN, Vector3.BACK]:
+		engines.request_thrust(way, Vector3.ZERO)
+		var push: Vector3 = engines.linear_force / hyperion.mass
+		assert_gt(push.dot(way), 0.5, "%s: enough to dock with" % way)
+		assert_almost_eq(push.normalized(), way, Vector3.ONE * 0.001)
+		assert_lt((engines.torque_force / hyperion.inertia).length(), 1e-6, "%s: no turn" % way)
+
+
+func test_autobreak_at_docking_speed_uses_its_jets_and_does_not_turn() -> void:
+	# Flipping end over end in front of a dock is no way to stop.
+	var out := _autobreak(engines.main_axis() * 25.0)
+	assert_eq(out[1], Vector3.ZERO, "it keeps its heading")
+	assert_gt(out[0].z, 0.0, "and brakes")
 
 
 func test_it_has_the_inertia_of_its_hull() -> void:
@@ -80,7 +108,7 @@ func test_autobreak_burns_its_main_engines_once_turned() -> void:
 	var out := _autobreak(-main * 100.0)
 	assert_eq(out[1], Vector3.ZERO, "no turning needed")
 	assert_almost_eq(out[0].normalized(), main, Vector3.ONE * 0.001, "it burns them")
-	assert_eq(_autobreak(-main * 0.5), [Vector3.ZERO, Vector3.ZERO], "nearly still: nothing")
+	assert_eq(_autobreak(-main * 0.5)[1], Vector3.ZERO, "nearly still: no turning")
 
 
 func test_the_pilots_own_steering_wins() -> void:
@@ -119,3 +147,10 @@ func test_rotation_fires_the_thrusters_whose_torque_turns_it_that_way() -> void:
 		for t in engines.thrusters:
 			if t.power > 0.0:
 				assert_gt(t.max_torque_vector.y * dir, 0.0, "%s turns it that way" % t.name)
+
+
+func test_autospin_stops_its_spin() -> void:
+	# Its helm's PIDs had no gain, so it did nothing (found 2026-12-20).
+	var out := helm.assist({"throttle": Vector3.ZERO, "rotation": Vector3.ZERO, "autospin": true,
+			"autobreak": false}, Vector3.ZERO, Vector3(0, 0.02, 0), 1.0 / 60.0)
+	assert_lt(out[1].y, 0.0)

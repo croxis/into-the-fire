@@ -2,7 +2,9 @@ class_name CommsMenu
 extends VBoxContainer
 ## Client: the comms menu (C; deck control slice 3, owner 2026-11-30): what the
 ## player can say to their selected target (TargetSelector). For now: a carrier
-## of their side, Request docking, or Cancel docking request once asked; a jump
+## of their side, Request docking, or Cancel docking request once asked; the
+## station or capital ship theirs is docked with, Go aboard and (the pilot)
+## Request departure; a jump
 ## gate, Request jump (JumpGateControl; it opens itself if the server agrees);
 ## anyone else, nothing to say. Pick an option by clicking it or its number key;
 ## C again closes it. Requests go to the server (Ship.request_docking,
@@ -10,7 +12,8 @@ extends VBoxContainer
 ## dock_status (DockStatusLabel shows it).
 
 ## Emitted when an option is picked: its action ("request_docking",
-## "cancel_docking") and the target it is for.
+## "cancel_docking", "request_departure", "request_crossing") and the target it
+## is for.
 signal option_chosen(action: String, target: SpaceObject)
 
 var selector: TargetSelector
@@ -114,6 +117,13 @@ func _send(action: String, target: SpaceObject) -> void:
 			ship.request_docking.rpc_id(1)
 		"cancel_docking":
 			ship.cancel_docking.rpc_id(1)
+		"request_departure", "request_crossing":
+			var own := _speaker.current_ship if is_instance_valid(_speaker) else null
+			var docking := CapitalDocking.of_pair(own, ship)
+			if docking and action == "request_departure":
+				docking.request_departure.rpc_id(1)
+			elif docking:
+				docking.request_crossing.rpc_id(1)
 
 
 ## What [param me] can say to [param target]: [{text, action}], action "" for
@@ -121,7 +131,15 @@ func _send(action: String, target: SpaceObject) -> void:
 static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var own := me.current_ship if me else null
-	if target is Ship and own and own != target and is_carrier_for(target, own):
+	var docking := CapitalDocking.of_pair(own, target as Ship) if target is Ship and own else null
+	if docking:
+		if docking.is_leaving():
+			out.append({"text": "Leaving dock", "action": ""})
+		else:
+			if DockingPolicy.piloted_by(me) == docking.object:
+				out.append({"text": "Request departure", "action": "request_departure"})
+			out.append({"text": "Go aboard", "action": "request_crossing"})
+	elif target is Ship and own and own != target and is_carrier_for(target, own):
 		var asked: Dictionary = own.dock_status
 		if asked.get("carrier", -1) == target.ship_id and asked.get("state", "") in ["waiting", "cleared"]:
 			out.append({"text": "Cancel docking request", "action": "cancel_docking"})
@@ -139,12 +157,11 @@ static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]
 	return out
 
 
-## Whether [param carrier] takes small craft like [param ship] from its side
+## Whether [param carrier] takes ships like [param ship] from its side
 ## (the server checks again: DockingPolicy.request_refusal).
 static func is_carrier_for(carrier: Ship, ship: Ship) -> bool:
-	if not carrier.accepts_docking or DockingPolicy.bays_of(carrier).is_empty():
-		return false
-	if ship.is_capital or ship.is_station:
+	if not carrier.accepts_docking or ship.is_docked() \
+			or DockingPolicy.berths_for(carrier, ship).is_empty():
 		return false
 	var a := carrier.faction
 	var b := ship.faction

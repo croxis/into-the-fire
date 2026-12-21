@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Sensor" format=3 uid="uid://bpsw7c4dywx2f"]
+
+[ext_resource type="Script" uid="uid://dd2r64u2pov0l" path="res://ship_systems/sensors/sensor.gd" id="1_7ccgu"]
+
+[resource]
+script = ExtResource("1_7ccgu")
+name = "EA Station Suite 1.0"
+em_sensitive = 20.0
+neutrino_sensitive = 20.0
+metadata/_custom_type_script = "uid://dd2r64u2pov0l"

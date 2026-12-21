@@ -383,7 +383,8 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 	for f in sandbox.factions:
 		parents[f.name] = f.parent
 	assert_eq_deep(parents, {
-		"Earth Alliance": "", "Earthforce": "Earth Alliance", "Babylon 5": "Earthforce", "Raiders": ""})
+		"Earth Alliance": "", "Earthforce": "Earth Alliance", "Babylon 5": "Earthforce", "Raiders": "",
+		"Io Station": "Earth Alliance"})  # The trade station at Io, staffed by NPCs (2026-12-20).
 	var factions := ScenarioLoader.build_factions(sandbox)
 	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders"]:
 		var f := factions.find_by_name(faction_name)
@@ -400,6 +401,8 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var wings := {}
 	for ship in sandbox.ships:
+		if ship.content_id == &"b5:ea_trade_station":
+			continue  # Its own wing: test_trade_station.gd.
 		for crew in ship.crew:
 			if crew.wing:
 				assert_eq(ship.content_id, &"b5:babylon_5", "%s is aboard Babylon 5" % crew.name)

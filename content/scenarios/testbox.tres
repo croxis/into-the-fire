@@ -67,11 +67,64 @@ rotation_degrees = Vector3(0, 90, 0)
 faction = "Earth Alliance"
 rails_body = &"jump_gate"
 
+[sub_resource type="Resource" id="Resource_iodoctrine"]
+script = ExtResource("2_4xcc8")
+minimum_patrol_fighters = 3
+fighters_per_contact = 2
+retreat_when_hull_percent = 0.25
+
+[sub_resource type="Resource" id="Resource_iofaction"]
+script = ExtResource("1_aa56t")
+name = "Io Station"
+parent = "Earth Alliance"
+doctrine = SubResource("Resource_iodoctrine")
+ranks = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_iocmd"]
+script = ExtResource("5_tgw0d")
+name = "Cmdr Ilse Brandt"
+rank = "Commander"
+console = NodePath("Consoles/StationCommand")
+
+[sub_resource type="Resource" id="Resource_iodeck"]
+script = ExtResource("5_tgw0d")
+name = "Lt Samir Haddad"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_iop1"]
+script = ExtResource("5_tgw0d")
+name = "Lt Nadia Volkov"
+rank = "Lieutenant"
+wing = "Io Wing"
+
+[sub_resource type="Resource" id="Resource_iop2"]
+script = ExtResource("5_tgw0d")
+name = "Lt Marcus Oyelaran"
+rank = "Lieutenant"
+wing = "Io Wing"
+
+[sub_resource type="Resource" id="Resource_iop3"]
+script = ExtResource("5_tgw0d")
+name = "Lt Keiko Tanaka"
+rank = "Lieutenant"
+wing = "Io Wing"
+
+[sub_resource type="Resource" id="Resource_iostation"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:ea_trade_station"
+ship_name = "Io Trade Station"
+system = &"b5:sol_system"
+rotation_degrees = Vector3(0, 200, 0)
+faction = "Io Station"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3")])
+rails_body = &"io_station"
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Testbox"
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_iofaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol")])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation")])
 any_console_systems = Array[StringName]([&"b5:ran", &"b5:sol_system"])
 players_pick_wing = true

@@ -58,6 +58,8 @@ This example adds an Omega-class destroyer as `b5:omega`.
 
 ### 1. Make the scene
 
+The full guide to the scene itself: [ships_and_stations.md](ships_and_stations.md).
+
 Build the ship scene in the Godot editor as usual, e.g.
 `ships/earth alliance/omega/omega.tscn`. Its root should be a `Ship` (`ships/Ship.gd`).
 

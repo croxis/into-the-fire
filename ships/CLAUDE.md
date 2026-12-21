@@ -16,7 +16,7 @@ velocities from it each tick (`Ship._fly`), using Jolt's mass and inertia; Jolt 
 contacts. Stations keep Jolt's own integration. It clamps to Jolt's speed limits
 (`physics/jolt_physics_3d/limits/*`), so replays match Jolt.
 
-Thrust is `max_force` x the thruster node's scale (the Starfury is tuned so). No reverse thrust: flip and
+Thrust is `max_force` x the thruster node's scale (the Starfury is tuned so). No or little reverse thrust: flip and
 burn (`HelmCapability.flip_and_burn`). Hyperion: `earth alliance/hyperion/CLAUDE.md`.
 A thruster with `steers` off never fires to turn the ship; `color` tints its plume (an instance
 parameter of `sfx/Thruster.tres`). Raider fighter's balance: `raiders/CLAUDE.md`.
@@ -49,7 +49,7 @@ RPC `Ship._receive_state` stays on the ship). The pilot's input reaches the serv
 - While the server holds the ship frozen (a launch arm), its state says so and the client freezes the ship too,
   still recording input for the replay after release. A Babylon 5 arm holds it on the client's own arm
   (`held_by_local_arm`), drawn with the station; otherwise it follows the server's states exactly.
-- Babylon 5 runs on the clock: its rotating section's angle (`rotation.gd`, not synced) and its arms' poses
+- Babylon 5 runs on the clock: its rotating section's angle (`rotating_section.gd`, not synced) and its arms' poses
   (`cobra_bay_arm.gd`, the deploy's start tick sent to clients) come from `Galaxy.shown_tick`: the server's
   tick, or the moment a client draws the station. The release from the arm costs one eased correction of
   roughly speed x (render delay + latency), as prediction takes over from the drawn arm.
@@ -107,8 +107,9 @@ Decision: `docs/adr/0005-snapshots-for-remote-ships.md`.
 
 `DockingPolicy` (server): a ship slowly inside a carrier's bay is in; its crew come aboard through the
 carrier's spawner (never reparented). Checks in `refusal` (`max_docking_speed` relative
-to the carrier, same top-level side, not a capital, room aboard, and the clearance). Bays: `bays_of` =
-`Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`, its root port is for future capital docking;
+to the carrier, same top-level side, room aboard, and the clearance). Capitals: `CapitalDock` on a station,
+`CapitalDocking` on the ship, held there each tick (`documentation/ships_and_stations.md`). Bays: `bays_of` =
+`Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`;
 Hyperion: `Spawner/Bay1..3`, which launch too), else `Area3DDock*`. `DeckControl` (`Ship.deck`, owner
 2026-11-30; detail in its doc comment): one ship per bay, a clearance names it (`request_dock`, FCFS
 queue; ships over 10 km out only when none nearer waits), the bay rests 3 s after a ship leaves, launches skip held bays and players wait for a free one

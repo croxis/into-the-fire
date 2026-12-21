@@ -17,6 +17,9 @@ class_name HelmCapability
 ## angle (radians) of the way to push; turn gain per radian and spin damping;
 ## seconds to close the speed at full burn.
 const FLIP_MIN_SPEED := 1.0
+## A ship with small jets every way (the Hyperion) doesn't flip when they can
+## stop it within this many seconds: near a dock it keeps its heading.
+const JET_STOP_SECONDS := 40.0
 const FLIP_SHARE := 0.05
 const FLIP_ALIGNED := 0.17
 const FLIP_TURN_GAIN := 2.0
@@ -117,6 +120,8 @@ func flip_and_burn(local_velocity: Vector3, local_spin: Vector3) -> Dictionary:
 	var main_force: float = engines.max_force_along(main)
 	if main_force <= 0.0 or engines.max_force_along(-main) >= main_force * FLIP_SHARE:
 		return {}  # It has reverse thrusters: the per-axis autobreak brakes it.
+	if _jets_can_stop(local_velocity):
+		return {}  # Slow enough for its jets, axis by axis too.
 	var need := -local_velocity.normalized()  # Push this way to slow down.
 	var axis := main.cross(need)
 	var angle := main.angle_to(need)
@@ -131,6 +136,19 @@ func flip_and_burn(local_velocity: Vector3, local_spin: Vector3) -> Dictionary:
 		var accel: float = main_force / ship.mass if ship and ship.mass > 0.0 else 1.0
 		linear = main * clampf(local_velocity.length() / (accel * FLIP_RESPONSE), 0.0, 1.0)
 	return {"rotation": turn.clamp(-Vector3.ONE, Vector3.ONE), "linear": linear}
+
+
+## Whether thrust on each axis stops [param local_velocity] within
+## JET_STOP_SECONDS as the ship points now.
+func _jets_can_stop(local_velocity: Vector3) -> bool:
+	if ship == null or ship.mass <= 0.0:
+		return false
+	for i in 3:
+		var against := Vector3.ZERO
+		against[i] = -signf(local_velocity[i])
+		if absf(local_velocity[i]) > JET_STOP_SECONDS * system.max_force_along(against) / ship.mass:
+			return false
+	return true
 
 
 func toggle_autospin() -> bool:

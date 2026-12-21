@@ -40,6 +40,16 @@ func _process(delta: float) -> void:
 	var status: Dictionary = own.dock_status if own else {}
 	text = text_for(status, carrier_name(_galaxy, status))
 	visible = own != null and shows(own, Time.get_ticks_usec())
+	if own and own.is_docked():
+		text = docked_text(own)
+		visible = true
+
+
+## The line for a capital ship held at a station's dock (CapitalDocking).
+static func docked_text(ship: Ship) -> String:
+	var station := ship.docking.station()
+	var where := String(station.name) if station else "the station"
+	return "Leaving %s" % where if ship.docking.is_leaving() else "Docked at %s" % where
 
 
 ## Whether [param ship]'s status is worth a line at [param now_usec]: a

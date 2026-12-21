@@ -9,6 +9,9 @@ extends RefCounted
 ## cooldown is over: COOLDOWN_TICKS from when the last ship left its area
 ## (owner: the cooldown starts after the ship leaves the bay's collision area).
 ##
+## A station's CapitalDocks are lanes too, for capital ships only: each kind of
+## ship waits for its own, so a capital waiting never holds up the fighters.
+##
 ## Docking needs a clearance (request_dock): a free lane is reserved for that
 ## ship, or it waits in a queue, first come first served among those near
 ## (CLEARANCE_RANGE), granted as lanes free up (update, a few times a second). A clearance lapses after CLEARANCE_TICKS,
@@ -25,6 +28,8 @@ extends RefCounted
 const COOLDOWN_TICKS := 180
 ## How long a clearance holds its lane for a ship flying in (2 min; placeholder).
 const CLEARANCE_TICKS := 7200
+## A capital ship is slow to line up: its clearance holds this long (5 min; placeholder).
+const CAPITAL_CLEARANCE_TICKS := 18000
 ## A bay goes to the first waiting ship within this distance (m), so it isn't
 ## held through a long flight home; to one farther only when none is (placeholder).
 const CLEARANCE_RANGE := 10000.0
@@ -34,6 +39,7 @@ const DENY_TICKS := 1800
 
 class Lane:
 	var area: Area3D
+	var capital := false  # A CapitalDock: for capital ships only.
 	var cleared: WeakRef = null  # The Ship cleared to dock here, if any.
 	var cleared_until := 0
 	var busy := false  # Something was inside at the last update.
@@ -60,11 +66,21 @@ func _init(carrier: Ship) -> void:
 	_carrier = carrier
 
 
-## The lanes' areas, in scene order.
+## The small craft lanes' areas, in scene order.
 func lanes() -> Array[Area3D]:
+	return _areas(false)
+
+
+## The capital ships' lanes: the station's CapitalDocks, in scene order.
+func capital_docks() -> Array[Area3D]:
+	return _areas(true)
+
+
+func _areas(capital: bool) -> Array[Area3D]:
 	var out: Array[Area3D] = []
 	for lane in _all():
-		out.append(lane.area)
+		if lane.capital == capital:
+			out.append(lane.area)
 	return out
 
 
@@ -112,7 +128,7 @@ func request_dock(ship: Ship) -> Area3D:
 		return null  # Denied a moment ago: not even queued.
 	var held := _lane_of(ship)
 	if held:
-		held.cleared_until = _now + CLEARANCE_TICKS
+		held.cleared_until = _now + (CAPITAL_CLEARANCE_TICKS if held.capital else CLEARANCE_TICKS)
 		return held.area
 	if place_in_queue(ship) == 0:
 		_dock_queue.append(weakref(ship))
@@ -207,31 +223,45 @@ func _grant_docking() -> void:
 	_prune(_dock_queue)
 	if is_manual():
 		return  # The controller approves each.
-	while not _dock_queue.is_empty():
-		var next := _next_to_dock()
+	for capital: bool in [false, true]:
+		_grant_queue(capital)
+
+
+## Clears the ships of one kind in the queue while a lane of theirs is free.
+func _grant_queue(capital: bool) -> void:
+	while true:
+		var next := _next_to_dock(capital)
+		if next < 0:
+			return
 		var ship: Ship = _dock_queue[next].get_ref()
 		var lane := _free_lane_for(ship)
 		if lane == null:
 			return
 		_dock_queue.remove_at(next)
 		lane.cleared = weakref(ship)
-		lane.cleared_until = _now + CLEARANCE_TICKS
+		lane.cleared_until = _now + (CAPITAL_CLEARANCE_TICKS if lane.capital else CLEARANCE_TICKS)
 		Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", lane.area.name], Log.MessageType.INFO)
 
 
-## Whose turn it is in the docking queue (not empty): CLEARANCE_RANGE.
-func _next_to_dock() -> int:
+## Whose turn it is in the docking queue among ships that are [param capital]
+## or not: CLEARANCE_RANGE. -1: none of them wait.
+func _next_to_dock(capital: bool) -> int:
+	var first := -1
 	for i in _dock_queue.size():
 		var ship: Ship = _dock_queue[i].get_ref()
+		if ship.is_capital != capital:
+			continue
+		if first < 0:
+			first = i
 		if ship.global_position.distance_to(_carrier.global_position) <= CLEARANCE_RANGE:
 			return i
-	return 0
+	return first
 
 
 func _free_lane_for(ship: Ship) -> Lane:
 	var best: Lane = null
 	for lane in _all():
-		if not _free(lane):
+		if lane.capital != ship.is_capital or not _free(lane):
 			continue
 		if best == null or _closer(ship, lane, best):
 			best = lane
@@ -315,6 +345,11 @@ func _all() -> Array[Lane]:
 			var lane := Lane.new()
 			lane.area = area
 			_lanes.append(lane)
+		for dock in DockingPolicy.capital_docks_of(_carrier):
+			var lane := Lane.new()
+			lane.area = dock
+			lane.capital = true
+			_lanes.append(lane)
 	return _lanes
 
 
@@ -372,7 +407,7 @@ func approve_dock(ship_id: int) -> String:
 		return "no free bay"
 	_remove(_dock_queue, ship)
 	lane.cleared = weakref(ship)
-	lane.cleared_until = _now + CLEARANCE_TICKS
+	lane.cleared_until = _now + (CAPITAL_CLEARANCE_TICKS if lane.capital else CLEARANCE_TICKS)
 	Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", lane.area.name, " by deck control"],
 			Log.MessageType.INFO)
 	return ""

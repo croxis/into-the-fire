@@ -51,7 +51,12 @@ func carry(dt: float) -> void:
 	if state == null:
 		return  # Not in a space.
 	var now := state.transform  # Jolt's, as after_step uses: the node's may wait for the next frame.
-	_move(now, now if _ship.freeze else after_step(state, dt))
+	if _ship.freeze:
+		# Held (a ride, a dock): already placed for after the step, so one
+		# tick of its motion from its hull (289 m beside Io) is no teleport.
+		_move(now, now, _ship.motion_velocity().length() * dt * 1.5)
+	else:
+		_move(now, after_step(state, dt))
 
 
 ## A client, before the step of a tick [param dt] long, for a ship drawn here
@@ -79,13 +84,14 @@ func forget_drawn() -> void:
 
 
 ## Moves the hull from the ship at [param now] to the ship at [param after]
-## over the coming step.
-func _move(now: Transform3D, after: Transform3D) -> void:
+## over the coming step. [param moved]: how far its motion alone may have put it
+## from its hull.
+func _move(now: Transform3D, after: Transform3D, moved := 0.0) -> void:
 	var teleport := false
 	if not _bodies.is_empty():
 		var jolt: Transform3D = PhysicsServer3D.body_get_state(_bodies[0].get_rid(),
 				PhysicsServer3D.BODY_STATE_TRANSFORM)
-		teleport = jolt.origin.distance_to(now * _on_ship[0].origin) > TELEPORT_DISTANCE
+		teleport = jolt.origin.distance_to(now * _on_ship[0].origin) > TELEPORT_DISTANCE + moved
 	for i in _bodies.size():
 		var rid := _bodies[i].get_rid()
 		if teleport:  # A kinematic body's new transform is a move over the step: teleport it static.

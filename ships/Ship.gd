@@ -60,8 +60,13 @@ var is_spawning := false
 ## The bays small craft dock at, one ship at a time each (deck control's lanes,
 ## DeckControl); empty: its Area3DDock* areas. Babylon 5: rotation/Area3DDockRotate
 ## (its root Area3DDock is the capital ships' port, for capital docking, a later
-## feature); the Hyperion: its launch bays, Spawner/Bay1..3.
+## feature); the Hyperion: its launch bays, Spawner/Bay1..3. Capital ships dock
+## at its CapitalDocks instead, wherever they are in the scene.
 @export var small_craft_bays: Array[NodePath] = []
+## Its docking port for a station's CapitalDock, or null: only capitals have one.
+var docking: CapitalDocking:
+	get:
+		return get_component(CapitalDocking) as CapitalDocking
 ## Client: what a carrier's deck last said about this ship docking
 ## (_receive_dock_status); empty when nothing.
 var dock_status := {}
@@ -145,7 +150,7 @@ func _ride_clock_offset() -> float:
 ## an entry vortex or out of an exit (held there, the body has none).
 ## Snapshots send this.
 func motion_velocity() -> Vector3:
-	if entry_ride or (not _ride_over and ride):
+	if entry_ride or (not _ride_over and ride) or is_docked():
 		return _ride_velocity
 	var rails := get_component(OrbitRails) as OrbitRails
 	if rails and rails.is_active():
@@ -158,6 +163,11 @@ func motion_velocity() -> Vector3:
 ## (WeaponsCapability; owner, 2026-12-05).
 func is_riding() -> bool:
 	return entry_ride != null or (not _ride_over and ride != null)
+
+
+## Whether a station's dock holds it (CapitalDocking): its engines are off.
+func is_docked() -> bool:
+	return docking != null and docking.is_docked()
 
 
 ## Starts riding into an entry vortex: [param data] is EntryRide.to_data().
@@ -285,8 +295,9 @@ var _deck: DeckControl = null
 
 ## Set to treat this ship as predicted on this machine (unit tests).
 var prediction_forced := false
-## The pilot's client: a launch arm here holds this ship (it is placed on the
-## arm as drawn with the station, not at the server's frozen states).
+## The pilot's client: a launch arm or a dock (CapitalDocking) here holds this
+## ship (it is placed there as drawn with the station, not at the server's
+## frozen states).
 var held_by_local_arm := false
 ## The server tick the spawn's pose and velocities are at (spawn only). On the
 ## server it reads as NetworkTime.tick, the tick ships' state is at between
@@ -554,8 +565,12 @@ func _rollback_tick(dt, tick, is_fresh):
 		# while frozen too: the server may already have let go of the ship.
 		reconciler.prediction.record(tick, helms.map(func(h: HelmCapability) -> Dictionary: return h.input_record()))
 		reconciler.hold_tick(tick)  # Settling: held on the server's states (ShipReconciler.reconcile).
+	var docked := is_docked()
 	for helm in helms:
-		helm._rollback_tick(dt, tick, is_fresh)
+		if docked:  # No engines, whatever the pilot does.
+			helm.system.request_thrust(Vector3.ZERO, Vector3.ZERO)
+		else:
+			helm._rollback_tick(dt, tick, is_fresh)
 	# Turrets turn after the characters' input (before_tick): gunners aim them.
 	for console in $Consoles.get_children():
 		var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
@@ -573,7 +588,9 @@ func _rollback_tick(dt, tick, is_fresh):
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server() or is_predicted_here():
 		check_entry(tick)
 	_follow_ride(tick)
-	if custom_integrator and not freeze:  # Frozen: held by a launch arm, or riding.
+	if docking:
+		docking.hold(tick)
+	if custom_integrator and not freeze:  # Frozen: held by a launch arm or a dock, or riding.
 		_fly(dt, tick)
 	_carry_hull(dt)
 	_set_emissions(emissions_for(ShipSensors.thrust_now(self)))
@@ -624,7 +641,8 @@ func _follow_ride(tick: int) -> void:
 	angular_velocity = Vector3.ZERO
 
 
-## Held on a ride at [param to], moving at [param velocity] along it.
+## Held on a ride, or docked (CapitalDocking), at [param to], moving at
+## [param velocity] with it.
 func _hold_on(to: Transform3D, velocity: Vector3) -> void:
 	freeze = true
 	place(to)  # Placed, not flown: frozen, the step leaves it there.

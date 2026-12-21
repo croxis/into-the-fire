@@ -7,12 +7,12 @@ extends GutTest
 
 const DT := 1.0 / 60.0
 
-## The rotation script (no class_name), loaded at run time rather than preloaded.
+## The rotation script, loaded at run time rather than preloaded.
 var ROTATION: Script
 
 
 func before_all() -> void:
-	ROTATION = load("res://ships/earth alliance/babylon 5/rotation.gd")
+	ROTATION = load("res://ships/rotating_section.gd")
 
 
 func test_the_angle_is_a_function_of_server_time() -> void:
@@ -46,7 +46,7 @@ func test_the_angle_is_no_longer_synced() -> void:
 func test_on_the_title_screen_it_turns_without_a_game() -> void:
 	# No game is hosted on the title screen, so no ticks: the clock-driven
 	# angle would stand still. free_running turns it by frame time instead.
-	var section: MeshInstance3D = autofree(ROTATION.new())
+	var section: Node3D = autofree(ROTATION.new())
 	section.free_running = true
 	add_child(section)
 	var start := section.rotation.z
@@ -95,11 +95,9 @@ func test_off_rails_its_hull_turns_in_jolt() -> void:
 	var b5 := _b5_in_ran(&"")
 	await Ticks.run(5, 100)
 	_assert_hull_turns(b5, Vector3.ZERO)
-	Ticks.excuse_jolt_job_pool(get_errors())
 
 
 func test_on_rails_its_hull_turns_and_rides_in_jolt() -> void:
 	var b5 := _b5_in_ran(&"babylon_5")
 	await Ticks.run(5, 100)
 	_assert_hull_turns(b5, b5.motion_velocity())
-	Ticks.excuse_jolt_job_pool(get_errors())

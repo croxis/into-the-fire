@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="9_j3hfg"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="10_48e0i"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
+[ext_resource type="Script" path="res://ships/capital_docking.gd" id="11_docking"]
 
 [sub_resource type="Resource" id="Resource_vdalf"]
 script = ExtResource("2_h5nfj")
@@ -74,30 +75,79 @@ transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473
 [node name="Thruster" parent="Engines" index="0" unique_id=1261964367 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 0, -2.03283, -456.706)
 max_force = 4049280000.0
+steers = false
 
 [node name="Thruster2" parent="Engines" index="1" unique_id=1937290545 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 72.8579, 4.89849, -456.706)
 max_force = 1961310000.0
+steers = false
 
 [node name="Thruster3" parent="Engines" index="2" unique_id=1264559809 instance=ExtResource("3_gm65t")]
 transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, -72.858, 4.898, -456.706)
 max_force = 1961310000.0
+steers = false
 
 [node name="Thruster4" parent="Engines" index="3" unique_id=1319138669 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.7509, -32.3958, 83.3093)
 max_force = 265730000.0
+steers = false
 
 [node name="Thruster5" parent="Engines" index="4" unique_id=1126020942 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 76.5397, -50.2495, 83.3093)
 max_force = 265730000.0
+steers = false
 
 [node name="Thruster6" parent="Engines" index="5" unique_id=2135841167 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -76.751, -32.3958, 83.3093)
 max_force = 265730000.0
+steers = false
 
 [node name="Thruster7" parent="Engines" index="6" unique_id=2074384926 instance=ExtResource("3_gm65t")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -76.751, -50.2495, 83.3093)
 max_force = 265730000.0
+steers = false
+
+[node name="JetBowPort" parent="Engines" index="7" unique_id=1340277101 instance=ExtResource("3_gm65t")]
+transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 50, 0, 420)
+max_force = 760000000.0
+
+[node name="JetBowStarboard" parent="Engines" index="8" unique_id=1340285020 instance=ExtResource("3_gm65t")]
+transform = Transform3D(0, 0, 5, 0, 5, 0, -5, 0, 0, -50, 0, 420)
+max_force = 760000000.0
+
+[node name="JetBowTop" parent="Engines" index="9" unique_id=1340292939 instance=ExtResource("3_gm65t")]
+transform = Transform3D(5, 0, 0, 0, 0, -5, 0, 5, 0, 0, 45, 420)
+max_force = 760000000.0
+
+[node name="JetBowBottom" parent="Engines" index="10" unique_id=1340300858 instance=ExtResource("3_gm65t")]
+transform = Transform3D(-5, 0, 0, 0, 0, 5, 0, 5, 0, 0, -60, 420)
+max_force = 760000000.0
+
+[node name="JetSternPort" parent="Engines" index="11" unique_id=1340308777 instance=ExtResource("3_gm65t")]
+transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 127, 0, -420)
+max_force = 760000000.0
+
+[node name="JetSternStarboard" parent="Engines" index="12" unique_id=1340316696 instance=ExtResource("3_gm65t")]
+transform = Transform3D(0, 0, 5, 0, 5, 0, -5, 0, 0, -127, 0, -420)
+max_force = 760000000.0
+
+[node name="JetSternTop" parent="Engines" index="13" unique_id=1340324615 instance=ExtResource("3_gm65t")]
+transform = Transform3D(5, 0, 0, 0, 0, -5, 0, 5, 0, 0, 68, -420)
+max_force = 760000000.0
+
+[node name="JetSternBottom" parent="Engines" index="14" unique_id=1340332534 instance=ExtResource("3_gm65t")]
+transform = Transform3D(-5, 0, 0, 0, 0, 5, 0, 5, 0, 0, -68, -420)
+max_force = 760000000.0
+
+[node name="JetBrakePort" parent="Engines" index="15" unique_id=1340340453 instance=ExtResource("3_gm65t")]
+transform = Transform3D(-5, 0, 0, 0, 5, 0, 0, 0, -5, 92, 0, 120)
+max_force = 700000000.0
+steers = false
+
+[node name="JetBrakeStarboard" parent="Engines" index="16" unique_id=1340348372 instance=ExtResource("3_gm65t")]
+transform = Transform3D(-5, 0, 0, 0, 5, 0, 0, 0, -5, -92, 0, 120)
+max_force = 700000000.0
+steers = false
 
 [node name="Crew" parent="." index="3" unique_id=1064126352]
 max_crew = 1000
@@ -169,6 +219,18 @@ other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 [node name="Helm" parent="Consoles/Helm" index="0" node_paths=PackedStringArray("ship")]
 ship = NodePath("../../..")
 system_node_path = NodePath("../../../Engines")
+
+[node name="PID_X" parent="Consoles/Helm/Helm/PIDS" index="3" unique_id=1563815103]
+kp = 1.0
+
+[node name="PID_rotate_break_X" parent="Consoles/Helm/Helm/PIDS" index="6" unique_id=669983088]
+kp = 10.0
+
+[node name="PID_rotate_break_Y" parent="Consoles/Helm/Helm/PIDS" index="7" unique_id=392531854]
+kp = 10.0
+
+[node name="PID_rotate_break_Z" parent="Consoles/Helm/Helm/PIDS" index="8" unique_id=623146296]
+kp = 10.0
 
 [node name="Turret1" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" unique_id=1147126522 instance=ExtResource("9_j3hfg")]
 
@@ -252,8 +314,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4000, 0, 0)
 [node name="Waypoint4" type="Marker3D" parent="PatrolRoutes/Escort" index="3" unique_id=756033341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -500, -4000)
 
+[node name="CapitalDocking" type="Node3D" parent="." index="14" unique_id=731904562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -517.3)
+script = ExtResource("11_docking")
+
 [editable path="Consoles/Bridge"]
 [editable path="Consoles/Helm"]
+[editable path="Consoles/Helm/Helm"]
 [editable path="Consoles/Turret1"]
 [editable path="Consoles/Turret2"]
 [editable path="Consoles/Turret3"]

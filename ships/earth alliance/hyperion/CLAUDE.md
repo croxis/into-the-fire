@@ -10,18 +10,19 @@ The EASS Hyperion, a capital ship (`hyperion.tscn`; hull in `hyperion_ship.tscn`
   launched fighters with the carrier's basis, not its own node's. `PatrolRoutes/Escort` (a ring) wasn't
   turned. Bays: `Spawner/Bay1..3` launch and dock, one ship each, with two `Approach*` markers apiece
   (`small_craft_bays`; the inherited `Area3DDock` has no shapes since deck control, 2026-11-30). `test_capital_thrust.gd` checks nose, main engines and launch facing.
-- **Engines** (owner, 2026-11-29): 2 g at most with all thrusters together, and no reverse thrust: it
-  brakes by flip and burn (autobreak turns the main axis into the motion and burns within 10 degrees,
-  `HelmCapability.flip_and_burn`). Three main engines and four small thrusters keep the owner's 10:1
-  `max_force` ratio; a thruster pushes `max_force` x its node's scale (20 and 5 here), so `max_force` is
-  2.657e9 and 2.657e8 N. Values need tuning.
-- **Rotation**: each thruster fires by its own torque (`Engines.request_thrust`). `Ship.thrust` measures
-  lever arms with the `Engines` node's transform: without it (until 2026-11-29) its turned `Engines`
-  mirrored every arm and it turned opposite the key (`test_capital_thrust.gd`). All seven push along one
-  axis, so it can't roll and pitches one way only: more maneuvering thrusters are content to add.
+- **Engines** (owner, 2026-11-29): 2 g at most with all engines together; it brakes by flip and burn
+  (autobreak turns the main axis into the motion and burns within 10 degrees, `HelmCapability.flip_and_burn`).
+  A thruster pushes `max_force` x its node's scale. Values need tuning.
+- **Manoeuvring jets** (owner, 2026-12-20: to line up with a dock): `Engines/Jet*`. Eight at bow and stern
+  (420 m from the middle, 3.8e9 N each) slide it sideways and up or down (0.9 m/s²) and turn it in pairs that
+  cancel out, so a turn adds no speed; the engines have `steers` off. Two brake it (0.83 m/s²), under
+  `FLIP_SHARE` of the main engines so autobreak and NPCs still flip. Autobreak uses the jets alone when they can
+  stop it in 40 s (`JET_STOP_SECONDS`). It can't roll. Its helm's PID gains are in `hyperion.tscn` (none until
+  2026-12-20, so autospin did nothing). `Ship.thrust` measures lever arms with the `Engines` node's transform
+  (it is turned half a turn).
 - **Inertia** is set (`inertia`) from its 255 x 270 x 1017 m hull as a solid box of its 8.4e9 kg; Jolt's
-  default was the mass itself, which would spin it at tens of rad/s². A main-engine yaw turns it about
-  0.3 deg/s², a 180 degree flip in about 50 s.
+  default was the mass itself, which would spin it at tens of rad/s². Its jets turn it about 0.24
+  deg/s², a 180 degree flip in about a minute.
 - **Consoles**: Bridge (min rank 5), Helm (3, bound to `Engines`), ReadyRoom
   (`ship_systems/workstations/CLAUDE.md`). Tests: `test_capital_consoles.gd`, `test_capital_thrust.gd`.
 - **Turrets**: 10 under `Guns` (`hyperionturret.gd`, `Turret`: a tick-driven gimbal, traverse and

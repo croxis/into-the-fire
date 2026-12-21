@@ -1,22 +1,25 @@
-#@tool
-extends MeshInstance3D
-## Babylon 5's rotating section. Its angle is worked out from server time, not
+class_name RotatingSection
+extends Node3D
+## A ship's or station's rotating section (Babylon 5's cylinder, a trade
+## station's ring): put it on the node that turns, with everything that turns
+## below it. Its angle is worked out from server time, not
 ## added up frame by frame, so every machine shows the same angle for the same
-## moment: the server by its tick, a client at the tick it draws the station
+## moment: the server by its tick, a client at the tick it draws the object
 ## at (SnapshotClock, about 100 ms in the past). Added up on each machine and
 ## synced once a second, the angles drifted apart and snapped, and a ship held
 ## by a launch arm was shown off its arm.
 ##
-## It turns about its local Z, the station's long axis: like every ship, Babylon 5
-## points its nose (the cobra bays) along -Z.
-
+## It turns about its local Z, the object's long axis: every ship and station
+## points its nose along -Z. A negative rpm turns it the other way. Nothing
+## needs syncing unless rpm changes during play (Babylon 5 syncs its).
 ##
-## Its hull (the bodies of Main_Cylinder and Neck_Section) turns on ticks, not
+## Its hull (every PhysicsBody3D below it) turns on ticks, not
 ## with the drawing: kinematic, placed each tick at the tick's angle on the
-## station's place (its rails' when it rides them), so Jolt turns it over the
+## object's place after the step (its rails' when it rides them, its flight's
+## when it flies), so Jolt turns it over the
 ## step and a touching ship is carried along. Turned every frame as static
-## bodies, they teleported (0.8 m a tick at the cylinder's skin). OrbitRails
-## leaves these bodies to it (OrbitRails.PLACES_ITS_HULL).
+## bodies, they teleported (0.8 m a tick at Babylon 5's skin). OrbitRails and
+## CarriedHull leave these bodies to it (OrbitRails.PLACES_ITS_HULL).
 
 ## Farther than this from where Jolt has it, a hull body is moved at once
 ## (first placed, or its station put somewhere new), not swept there.
@@ -46,7 +49,6 @@ func _exit_tree() -> void:
 
 
 func _ready():
-	name = 'rotation'
 	_start_angle = rotation.z
 	if free_running:
 		return
@@ -70,15 +72,15 @@ func _process(delta):
 
 
 ## Places its hull where it is after this machine's [param tick]: on the
-## station's place then (its rails' on a client, as OrbitRails), turned to the
+## object's place then (_object_after), turned to the
 ## angle at the start of the next tick.
-func _on_tick(_dt: float, tick: int) -> void:
+func _on_tick(dt: float, tick: int) -> void:
 	var station := _station()
 	if station == null or _hull.is_empty():
 		return
 	var rails := station.get_component(OrbitRails) as OrbitRails
 	var at := rails.tick_here(tick) if rails else float(tick)
-	var station_to := rails.transform_after(at) if rails and rails.is_active() else station.global_transform
+	var station_to := rails.transform_after(at) if rails and rails.is_active() else _object_after(station, dt)
 	var on_station: Transform3D = station.global_transform.affine_inverse() * (get_parent() as Node3D).global_transform
 	var turned := transform
 	turned.basis = Basis.from_euler(Vector3(rotation.x, rotation.y, angle_at(_start_angle, rpm, at + 1, NetworkTime.ticktime))) \
@@ -99,6 +101,20 @@ static func _place(rid: RID, to: Transform3D) -> void:
 		PhysicsServer3D.body_set_mode(rid, PhysicsServer3D.BODY_MODE_KINEMATIC)
 	else:
 		PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM, to)
+
+
+## Where [param of], not on rails, is after the coming step of [param dt], as
+## CarriedHull has it for the rest of the hull: a flying ship moves on at its
+## velocity (it ticks before its sections, so that is this tick's), one drawn
+## here from snapshots at its drawn velocity; a still station stays.
+static func _object_after(of: SpaceObject, dt: float) -> Transform3D:
+	var ship := of as Ship
+	if ship == null or ship.is_station:
+		return of.global_transform
+	if ship.snapshots.is_drawn_here():
+		return Transform3D(ship.global_basis, ship.global_position + ship.snapshots.velocity() * dt)
+	var state := PhysicsServer3D.body_get_direct_state(ship.get_rid())
+	return ship.global_transform if ship.freeze or state == null else CarriedHull.after_step(state, dt)
 
 
 func _station() -> SpaceObject:

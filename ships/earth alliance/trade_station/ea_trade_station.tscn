@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://sm2p6i3f1d82"]
+
+[ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_e7ss6"]
+[ext_resource type="PackedScene" uid="uid://cw2wa2rd1nwad" path="res://ships/earth alliance/trade_station/ea_outpost_fix.glb" id="2_8fsea"]
+[ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="2_b6r4q"]
+[ext_resource type="Resource" uid="uid://bpsw7c4dywx2f" path="res://ship_systems/sensors/ea_station_suite.tres" id="2_juguk"]
+[ext_resource type="PackedScene" uid="uid://c10wfajfppypm" path="res://ships/earth alliance/trade_station/ea_outpost_rot.glb" id="3_iho7q"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="3_juguk"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="4_0k2ot"]
+[ext_resource type="Script" uid="uid://bmf6p1656luf0" path="res://ships/rotating_section.gd" id="4_4xh62"]
+[ext_resource type="PackedScene" uid="uid://eo2m7y5ei4nq" path="res://ship_systems/docks/capital_dock.tscn" id="9_0k2ot"]
+[ext_resource type="Shape3D" uid="uid://c878bhthpha3h" path="res://ships/earth alliance/trade_station/collision/ea_outpost_fix.shape" id="10_fix"]
+[ext_resource type="Shape3D" uid="uid://cqqaiq3p2eo5b" path="res://ships/earth alliance/trade_station/collision/ea_outpost_rot.shape" id="11_rot"]
+[ext_resource type="Script" path="res://ships/earth alliance/hyperion/spawner.gd" id="12_spawner"]
+[ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="13_rails"]
+[ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="14_route"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8fsea"]
+size = Vector3(88.6387378099389, 27.87883266559311, 20.814653592378814)
+
+[node name="EA Trade Station" unique_id=2038804726 groups=["station"] instance=ExtResource("1_e7ss6")]
+camera_path = NodePath("rotation/CnC/Camera3D")
+ship_class = "EA Trade Station"
+is_station = true
+has_spawn_points = true
+sensor = ExtResource("2_juguk")
+small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1")])
+max_health = 8000
+
+[node name="Crew" parent="." index="3" unique_id=1064126352]
+max_crew = 5000
+
+[node name="Spawner" parent="." index="6" unique_id=316759190]
+script = ExtResource("12_spawner")
+
+[node name="Bay1" type="Area3D" parent="Spawner" index="0" unique_id=604417283]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawner/Bay1" index="0" unique_id=1483529408]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -238.4250000000029)
+shape = SubResource("BoxShape3D_8fsea")
+
+[node name="ApproachFront" type="Marker3D" parent="Spawner/Bay1" index="1" unique_id=1190846275]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -800)
+
+[node name="StationCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1280124941 instance=ExtResource("2_b6r4q")]
+min_rank = 5
+priority = 10
+camera_path = NodePath("../../rotation/CnC/Camera3D")
+
+[node name="CapabilityCommand" parent="Consoles/StationCommand" index="0" unique_id=1583432735 node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+
+[node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=41340351 instance=ExtResource("3_juguk")]
+
+[node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=572930439 instance=ExtResource("4_0k2ot")]
+
+[node name="ea_outpost_fix2" parent="." index="10" unique_id=1292187234 instance=ExtResource("2_8fsea")]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ea_outpost_fix2" index="1" unique_id=870215394]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ea_outpost_fix2/StaticBody3D" index="0" unique_id=1355920468]
+shape = ExtResource("10_fix")
+
+[node name="rotation" type="Node3D" parent="." index="11" unique_id=659622628]
+script = ExtResource("4_4xh62")
+
+[node name="ea_outpost_rot2" parent="rotation" index="0" unique_id=895504459 instance=ExtResource("3_iho7q")]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="rotation/ea_outpost_rot2" index="1" unique_id=436708112]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="rotation/ea_outpost_rot2/StaticBody3D" index="0" unique_id=1927350641]
+shape = ExtResource("11_rot")
+
+[node name="CnC" type="Node3D" parent="rotation" index="1" unique_id=258146907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 440, -68)
+
+[node name="Camera3D" type="Camera3D" parent="rotation/CnC" index="0" unique_id=1649203587]
+near = 0.3
+far = 50000.0
+
+[node name="CapitalDock" parent="." index="12" unique_id=397743604 instance=ExtResource("9_0k2ot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -170.98416801683504, -0.14203722272856112, -280.88979016880626)
+
+[node name="CapitalDock2" parent="." index="13" unique_id=965764087 instance=ExtResource("9_0k2ot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170.98399999999674, -0.1420000000071013, -280.8899999999994)
+
+[node name="OrbitRails" type="Node3D" parent="." index="14" unique_id=1507732894]
+script = ExtResource("13_rails")
+
+[node name="PatrolRoutes" type="Node3D" parent="." index="15" unique_id=690238175]
+
+[node name="Inner" type="Node3D" parent="PatrolRoutes" index="0" unique_id=1216859403]
+script = ExtResource("14_route")
+
+[node name="Waypoint1" type="Marker3D" parent="PatrolRoutes/Inner" index="0" unique_id=312985640]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6000, 0, 0)
+
+[node name="Waypoint2" type="Marker3D" parent="PatrolRoutes/Inner" index="1" unique_id=1874406521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1500, 800, 5000)
+
+[node name="Waypoint3" type="Marker3D" parent="PatrolRoutes/Inner" index="2" unique_id=955120378]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5000, 0, 3500)
+
+[node name="Waypoint4" type="Marker3D" parent="PatrolRoutes/Inner" index="3" unique_id=2066319457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5000, -800, -3500)
+
+[node name="Waypoint5" type="Marker3D" parent="PatrolRoutes/Inner" index="4" unique_id=783640192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1500, 0, -6000)
+
+[editable path="Consoles/StationCommand"]

@@ -61,7 +61,15 @@ radius_km = 0.5
 orbit = SubResource("Resource_gate_orbit")
 reference_radius_km = 100.0
 
+[sub_resource type="Resource" id="Resource_io_station"]
+script = ExtResource("1_ao587")
+id = &"io_station"
+parent_id = &"jump_gate"
+radius_km = 0.5
+offset = Vector3(0, 0, -50000)
+reference_radius_km = 100.0
+
 [resource]
 script = ExtResource("2_1oijj")
-bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate")])
+bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate"), SubResource("Resource_io_station")])
 metadata/_custom_type_script = "uid://cb53li22qtsvc"

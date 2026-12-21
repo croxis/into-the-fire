@@ -3,11 +3,13 @@ extends SceneTree
 ## version within an error budget in metres (CollisionSimplifier).
 ##
 ##   godot --headless --path . -s tools/simplify_collision.gd -- \
-##       <scene> <budget in m> <source .shape> <node path> [<source .shape> <node path> ...]
+##       <scene> <budget in m> <source> <node path> [<source> <node path> ...]
 ##
-## Each source is the full-detail shape; the node path is the CollisionShape3D
-## in <scene> it belongs to, which gives its scale in the game world. The
-## result goes to collision/<same file name> beside the source, keeping that
+## Each source is the full-detail shape (a .shape), or a model (.glb, .tscn)
+## whose meshes' triangles are taken, in the model's own frame; the node path is the CollisionShape3D
+## in <scene> it belongs to, which gives its scale in the game world (for a
+## model with no CollisionShape3D yet, the model's own node). The
+## result goes to collision/<same name>.shape beside the source, keeping that
 ## file's uid when it already exists. Point the CollisionShape3D at it in the
 ## editor. Sources are never changed, so running again starts from full detail.
 ##
@@ -18,6 +20,12 @@ extends SceneTree
 ##       Reactor_Section/StaticBody3D/CollisionShape3D \
 ##       "res://ships/earth alliance/babylon 5/babylon_5_scale_main_cylinder.shape" \
 ##       rotation/Main_Cylinder/StaticBody3D/__272572
+##
+## The trade station:
+##   godot --headless --path . -s tools/simplify_collision.gd -- \
+##       "res://ships/earth alliance/trade_station/ea_trade_station.tscn" 2 \
+##       "res://ships/earth alliance/trade_station/ea_outpost_fix.glb" ea_outpost_fix2 \
+##       "res://ships/earth alliance/trade_station/ea_outpost_rot.glb" rotation/ea_outpost_rot2
 
 
 func _init() -> void:
@@ -42,7 +50,7 @@ func _run() -> void:
 
 
 func _simplify(scene: Node3D, source_path: String, node_path: String, budget: float) -> bool:
-	var source := load(source_path) as ConcavePolygonShape3D
+	var source := _source(source_path)
 	var node := scene.get_node_or_null(node_path) as Node3D
 	if source == null or node == null:
 		push_error("%s or %s not found" % [source_path, node_path])
@@ -51,7 +59,7 @@ func _simplify(scene: Node3D, source_path: String, node_path: String, budget: fl
 	var scale := maxf(s.x, maxf(s.y, s.z))  # Errors in the most stretched direction.
 	var start := Time.get_ticks_msec()
 	var picked := CollisionSimplifier.pick(source.get_faces(), scale, budget)
-	var out_path := source_path.get_base_dir().path_join("collision").path_join(source_path.get_file())
+	var out_path := source_path.get_base_dir().path_join("collision").path_join(source_path.get_file().get_basename() + ".shape")
 	var shape := source.duplicate() as ConcavePolygonShape3D  # Keeps backface_collision etc.
 	shape.set_faces(picked.faces)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_path.get_base_dir()))
@@ -72,3 +80,26 @@ func _simplify(scene: Node3D, source_path: String, node_path: String, budget: fl
 			source_path.get_file(), before, after, 100.0 * after / before, picked.level,
 			picked.error, budget, Time.get_ticks_msec() - start, out_path, ResourceUID.id_to_text(uid)])
 	return true
+
+
+## The full-detail shape at [param path]: a shape file's, or one made of every
+## triangle of a model's meshes.
+func _source(path: String) -> ConcavePolygonShape3D:
+	var resource := load(path)
+	if resource is ConcavePolygonShape3D or not resource is PackedScene:
+		return resource as ConcavePolygonShape3D
+	var model: Node = (resource as PackedScene).instantiate()
+	var faces := PackedVector3Array()
+	_add_faces(model, Transform3D.IDENTITY, faces)
+	model.free()
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	return shape
+
+
+func _add_faces(node: Node, above: Transform3D, faces: PackedVector3Array) -> void:
+	var at := above * (node as Node3D).transform if node is Node3D else above
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh:
+		faces.append_array(at * (node as MeshInstance3D).mesh.get_faces())
+	for child in node.get_children():
+		_add_faces(child, at, faces)

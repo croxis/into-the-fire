@@ -4,7 +4,7 @@ A persistent, self-hosted 3D space combat and trading sandbox set in Babylon 5, 
 general sci-fi spaceship engine with Babylon 5 as the default mod. Early development: many systems are partial
 or stubbed.
 
-Docs: `documentation/` (`netcode.md`, `testing.md`, `content_registry.md`, `factions.md`, `scenarios.md`,
+Docs: `documentation/` (`netcode.md`, `testing.md`, `content_registry.md`, `ships_and_stations.md`, `factions.md`, `scenarios.md`,
 `command_line.md`, `sqlite.md`).
 Design doc (target architecture, decisions, open questions): https://claude.ai/artifact/SbiKWXHGRsfhgvoeBBGW7J
 Folders with their own `CLAUDE.md` (loaded when you work there): `ships/` (flight, own-ship prediction,

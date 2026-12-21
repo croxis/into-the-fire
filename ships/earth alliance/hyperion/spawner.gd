@@ -1,12 +1,11 @@
 extends Node3D
-## The Hyperion's launch bays (Bay1..Bay3, Area3Ds under this node).
+## A carrier's launch bays (Bay1, Bay2, ...: Area3Ds under this node): the
+## Hyperion's three, a trade station's one.
 ##
 ## Follows the launch contract Ship.request_launch expects (see also Babylon 5's
 ## spawner): find_free_spawner() returns [launch_point, position], or [] when no
 ## bay is free. Here the launch point is this node, and spawn_ship() launches the
 ## fighter from the bay that was found.
-
-const BAY_COUNT := 3
 
 ## A closed hangar launches nothing (for damage or lockdowns later).
 @export var bays_closed := false
@@ -21,17 +20,24 @@ func find_free_spawner(allowed := Callable()) -> Array:
 	if bays_closed:
 		return []
 	# Try each bay once. When all are busy, say so instead of looping forever.
-	for _i in BAY_COUNT:
+	var count := find_children("Bay*", "Area3D", false).size()
+	for _i in count:
 		var candidate: Area3D = get_node("Bay" + str(bay))
-		bay = bay % BAY_COUNT + 1
-		if candidate.get_overlapping_bodies().is_empty() and (not allowed.is_valid() or allowed.call(candidate)):
+		bay = bay % count + 1
+		if candidate.get_overlapping_bodies().all(_is_ours) and (not allowed.is_valid() or allowed.call(candidate)):
 			_launch_bay = candidate
 			return [self, candidate.global_position]
 	return []
 
 
+## Whether [param body] is part of the carrier: hull at the bay's edge isn't a
+## ship in the way.
+func _is_ours(body: Node) -> bool:
+	return body == get_parent() or get_parent().is_ancestor_of(body)
+
+
 ## Launches [param ship] from the bay found last. Placeholder flight: it faces
-## the way the Hyperion faces and keeps the Hyperion's velocity, so the carrier
+## the way the carrier faces and keeps the carrier's velocity, so the carrier
 ## doesn't run it over. Tune launch direction and speed here.
 func spawn_ship(ship: Ship) -> void:
 	var carrier := get_parent() as RigidBody3D
