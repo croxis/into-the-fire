@@ -315,6 +315,8 @@ func test_a_format_4_save_gets_an_empty_economy_and_keeps_money_from_then_on() -
 		if table in EconomySave.REWRITTEN + ["transfers", "transfer_checkpoints", "faction_audit"]:
 			undo.append(["DROP TABLE " + table])
 	assert_eq(undo.size(), 9)
+	for column in ["qx", "qy", "qz", "qw"]:  # Format 7's.
+		undo.append(["ALTER TABLE object_rails DROP COLUMN " + column])
 	assert_eq(store.transaction(undo + [store.version_statement(4)]), OK)
 	assert_eq(WorldSave.migrate(store), OK)
 	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)

@@ -74,6 +74,8 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 		if rails:
 			rails.body_id = record.rails.body_id  # Placed on its body as it enters the system.
 			rails.offset = record.rails.offset
+			if record.rails.turn != null:
+				object.quaternion = record.rails.turn
 		else:
 			push_error("Records: %s has no OrbitRails to ride %s" % [record.content_id, record.rails.body_id])
 	if record.jump_drive:
@@ -188,6 +190,7 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 		r.rails = ObjectRecord.Rails.new()
 		r.rails.body_id = rails.body_id
 		r.rails.offset = rails.offset
+		r.rails.turn = rails.turn()
 	var drive := object.get_component(JumpDrive) as JumpDrive
 	if drive:
 		r.jump_drive = ObjectRecord.Drive.new()

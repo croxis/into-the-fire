@@ -74,6 +74,9 @@ class Hull:
 class Rails:
 	var body_id: StringName
 	var offset := Vector3.ZERO
+	## The turn it keeps as it rides (Quaternion); null: motion's, or not known
+	## (a save before format 7: WorldBuilder takes the scenario's).
+	var turn: Variant = null
 
 
 ## Its jump drive's opening (JumpDrive: TimedEffect's target and start tick,

@@ -148,7 +148,11 @@ func test_a_save_from_before_holds_opens_with_the_scenarios_stock() -> void:
 	_market(world).hold.remove(WATER, 100)
 	assert_eq(world.saver.save_now(), OK)
 	_stop(world)
-	assert_eq(store.transaction([["DROP TABLE object_cargo"], store.version_statement(5)]), OK)
+	var undo := [["DROP TABLE object_cargo"]]
+	for column in ["qx", "qy", "qz", "qw"]:  # Format 7's.
+		undo.append(["ALTER TABLE object_rails DROP COLUMN " + column])
+	undo.append(store.version_statement(5))
+	assert_eq(store.transaction(undo), OK)
 	assert_eq(WorldSave.migrate(store), OK)
 	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
 	assert_eq(_market(_continue()).stock(WATER), full, "as that game did")

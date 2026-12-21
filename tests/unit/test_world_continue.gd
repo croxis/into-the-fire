@@ -339,3 +339,53 @@ func test_an_object_a_migration_adds_but_cannot_build_is_still_saved() -> void:
 	assert_eq(WorldSave.save(galaxy, store, 6000, galaxy.saver.objects), OK)
 	assert_eq(store.query("SELECT content_id FROM objects WHERE name = 'Parked'"), [{"content_id": "gone:corvette"}],
 			"saved with the migration's name: built once its mod is back, never lost")
+
+
+## name -> turn of everything on rails in [param galaxy].
+func _turns(galaxy: Galaxy) -> Dictionary:
+	var out := {}
+	for system in galaxy.zones.systems():
+		for o: SpaceObject in system.get_objects():
+			var rails := o.get_component(OrbitRails) as OrbitRails
+			if rails and rails.is_active():
+				out[String(o.name)] = o.global_basis.get_rotation_quaternion()
+	return out
+
+
+## A sandbox saved with its gate turned [param by] radians since; the turns it had.
+func _save_turned(by := 0.0) -> Dictionary:
+	var first := _galaxy()
+	assert_true(first.start_new_world())
+	if by:
+		var gate: SpaceObject = first.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5 Jump Gate")
+		(gate.get_component(OrbitRails) as OrbitRails)._basis = Basis(Vector3.UP, by)
+		await Ticks.run(1, 0)
+	var turns := _turns(first)
+	assert_eq(WorldSave.save(first, store, 1), OK)
+	remove_child(first)
+	first.free()
+	return turns
+
+
+func _assert_turns(want: Dictionary) -> void:
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	var got := _turns(galaxy)
+	assert_gt(want.size(), 2, "stations and gates")
+	for n: String in want:
+		assert_lt((got[n] as Quaternion).angle_to(want[n]), 0.001, "%s faces the way it did" % n)
+
+
+func test_stations_and_gates_on_rails_keep_their_turn() -> void:
+	_assert_turns(await _save_turned(1.0))
+
+
+func test_a_save_from_before_turns_were_kept_takes_them_from_its_scenario() -> void:
+	var want := await _save_turned()
+	var undo := []
+	for column in ["qx", "qy", "qz", "qw"]:
+		undo.append(["ALTER TABLE object_rails DROP COLUMN " + column])
+	undo.append(store.version_statement(6))
+	assert_eq(store.transaction(undo), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	_assert_turns(want)

@@ -35,7 +35,8 @@ const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS object_systems (object_id BIGINT, place BIGINT, points DOUBLE PRECISION,"
 			+ " PRIMARY KEY (object_id, place))",
 	"CREATE TABLE IF NOT EXISTS object_rails (object_id BIGINT PRIMARY KEY, body_id TEXT,"
-			+ " ox DOUBLE PRECISION, oy DOUBLE PRECISION, oz DOUBLE PRECISION)",
+			+ " ox DOUBLE PRECISION, oy DOUBLE PRECISION, oz DOUBLE PRECISION,"
+			+ " qx DOUBLE PRECISION, qy DOUBLE PRECISION, qz DOUBLE PRECISION, qw DOUBLE PRECISION)",
 	"CREATE TABLE IF NOT EXISTS object_jump_drive (object_id BIGINT PRIMARY KEY, target BIGINT,"
 			+ " since_tick BIGINT, direction BIGINT)",
 	CARGO_TABLE,
@@ -52,7 +53,7 @@ const COLUMNS := {
 	"object_motion": ["object_id", "px", "py", "pz", "qx", "qy", "qz", "qw", "vx", "vy", "vz", "wx", "wy", "wz"],
 	"object_hull": ["object_id", "hull"],
 	"object_systems": ["object_id", "place", "points"],
-	"object_rails": ["object_id", "body_id", "ox", "oy", "oz"],
+	"object_rails": ["object_id", "body_id", "ox", "oy", "oz", "qx", "qy", "qz", "qw"],
 	"object_jump_drive": ["object_id", "target", "since_tick", "direction"],
 	"object_cargo": ["object_id", "good_id", "units"],
 	"object_crew": ["object_id", "pilot_id", "place", "name", "faction_id", "rank", "on_duty", "wing",
@@ -254,6 +255,8 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			r.rails = ObjectRecord.Rails.new()
 			r.rails.body_id = StringName(row.body_id)
 			r.rails.offset = Vector3(row.ox, row.oy, row.oz)
+			if row.get("qw") != null:  # Null: a save from before format 7.
+				r.rails.turn = Quaternion(row.qx, row.qy, row.qz, row.qw)
 	for row in _rows(store, "object_jump_drive", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -333,8 +336,10 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 		if not systems.is_empty():
 			out["object_systems"] = systems
 	if r.rails:
-		out["object_rails"] = [[id, String(r.rails.body_id), r.rails.offset.x, r.rails.offset.y,
-				r.rails.offset.z]]
+		var row := [id, String(r.rails.body_id), r.rails.offset.x, r.rails.offset.y, r.rails.offset.z]
+		var turn: Variant = r.rails.turn
+		row.append_array([null, null, null, null] if turn == null else [turn.x, turn.y, turn.z, turn.w])
+		out["object_rails"] = [row]
 	if r.jump_drive:
 		out["object_jump_drive"] = [[id, r.jump_drive.target, r.jump_drive.since_tick, r.jump_drive.direction]]
 	if r.cargo and not r.cargo.units.is_empty():

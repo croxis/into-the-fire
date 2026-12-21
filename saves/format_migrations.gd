@@ -37,6 +37,12 @@ static func steps() -> Array:
 		# known, so a station opens with its scenario's stock, as it did then.
 		{to = 6, name = "cargo holds", statements = func(_store: SaveStore) -> Array:
 			return [[ObjectSave.CARGO_TABLE]]},
+		# The turn of what rides rails (2026-12-21). Null: not known, so the
+		# scenario's. A save with no object tables has none to change.
+		{to = 7, name = "turns on rails", statements = func(store: SaveStore) -> Array:
+			return ["qx", "qy", "qz", "qw"].map(func(column: String) -> Array:
+				return ["ALTER TABLE object_rails ADD COLUMN %s DOUBLE PRECISION" % column]) \
+						if store.has_table("object_rails") else []},
 	]
 
 

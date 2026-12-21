@@ -114,6 +114,8 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	var records: Array[ObjectRecord] = _saved.objects.records if from_save \
 			else ScenarioLoader.to_records(_scenario, Content.registry, _galaxy.factions, _galaxy.ids,
 					WorldSpawner.ephemerides_of(systems))
+	if from_save:
+		_turn_as_scenario(records)
 	var placed := WorldSpawner.spawn_all(records, systems, Content.registry, _galaxy.factions,
 			_galaxy.multiplayer.get_unique_id(), _galaxy.state.air_groups)
 	if from_save:
@@ -138,6 +140,17 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_galaxy.add_child(director)
 	_scenes = null  # Placed ships (and the wave director) hold their own references now.
 	built.emit()
+
+
+## Gives what rides rails in [param records] from a save that didn't keep its
+## turn (before format 7) the one the scenario places it with.
+func _turn_as_scenario(records: Array[ObjectRecord]) -> void:
+	for r in records:
+		if r.rails == null or r.rails.turn != null:
+			continue
+		var i := r.object_id - 1  # As in _set_up_economy.
+		if i < _scenario.ships.size() and _scenario.ships[i].content_id == r.content_id:
+			r.rails.turn = Quaternion.from_euler(_scenario.ships[i].rotation_degrees * PI / 180.0)
 
 
 ## The scenario's money and markets. Accounts open with starting money once, so a

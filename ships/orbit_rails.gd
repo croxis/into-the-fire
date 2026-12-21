@@ -69,6 +69,11 @@ func is_active() -> bool:
 	return _active
 
 
+## The turn it keeps as it rides. Not the node's, which physics rounds.
+func turn() -> Quaternion:
+	return (_basis if _active else object.global_basis).get_rotation_quaternion()
+
+
 func get_state() -> Variant:
 	if body_id == &"":
 		return null

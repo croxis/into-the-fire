@@ -67,6 +67,7 @@ func _station() -> ObjectRecord:
 	r.rails = ObjectRecord.Rails.new()
 	r.rails.body_id = &"b5:epsilon_3"
 	r.rails.offset = Vector3(0, 0, 50000.5)
+	r.rails.turn = Quaternion(Vector3.UP, 2.5)
 	r.health = ObjectRecord.Hull.new()
 	r.health.hull = 1000000
 	return r
@@ -113,6 +114,7 @@ func test_objects_come_back_from_the_save_with_every_component() -> void:
 	assert_null(station.motion, "on rails: the rails place it")
 	assert_eq(station.rails.body_id, &"b5:epsilon_3")
 	assert_eq(station.rails.offset, Vector3(0, 0, 50000.5))
+	assert_eq(station.rails.turn, Quaternion(Vector3.UP, 2.5), "it keeps its turn, which the rails do not set")
 	assert_null(station.jump_drive, "no drive: its scene's defaults")
 	assert_eq(station.crew.size(), 0)
 
