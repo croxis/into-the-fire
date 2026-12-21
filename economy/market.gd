@@ -22,7 +22,7 @@ var content: ContentRegistry
 var hold: CargoHold:
 	get:
 		if _hold == null and object:
-			_hold = object.get_component(CargoHold) as CargoHold
+			_hold = object.cargo
 		return _hold
 var _hold: CargoHold
 var _shown := {}  # Clients: the offers the server sent.
@@ -152,7 +152,7 @@ static func open_to(character: Character) -> Market:
 ## Only a ship with a cargo hold pays: a warship is no trader. One who can't
 ## pay it all pays what they have, so they can still dock to sell their cargo.
 func charge_docking(ship: Ship) -> void:
-	if docking_fee <= 0 or ship.get_component(CargoHold) == null:
+	if docking_fee <= 0 or not ship.cargo.exists():
 		return
 	for c in ship.get_crew():
 		if DockingPolicy.piloted_by(c) != ship:
@@ -177,8 +177,8 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 	var ship := trader.current_ship
 	if Hostility.hostile(ship.faction, object.faction):
 		return "hostile ships don't trade here"
-	var cargo := ship.get_component(CargoHold) as CargoHold
-	if cargo == null:
+	var cargo := ship.cargo
+	if not cargo.exists():
 		return "no cargo hold"
 	if count < 1:
 		return "nothing to trade"
@@ -260,7 +260,7 @@ func _economy() -> Economy:
 
 ## Whether this machine works from the real hold: the server, not a client.
 func _deals() -> bool:
-	return hold != null and _is_server()
+	return hold != null and hold.exists() and _is_server()
 
 
 ## Client: field [param at] of what the server sent for [param good_id], or 0.

@@ -78,8 +78,8 @@ func purse_of(character: Character) -> Dictionary:
 	out.money = economy.wallet_of(character).balance
 	out.budget = economy.budget_left(character)
 	var ship := character.current_ship
-	var hold := ship.get_component(CargoHold) as CargoHold if ship and not ship.is_station else null
-	if hold:
+	var hold := ship.cargo if ship and not ship.is_station else null
+	if hold and hold.exists():
 		out.capacity = hold.capacity_m3
 		for id in hold.goods():
 			out.cargo[id] = hold.units(id)

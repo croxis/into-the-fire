@@ -111,11 +111,18 @@ func test_its_pilot_sees_it_from_a_chase_camera() -> void:
 			"switching views stays on it (no Starfury cockpit cameras)")
 
 
+## Small ships that are not fighters: unarmed, and bound to their ship when they
+## enter the tree (console_virtual_helm.tscn), not in the scene.
+const CIVILIAN := [&"b5:ea_shuttle_cargo"]
+
+
 func test_every_fighter_has_sensors_and_a_bound_helm() -> void:
 	# Without a sensor an NPC never sees an enemy, so it never fights (Raiders
 	# sat beside Babylon 5 without firing); without its ship the helm has no
 	# flight assist and a launch from a carrier failed.
 	for id: StringName in Content.registry.ids(&"ship"):
+		if id in CIVILIAN:
+			continue
 		var craft := Content.instantiate(id) as Ship
 		if craft and not craft.is_station and not craft.is_capital:
 			assert_not_null(craft.sensor, "%s sees" % id)
@@ -131,6 +138,8 @@ func test_every_fighters_guns_fire_forwards() -> void:
 	# The guns of a new hull start with no values and their +z (the way they
 	# fire) aft: such a fighter never shoots.
 	for id: StringName in Content.registry.ids(&"ship"):
+		if id in CIVILIAN:
+			continue
 		var craft := Content.instantiate(id) as Ship
 		if craft == null:
 			continue

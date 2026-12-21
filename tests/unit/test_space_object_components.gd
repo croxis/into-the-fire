@@ -37,7 +37,7 @@ func _object() -> SpaceObject:
 
 func test_found_in_scene_order_at_any_depth() -> void:
 	var o: SpaceObject = add_child_autofree(_object())
-	assert_eq(o.components().map(func(c: Node) -> String: return c.name), ["A", "B", "C"])
+	assert_eq(o.components().map(func(c: Node) -> String: return c.name), ["A", "B", "C", "CargoHold"])  # Its own hold, after the scene's
 
 
 func test_each_knows_its_object() -> void:
@@ -79,7 +79,7 @@ func test_a_component_of_a_nested_object_belongs_to_that_one() -> void:
 	var outer: SpaceObject = add_child_autofree(_object())
 	var inner := _object()
 	outer.add_child(inner)
-	assert_eq(outer.components().size(), 3)
+	assert_eq(outer.components().size(), 4, "A, B, C and its hold")
 	assert_eq(inner.get_node("A").object, inner)
 
 

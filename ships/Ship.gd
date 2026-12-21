@@ -847,6 +847,8 @@ func thrust(center_of_mass: Vector3, basis: Basis) -> Array[Vector3]:
 	for thruster in engines.thrusters:
 		var f: Vector3 = basis * thruster.force_vector
 		force += f
+		if thruster.trimmed:  # A gyroscope cancels its torque (Thruster.trimmed).
+			continue
 		# Where it sits in the ship's frame, with the Engines node's own transform:
 		# the Hyperion's is turned half a turn, and its position alone mirrored
 		# every lever arm, so each turn came out reversed (2026-11-29).

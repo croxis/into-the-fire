@@ -94,12 +94,14 @@ func refresh(market: Market, purse: Purse, me: Character) -> void:
 	var used := 0.0
 	for id: StringName in purse.cargo:
 		used += purse.cargo[id] * Content.registry.good(id).volume_m3
-	_hold_label.text = "Hold: %.1f of %.1f m³" % [used, purse.capacity] if purse.capacity > 0.0 \
-			else "This ship has no cargo hold"
+	var infinite: bool = purse.capacity < 0.0
+	_hold_label.text = "This ship has no cargo hold" if purse.capacity == 0.0 \
+			else "Hold: %.1f m³ (unlimited)" % used if infinite \
+			else "Hold: %.1f of %.1f m³" % [used, purse.capacity]
 	for id: StringName in _rows:
 		var row: Dictionary = _rows[id]
 		var aboard: int = purse.cargo.get(id, 0)
-		var fits := floori((purse.capacity - used + 1e-6) / Content.registry.good(id).volume_m3)
+		var fits := 0x7fffffff if infinite else floori((purse.capacity - used + 1e-6) / Content.registry.good(id).volume_m3)
 		row.price.text = str(market.price(id))
 		row.stock.text = str(market.stock(id))
 		row.wanted.text = str(market.buys_up_to(id))

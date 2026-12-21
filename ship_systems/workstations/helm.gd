@@ -11,6 +11,17 @@ class_name HelmCapability
 @export var rotation_throttle := Vector3()
 @export var throttle := Vector3()
 
+## A helm in a reusable console (console_virtual_helm.tscn) can't point at its
+## ship by path: the paths resolve inside that scene, before it has a ship above
+## it. So an unset ship is the one it sits in, and an unset system its Engines.
+func _ready() -> void:
+	super()
+	if ship == null:
+		ship = get_parent().get_parent().get_parent() as Ship  # Ship/Consoles/Console/Helm
+	if system == null and ship:
+		system = ship.get_node_or_null(^"Engines")
+
+
 ## Flip and burn (autobreak without reverse thrust): below this speed (m/s) it
 ## doesn't bother; it flips when its thrust against the motion is under this
 ## share of its main engines'; it burns once its main axis is within this

@@ -9,7 +9,8 @@ extends SpaceObjectComponent
 ## Server only: clients don't get its contents yet (no state sent; a trade
 ## screen will ask for them), and only the server changes them.
 
-## Space for cargo, in cubic metres.
+## Space for cargo, in cubic metres. 0: no hold. Below 0: infinite (testing; also
+## an asteroid that never runs out).
 @export var capacity_m3 := 0.0
 
 ## Where goods are looked up. Null: the game's (Content). Tests set their own.
@@ -74,7 +75,18 @@ func used_m3() -> float:
 	return used
 
 
+## Whether it is a real hold: not capacity 0.
+func exists() -> bool:
+	return capacity_m3 != 0.0
+
+
+func is_infinite() -> bool:
+	return capacity_m3 < 0.0
+
+
 func free_m3() -> float:
+	if is_infinite():
+		return INF
 	return maxf(capacity_m3 - used_m3(), 0.0)
 
 
@@ -84,6 +96,8 @@ func units_that_fit(good_id: StringName) -> int:
 	var volume := _volume_of(good_id)
 	if volume <= 0.0:
 		return 0
+	if is_infinite():
+		return 0x7fffffff
 	return maxi(floori((free_m3() + _EPSILON_M3) / volume), 0)
 
 

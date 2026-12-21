@@ -167,6 +167,40 @@ var _components: Array[SpaceObjectComponent] = []
 var _components_found := false
 
 
+## Its cargo space in cubic metres (owner, 2026-12-21): every object has a
+## CargoHold, a ship's goods, a station's stock, an asteroid's ore. 0: none (a
+## station that trades has one); -1: infinite (testing). Set it in the scene.
+@export var cargo_capacity_m3 := 0.0:
+	set(new_capacity):
+		cargo_capacity_m3 = new_capacity
+		if _cargo:
+			_cargo.capacity_m3 = new_capacity
+## Its hold: made when it enters the tree (a CargoHold already below it, from a
+## scene, is used instead), so the same on every machine.
+var cargo: CargoHold:
+	get:
+		_make_cargo()  # Asked before it entered the tree (a scenario stocking a station): made then.
+		return _cargo
+var _cargo: CargoHold
+
+
+func _make_cargo() -> void:
+	if _cargo != null:
+		return
+	for n in find_children("*", "", true, false):
+		if n is CargoHold and owning(n) == self:
+			_cargo = n
+			break
+	if _cargo == null:
+		_cargo = CargoHold.new()
+		_cargo.name = &"CargoHold"
+		add_child(_cargo)
+	if cargo_capacity_m3 != 0.0:
+		_cargo.capacity_m3 = cargo_capacity_m3
+	_components_found = false  # A list made before the hold existed misses it.
+	_components.clear()
+
+
 func _ready() -> void:
 	if not _health_set:
 		health = max_health
@@ -194,6 +228,7 @@ func _ready() -> void:
 
 
 func _enter_tree() -> void:
+	_make_cargo()
 	# Before its spawner sees it, so the first spawn already asks Interest.
 	if multiplayer.is_server():
 		interest.follow(self)

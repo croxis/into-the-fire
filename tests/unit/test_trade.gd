@@ -282,6 +282,6 @@ func test_docking_charges_its_fee_into_the_operating_fund() -> void:
 
 func test_a_ship_with_no_hold_docks_free() -> void:
 	market.docking_fee = 25
-	ship._components.erase(_cargo())  # As if its scene had none.
+	_cargo().capacity_m3 = 0.0  # As if its scene gave it no hold.
 	_dock_again()
 	assert_eq(_wallet().balance, 1000)

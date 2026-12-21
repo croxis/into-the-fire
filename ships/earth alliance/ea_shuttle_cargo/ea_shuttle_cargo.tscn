@@ -6,13 +6,13 @@
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_dqn6s"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_4nrnv"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/virtual_cockpit.tscn" id="6_cockpit"]
-[ext_resource type="Script" uid="uid://y01lcuum3lnm" path="res://economy/cargo_hold.gd" id="7_hold"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_4nrnv"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_q8cd4"]
 size = Vector3(24.046463121030683, 15.101337869621602, 50.09039153510912)
 
 [node name="EA Shuttle Cargo" unique_id=2038804726 instance=ExtResource("1_67dh1")]
+cargo_capacity_m3 = 1000.0
 mass = 725000.0
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0, -0.34)
@@ -90,6 +90,9 @@ max_force = 875000.0
 [node name="ConsoleCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=1280124941 instance=ExtResource("5_4nrnv")]
 camera_path = NodePath("../../Camera3D")
 
+[node name="CapabilityCommand" parent="Consoles/ConsoleCommand" index="0" node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+
 [node name="ea_shuttle2" parent="." index="10" unique_id=1790619780 instance=ExtResource("2_d2wbe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6446883377109032, 0)
 
@@ -109,6 +112,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2265627, 3.951006, -17.7795
 [node name="Chase" parent="VirtualCockpit" index="1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 45)
 
-[node name="CargoHold" type="Node3D" parent="."]
-script = ExtResource("7_hold")
-capacity_m3 = 1000.0

@@ -188,3 +188,21 @@ func test_restoring_brings_back_exactly_what_it_held() -> void:
 	assert_eq(hold.goods(), [&"t:crate"] as Array[StringName], "in place of what it had")
 	assert_eq(hold.contents(), {&"t:crate": 6, &"gone:spice": 2} as Dictionary[StringName, int],
 			"with what no mod has, for the next save")
+
+
+func test_a_negative_capacity_is_infinite() -> void:
+	var hold := _hold(-1.0)
+	assert_true(hold.is_infinite())
+	assert_eq(hold.free_m3(), INF)
+	assert_eq(hold.add(&"t:crate", 1000000), 1000000)
+
+
+func test_every_object_has_a_hold_sized_by_the_scene() -> void:
+	var object := SpaceObject.new()
+	object.cargo_capacity_m3 = 0.5
+	add_child_autofree(object)
+	assert_eq(object.cargo.capacity_m3, 0.5)
+	assert_eq(object.get_component(CargoHold), object.cargo)
+	var none := SpaceObject.new()
+	add_child_autofree(none)
+	assert_false(none.cargo.exists(), "capacity 0: no hold")

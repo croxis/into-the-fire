@@ -12,6 +12,11 @@ var max_torque_vector: Vector3
 ## that can only turn it by pushing it along too (the Raider fighter's main and
 ## forward engines): its cold jets turn it in pairs that cancel, without drift.
 @export var steers := true
+## A gyroscope holds the ship steady against this thruster's torque: it pushes
+## the ship along its line but never turns it, wherever the model puts it (a
+## freighter's engine sits 10 m off its centre of mass). For engines that can't
+## be placed on the axis; reaction-wheel style, no sideways force.
+@export var trimmed := false
 ## Its plume's colour (and its light's, when set away from the default):
 ## Earth Alliance blue unless a ship sets its own (Raiders burn red).
 @export var color := DEFAULT_COLOR:
@@ -87,4 +92,4 @@ func calculate_vectors() -> void:
 	var in_ship: Transform3D = (get_parent() as Node3D).transform * transform
 	var along := in_ship.basis.z  # Which way it pushes: (right, up, forward) in the ship's frame.
 	max_force_vector = along * max_force
-	max_torque_vector = (in_ship.origin - spaceship.center_of_mass).cross(along) * max_force
+	max_torque_vector = Vector3.ZERO if trimmed else (in_ship.origin - spaceship.center_of_mass).cross(along) * max_force

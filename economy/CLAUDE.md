@@ -39,6 +39,9 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   Holds a per-good target stock for slice 3 pricing (`set_target`, a wish, not a cap).
   Saved with its object (`contents`, `restore`; `saves/CLAUDE.md`), never its targets. A good whose mod is gone
   is kept for the next save but takes no room and isn't in `goods()`.
+  Every `SpaceObject` has one (`object.cargo`, made on first ask or entering the tree; a scene's own `CargoHold` node is
+  adopted); size it with the root's `cargo_capacity_m3` (owner, 2026-12-21): 0 is no hold (`exists()`), -1 infinite.
+  Starfury 0.5 m³. An asteroid's ore is its cargo.
 - **`Market`** (slice 3): a component beside a station's `CargoHold`. Trades the goods the hold has a target for;
   each unit is priced at the stock it moves, so buying and selling back gains nothing. Its offers are its
   component state, so they reach only clients that know the station, on change; `stock`, `price` and the quotes

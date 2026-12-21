@@ -5,3 +5,19 @@
 [node name="ConsoleVirtualHelm" instance=ExtResource("1_helm")]
 camera_path = NodePath("../../VirtualCockpit/Eye")
 other_cameras = Array[NodePath]([NodePath("../../VirtualCockpit/Chase")])
+
+[node name="Helm" parent="." index="0" node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+system_node_path = NodePath("../../../Engines")
+
+[node name="PID_X" parent="Helm/PIDS" index="3"]
+kp = 1.0
+
+[node name="PID_rotate_break_X" parent="Helm/PIDS" index="6"]
+kp = 10.0
+
+[node name="PID_rotate_break_Y" parent="Helm/PIDS" index="7"]
+kp = 10.0
+
+[node name="PID_rotate_break_Z" parent="Helm/PIDS" index="8"]
+kp = 10.0
