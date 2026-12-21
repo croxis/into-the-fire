@@ -71,6 +71,27 @@ func test_ticks_keep_their_pace_after_a_pause() -> void:
 	assert_almost_eq(NetworkTime._next_tick_time - NetworkTime._clock.get_time(), 0.01, 0.01, "the next tick is due as it was")
 
 
+func test_no_tick_is_skipped_after_a_pause() -> void:
+	# netfox counts its tick anew from the clock after a pause: past half a tick
+	# later it was one on, never run. Stations on rails moved, ships didn't: 46 m
+	# at Babylon 5 for each pause (2026-12-20).
+	NetworkTime._tick = 5000
+	NetworkTimeSynchronizer._clock.set_time(5000 / 60.0)
+	NetworkTime._clock.set_time(5000 / 60.0)
+	NetworkTime._last_process_time = 5000 / 60.0
+	NetworkTime._next_tick_time = 5000 / 60.0 + 0.001
+	pause.pause()
+	pause.resume()
+	OS.delay_msec(12)  # Most of a tick passes before its next loop.
+	var ran: Array[int] = []
+	var note := func(_delta: float, tick: int) -> void: ran.append(tick)
+	NetworkTime.on_tick.connect(note)
+	NetworkTime._loop()
+	NetworkTime.on_tick.disconnect(note)
+	assert_eq(ran, [5000] as Array[int], "it goes on with the tick it stopped at")
+	assert_eq(NetworkTime.tick, 5001)
+
+
 func test_resuming_a_running_world_leaves_its_clock_alone() -> void:
 	NetworkTimeSynchronizer._clock.set_time(1234.0)
 	pause.resume()

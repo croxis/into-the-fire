@@ -52,5 +52,8 @@ func resume() -> void:
 	_paused = false
 	WorldClock.set_clocks((NetworkTime.tick + 0.5) * NetworkTime.ticktime)  # The tick we stopped at.
 	get_tree().paused = false
+	# Told of the unpause, netfox would count its tick anew from the clock, set just
+	# above: one on by its next loop, about half the time, and that tick never run.
+	NetworkTime._was_paused = false
 	Log.log(["A player connected: the world goes on"], Log.MessageType.INFO)
 
