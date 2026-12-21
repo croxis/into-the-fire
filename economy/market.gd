@@ -38,68 +38,83 @@ func open(targets: Dictionary[StringName, int], stock: Dictionary[StringName, in
 		hold.add(id, stock[id])
 
 
-## Whether it trades [param good_id]: its hold has a target for it.
+# What it offers (every machine: clients from what the server sent) -------------
+
+## Whether it trades [param good_id]: it has a target for it.
 func trades(good_id: StringName) -> bool:
-	return hold != null and hold.target(good_id) > 0
+	return target(good_id) > 0
 
 
 ## The goods it trades, in ID order.
 func goods() -> Array[StringName]:
 	var out: Array[StringName] = []
-	if hold == null:
-		return out
-	out.assign(hold.targets().keys())
+	if _deals():
+		out.assign(hold.targets().keys())
+	else:
+		out.assign(_shown.keys())
 	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	return out
 
 
+## Units of [param good_id] it holds.
+func stock(good_id: StringName) -> int:
+	return hold.units(good_id) if _deals() else _offer(good_id, 1)
+
+
+## Units of [param good_id] it wants to hold.
+func target(good_id: StringName) -> int:
+	return hold.target(good_id) if _deals() else _offer(good_id, 3)
+
+
 ## The price of the next unit of [param good_id] at its stock now.
 func price(good_id: StringName) -> int:
-	return _price_at(good_id, hold.units(good_id))
+	return _price_at(good_id, stock(good_id))
 
 
 ## How many units of [param good_id] it will sell: all it holds of a good it
 ## trades.
 func sells_up_to(good_id: StringName) -> int:
-	return hold.units(good_id) if trades(good_id) else 0
+	return stock(good_id) if trades(good_id) else 0
 
 
 ## How many units of [param good_id] it will buy: up to its target, and no
 ## more than fit in its hold.
 func buys_up_to(good_id: StringName) -> int:
+	if not _deals():
+		return _offer(good_id, 2)
 	if not trades(good_id):
 		return 0
-	return clampi(hold.target(good_id) - hold.units(good_id), 0, hold.units_that_fit(good_id))
+	return clampi(target(good_id) - stock(good_id), 0, hold.units_that_fit(good_id))
 
 
 ## What [param count] units of [param good_id] cost to buy from it: each unit
 ## at the stock it leaves (so a big buy pays more as stock falls).
 func quote_buy(good_id: StringName, count: int) -> int:
-	var stock := hold.units(good_id)
+	var held := stock(good_id)
 	var total := 0
 	for k in count:
-		total += _price_at(good_id, stock - k)
+		total += _price_at(good_id, held - k)
 	return total
 
 
 ## What it pays for [param count] units of [param good_id]: each unit at the
 ## stock it brings it to, so buying a unit and selling it back gains nothing.
 func quote_sell(good_id: StringName, count: int) -> int:
-	var stock := hold.units(good_id)
+	var held := stock(good_id)
 	var total := 0
 	for k in count:
-		total += _price_at(good_id, stock + k + 1)
+		total += _price_at(good_id, held + k + 1)
 	return total
 
 
-## What it shows a trader, on every machine: good ID -> [price, stock, buys up
-## to], for each good it trades.
+## What it shows a trader: good ID -> [price, stock, buys up to, target], for
+## each good it trades.
 func offers() -> Dictionary:
-	if hold == null or not _is_server():
+	if not _deals():
 		return _shown
 	var out := {}
 	for id in goods():
-		out[id] = [price(id), hold.units(id), buys_up_to(id)]
+		out[id] = [price(id), stock(id), buys_up_to(id), target(id)]
 	return out
 
 
@@ -128,6 +143,22 @@ static func open_to(character: Character) -> Market:
 		return null
 	var station := ship.docking.station()
 	return station.get_component(Market) as Market if station else null
+
+
+## Takes the docking fee from the wallet of [param ship]'s pilot, as it docks.
+## Only a ship with a cargo hold pays: a warship is no trader. One who can't
+## pay it all pays what they have, so they can still dock to sell their cargo.
+func charge_docking(ship: Ship) -> void:
+	if docking_fee <= 0 or ship.get_component(CargoHold) == null:
+		return
+	for c in ship.get_crew():
+		if DockingPolicy.piloted_by(c) != ship:
+			continue
+		var wallet := _economy().wallet_of(c)
+		var fee := mini(docking_fee, wallet.balance)
+		if _economy().ledger.transfer(wallet, fund(), fee, "docking fee"):
+			ship.tell_players(&"_receive_comms_reply", "%s: docking fee, %d credits" % [object.name, fee])
+		return
 
 
 ## Trades [param count] units of [param good_id] with the ship [param trader]
@@ -224,15 +255,25 @@ func _economy() -> Economy:
 	return object.galaxy.state.economy
 
 
+## Whether this machine works from the real hold: the server, not a client.
+func _deals() -> bool:
+	return hold != null and _is_server()
+
+
+## Client: field [param at] of what the server sent for [param good_id], or 0.
+func _offer(good_id: StringName, at: int) -> int:
+	return _shown[good_id][at] if _shown.has(good_id) else 0
+
+
 func _is_server() -> bool:
 	return not is_inside_tree() or not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 
 
-func _price_at(good_id: StringName, stock: int) -> int:
+func _price_at(good_id: StringName, at_stock: int) -> int:
 	if not _goods.has(good_id):
 		_goods[good_id] = _registry().good(good_id)
 	var good: Good = _goods[good_id]
-	return good.price_at(stock, hold.target(good_id)) if good else 0
+	return good.price_at(at_stock, target(good_id)) if good else 0
 
 
 func _registry() -> ContentRegistry:

@@ -130,8 +130,10 @@ What happens:
 4. **Request departure**: its crew come back, to the seats they left if free, and it is backed out 100 m, then
    gets its engines back.
 
-Code asks `CapitalDocking.joined(ship, station)` whether two are docked together; trade is to use it. Not
-there yet: trade itself, NPCs docking capital ships, and saving that a ship is docked (it loads floating at the
+Code asks `CapitalDocking.joined(ship, station)` whether two are docked together; trade uses it: a
+station trades if it has a `CargoHold` (`capacity_m3`) and a `Market` (`docking_fee`), with what it wants, holds
+and has to spend set in the scenario ([scenarios.md](scenarios.md)); a ship trades if it has a `CargoHold`. Not
+there yet: NPCs docking capital ships, and saving that a ship is docked (it loads floating at the
 dock).
 
 ## 9. Orbits and patrols

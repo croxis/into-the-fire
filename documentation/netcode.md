@@ -202,6 +202,9 @@ How a ship appears and disappears on a client:
     console with a CommandCapability; the ID must be a ship this ship detects, or 0 to clear).
   - `DeckControlCapability.command` (the deck controller's buttons: only the player seated at that deck
     console is heard; the ids only pick ships and pilots from the server's own queues).
+  - `Market.request_trade` (docked trade: the sender must be at the helm of a ship held at that station's
+    dock and not hostile to it; the good, amount and total are checked against stock, hold and money,
+    and a trade happens whole or not at all).
   - `InputsSync`: the pilot's client is its authority, so the server accepts what it syncs into the
     character's `Inputs`, and never acts on it: a remote player flies only from their input channel.
   - Godot accepts no RPCs from a peer before its login completes.

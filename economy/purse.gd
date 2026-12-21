@@ -1,0 +1,107 @@
+class_name Purse
+extends Node
+## What the local player has (economy slice 3, #31): their money, what they may
+## spend for their faction, and the cargo of the ship they are aboard. The
+## server sends each player's client its own, only when it changes, and nobody
+## else's; the balance on the HUD and the trade screen read it here. A child of
+## Galaxy on server and clients alike, since an RPC needs the same node path.
+##
+## It asks the ledger a few times a second instead of listening: money moves in
+## many places (trade, fees, later wages and taxes), and none need to know of this.
+
+const INTERVAL := 0.25
+## A player with nothing, before the server has said anything.
+const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0}
+
+## The server has said what this player has.
+var known := false
+## The player's own credits.
+var money := 0
+## Credits they may spend at once from their faction's treasury; -1: none of it is theirs to spend.
+var budget := -1
+## Good ID -> units in the hold of the ship they are aboard, and its size in m3
+## (0: no hold).
+var cargo := {}
+var capacity := 0.0
+
+var _galaxy: Galaxy
+var _since := 0.0
+var _sent := {}  # Server: peer -> what it was last told.
+
+
+func _init(galaxy: Galaxy) -> void:
+	_galaxy = galaxy
+	name = "Purse"
+
+
+func _ready() -> void:
+	multiplayer.peer_disconnected.connect(forget_peer)
+
+
+func _process(delta: float) -> void:
+	_since += delta
+	if _since < INTERVAL:
+		return
+	_since = 0.0
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and _galaxy.has_world():
+		update()
+
+
+## Server: tells every player here what changed for them.
+func update() -> void:
+	var here := multiplayer.get_unique_id()
+	for peer: int in [here] + Array(multiplayer.get_peers()):
+		var player: Player = _galaxy.get_node("Players").find_player_by_netid(peer)
+		var character := _galaxy.zones.player_character(player.player_id) if player else null
+		if character == null or not changed_for(peer, character):
+			continue
+		if peer == here:
+			receive(_sent[peer])
+		else:
+			receive.rpc_id(peer, _sent[peer])
+
+
+## Server: whether [param peer] (playing [param character]) must be told again;
+## then it counts as told.
+func changed_for(peer: int, character: Character) -> bool:
+	var now := purse_of(character)
+	if _sent.get(peer) == now:
+		return false
+	_sent[peer] = now
+	return true
+
+
+## Server: what [param character] has, as their client is told.
+func purse_of(character: Character) -> Dictionary:
+	var economy := _galaxy.state.economy
+	var out := NOTHING.duplicate(true)
+	out.money = economy.wallet_of(character).balance
+	out.budget = economy.budget_left(character)
+	var ship := character.current_ship
+	var hold := ship.get_component(CargoHold) as CargoHold if ship and not ship.is_station else null
+	if hold:
+		out.capacity = hold.capacity_m3
+		for id in hold.goods():
+			out.cargo[id] = hold.units(id)
+	return out
+
+
+@rpc("authority", "call_remote", "reliable")
+func receive(data: Dictionary) -> void:
+	money = data.money
+	budget = data.budget
+	cargo = data.cargo
+	capacity = data.capacity
+	known = true
+
+
+## Server: [param peer] left; if it comes back it is told again.
+func forget_peer(peer: int) -> void:
+	_sent.erase(peer)
+
+
+## The world ended, or this machine left it: the next one's money is new.
+func forget_world() -> void:
+	_sent.clear()
+	receive(NOTHING.duplicate(true))
+	known = false

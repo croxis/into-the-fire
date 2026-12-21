@@ -238,12 +238,50 @@ func test_it_opens_with_targets_and_stock() -> void:
 	made.add_child(shop)
 	add_child_autofree(made)
 	shop.open({&"b5:water": 50}, {&"b5:water": 20})
-	assert_eq(shop.offers(), {&"b5:water": [14, 20, 30]})
+	assert_eq(shop.offers(), {&"b5:water": [14, 20, 30, 50]})
 
 
 func test_clients_show_what_the_server_sent() -> void:
 	var there := Market.new()
 	add_child_autofree(there)
 	assert_eq(there.offers(), {})
-	there.apply_state({&"b5:water": [13, 50, 50]})
-	assert_eq(there.offers(), {&"b5:water": [13, 50, 50]})
+	there.apply_state({&"b5:water": [13, 50, 50, 100]})
+	assert_eq(there.offers(), {&"b5:water": [13, 50, 50, 100]})
+	# It works out totals itself, the same as the server's.
+	assert_eq(there.price(&"b5:water"), market.price(&"b5:water"))
+	assert_eq(there.quote_buy(&"b5:water", 10), market.quote_buy(&"b5:water", 10))
+	assert_eq(there.quote_sell(&"b5:water", 10), market.quote_sell(&"b5:water", 10))
+	assert_eq(there.sells_up_to(&"b5:water"), 50)
+	assert_eq(there.buys_up_to(&"b5:foodstuffs"), 0)
+
+
+func _dock_again() -> void:
+	ship.docking._station_id = 0
+	ship.docking._holding = false
+	ship.freeze = false
+	var dock: CapitalDock = station.get_node("CapitalDock")
+	station.deck.request_dock(ship)
+	station.deck.update(1)
+	var facing := Basis(dock.global_basis.orthonormalized().y, PI) * dock.global_basis.orthonormalized()
+	var port := ship.global_transform.affine_inverse() * ship.docking.global_position
+	ship.place(Transform3D(facing, dock.global_position + dock.out() * 5.0 - facing * port))
+	ship.linear_velocity = station.motion_velocity()
+	assert_eq(DockingPolicy.try_dock(station, ship, station.deck.cleared_lane(ship)), "", "docks")
+
+
+func test_docking_charges_its_fee_into_the_operating_fund() -> void:
+	market.docking_fee = 25
+	_dock_again()
+	assert_eq(_wallet().balance, 975)
+	assert_eq(market.fund().balance, 1025)
+	galaxy.state.economy.ledger.transfer(_wallet(), market.fund(), 965, "test")
+	_dock_again()
+	assert_eq(_wallet().balance, 0, "a poor trader pays what they have, and still docks")
+	assert_true(ship.is_docked())
+
+
+func test_a_ship_with_no_hold_docks_free() -> void:
+	market.docking_fee = 25
+	ship._components.erase(_cargo())  # As if its scene had none.
+	_dock_again()
+	assert_eq(_wallet().balance, 1000)

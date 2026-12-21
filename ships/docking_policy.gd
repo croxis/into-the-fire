@@ -68,6 +68,9 @@ static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 			return "not at a dock"
 		carrier.deck.release(ship)
 		ship.docking.dock_at(bay, NetworkTime.tick)
+		var market := carrier.get_component(Market) as Market
+		if market:
+			market.charge_docking(ship)
 		return ""
 	bring_aboard(carrier, ship)
 	return ""

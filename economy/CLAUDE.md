@@ -3,7 +3,7 @@
 Loaded when working in `economy/`. Project-wide rules are in the top-level `CLAUDE.md`. Design: the design
 doc's "Economy" section; slices are GitLab #29-#35, in order.
 
-A world's money. Server only (not sent to clients yet), part of `WorldState.economy`; `Galaxy._clear_world`
+A world's money. Server only (a client is sent only its player's `Purse`), part of `WorldState.economy`; `Galaxy._clear_world`
 starts a fresh one on a restart, because the new world's factions reuse the old faction IDs.
 
 - **`Account`**: whole credits in an int64 (never fractions, never negative) for one owner: `PLAYER` (player
@@ -34,13 +34,25 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   every kind, so recipes are `make_*`. Prices and recipe amounts are placeholders. Nothing runs recipes yet.
 - **`CargoHold`** (slice 2): a `SpaceObjectComponent` on ships and stations, one pool of `capacity_m3` shared
   by every good, whole units, `add` puts in as many as fit and returns how many. It has no owner: the cargo
-  is its object's owner's. Server only: no state for clients yet; on a connected client `add`, `remove` and
+  is its object's owner's. Server only: clients see a ship's through `Purse`, a station's through `Market`; on a connected client `add`, `remove` and
   `set_target` refuse with an error (a check for mistakes, not a defence: only server code may call them).
   Holds a per-good target stock for slice 3 pricing (`set_target`, a wish, not a cap).
   Not saved yet (no `to_data`): saves of objects come with the persistence slices.
+- **`Market`** (slice 3): a component beside a station's `CargoHold`. Trades the goods the hold has a target for;
+  each unit is priced at the stock it moves, so buying and selling back gains nothing. Its offers are its
+  component state, so they reach only clients that know the station, on change; `stock`, `price` and the quotes
+  work on both sides. `trade` is the server's: the pilot of a ship held at the station's dock
+  (`CapitalDocking`), not hostile, whole or not at all, refused if the total got worse than the one shown. A
+  wallet or a faction budget pays (`Economy.may_spend` first: an approval request would later pay for cargo
+  never loaded). The station's side is its operating fund, as are docking fees (ships with a hold only).
+  Fighters are taken aboard and freed when they dock, so they can't trade.
+- **`Purse`** (`Galaxy.purse`, slice 3): each player's own money, spendable faction budget and ship's cargo, sent
+  to them alone on change. HUD: `BalanceLabel`, `TradeScreen` in `ui/hud/`.
+- **Starting money** (`Scenario`, `WorldBuilder._set_up_economy`): `Ledger.open_with` mints only into an account
+  not opened yet, so saves and respawns never get it twice.
 - **Saves** (`saves/CLAUDE.md`, `EconomySave`, #42): real tables, filled from `to_data`/`from_data`; new state
   here needs a column or table there and a format step. Never JSON: it turns ints into floats (exact only to 2^53).
-- Open: no cap on a
+- Open: whoever flies a ship may sell its cargo into their own wallet (ships have no owner yet); no cap on a
   member's waiting requests; leadership succession (a leader who leaves sets `leader_id` to 0, stranding
   waiting requests); `Faction.leader_id` is a pilot ID, which a player who dies and spawns afresh loses;
   `Faction.add_member` moves a character without `leave_faction` (no severance, service left behind).

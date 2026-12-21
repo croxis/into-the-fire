@@ -75,12 +75,16 @@ func test_a_continued_world_gets_no_new_money() -> void:
 	_build()
 	var ledger := galaxy.state.economy.ledger
 	ledger.transfer(_market().fund(), galaxy.state.economy.ledger.account(Account.Owner.PLAYER, 1), 3000, "test")
+	var ea := galaxy.factions.find_by_name("Earth Alliance")
+	galaxy.state.economy.set_spending_rules(ea, 0, 10, 10)
+	var member := _shop().spawn_crew(Character.pilot_data("Member", ea.faction_id, 0, galaxy.ids.next_pilot()))
 	var before := ledger.entries().size()
 	var builder := WorldBuilder.new(galaxy)
 	builder._scenario = scenario
 	builder._set_up_economy([_shop()])
 	assert_eq(ledger.entries().size(), before, "nothing minted")
 	assert_eq(_market().fund().balance, 0)
+	assert_eq(galaxy.state.economy.budget_left(member), 10, "nor its old spending rules")
 
 
 func test_a_scenario_with_a_broken_market_is_refused() -> void:

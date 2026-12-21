@@ -84,6 +84,8 @@ var waves: WaveDirector
 
 ## Tells joining clients about the world (factions); they wait for it.
 var replicator := WorldReplicator.new(self)
+## The local player's money and cargo, sent by the server (economy).
+var purse := Purse.new(self)
 ## How the game is going, on every machine: waves, game over (PvE).
 var status := WorldStatus.new(self)
 ## Dedicated server: holds the world still while nobody is connected.
@@ -153,6 +155,7 @@ func _ready():
 	add_child(zone_stepper)
 	add_child(spawns)
 	add_child(replicator)
+	add_child(purse)
 	add_child(status)
 	add_child(empty_pause)
 	add_child(freeze_guard)
@@ -384,6 +387,7 @@ func leave_world() -> void:
 	listen_host = false
 	LocalGameManager.player_id = -1
 	replicator.forget_snapshot()
+	purse.forget_world()
 	world_left.emit()
 
 
@@ -397,6 +401,7 @@ func _clear_world() -> void:
 		system.queue_free()
 	_pilots.clear()
 	replicator.forget_world()
+	purse.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
 	state.economy = Economy.new()  # Its factions went too; new ones reuse their IDs.

@@ -141,7 +141,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 
 
 ## The scenario's money and markets. Accounts open with starting money once, so a
-## continued world keeps the balances it saved; markets and spending rules open
+## continued world keeps the balances and spending rules it saved; markets open
 ## again as the scenario has them (holds aren't saved yet).
 func _set_up_economy(placed: Array[SpaceObject]) -> void:
 	var economy := _galaxy.state.economy
@@ -150,6 +150,8 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 		var faction := _galaxy.factions.find_by_name(entry.name)
 		if faction == null:
 			continue
+		if economy.ledger.has_account(Account.Owner.FACTION, faction.faction_id):
+			continue  # Its saved money, and the rules it has now.
 		economy.ledger.open_with(Account.Owner.FACTION, faction.faction_id, entry.starting_money)
 		if entry.spend_min_rank >= 0:
 			economy.set_spending_rules(faction, entry.spend_min_rank, entry.spend_allowance,
