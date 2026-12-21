@@ -16,6 +16,8 @@ extends Node
 ## A child of Galaxy. Clients keep netfox's own way: they skip to the server's time.
 
 const CATCH_UP_SECONDS := 10.0
+## A longer gap than this is a freeze: netfox's own stall threshold.
+const FREEZE_SECONDS := 1.0
 
 
 func _init() -> void:
@@ -43,6 +45,10 @@ func check() -> void:
 		WorldClock.set_clocks((NetworkTime.tick + 0.5) * NetworkTime.ticktime)
 		Log.log(["The server froze for ", roundi(gap), " s: the world goes on from where it stopped"],
 				Log.MessageType.WARNING)
+	elif gap > FREEZE_SECONDS:
+		# netfox keeps its clock level by running it up to 1.25 times as fast, and
+		# would count the whole gap at that speed: ticks past the server's time.
+		NetworkTime._clock_stretch_factor = 1.0
 
 
 func _let_netfox_skip(yes: bool) -> void:

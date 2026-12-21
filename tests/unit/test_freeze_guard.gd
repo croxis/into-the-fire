@@ -9,7 +9,8 @@ var _before: Array
 
 
 func before_each() -> void:
-	_before = [NetworkTime._tick, NetworkTime._initial_sync_done, NetworkTime._was_paused]
+	_before = [NetworkTime._tick, NetworkTime._initial_sync_done, NetworkTime._was_paused,
+			NetworkTime._clock_stretch_factor]
 	NetworkTime._initial_sync_done = true
 	NetworkTime._was_paused = false
 	ran = []
@@ -24,6 +25,7 @@ func after_each() -> void:
 	NetworkTime._tick = _before[0]
 	NetworkTime._initial_sync_done = _before[1]
 	NetworkTime._was_paused = _before[2]
+	NetworkTime._clock_stretch_factor = _before[3]
 
 
 func _note(_delta: float, tick: int) -> void:
@@ -43,12 +45,13 @@ func _freeze(seconds: float) -> void:
 
 func test_a_server_frozen_for_seconds_runs_every_tick_it_missed() -> void:
 	_freeze(2.5)
+	NetworkTime._clock_stretch_factor = 1.25  # Its clock was running fast to keep level.
 	for i in 25:  # Physics frames, 8 ticks each at most.
 		guard.check()
 		NetworkTime._loop()
-	assert_between(ran.size(), 149, 153, "2.5 s of ticks")
+	assert_gte(ran.size(), 149, "2.5 s of ticks, and any due since")
 	assert_eq(ran, range(5000, 5000 + ran.size()) as Array[int], "each once, in order")
-	assert_almost_eq(NetworkTime.tick / 60.0, NetworkTimeSynchronizer.get_time(), 0.05, "level with its clock again")
+	assert_almost_eq(NetworkTime.tick / 60.0, NetworkTimeSynchronizer.get_time(), 0.05, "level with its clock, not past it")
 
 
 func test_a_server_frozen_for_long_goes_on_from_where_it_stopped() -> void:

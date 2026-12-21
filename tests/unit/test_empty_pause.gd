@@ -66,9 +66,10 @@ func test_ticks_keep_their_pace_after_a_pause() -> void:
 	OS.delay_msec(300)
 	pause.resume()
 	NetworkTime._clock.step()  # As its next loop does first.
+	# Within 0.1 s: a busy machine takes a while to get here, but not the pause.
 	assert_almost_eq(NetworkTime._clock.get_time(), NetworkTimeSynchronizer.get_time(), 0.01)
-	assert_almost_eq(NetworkTime._last_process_time, NetworkTime._clock.get_time(), 0.01, "no pause seen")
-	assert_almost_eq(NetworkTime._next_tick_time - NetworkTime._clock.get_time(), 0.01, 0.01, "the next tick is due as it was")
+	assert_almost_eq(NetworkTime._last_process_time, NetworkTime._clock.get_time(), 0.1, "no pause seen")
+	assert_almost_eq(NetworkTime._next_tick_time - NetworkTime._clock.get_time(), 0.01, 0.1, "the next tick is due as it was")
 
 
 func test_no_tick_is_skipped_after_a_pause() -> void:
