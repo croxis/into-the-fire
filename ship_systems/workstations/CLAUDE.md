@@ -75,3 +75,6 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `DeckControl.view()` when it changes; buttons come back as the `command` RPC.
 - System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
   turrets).
+- **Capital helm HUD** (`ui/hud/helm_hud.tscn`, `HelmHud`): the `hud_scene` of `console_helm.tscn`. Velocity on the
+  ship's own axes (`VelocityBars`, shared with the Starfury's outside views) and autobreak/autospin, bottom right;
+  cleared for a `CapitalDock`, how to line up with it (`DockingGuide`). Tests: `test_helm_hud.gd`, `test_docking_guide.gd`.

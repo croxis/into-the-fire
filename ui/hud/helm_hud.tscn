@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://bhelmhud0cap1"]
+
+[ext_resource type="Script" path="res://ui/hud/helm_hud.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bvelbars3ax01" path="res://ui/hud/velocity_bars.tscn" id="2_velocity"]
+[ext_resource type="Script" path="res://ui/hud/docking_guide.gd" id="3_guide"]
+
+[node name="HelmHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Velocity" parent="." instance=ExtResource("2_velocity")]
+layout_mode = 1
+
+[node name="Assist" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -216.0
+offset_top = -76.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+
+[node name="Autobreak" type="Label" parent="Assist"]
+layout_mode = 2
+text = "Autobreak: Off"
+horizontal_alignment = 2
+
+[node name="Autospin" type="Label" parent="Assist"]
+layout_mode = 2
+text = "Autospin: Off"
+horizontal_alignment = 2
+
+[node name="DockingGuide" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -276.0
+offset_top = -344.0
+offset_right = -16.0
+offset_bottom = -92.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("3_guide")

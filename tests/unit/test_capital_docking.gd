@@ -112,6 +112,18 @@ func test_not_crooked() -> void:
 	assert_false(crooked.is_docked())
 
 
+func test_not_off_the_centre_line() -> void:
+	# A hull sliding past touches the dock with its flank (seen at Io, 94 m off).
+	var ship := _hyperion(dock, 20.0)
+	b5.deck.request_dock(ship)
+	b5.deck.update(1)
+	ship.place(ship.global_transform.translated(dock.global_basis.x.normalized() * 60.0))
+	assert_string_contains(DockingPolicy.try_dock(b5, ship, dock), "off the centre line (60 m")
+	assert_false(ship.is_docked())
+	ship.place(ship.global_transform.translated(dock.global_basis.x.normalized() * -30.0))
+	assert_eq(DockingPolicy.try_dock(b5, ship, dock), "", "30 m off is near enough")
+
+
 func test_not_too_fast() -> void:
 	var ship := _hyperion(dock, 30.0)
 	b5.deck.request_dock(ship)

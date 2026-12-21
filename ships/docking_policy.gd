@@ -47,6 +47,9 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 		var angle := ship.docking.angle_to(dock) if dock else 0.0
 		if angle > CapitalDocking.MAX_ANGLE_DEG:
 			return "not lined up (%d degrees off, at most %d)" % [roundi(angle), roundi(CapitalDocking.MAX_ANGLE_DEG)]
+		var aside := ship.docking.aside_of(dock) if dock else 0.0
+		if aside > CapitalDocking.MAX_ASIDE:
+			return "off the centre line (%d m, at most %d)" % [ceili(aside), roundi(CapitalDocking.MAX_ASIDE)]
 		return ""
 	var crew := ship.get_crew().size()
 	if carrier.get_node("Crew").get_child_count() + crew > carrier.get_node("Crew").max_crew:

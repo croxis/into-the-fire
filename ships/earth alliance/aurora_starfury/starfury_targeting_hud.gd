@@ -10,7 +10,7 @@ extends Control
 const TEXTURE_SIZE := Vector2i(2048, 2048)
 
 @onready var _on_screen: Control = $OnScreen
-@onready var _flight: Control = $OnScreenFlight
+@onready var _flight: VelocityBars = $OnScreenFlight
 
 var _on_glass: Control
 var _viewport: SubViewport
@@ -87,15 +87,4 @@ func update() -> void:
 	if is_instance_valid(_on_glass):
 		_on_glass.visible = glass
 	_on_screen.visible = not glass
-	_flight.visible = not glass and console != null and (zone == null or zone.velocity_shown)
-	if _flight.visible:
-		_show_velocity(me.current_ship)
-
-
-## As on the window (AuoraStarfuryWindow.gd): the ship's own axes, forward
-## positive, relative to its reference body. Only the numbers show: no "REL" name.
-func _show_velocity(ship: Ship) -> void:
-	var v := ship.global_basis.orthonormalized().transposed() * ship.relative_velocity()
-	$OnScreenFlight/Forward.current_velocity = -int(v.z)
-	$OnScreenFlight/Sideways.current_velocity = int(v.x)
-	$OnScreenFlight/Vertical.current_velocity = int(v.y)
+	_flight.show_ship(me.current_ship if console and not glass else null)

@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://bvelbars3ax01"]
+
+[ext_resource type="Script" path="res://ui/hud/velocity_bars.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bhmsxfhfk4tpu" path="res://ui/velocity.tscn" id="3_vertical"]
+[ext_resource type="PackedScene" uid="uid://k1lqwbon6uiq" path="res://ui/x_axis_bar.tscn" id="4_horizontal"]
+
+[node name="VelocityBars" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Forward" parent="." instance=ExtResource("3_vertical")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -187.0
+offset_right = -466.0
+offset_bottom = 62.0
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(1.5, 1.5)
+mouse_filter = 2
+draw_outline = false
+
+[node name="Vertical" parent="." instance=ExtResource("3_vertical")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 419.0
+offset_top = -187.0
+offset_right = 513.0
+offset_bottom = 62.0
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(1.5, 1.5)
+mouse_filter = 2
+right_justify = true
+draw_outline = false
+
+[node name="Sideways" parent="." instance=ExtResource("4_horizontal")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = -110.0
+offset_right = 60.0
+offset_bottom = -40.0
+scale = Vector2(1.5, 1.5)
+mouse_filter = 2
+draw_outline = false

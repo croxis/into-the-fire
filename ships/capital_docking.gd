@@ -23,6 +23,10 @@ extends SpaceObjectComponent
 
 ## How far off the dock's axis the ship may point, in degrees.
 const MAX_ANGLE_DEG := 15.0
+## How far to the side of the dock's axis its port may be, in metres: the dock's
+## own radius (capital_dock.tscn). Without it a hull sliding past touched the
+## dock with its flank and was dragged sideways into place (2026-12-21).
+const MAX_ASIDE := 40.0
 ## Drawn in no faster than this (m/s), and over at least this many ticks.
 const DRAW_SPEED := 10.0
 const DRAW_TICKS := 180
@@ -115,6 +119,12 @@ func angle_to(dock: CapitalDock) -> float:
 	return rad_to_deg((-global_basis.z).angle_to(-dock.out()))
 
 
+## Metres its port is to the side of the line straight out of [param dock].
+func aside_of(dock: CapitalDock) -> float:
+	var port := dock.global_transform.orthonormalized().affine_inverse() * global_position
+	return Vector2(port.x, port.y).length()
+
+
 ## The ship touches [param dock] and may dock there (DockingPolicy.refusal):
 ## held from server tick [param tick].
 func dock_at(dock: CapitalDock, tick: int) -> void:
@@ -137,6 +147,7 @@ func tell_refusal(at: Ship, why: String) -> void:
 	if why == _told:
 		return
 	_told = why
+	Log.log([object.name, " touches a dock of ", at.name, " but can't dock: ", why], Log.MessageType.INFO)
 	(object as Ship).tell_players(&"_receive_comms_reply", "%s dock: %s" % [at.name, why])
 
 

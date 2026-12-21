@@ -124,7 +124,9 @@ What happens:
 
 1. The pilot targets the station, presses C and picks **Request docking**. Deck control clears it for a dock or
    queues it. Capital ships and fighters have separate queues.
-2. It flies in, within 15 degrees of straight and under the station's `max_docking_speed` (30 m/s).
+2. It flies in, within 15 degrees of straight, no more than 40 m off the centre line and under the station's
+   `max_docking_speed` (30 m/s). The helm's HUD shows the way (`ui/hud/docking_guide.gd`): slide towards the dot,
+   turn towards the diamond, until both are in the ring.
 3. When its hull touches the dock it is drawn in, and its engines go off. It is repaired, and its crew and the
    station's may **Go aboard** the other (same menu).
 4. **Request departure**: its crew come back, to the seats they left if free, and it is backed out 100 m, then
