@@ -33,4 +33,4 @@ Four-pylon jumpgate by Yuri A. Parovin (freeware, non-commercial; credit Foundat
 
 Jupiter texture by https://www.solarsystemscope.com
 
-EA trading station by B5X3 Mod https://www.moddb.com/mods/babylon-5-x3-mod
+EA trading station, EA shuttle by B5X3 Mod https://www.moddb.com/mods/babylon-5-x3-mod
