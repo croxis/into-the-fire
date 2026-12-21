@@ -70,7 +70,9 @@ doc's Saves section; build slices are GitLab #36-#43.
   player. `AbsentPlayers` (`Galaxy.absent`): after `--absent-grace` minutes of game time (a paused world
   waits), one not back is docked aboard the nearest carrier on their side in their system
   (`DockingPolicy.bring_aboard`) or, `--absent-players=ai`, given a DOCK order and flown by their brain
-  (`Character.ai_flies`) until they log in. Money and cargo are never journalled (below): a dock that ended a craft
+  (`Character.ai_flies`) until they log in. A row carries its player's login (`players` upsert), and loading
+  keeps the journal's player IDs taken, so one who joined after the save gets their own character back;
+  `WorldBuilder` opens the wallet the save lacks with starting money (`SpawnService.open_wallet`). Money and cargo are never journalled (below): a dock that ended a craft
   saved with cargo is undone, its pilot back at its helm, or the cargo would go while its price came back. Tests:
   `test_player_journal.gd`, `test_journal_recovery.gd` (crash = galaxy freed with no save),
   `test_absent_players.gd`.

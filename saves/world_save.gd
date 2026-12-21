@@ -28,6 +28,11 @@ const FORMAT_VERSION := 7
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
 
+## Player logins (PlayerRecords): salted hashes, never logged. The journal
+## writes a player's row too (WorldSaver.note), maybe before the first save.
+const PLAYERS_TABLE := "CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, player_id BIGINT,"\
+		+ " salt TEXT, hash TEXT)"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
 			+ " world_seed BIGINT, tick BIGINT, tickrate BIGINT, saved_unix BIGINT)",
@@ -42,7 +47,7 @@ const SCHEMA := [
 			+ " PRIMARY KEY (faction_id, other_id))",
 	"CREATE TABLE IF NOT EXISTS faction_ranks (faction_id BIGINT, place BIGINT, title TEXT,"
 			+ " PRIMARY KEY (faction_id, place))",
-	"CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, player_id BIGINT, salt TEXT, hash TEXT)",
+	PLAYERS_TABLE,
 	"CREATE TABLE IF NOT EXISTS objectives (id BIGINT PRIMARY KEY, type BIGINT, description TEXT,"
 			+ " issuer_id BIGINT, faction_id BIGINT, audience BIGINT, assignee_id BIGINT, slots BIGINT,"
 			+ " state BIGINT, expires_tick BIGINT)",
@@ -131,12 +136,15 @@ static func load_from(store: SaveStore) -> Saved:
 		counters[String(row.name)] = int(row.next_id)
 	saved.ids = WorldIds.from_data(counters)
 	saved.factions = _load_factions(store, counters.get("faction", 1))
-	saved.players = PlayerRecords.from_data({"next_id": counters.get("player", 1),
+	saved.journal = PlayerJournal.load_from(store)
+	# Past the journal's players too, here rather than in its replay: the menu's
+	# host logs in to these records before the world is continued.
+	saved.players = PlayerRecords.from_data({
+			"next_id": maxi(counters.get("player", 1), PlayerJournal.highest_player_id(saved.journal) + 1),
 			"players": store.query("SELECT name, player_id, salt, hash FROM players ORDER BY player_id")})
 	saved.objectives = _load_objectives(store)
 	saved.air_groups = _load_air_groups(store)
 	saved.objects = ObjectSave.load_from(store)
-	saved.journal = PlayerJournal.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
 		for row in store.query("SELECT name FROM migrations ORDER BY place"):
@@ -174,8 +182,7 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		out.append(["INSERT INTO id_counters (name, next_id) VALUES (?, ?)", [counter, counters[counter]]])
 	_faction_rows(state.factions, out)
 	for p: Dictionary in state.players.to_data().players:
-		out.append(["INSERT INTO players (name, player_id, salt, hash) VALUES (?, ?, ?, ?)",
-				[p.name, p.player_id, p.salt, p.hash]])
+		out.append(upsert_player(p))
 	for o in state.objectives.all():
 		_objective_rows(o, out)
 	for carrier: Dictionary in state.air_groups.to_data():
@@ -201,6 +208,14 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		journal = PlayerJournal.new()
 	out.append_array(journal.statements(galaxy, tick))
 	return out
+
+
+## The statement that writes [param login] (PlayerRecords.login_of) over its
+## name's row.
+static func upsert_player(login: Dictionary) -> Array:
+	return ["INSERT INTO players (name, player_id, salt, hash) VALUES (?, ?, ?, ?) ON CONFLICT (name)"
+			+ " DO UPDATE SET player_id = excluded.player_id, salt = excluded.salt, hash = excluded.hash",
+			[login.name, login.player_id, login.salt, login.hash]]
 
 
 static func _faction_rows(registry: FactionRegistry, out: Array) -> void:

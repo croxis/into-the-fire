@@ -14,6 +14,9 @@ extends RefCounted
 ## the craft it ended, which a save from before still holds. The ship's place
 ## at the event rides along: a jump after the save moves it.
 ##
+## The player's login goes with the row (WorldSaver.note): one who joined after
+## the last save is in no save's `players`, and their character must stay theirs.
+##
 ## Portable SQL as every save (SaveStore). A ship with no motion of its own
 ## (on rails) has has_motion 0.
 
@@ -249,6 +252,14 @@ static func load_from(store: SaveStore) -> Array[Entry]:
 		e.event = StringName(row.event)
 		out.append(e)
 	return out
+
+
+## The highest player ID in [param entries]; 0 for none.
+static func highest_player_id(entries: Array[Entry]) -> int:
+	var highest := 0
+	for e in entries:
+		highest = maxi(highest, e.player_id)
+	return highest
 
 
 ## One player character's row.

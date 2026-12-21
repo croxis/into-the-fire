@@ -207,11 +207,17 @@ func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: 
 	if player_pilot == null:
 		return null
 	faction.add_member(player_pilot)
-	_galaxy.state.economy.ledger.open_with(Account.Owner.PLAYER, player_id, starting_money)
+	open_wallet(player_id)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
 	join_air_group(spawn_ship, player_pilot, wing)
 	_galaxy.saver.note(player_pilot, &"spawn", spawn_ship)
 	return player_pilot
+
+
+## Server: player [param player_id]'s wallet opens with the scenario's starting
+## money, unless they already have one: starting money is given once.
+func open_wallet(player_id: int) -> void:
+	_galaxy.state.economy.ledger.open_with(Account.Owner.PLAYER, player_id, starting_money)
 
 
 ## Server: a player who spawned aboard [param carrier] joins [param wing] of

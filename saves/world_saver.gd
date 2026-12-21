@@ -113,14 +113,21 @@ func _settle_queued() -> Error:
 
 ## Journals [param character] (players only) after [param event] (spawn,
 ## launch, dock, jump): its row is written now, in a small transaction of its
-## own on the writer thread, after any save queued before it. [param home] and
-## [param left_ship_id]: see PlayerJournal.entry_of.
+## own on the writer thread, after any save queued before it. With it goes their
+## login, which the last save lacks if they joined after it; on every event, not
+## only the first, so one failed write loses nothing. Never their money: that is
+## only in saves (EconomySave). [param home] and [param left_ship_id]: see
+## PlayerJournal.entry_of.
 func note(character: Character, event: StringName, home: Ship = null, left_ship_id := 0) -> void:
 	if character == null or not character.is_player() or store == null or not _can_save():
 		return
-	# The table with it: a new world's first event may come before its first save.
-	store.queue_transaction([[PlayerJournal.TABLE], PlayerJournal.upsert(
-			journal.entry_of(character, event, NetworkTime.tick, home, left_ship_id))])
+	# The tables with it: a new world's first event may come before its first save.
+	var statements := [[PlayerJournal.TABLE], PlayerJournal.upsert(
+			journal.entry_of(character, event, NetworkTime.tick, home, left_ship_id))]
+	var login := _galaxy.state.players.login_of(character.get_player_id())
+	if not login.is_empty():
+		statements.append_array([[WorldSave.PLAYERS_TABLE], WorldSave.upsert_player(login)])
+	store.queue_transaction(statements)
 
 
 ## Journals [param character]'s death (players only): its row goes, so its

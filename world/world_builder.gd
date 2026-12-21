@@ -124,12 +124,16 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	DockingPolicy.hold_at_docks(placed, NetworkTime.tick)
 	_galaxy.saver.objects = _saved.objects if from_save else ObjectSave.new()
 	_galaxy.saver.journal = PlayerJournal.new()
+	var back: Array[Character] = []
 	if _saved:
-		var back := _galaxy.saver.journal.restore(_galaxy, _saved.journal)  # Player characters, away (#41).
+		back = _galaxy.saver.journal.restore(_galaxy, _saved.journal)  # Player characters, away (#41).
 		_galaxy.absent.watch(back, NetworkTime.tick)
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
 	_set_up_economy(placed)
+	for character in back:
+		# One who joined after the save has no wallet in it; anyone else keeps theirs.
+		_galaxy.spawns.open_wallet(character.get_player_id())
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.
 	if _scenario.waves:
 		# A copy: play (and tests) never change the scenario resource. Set up

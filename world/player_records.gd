@@ -38,14 +38,22 @@ func record(player_name: String) -> Dictionary:
 	return _records.get(player_name, {}).duplicate()
 
 
+## Player [param player_id]'s login as [method to_data] lists it, or an empty
+## dictionary. Holds a hash: never log it.
+func login_of(player_id: int) -> Dictionary:
+	for player_name: String in _records:
+		if _records[player_name].player_id == player_id:
+			return _login(player_name)
+	return {}
+
+
 ## Every record as plain data, for a save: {"next_id", "players": [{name,
 ## player_id, salt, hash}]} in player ID order. Holds hashes, never passwords;
 ## never log it.
 func to_data() -> Dictionary:
 	var list: Array[Dictionary] = []
 	for player_name: String in _records:
-		var r: Dictionary = _records[player_name]
-		list.append({"name": player_name, "player_id": r.player_id, "salt": r.salt, "hash": r.hash})
+		list.append(_login(player_name))
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.player_id < b.player_id)
 	return {"next_id": _next_id, "players": list}
 
@@ -61,6 +69,11 @@ static func from_data(data: Dictionary) -> PlayerRecords:
 		highest = maxi(highest, int(r.player_id))
 	records._next_id = maxi(int(data.get("next_id", 1)), highest + 1)
 	return records
+
+
+func _login(player_name: String) -> Dictionary:
+	var r: Dictionary = _records[player_name]
+	return {"name": player_name, "player_id": r.player_id, "salt": r.salt, "hash": r.hash}
 
 
 static func _hash(salt: String, password: String) -> String:

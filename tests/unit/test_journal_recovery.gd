@@ -203,3 +203,89 @@ func test_an_event_in_the_saves_own_tick_is_kept() -> void:
 	assert_not_null(ivanova, "not lost with a fighter the save never held")
 	assert_eq(ivanova.current_ship.ship_id, hyperion_id)
 	assert_null(_ship(galaxy, fighter_id))
+
+
+## A player logs in to [param galaxy] and enters it aboard the Hyperion, as on their first visit.
+func _join(galaxy: Galaxy, player_name: String, password: String) -> Character:
+	var player_id := galaxy.state.players.log_in(player_name, password)
+	var hyperion := _hyperion(galaxy)
+	return galaxy.spawns.enter_world(hyperion, player_name, galaxy.factions.get_by_id(hyperion.faction_id), 0,
+			player_id)
+
+
+func _wallet(galaxy: Galaxy, player_id: int) -> Account:
+	return galaxy.state.economy.ledger.account(Account.Owner.PLAYER, player_id)
+
+
+func test_a_player_who_joined_after_the_save_keeps_their_login_and_starting_money() -> void:
+	var world := _world()
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	var player_id := _join(world, "Ivanova", "secret").get_player_id()
+	var starting_money := _wallet(world, player_id).balance
+	assert_gt(starting_money, 0, "the sandbox gives starting money")
+	world.state.economy.ledger.mint(_wallet(world, player_id), 500, "earned")
+	_crash(world)
+	var galaxy := _continue()
+	assert_eq(galaxy.state.players.log_in("Ivanova", "guess"), PlayerRecords.REFUSED, "her password is kept")
+	assert_eq(galaxy.state.players.log_in("Ivanova", "secret"), player_id, "the same player")
+	assert_not_null(galaxy.zones.player_character(player_id), "whose character is waiting")
+	assert_eq(_wallet(galaxy, player_id).balance, starting_money,
+			"her starting money, not what she earned: money is only in saves")
+	# And only once: another crash, then a restart, gives no more.
+	_save_at(galaxy, 1200)
+	_crash(galaxy)
+	assert_eq(_wallet(_continue(), player_id).balance, starting_money)
+
+
+func test_someone_else_logging_in_first_does_not_get_a_late_joiners_character() -> void:
+	var world := _world()
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	var player_id := _join(world, "Ivanova", "secret").get_player_id()
+	_crash(world)
+	var galaxy := _continue()
+	var other := galaxy.state.players.log_in("Garibaldi", "jack")
+	assert_ne(other, player_id)
+	assert_null(galaxy.zones.player_character(other), "a new player with no character")
+
+
+func test_a_late_joiner_who_died_keeps_their_login() -> void:
+	var world := _world()
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	var ivanova := _join(world, "Ivanova", "secret")
+	var player_id := ivanova.get_player_id()
+	world.saver.note_death(ivanova)
+	_crash(world)
+	var players := _continue().state.players
+	assert_eq(players.log_in("Ivanova", "guess"), PlayerRecords.REFUSED, "still her name and password")
+	assert_eq(players.log_in("Ivanova", "secret"), player_id)
+
+
+func test_a_journalled_character_without_a_login_is_nobody_elses() -> void:
+	# A crash before logins were journalled. The menu's host logs in to the loaded save
+	# before its world is continued (entry), so the load itself must keep the ID taken.
+	var world := _world()
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	_spawn_ivanova(world)  # Player 3, with no login record.
+	_crash(world)
+	assert_eq(WorldSave.load_from(store).players.log_in("Garibaldi", "jack"), PLAYER_ID + 1)
+
+
+func test_a_wallet_in_the_save_gets_no_more_starting_money() -> void:
+	var world := _world()
+	var player_id := _join(world, "Ivanova", "secret").get_player_id()
+	var wallet := _wallet(world, player_id)
+	var elsewhere := world.state.economy.ledger.account(Account.Owner.PLAYER, 99)
+	assert_true(world.state.economy.ledger.transfer(wallet, elsewhere, wallet.balance, "spent"))
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	_launch_player(world, player_id)
+	_crash(world)
+	assert_eq(_wallet(_continue(), player_id).balance, 0, "spent is spent")
+
+
+func _launch_player(galaxy: Galaxy, player_id: int) -> void:
+	assert_eq(ShipLaunch.launch(_hyperion(galaxy), galaxy.zones.player_character(player_id), galaxy.ids), "")
