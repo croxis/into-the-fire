@@ -86,6 +86,13 @@ doc's Saves section; build slices are GitLab #36-#43.
     it plus the transfers left = the balance) and deletes old audit rows; never a row still in memory.
   - Reads while the game runs use `SaveStore.query_later` (answers on the main thread), never `query`.
   - Tests: `test_economy_save.gd`.
+- Choosing a world (#43, owner 2026-12-21): `WorldList` lists a folder for the menu's `LoadGamePage`, reading
+  each save from a temporary copy (opening one changes its files; the binding's read-only mode can't read WAL).
+  Unloadable worlds are listed with why. A new world's save is named after its game (`name_for`), a taken name
+  refused; delete goes to the system trash. `OpenedWorld.open` is what the server and the menu both start from;
+  a menu host logs in to the save's players before hosting, and `Galaxy._host_enters` resumes their character.
+  Nothing locks a save: two processes must not run one world. Tests: `test_world_list.gd`,
+  `test_opened_world.gd`, `test_load_game_page.gd`, `test_host_continues.gd`.
 - Not kept yet: deck queues, turret aim.
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts

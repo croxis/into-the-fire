@@ -41,8 +41,8 @@ The soundtrack (`music/music_player.gd`) plays for a player with a screen, start
 | `--game=NAME` | `--server` | `default` | Name of the hosted game. |
 | `--password=PW` | `--server` | (empty) | Password clients must give to join. |
 | `--pause-when-empty=on\|off` | `--server` | `on` (`off` with any test flag) | The world stands still while no player is connected, and goes on from the same moment when one joins (`world/empty_pause.gd`). Use `off` to watch NPCs or waves run by themselves. A game someone hosts and plays in never pauses. |
-| `--save-dir=DIR` | any server | `user://saves` for `--server`; none otherwise | The folder of world saves, one SQLite database per world (`saves/`). A dedicated server continues the world saved there on boot, or starts a new one and saves it there. PvE and PvP are never saved (`Scenario.saved`). `--testserver` saves only when given this; a game hosted from the menu doesn't save yet (world picker, #43). |
-| `--world=NAME` | with saves | `default` | The world's save, `NAME.sqlite` in the save dir. Letters, digits, `_` and `-`. Players see `--game`, not this. |
+| `--save-dir=DIR` | any server, the main menu | `user://saves` for `--server` and the menu; none for the test modes | The folder of world saves, one SQLite database per world (`saves/`). A dedicated server continues the world saved there on boot, or starts a new one and saves it there. PvE and PvP are never saved (`Scenario.saved`). The main menu lists and continues the worlds there (Load Game), and saves new ones there (New Game). `--testserver` saves only when given this. |
+| `--world=NAME` | with saves (`--server`, `--testserver`) | `default` | The world's save, `NAME.sqlite` in the save dir: continued if it is there, else a new world is started from `--scenario` and saved under this name. Letters, digits, `_` and `-`; any other name is ignored (logged) and `default` is used. Players see `--game`, not this. The main menu doesn't use it: it names a new world after its game ("My World" is `My_World`), so `--world=My_World` serves that one. |
 | `--dump-save=WORLD\|PATH` | on its own, with `--headless` | (empty) | Print a world's save as text and quit (`saves/save_dump.gd`): its format, then every table and row, with players' salts and hashes hidden. A name is a world in the save dir (`--save-dir`, else `user://saves`); a value with a `/` or ending `.sqlite` is a file. Exit code 1 when there is no such save. Never migrates it or changes its rows (opening it does switch a file to WAL mode, as the game does). For debugging. |
 | `--autosave=MINUTES` | with saves | `10` | How often the running world is saved, in the background; `0` for never. It is also saved on a clean shutdown (`--quit-after`, a quit); SIGTERM and SIGINT quit cleanly and save too, with the 4.8-itf.7 engine (godot-custom patch 0003); a second signal or SIGKILL keeps only the last autosave. |
 | `--ledger-days=N` | with saves | `0` | How many real days of money transfers, and of factions' spending audits, the save keeps (whole days, up to 36500). At each save, older transfers are folded into one summary row per account (`transfer_checkpoints`: balance, total in, total out, count) and older audit rows are deleted. Balances never change. `0` keeps everything. Archived rows can't be brought back. |
@@ -84,6 +84,13 @@ Dedicated server with a password:
 
 ```bash
 $GODOT --headless --path . --server --game=Epsilon --password=secret --port=3000
+```
+
+Dedicated server for a world of its own: the first start makes `epsilon.sqlite`, later ones continue it. Don't
+serve a world that another running game or server has open.
+
+```bash
+$GODOT --headless --path . --server --game=Epsilon --world=epsilon --scenario=b5:sandbox
 ```
 
 Host-and-play plus a second player on the same machine:

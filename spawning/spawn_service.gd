@@ -9,7 +9,7 @@ extends Node
 ## The spawn points request_spawn_points asked for, {system name: [ship name, ...]},
 ## and the wings players may pick there (spawn_wings; empty where they don't pick).
 signal spawn_points_received(faction_name: String, points: Dictionary, wings: Dictionary)
-## Client: the server put this player back in their character (they never left
+## The server put this machine's player back in their character (they never left
 ## the world), so they pick no spawn point.
 signal resumed()
 
@@ -271,7 +271,7 @@ func _enter_system(system_name: String) -> void:
 # Server: rejoin -------------------------------------------------------------
 
 ## Server: a player whose character is still in the world logged back in from
-## [param peer]: they take it over again, where it is, with its camera and HUD.
+## [param peer] (a listen host's own: its world was continued): they take it over again, where it is, with its camera and HUD.
 func resume(character: Character, peer: int) -> void:
 	character.pilot_rejoined(peer)
 	_galaxy.fog.refresh()  # Their ship and its system spawn there before the RPCs below.
@@ -293,8 +293,8 @@ func resume(character: Character, peer: int) -> void:
 	Log.log(["Resumed ", character.name, " for peer ", peer], Log.MessageType.SUCCESS)
 
 
-## Client: the server put us back in our character: no join menu.
-@rpc("authority", "call_remote", "reliable")
+## The server put us (a client, or the host) back in our character: no join menu.
+@rpc("authority", "call_local", "reliable")
 func _resumed() -> void:
 	resumed.emit()
 

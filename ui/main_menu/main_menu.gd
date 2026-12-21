@@ -13,6 +13,12 @@ signal set_msaa(status: int)
 signal set_ssaa(status: bool)
 
 var _keybindings_screen: Control
+## Saved worlds (#43): entry gives it the save folder and hears its Continue.
+var load_page: LoadGamePage
+## Under New Game's form: that the chosen Game Type isn't kept in saves.
+var _unsaved_note := Label.new()
+const NEW_PAGE := "HBoxContainer/VBoxContainerOption/VBoxContainerNew"
+const GAME_NAME := NEW_PAGE + "/GridContainer/LineEditGameName"
 
 
 func _ready():
@@ -55,6 +61,7 @@ func _ready():
 	_fill_vortex_styles()
 	_fill_hyperspace_options()
 	_fill_game_types()
+	_add_load_page()
 	$"HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/Set Keybindings".pressed.connect(
 			_on_set_keybindings_pressed)
 
@@ -105,7 +112,47 @@ func close_all() -> void:
 
 func _on_button_new_game_pressed():
 	close_all()
+	suggest_free_name()
 	$HBoxContainer/VBoxContainerOption/VBoxContainerNew.visible = true
+
+
+func _on_button_load_game_pressed() -> void:
+	close_all()
+	load_page.refresh()
+	load_page.visible = true
+
+
+## The Load Game page, its button, and New Game's note about saving.
+func _add_load_page() -> void:
+	load_page = LoadGamePage.new()
+	load_page.visible = false
+	load_page.callsign.text = PlayerConfig.get_config("player", "name", get_node(NEW_PAGE + "/GridContainer/LineEditCallsign").text)
+	load_page.port.text = str(PlayerConfig.get_config("player", "port", 2258))
+	load_page.continue_game.connect(func(_world: String, player_name: String, port: int, _s: String, _p: String) -> void:
+			PlayerConfig.set_config("player", "name", player_name)
+			PlayerConfig.set_config("player", "port", port))
+	$HBoxContainer/VBoxContainerOption.add_child(load_page)
+	$HBoxContainer/VBoxContainerMain/ButtonLoadGame.pressed.connect(_on_button_load_game_pressed)
+	_unsaved_note.theme = LoadGamePage.MenuTheme
+	_unsaved_note.add_theme_font_size_override("font_size", LoadGamePage.FONT_SIZE)
+	var page := get_node(NEW_PAGE)
+	page.add_child(_unsaved_note)
+	page.move_child(_unsaved_note, 1)  # Between the form and its button.
+	(get_node(GAME_TYPE) as OptionButton).item_selected.connect(func(_index: int) -> void: _show_unsaved_note())
+	_show_unsaved_note()
+
+
+func _show_unsaved_note() -> void:
+	_unsaved_note.text = "" if Galaxy.scenario_saved(chosen_scenario()) \
+			else "This game type starts fresh every time: it isn't saved."
+	_unsaved_note.visible = _unsaved_note.text != ""
+
+
+## A new world's save is named after its game, so New Game opens on a name
+## no saved world has ("default", "default 2").
+func suggest_free_name() -> void:
+	var field: LineEdit = get_node(GAME_NAME)
+	field.text = WorldList.free_name(load_page.dir, field.text)
 
 
 func _on_button_join_game_pressed():

@@ -97,19 +97,27 @@ static func migrate(store: SaveStore, save_path := "") -> Error:
 	return FormatMigrations.migrate(store, FormatMigrations.steps(), save_path)
 
 
+## What the save in [param store] says of itself: its `meta` row (game_name,
+## scenario_id, saved_unix, ...), or empty when it holds no world. Any format's,
+## a newer one's too: for the list of worlds.
+static func meta(store: SaveStore) -> Dictionary:
+	# A new database has no tables: asking it for meta would log an SQL error.
+	if store.get_version() == 0 or not store.has_table("meta"):
+		return {}
+	var rows := store.query("SELECT * FROM meta WHERE singleton = 1")
+	return rows[0] if not rows.is_empty() else {}
+
+
 ## The world saved in [param store], or null when it holds none (or can't be
 ## read: check readable first, so a newer save isn't taken for none).
 static func load_from(store: SaveStore) -> Saved:
 	if not readable(store):
 		push_error("WorldSave: format %d is newer than this game's %d" % [store.get_version(), FORMAT_VERSION])
 		return null
-	if not _has_meta(store):
-		return null
-	var meta := store.query("SELECT * FROM meta WHERE singleton = 1")
-	if meta.is_empty():
+	var m := meta(store)
+	if m.is_empty():
 		return null
 	var saved := Saved.new()
-	var m: Dictionary = meta[0]
 	saved.game_name = String(m.game_name)
 	saved.scenario_id = StringName(m.scenario_id)
 	saved.world_seed = int(m.world_seed)
@@ -193,11 +201,6 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		journal = PlayerJournal.new()
 	out.append_array(journal.statements(galaxy, tick))
 	return out
-
-
-static func _has_meta(store: SaveStore) -> bool:
-	# A new database has no tables: asking it for meta would log an SQL error.
-	return store.get_version() > 0
 
 
 static func _faction_rows(registry: FactionRegistry, out: Array) -> void:

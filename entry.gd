@@ -83,6 +83,8 @@ func _add_main_menu() -> void:
 			_show_role("Client", player_name))
 	main_menu.join_game.connect($network._on_main_menu_join_game)
 	main_menu.new_game.connect(_on_main_menu_new_game)
+	main_menu.load_page.dir = options.worlds_dir()
+	main_menu.load_page.continue_game.connect(_on_continue_game)
 	main_menu.set_msaa.connect($DisplayManager._on_main_menu_set_msaa)
 	main_menu.set_resolution.connect($DisplayManager.set_resolution)
 	# set_ssaa has no handler yet; the old scene connection pointed at a missing method.
@@ -113,7 +115,9 @@ func _show_role(role: String, player_name: String) -> void:
 ## 2026-12-08): it stops hosting (its clients see their server go), takes its
 ## world down and shows the main menu, where it may host or join again.
 func _leave_to_menu() -> void:
+	$Galaxy.saver.save_now()  # While it is still a server with a world.
 	$network.leave()  # Offline first: nothing is sent as the world goes.
+	_close_save()
 	_back_to_menu()
 
 
@@ -171,9 +175,8 @@ func _start_test_server() -> void:
 
 
 ## Server: continues the world saved at options.save_path() if there is one,
-## else starts a new one there (or unsaved, with no save path). A coroutine:
-## a continued world waits for netfox to run, to set its clock (WorldClock).
-## Returns false when there is no world to serve.
+## else starts a new one there (or unsaved, with no save path). Returns false
+## when there is no world to serve (logged). A coroutine: see _run_world.
 func _start_world(host_plays: bool) -> bool:
 	var path := options.save_path()
 	if not path.is_empty() and not $Galaxy.saves_world():
@@ -181,38 +184,33 @@ func _start_world(host_plays: bool) -> bool:
 		path = ""
 	if path.is_empty():
 		return $Galaxy.start_new_world(host_plays)
-	var store := _open_save(path)
-	if store == null:
+	var opened := OpenedWorld.open(path)
+	if opened.problem:
+		Log.log([opened.problem], Log.MessageType.ERROR)
 		return false
-	if not WorldSave.readable(store):
-		Log.log(["The save ", path, " is from a newer game (format ", store.get_version(), ")"],
-				Log.MessageType.ERROR)
-		return false
-	if WorldSave.migrate(store, path) != OK:  # Logged; the save is left as it was.
-		Log.log(["The save ", path, " could not be brought up to format ", WorldSave.FORMAT_VERSION],
-				Log.MessageType.ERROR)
-		return false
-	var saved := WorldSave.load_from(store)
-	if saved and not Content.registry.has(saved.scenario_id):
-		# Its mod is gone. A new world here would overwrite it (owner, #40).
-		Log.log(["The save ", path, " holds scenario ", saved.scenario_id, ", which no loaded mod has:",
-				" not loaded, nor overwritten (another --world starts a new one)"], Log.MessageType.ERROR)
-		return false
+	if opened.saved and options.scenario and options.scenario != opened.saved.scenario_id:
+		Log.log(["--scenario=", options.scenario, " ignored: the saved world is ", opened.saved.scenario_id],
+				Log.MessageType.WARNING)
+	return await _run_world(opened, host_plays)
+
+
+## Server: plays [param opened] and saves it from now on: continues its world,
+## or starts a new one from Galaxy's scenario. A coroutine: a continued world
+## waits for netfox to run, to set its clock (WorldClock).
+func _run_world(opened: OpenedWorld, host_plays: bool) -> bool:
+	var saved := opened.saved
 	if saved and not Galaxy.scenario_saved(saved.scenario_id):
 		Log.log(["The save holds ", saved.scenario_id, ", which isn't kept in saves: starting a new world"],
 				Log.MessageType.WARNING)
 		saved = null
-	$Galaxy.saver.store = store
+	$Galaxy.saver.store = opened.store
 	$Galaxy.saver.interval_seconds = options.autosave_minutes * 60.0
 	$Galaxy.saver.ledger_days = options.ledger_days
 	$Galaxy.absent.mode = options.absent_players
 	$Galaxy.absent.grace_ticks = roundi(options.absent_grace_minutes * 60.0 * NetworkTime.tickrate)
 	if saved == null:
-		Log.log(["New world, saved to ", path], Log.MessageType.INFO)
+		Log.log(["New world, saved to ", opened.path], Log.MessageType.INFO)
 		return $Galaxy.start_new_world(host_plays)
-	if options.scenario and options.scenario != saved.scenario_id:
-		Log.log(["--scenario=", options.scenario, " ignored: the saved world is ", saved.scenario_id],
-				Log.MessageType.WARNING)
 	if not NetworkTime.is_initial_sync_done():
 		await NetworkTime.after_sync  # It resets the tick to 0 as it starts.
 	var game_name: String = $Galaxy.game_name  # The name it is served under now.
@@ -235,18 +233,6 @@ func _dump_save(path: String) -> int:
 	print(SaveDump.text(store))
 	store.close()
 	return 0
-
-
-## The world's save database at [param path], opened (made, with its folder,
-## if new); null, logged, when it can't be.
-func _open_save(path: String) -> SaveStore:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
-	var store := SqliteSaveStore.new()
-	var err := store.open(ProjectSettings.globalize_path(path))
-	if err != OK:
-		Log.log(["Can't open the save ", path, ": ", error_string(err)], Log.MessageType.ERROR)
-		return null
-	return store
 
 
 func _start_test_player() -> void:
@@ -506,19 +492,117 @@ func _on_network_connection_succeeded():
 	end_title_sequence()
 
 
+## New Game: hosts a new world. One whose scenario is kept in saves gets a save
+## named after the game, never over another (#43).
 func _on_main_menu_new_game(game_name, player_name, port, server_password, player_password,
 		scenario_id := Galaxy.DEFAULT_SCENARIO):
+	if _in_a_game():
+		return
+	var saved := Galaxy.scenario_saved(scenario_id)
+	var problem := WorldList.new_name_problem(options.worlds_dir(), game_name) if saved else ""
+	if problem:
+		_tell(problem)
+		return
+	if not _host(game_name, player_name, port, server_password, player_password):
+		return
 	$Galaxy.scenario_id = scenario_id  # The host's Game Type.
+	if not saved:
+		_check_hosted($Galaxy.start_new_world(true))
+		return
+	# Opened only once hosting worked, so a port in use leaves no empty save.
+	var opened := OpenedWorld.open(_world_path(WorldList.name_for(game_name)))
+	if opened.problem:
+		_stop_hosting(opened.problem)
+		return
+	main_menu.load_page.playing = WorldList.name_for(game_name)
+	_check_hosted(await _run_world(opened, true))
+
+
+## Load Game's Continue: hosts [param world] from its save, under the name and
+## with the scenario it was saved with. The host logs in to it as a player
+## does: a callsign it knows needs its password.
+func _on_continue_game(world: String, player_name: String, port: int, server_password: String,
+		player_password: String) -> void:
+	if _in_a_game():
+		return
+	var path := _world_path(world)
+	if not FileAccess.file_exists(path):
+		_tell("The saved world \"%s\" is gone." % world)
+		main_menu.load_page.refresh()
+		return
+	var opened := OpenedWorld.open(path)
+	if opened.problem or opened.saved == null:
+		_tell(opened.problem if opened.problem else "The save \"%s\" holds no world." % world)
+		opened.close()
+		return
+	if opened.saved.players.log_in(player_name, player_password) == PlayerRecords.REFUSED:
+		_tell("Wrong player password: this world already knows \"%s\"." % player_name)
+		opened.close()
+		return
+	# Its logins now, not when the world is built: hosting logs the host in, and
+	# they must get the player ID they have there.
+	$Galaxy.state.players = opened.saved.players
+	if not _host(opened.saved.game_name, player_name, port, server_password, player_password):
+		$Galaxy.state.players = PlayerRecords.new()
+		opened.close()
+		return
+	main_menu.load_page.playing = world
+	_check_hosted(await _run_world(opened, true))
+
+
+func _world_path(world: String) -> String:
+	return options.worlds_dir().path_join(world + WorldList.EXTENSION)
+
+
+## Hosts a game from the menu and leaves the title screen; false (the player
+## was told) when it can't, e.g. the port is in use. Its world comes after:
+## offline, this machine would count as the server of one nobody can join.
+func _host(game_name: String, player_name: String, port: int, server_password: String,
+		player_password: String) -> bool:
 	$Galaxy.max_rewind_ticks = ShotField.ticks_for_ms(options.max_rewind_ms)
 	if not $network.host_server(game_name, player_name, port, server_password, player_password):
-		return
+		return false
 	_show_role("Host", player_name)
 	end_title_sequence()
-	# Only once hosting worked: offline, this machine would count as the server
-	# and start a world nobody can join.
 	$Galaxy.game_name = game_name
-	$Galaxy.start_new_world(true)
-	
+	return true
+
+
+func _check_hosted(ok: bool) -> void:
+	if not ok:
+		_stop_hosting("The world could not be started (see the log).")
+
+
+func _stop_hosting(why: String) -> void:
+	$network.leave()
+	_close_save()
+	_back_to_menu()
+	_tell(why)
+
+
+## The menu opens during play too: hosting then would take the running game's
+## connection and save away. Tells the player so.
+func _in_a_game() -> bool:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return false
+	_tell("You are already in a game. Exit it first.")
+	return true
+
+
+## Lets go of the hosted world's save, so another can be hosted in this run.
+func _close_save() -> void:
+	var store: SaveStore = $Galaxy.saver.store
+	$Galaxy.saver.store = null
+	if store:
+		store.close()
+	if main_menu:
+		main_menu.load_page.playing = ""
+
+
+func _tell(text: String) -> void:
+	$AcceptDialog.dialog_text = text
+	$AcceptDialog.popup_centered()
 
 
 func _on_network_auth_failed(peer: Variant, reason: String) -> void:

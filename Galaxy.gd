@@ -238,12 +238,23 @@ func start_new_world(host_plays := false, saved: WorldSave.Saved = null) -> bool
 			Log.log(["World built."], Log.MessageType.INFO)
 			world_built.emit()
 			if host_plays:
-				ready_to_spawn.emit())
+				_host_enters())
 	if not _builder.start_scenario(scenario, scene_loader, saved):
 		_builder = null
 		return false
 	active_galaxy = true
 	return true
+
+
+## A listen host's own player enters the built world: as for a client that
+## joins, they go back into the character a continued world kept for them
+## (#43), or pick a spawn.
+func _host_enters() -> void:
+	ready_to_spawn.emit()
+	var player: Player = $Players.find_player_by_netid(multiplayer.get_unique_id())
+	var character := zones.player_character(player.player_id) if player else null
+	if character:
+		spawns.resume(character, multiplayer.get_unique_id())
 
 
 ## Server: continues the world [param saved] (WorldSave.load_from): its records

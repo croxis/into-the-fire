@@ -43,7 +43,6 @@ alignment = 0
 layout_mode = 2
 theme = ExtResource("1_dnqi6")
 theme_override_font_sizes/font_size = 64
-disabled = true
 text = "Load Game"
 alignment = 0
 

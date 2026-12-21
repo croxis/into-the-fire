@@ -30,15 +30,16 @@ var pause_when_empty := true
 ## Steam Deck joining a --testserver on the dev machine.
 var host := DEFAULT_HOST
 var xr := false
-## Where a dedicated server keeps its worlds' saves when not given --save-dir.
+## Where a dedicated server and the menu keep worlds' saves when not given --save-dir.
 const DEFAULT_SAVE_DIR := "user://saves"
 ## --save-dir=DIR: the folder of world saves, one database per world
-## (WorldSave). A dedicated server saves to DEFAULT_SAVE_DIR without it; the
-## test modes and a menu host save only when given it (the menu's world
-## picker is #43). Empty: no saves.
+## (WorldSave). A dedicated server and the main menu (worlds_dir) use
+## DEFAULT_SAVE_DIR without it; the test modes save only when given it.
+## Empty: no saves, except the menu's.
 var save_dir := ""
 ## --world=NAME: the world's save, NAME.sqlite in save_dir; letters, digits,
-## _ and - only. Players see --game, not this.
+## _ and - only. Players see --game, not this. A world hosted from the menu is
+## named after its game (WorldList.name_for).
 var world := "default"
 ## --dump-save=WORLD|PATH: print that save as text (SaveDump) and quit; a
 ## world name is looked up in save_dir (or DEFAULT_SAVE_DIR), anything with a
@@ -187,8 +188,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 		options.save_dir = DEFAULT_SAVE_DIR
 	if flags.has("world"):
 		var w: String = flags["world"]
-		var plain := RegEx.create_from_string("^[A-Za-z0-9_-]+\\z")
-		if plain.search(w):
+		if WorldList.valid_name(w):
 			options.world = w
 		else:
 			options.unknown.append("--world=" + w)
@@ -241,13 +241,18 @@ func save_path() -> String:
 	return save_dir.path_join(world + ".sqlite") if save_dir else ""
 
 
+## The folder of world saves: the menu's list, and where a bare --dump-save name is.
+func worlds_dir() -> String:
+	return save_dir if save_dir else DEFAULT_SAVE_DIR
+
+
 ## The save file --dump-save names, or "" when none.
 func dump_path() -> String:
 	if dump_save.is_empty():
 		return ""
 	if "/" in dump_save or dump_save.ends_with(".sqlite"):
 		return dump_save
-	return (save_dir if save_dir else DEFAULT_SAVE_DIR).path_join(dump_save + ".sqlite")
+	return worlds_dir().path_join(dump_save + ".sqlite")
 
 
 ## Arguments for restarting the game with XR on or off (the in-game VR setting).

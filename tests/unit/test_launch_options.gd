@@ -279,7 +279,9 @@ func test_save_dir_and_world_name_where_a_world_is_saved() -> void:
 
 func test_test_modes_save_only_when_given_a_save_dir() -> void:
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver"])).save_path(), "")
-	assert_eq(LaunchOptions.parse(PackedStringArray()).save_path(), "", "a menu host: the world picker, #43")
+	assert_eq(LaunchOptions.parse(PackedStringArray()).save_path(), "", "the menu picks a world itself")
+	assert_eq(LaunchOptions.parse(PackedStringArray()).worlds_dir(), "user://saves", "from this folder")
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--save-dir=/tmp/s"])).worlds_dir(), "/tmp/s")
 	assert_eq(LaunchOptions.parse(PackedStringArray(["--testserver", "--save-dir=/tmp/s"])).save_path(),
 			"/tmp/s/default.sqlite")
 
