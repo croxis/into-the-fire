@@ -215,9 +215,9 @@ func request_trade(good_id: StringName, count: int, selling: bool, quoted: int, 
 	var sender := multiplayer.get_remote_sender_id()
 	var trader := sender_character()
 	var why := trade(trader, good_id, count, selling, quoted, for_faction)
-	if trader:
-		Log.log([trader.name, " ", "sells " if selling else "buys ", count, " ", good_id, " at ", object.name,
-				": ", why if why else "done"], Log.MessageType.INFO)
+	if trader and why == "":  # A refused good_id is whatever a client sent: kept out of the log.
+		Log.log([trader.name, " sold " if selling else " bought ", count, " ", good_id, " at ", object.name],
+				Log.MessageType.INFO)
 	if sender == 0 or sender == multiplayer.get_unique_id():
 		trade_answered.emit(why)
 	elif sender in watchers():

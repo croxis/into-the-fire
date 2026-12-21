@@ -87,14 +87,29 @@ func test_a_continued_world_gets_no_new_money() -> void:
 	assert_eq(galaxy.state.economy.budget_left(member), 10, "nor its old spending rules")
 
 
+func test_a_scenario_edited_since_the_save_opens_no_wrong_market() -> void:
+	# Another ship listed before the station: its place, and so its ID, moved.
+	_build()
+	var other := ScenarioShip.new()
+	other.content_id = &"b5:babylon_5"
+	other.market_targets = {&"b5:luxury_foods": 5}
+	scenario.ships.push_front(other)
+	var builder := WorldBuilder.new(galaxy)
+	builder._scenario = scenario
+	builder._set_up_economy([_shop()])
+	assert_eq(_market().hold.target(&"b5:luxury_foods"), 0, "Babylon 5's, not the shop's")
+
+
 func test_a_scenario_with_a_broken_market_is_refused() -> void:
 	scenario.ships[0].market_targets = {&"b5:unobtainium": 5}
 	scenario.ships[0].market_stock = {&"b5:hyperion": 5}
 	scenario.starting_money = -1
+	scenario.factions[0].spend_allowance = -5
 	var errors := "; ".join(ScenarioLoader.validate(scenario, Content.registry))
 	assert_string_contains(errors, "b5:unobtainium")
 	assert_string_contains(errors, "b5:hyperion")
 	assert_string_contains(errors, "starting money")
+	assert_string_contains(errors, "spending")
 
 
 func test_the_games_scenarios_are_sound() -> void:

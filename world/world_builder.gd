@@ -162,7 +162,9 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 			continue
 		for object in placed:
 			# to_records hands out IDs in the scenario's order from 1, and saves keep them.
-			if object.ship_id != i + 1:
+			# Its scene too: the scenario may have been edited since the save.
+			if object.ship_id != i + 1 or ResourceUID.ensure_path(object.scene_file_path) \
+					!= ResourceUID.ensure_path(Content.path_of(entry.content_id)):
 				continue
 			economy.ledger.open_with(Account.Owner.STATION, object.ship_id, entry.operating_funds,
 					Account.FUND_OPERATING)

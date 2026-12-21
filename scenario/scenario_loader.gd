@@ -58,6 +58,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	for f in scenario.factions:
 		if f.starting_money < 0:
 			errors.append("faction '%s': starting money is below 0" % f.name)
+		if f.spend_allowance < 0 or f.spend_approval_over < 0:
+			errors.append("faction '%s': a spending limit is below 0" % f.name)
 	for id in scenario.systems:
 		if not content.has(id):
 			errors.append("unknown system '%s'" % id)
