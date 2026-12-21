@@ -1,0 +1,114 @@
+[gd_scene format=3 uid="uid://c7l44y624fhcu"]
+
+[ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_67dh1"]
+[ext_resource type="PackedScene" uid="uid://d051d4v3tuwr8" path="res://ships/earth alliance/ea_shuttle_cargo/ea_shuttle.glb" id="2_d2wbe"]
+[ext_resource type="Resource" uid="uid://wo3yo73s4r0" path="res://ship_systems/sensors/starfury_sensor.tres" id="2_q8cd4"]
+[ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_dqn6s"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_4nrnv"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/virtual_cockpit.tscn" id="6_cockpit"]
+[ext_resource type="Script" uid="uid://y01lcuum3lnm" path="res://economy/cargo_hold.gd" id="7_hold"]
+[ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_4nrnv"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_q8cd4"]
+size = Vector3(24.046463121030683, 15.101337869621602, 50.09039153510912)
+
+[node name="EA Shuttle Cargo" unique_id=2038804726 instance=ExtResource("1_67dh1")]
+mass = 725000.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0, -0.34)
+inertia = Vector3(165000000, 187000000, 48700000)
+camera_path = NodePath("VirtualCockpit/Eye")
+ship_class = "EA Shuttle"
+sensor = ExtResource("2_q8cd4")
+
+[node name="ThrusterForward1" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=1971973833 instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.45, 0, 0, 0, 0.45, 0, 0, 0, -0.45, -5.441, 0, 22.9)
+max_force = 7899800.0
+
+[node name="ThrusterForward2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=1174269280 instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.45, 0, 0, 0, 0.45, 0, 0, 0, -0.45, 5.441, 0, 22.9)
+max_force = 7899800.0
+
+[node name="ThrusterReverse1" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=553697129 instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.45, 0, 0, 0, -0.45, 0, 0, 0, 0.45, -2.31, 0, -24.686)
+max_force = 5924850.0
+
+[node name="ThrusterReverse2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=1899070438 instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.45, 0, 0, 0, -0.45, 0, 0, 0, 0.45, 2.31, 0, -24.686)
+max_force = 5924850.0
+
+[node name="JetBowStarboard" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0, 0, -0.2, 0, 0.2, 0, 0.2, 0, 0, 11, 0, -20.34)
+max_force = 1750000.0
+
+[node name="JetBowPort" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0, 0, 0.2, 0, 0.2, 0, -0.2, 0, 0, -11, 0, -20.34)
+max_force = 1750000.0
+
+[node name="JetBowStarboardTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 8, 6.5, -20.34)
+max_force = 875000.0
+
+[node name="JetBowStarboardBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 8, -6.5, -20.34)
+max_force = 875000.0
+
+[node name="JetBowPortTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, -8, 6.5, -20.34)
+max_force = 875000.0
+
+[node name="JetBowPortBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, -8, -6.5, -20.34)
+max_force = 875000.0
+
+[node name="JetSternStarboard" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0, 0, -0.2, 0, 0.2, 0, 0.2, 0, 0, 11, 0, 19.66)
+max_force = 1750000.0
+
+[node name="JetSternPort" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0, 0, 0.2, 0, 0.2, 0, -0.2, 0, 0, -11, 0, 19.66)
+max_force = 1750000.0
+
+[node name="JetSternStarboardTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 8, 6.5, 19.66)
+max_force = 875000.0
+
+[node name="JetSternStarboardBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 8, -6.5, 19.66)
+max_force = 875000.0
+
+[node name="JetSternPortTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, -8, 6.5, 19.66)
+max_force = 875000.0
+
+[node name="JetSternPortBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, -8, -6.5, 19.66)
+max_force = 875000.0
+
+[node name="ConsoleHelm" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1288743186 instance=ExtResource("4_4nrnv")]
+
+[node name="ConsoleCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=1280124941 instance=ExtResource("5_4nrnv")]
+camera_path = NodePath("../../Camera3D")
+
+[node name="ea_shuttle2" parent="." index="10" unique_id=1790619780 instance=ExtResource("2_d2wbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6446883377109032, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="11" unique_id=1263750658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.33999999999650754)
+shape = SubResource("BoxShape3D_q8cd4")
+
+[node name="Camera3D" type="Camera3D" parent="." index="12" unique_id=123215214]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.394586169798993, 4.02670630224528, -17.676325562006262)
+
+[node name="VirtualCockpit" parent="." instance=ExtResource("6_cockpit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Eye" parent="VirtualCockpit" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2265627, 3.951006, -17.779525)
+
+[node name="Chase" parent="VirtualCockpit" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 45)
+
+[node name="CargoHold" type="Node3D" parent="."]
+script = ExtResource("7_hold")
+capacity_m3 = 1000.0

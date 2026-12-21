@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_helm.tscn" id="1_helm"]
+
+[node name="ConsoleVirtualHelm" instance=ExtResource("1_helm")]
+camera_path = NodePath("../../VirtualCockpit/Eye")
+other_cameras = Array[NodePath]([NodePath("../../VirtualCockpit/Chase")])

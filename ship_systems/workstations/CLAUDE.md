@@ -75,6 +75,10 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `DeckControl.view()` when it changes; buttons come back as the `command` RPC.
 - System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
   turrets).
+- **Virtual helm** (`console_virtual_helm.tscn` + `virtual_cockpit.tscn`, for ships with no cockpit model): a `VirtualCockpit`
+  child of the ship holds `Eye` and `Chase` cameras (move them in the ship's scene); the console's `camera_path`
+  and `other_cameras` already point at them, and the ship's `camera_path` should be `VirtualCockpit/Eye`. Used by the
+  EA cargo shuttle (`test_cargo_shuttle.gd`); the Hyperion still has its own `Camera3D`/`Camera3DChase`.
 - **Capital helm HUD** (`ui/hud/helm_hud.tscn`, `HelmHud`): the `hud_scene` of `console_helm.tscn`. Velocity on the
   ship's own axes (`VelocityBars`, shared with the Starfury's outside views) and autobreak/autospin, bottom right;
   cleared for a `CapitalDock`, how to line up with it (`DockingGuide`). Tests: `test_helm_hud.gd`, `test_docking_guide.gd`.

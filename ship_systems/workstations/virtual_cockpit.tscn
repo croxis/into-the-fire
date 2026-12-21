@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[node name="VirtualCockpit" type="Node3D"]
+
+[node name="Eye" type="Camera3D" parent="."]
+near = 0.1
+far = 50000.0
+
+[node name="Chase" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 40)
+near = 1.0
+far = 50000.0
