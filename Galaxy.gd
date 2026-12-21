@@ -88,6 +88,8 @@ var replicator := WorldReplicator.new(self)
 var status := WorldStatus.new(self)
 ## Dedicated server: holds the world still while nobody is connected.
 var empty_pause := EmptyPause.new(self)
+## Server: a machine that froze skips no tick.
+var freeze_guard := FreezeGuard.new()
 ## Server: saves the world every few minutes and when it shuts down, once
 ## given a store (entry, from --save-dir).
 var saver := WorldSaver.new(self)
@@ -153,6 +155,7 @@ func _ready():
 	add_child(replicator)
 	add_child(status)
 	add_child(empty_pause)
+	add_child(freeze_guard)
 	add_child(saver)
 	add_child(absent)
 	zones.stepper = zone_stepper

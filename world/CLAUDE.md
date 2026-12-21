@@ -25,3 +25,6 @@ A world's ships, stations and gates pass through plain records on their way to n
   still copies node to node; moving it onto records is a possible follow-up.
 - Saving and loading world records, game time, autosave (#38) and objects (#39, `ObjectSave`):
   `saves/CLAUDE.md`. A docked ship has no node (its crew are the carrier's), so no record either.
+- No tick may be skipped on the server: stations on rails are placed by the tick, ships only by being stepped,
+  so a skipped tick parts them (46 m at Babylon 5). `EmptyPause`, `FreezeGuard` (the machine froze) and
+  `WorldBuilder` (a save's scenes loading) see to it; anything new that sets or jumps the clock must too.
