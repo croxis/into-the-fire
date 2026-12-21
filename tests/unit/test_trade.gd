@@ -1,0 +1,252 @@
+extends GutTest
+## Docked trade (economy slice 3, #31): a ship held at a station's dock buys
+## from and sells to its Market; the server checks who asks, where they are and
+## what they can pay, and a trade happens whole or not at all.
+
+var galaxy: Galaxy
+var system: System
+var ea: Faction
+var station: Ship
+var market: Market
+var ship: Ship
+var pilot: Character
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	ea = galaxy.factions.create("Earth Alliance")
+	system = Content.instantiate(&"b5:sol_system") as System
+	galaxy.zones.add_system(system)
+	station = Content.instantiate(&"b5:ea_trade_station")
+	station.ship_id = galaxy.ids.next_ship()
+	market = _equip(station, 1000.0)
+	system.add_station(station)
+	station.faction_id = ea.faction_id
+	# Water is 5 to 20 credits; half full: 12.5, rounded to 13.
+	market.hold.set_target(&"b5:water", 100)
+	market.hold.add(&"b5:water", 50)
+	ship = Content.instantiate(&"b5:hyperion")
+	ship.ship_id = galaxy.ids.next_ship()
+	var hold := CargoHold.new()
+	hold.capacity_m3 = 30.0
+	ship.add_child(hold)
+	system.add_ship(ship)
+	ship.faction_id = ea.faction_id
+	pilot = _aboard(ship, 7)
+	var helm := ship.get_node("Consoles/Helm") as Console
+	helm.min_rank = 0
+	assert_eq(helm.take(pilot), "", "at the helm")
+	ship.docking.dock_at(station.get_node("CapitalDock"), NetworkTime.tick)
+	galaxy.state.economy.ledger.mint(_wallet(), 1000, "test")
+	galaxy.state.economy.ledger.mint(market.fund(), 1000, "test")
+
+
+## Gives [param at] a hold and a market, or empties those its scene has. By
+## node, not get_component: an object lists its components once, on first ask.
+func _equip(at: Ship, capacity: float) -> Market:
+	var hold := at.get_node_or_null("CargoHold") as CargoHold
+	if hold == null:
+		hold = CargoHold.new()
+		at.add_child(hold)
+	hold.capacity_m3 = capacity
+	var made := at.get_node_or_null("Market") as Market
+	if made == null:
+		made = Market.new()
+		at.add_child(made)
+	made.targets = {}
+	made.starting_stock = {}
+	return made
+
+
+func _aboard(at: Ship, player_id: int) -> Character:
+	var c := at.spawn_crew(Character.pilot_data("Pilot %d" % player_id, ea.faction_id, 0, galaxy.ids.next_pilot()))
+	c._player_pilot_id = player_id
+	return c
+
+
+func _wallet() -> Account:
+	return galaxy.state.economy.wallet_of(pilot)
+
+
+func _cargo() -> CargoHold:
+	return ship.get_component(CargoHold) as CargoHold
+
+
+func _buy(count: int, id := &"b5:water") -> String:
+	return market.trade(pilot, id, count, false, 1_000_000)
+
+
+func _sell(count: int, id := &"b5:water") -> String:
+	return market.trade(pilot, id, count, true, 0)
+
+
+func _assert_nothing_moved(why: String) -> void:
+	assert_eq(_wallet().balance, 1000, why)
+	assert_eq(market.fund().balance, 1000, why)
+	assert_eq(market.hold.units(&"b5:water"), 50, why)
+	assert_eq(_cargo().units(&"b5:water"), 0, why)
+
+
+func test_buying_moves_cargo_and_money() -> void:
+	var cost := market.quote_buy(&"b5:water", 10)
+	assert_eq(_buy(10), "")
+	assert_eq(_cargo().units(&"b5:water"), 10)
+	assert_eq(market.hold.units(&"b5:water"), 40)
+	assert_eq(_wallet().balance, 1000 - cost)
+	assert_eq(market.fund().balance, 1000 + cost, "to the station's operating fund")
+
+
+func test_selling_moves_cargo_and_money_back() -> void:
+	_cargo().add(&"b5:water", 10)
+	var worth := market.quote_sell(&"b5:water", 10)
+	assert_eq(_sell(10), "")
+	assert_eq(_cargo().units(&"b5:water"), 0)
+	assert_eq(market.hold.units(&"b5:water"), 60)
+	assert_eq(_wallet().balance, 1000 + worth)
+	assert_eq(market.fund().balance, 1000 - worth)
+
+
+func test_buying_and_selling_back_at_a_station_gains_nothing() -> void:
+	_buy(20)
+	_sell(20)
+	_assert_nothing_moved("a round trip")
+
+
+func test_a_trade_is_whole_or_not_at_all() -> void:
+	assert_ne(_buy(31), "", "30 m3 of hold")
+	assert_ne(_buy(51), "", "50 in stock")
+	assert_ne(_sell(1), "", "none aboard")
+	assert_ne(_buy(0), "")
+	assert_ne(_buy(-5), "", "a negative buy is no sale")
+	assert_ne(_buy(9_000_000_000_000_000_000), "", "and a huge one costs the server nothing")
+	assert_ne(_buy(1, &"b5:foodstuffs"), "", "not traded here")
+	assert_ne(_buy(1, &"b5:no_such_good"), "", "no such good")
+	_assert_nothing_moved("refused")
+
+
+func test_nobody_pays_more_than_they_have() -> void:
+	var ledger := galaxy.state.economy.ledger
+	ledger.transfer(_wallet(), market.fund(), 995, "test")
+	assert_ne(_buy(1), "", "5 credits left")
+	assert_eq(_cargo().units(&"b5:water"), 0)
+	ledger.transfer(market.fund(), _wallet(), market.fund().balance, "test")
+	_cargo().add(&"b5:water", 1)
+	assert_ne(_sell(1), "", "the station has nothing to pay with")
+	assert_eq(_cargo().units(&"b5:water"), 1)
+
+
+func test_a_station_stops_buying_at_its_target() -> void:
+	market.hold.add(&"b5:water", 50)
+	_cargo().add(&"b5:water", 1)
+	assert_ne(_sell(1), "")
+	assert_eq(_cargo().units(&"b5:water"), 1)
+
+
+func test_a_price_that_moved_against_the_trader_is_refused() -> void:
+	# What their screen showed; another trader got there first.
+	var shown := market.quote_buy(&"b5:water", 5)
+	market.hold.remove(&"b5:water", 20)
+	assert_ne(market.trade(pilot, &"b5:water", 5, false, shown), "")
+	assert_eq(_cargo().units(&"b5:water"), 0)
+	_cargo().add(&"b5:water", 5)
+	shown = market.quote_sell(&"b5:water", 5)
+	market.hold.add(&"b5:water", 20)
+	assert_ne(market.trade(pilot, &"b5:water", 5, true, shown), "")
+	assert_eq(_cargo().units(&"b5:water"), 5)
+
+
+func test_only_a_docked_ship_trades() -> void:
+	ship.docking.depart()
+	assert_ne(_buy(1), "", "leaving")
+	ship.docking._station_id = 0
+	assert_ne(_buy(1), "", "not docked")
+	_assert_nothing_moved("not docked")
+
+
+func test_only_the_ships_pilot_trades_its_cargo() -> void:
+	var passenger := _aboard(ship, 8)
+	assert_ne(market.trade(passenger, &"b5:water", 1, false, 1_000_000), "", "aboard, not at the helm")
+	var elsewhere := _aboard(station, 9)
+	assert_ne(market.trade(elsewhere, &"b5:water", 1, false, 1_000_000), "", "at the station")
+	assert_ne(market.trade(null, &"b5:water", 1, false, 1_000_000), "", "no character")
+	_assert_nothing_moved("not the pilot")
+
+
+func test_a_hostile_faction_is_refused() -> void:
+	var raiders := galaxy.factions.create("Raiders")
+	raiders.relations[ea.faction_id] = -10
+	ship.faction_id = raiders.faction_id
+	assert_string_contains(_buy(1), "hostile")
+	_assert_nothing_moved("hostile")
+	raiders.relations.clear()
+	assert_eq(_buy(1), "", "neutral is welcome")
+
+
+func test_the_request_takes_its_sender_from_the_connection() -> void:
+	# The host asks itself: sender_character finds the player by its peer.
+	assert_eq(market.request_trade.get_argument_count(), 5, "no ID of who asks among them")
+	market.request_trade(&"b5:water", 1, false, 1_000_000, false)
+	_assert_nothing_moved("this machine's peer plays nobody")
+	var players: Players = galaxy.get_node("Players")
+	players.register_player("Trader", "secret", multiplayer.get_unique_id())
+	pilot._player_pilot_id = players.get_node("Trader").player_id
+	var ledger := galaxy.state.economy.ledger
+	ledger.mint(_wallet(), 100, "test")
+	market.request_trade(&"b5:water", 1, false, 1_000_000, false)
+	assert_eq(_cargo().units(&"b5:water"), 1, "now it does")
+
+
+func test_a_faction_budget_pays_by_its_spending_rules() -> void:
+	var economy := galaxy.state.economy
+	var treasury := economy.treasury(ea)
+	economy.ledger.mint(treasury, 1000, "test")
+	var pay := func(count: int) -> String:
+		return market.trade(pilot, &"b5:water", count, false, 1_000_000, true)
+	assert_ne(pay.call(1), "", "no rules: only the leader spends")
+	economy.set_spending_rules(ea, 0, 60, 40)
+	assert_eq(pay.call(2), "")
+	assert_eq(_wallet().balance, 1000, "not from their own pocket")
+	assert_lt(treasury.balance, 1000)
+	assert_ne(pay.call(10), "", "over what needs the leader's approval")
+	assert_eq(economy.pending(ea).size(), 0,
+			"and no request waits: approved later it would pay for cargo never loaded")
+	assert_eq(pay.call(2), "")
+	assert_ne(pay.call(2), "", "over the period's allowance")
+	assert_eq(_cargo().units(&"b5:water"), 4)
+	var before := treasury.balance
+	assert_eq(market.trade(pilot, &"b5:water", 4, true, 0, true), "")
+	assert_gt(treasury.balance, before, "what is sold for the faction pays the faction")
+
+
+func test_what_a_member_may_still_spend() -> void:
+	var economy := galaxy.state.economy
+	economy.ledger.mint(economy.treasury(ea), 1000, "test")
+	assert_eq(economy.budget_left(pilot), -1, "no right to spend it")
+	economy.set_spending_rules(ea, 0, 60, 40)
+	assert_eq(economy.budget_left(pilot), 40, "at once")
+	economy.spend(pilot, market.fund(), 35, "test")
+	assert_eq(economy.budget_left(pilot), 25, "this period")
+	ea.leader_id = pilot.pilot_id
+	assert_eq(economy.budget_left(pilot), 965, "a leader: all of it")
+
+
+func test_a_scene_sets_its_targets_and_stock() -> void:
+	var made := SpaceObject.new()
+	var hold := CargoHold.new()
+	hold.capacity_m3 = 100.0
+	made.add_child(hold)
+	var shop := Market.new()
+	shop.targets = {&"b5:water": 50}
+	shop.starting_stock = {&"b5:water": 20}
+	made.add_child(shop)
+	add_child_autofree(made)
+	assert_eq(shop.offers(), {&"b5:water": [14, 20, 30]})
+
+
+func test_clients_show_what_the_server_sent() -> void:
+	var there := Market.new()
+	add_child_autofree(there)
+	assert_eq(there.offers(), {})
+	there.apply_state({&"b5:water": [13, 50, 50]})
+	assert_eq(there.offers(), {&"b5:water": [13, 50, 50]})

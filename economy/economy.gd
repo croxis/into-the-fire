@@ -98,25 +98,55 @@ func spend(spender: Character, to: Account, amount: int, reason: String,
 
 func _try_spend(spender: Character, faction: Faction, to: Account, amount: int,
 		reason: String) -> Spend:
-	var key := "%d:%d" % [faction.faction_id, wallet_of(spender).id]
-	var leader := _is_leader(spender, faction)
-	if not leader:
+	var result := may_spend(spender, amount, faction)
+	if result == Spend.NEEDS_APPROVAL:
+		_requests[_next_request] = {"id": _next_request, "faction_id": faction.faction_id,
+				"wallet_id": wallet_of(spender).id, "to": to.id, "amount": amount,
+				"reason": reason}
+		_next_request += 1
+	if result != Spend.SPENT:
+		return result
+	if not ledger.transfer(treasury(faction), to, amount, reason):
+		return Spend.REFUSED_FUNDS
+	if not _is_leader(spender, faction):
+		var key := _spent_key(spender, faction)
+		_spent[key] = _spent.get(key, 0) + amount
+	return Spend.SPENT
+
+
+## What spend would come to for [param amount] credits, without paying, asking
+## or leaving a trace: SPENT when it would go through.
+func may_spend(spender: Character, amount: int, faction: Faction = null) -> Spend:
+	if faction == null:
+		faction = spender.faction
+	if faction == null or spender.faction_id != faction.faction_id:
+		return Spend.REFUSED_NOT_MEMBER
+	if not _is_leader(spender, faction):
 		var rules: Dictionary = _rules.get(faction.faction_id, {})
 		if rules.is_empty() or spender.rank < rules.min_rank:
 			return Spend.REFUSED_RANK
 		if amount > rules.approval_over:
-			_requests[_next_request] = {"id": _next_request, "faction_id": faction.faction_id,
-					"wallet_id": wallet_of(spender).id, "to": to.id, "amount": amount,
-					"reason": reason}
-			_next_request += 1
 			return Spend.NEEDS_APPROVAL
-		if _spent.get(key, 0) + amount > rules.allowance:
+		if _spent.get(_spent_key(spender, faction), 0) + amount > rules.allowance:
 			return Spend.REFUSED_ALLOWANCE
-	if not ledger.transfer(treasury(faction), to, amount, reason):
-		return Spend.REFUSED_FUNDS
-	if not leader:
-		_spent[key] = _spent.get(key, 0) + amount
-	return Spend.SPENT
+	return Spend.SPENT if treasury(faction).balance >= amount else Spend.REFUSED_FUNDS
+
+
+## The most [param spender] can spend of their faction's treasury at once, now,
+## without asking its leader; -1 when they may not spend it at all.
+func budget_left(spender: Character) -> int:
+	if may_spend(spender, 0) in [Spend.REFUSED_NOT_MEMBER, Spend.REFUSED_RANK]:
+		return -1
+	var held := treasury(spender.faction).balance
+	if _is_leader(spender, spender.faction):
+		return held
+	var rules: Dictionary = _rules[spender.faction_id]
+	var left: int = rules.allowance - _spent.get(_spent_key(spender, spender.faction), 0)
+	return maxi(mini(held, mini(left, rules.approval_over)), 0)
+
+
+func _spent_key(spender: Character, faction: Faction) -> String:
+	return "%d:%d" % [faction.faction_id, wallet_of(spender).id]
 
 
 ## [param faction]'s spends waiting for its leader, oldest first (copies).
