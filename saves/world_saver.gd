@@ -13,6 +13,9 @@ extends Node
 var store: SaveStore
 ## Seconds between autosaves (--autosave); 0 for none.
 var interval_seconds := 600.0
+## How many real days of money history the save keeps (--ledger-days): older
+## transfers become one summary per account (EconomySave.archive). 0: all of it.
+var ledger_days := 0
 ## What the world's object tables hold, so a save writes only what changed
 ## (#39). Set by WorldBuilder for each world it builds.
 var objects := ObjectSave.new()
@@ -21,6 +24,10 @@ var objects := ObjectSave.new()
 var journal := PlayerJournal.new()
 
 var _galaxy: Galaxy
+## The economy whose history the last autosave queued, and how far
+## (Economy.history_marks): it forgets that once the write is known to be done.
+var _queued_economy: Economy
+var _queued_marks := {}
 var _since := 0.0
 
 
@@ -49,11 +56,15 @@ func advance(seconds: float) -> void:
 	if not _can_save():
 		return
 	# The last autosave was written long ago: this only reports how it went.
-	var last := store.flush()
+	var last := _settle_queued()
 	if last != OK:
 		Log.log(["The last autosave failed: ", error_string(last)], Log.MessageType.ERROR)
-		objects.forget()
 	WorldSave.queue_save(_galaxy, store, NetworkTime.tick, objects, journal)
+	_queued_economy = _galaxy.state.economy
+	_queued_marks = _queued_economy.history_marks()
+	if ledger_days > 0:
+		# Apart from the save: if it fails, the save stands and the next one tries again.
+		store.queue_transaction(EconomySave.archive(_queued_economy, _archive_before()), _log_archived)
 	Log.log(["Autosaving ", _galaxy.game_name, " at tick ", NetworkTime.tick], Log.MessageType.INFO)
 
 
@@ -62,17 +73,42 @@ func advance(seconds: float) -> void:
 func save_now() -> Error:
 	if store == null or not _can_save():
 		return OK
-	var queued := store.flush()
-	if queued != OK:
-		objects.forget()
+	var queued := _settle_queued()
 	var err := WorldSave.save(_galaxy, store, NetworkTime.tick, objects, journal)
 	if err == OK:
+		_galaxy.state.economy.forget_saved(store, _galaxy.state.economy.history_marks())
+		if ledger_days > 0:
+			_log_archived(store.transaction(EconomySave.archive(_galaxy.state.economy, _archive_before())))
 		Log.log(["Saved ", _galaxy.game_name, " at tick ", NetworkTime.tick, ": ", objects.size(), " objects"],
 				Log.MessageType.INFO)
 	else:
 		Log.log(["Saving ", _galaxy.game_name, " failed: ", error_string(err)], Log.MessageType.ERROR)
 		objects.forget()
 	return err if err != OK else queued
+
+
+## The real time (Unix seconds) history is archived up to.
+func _archive_before() -> int:
+	return int(Time.get_unix_time_from_system()) - ledger_days * 86_400
+
+
+static func _log_archived(err: Error) -> void:
+	if err != OK:
+		Log.log(["Archiving old transfers failed (", error_string(err), "); they stay in the save"],
+				Log.MessageType.ERROR)
+
+
+## Waits for what was queued and returns how it went. Written: the economy
+## forgets the history it held for it. Failed: the next save writes that again,
+## and every object.
+func _settle_queued() -> Error:
+	var err := store.flush()
+	if err != OK:
+		objects.forget()
+	elif _queued_economy:
+		_queued_economy.forget_saved(store, _queued_marks)
+	_queued_economy = null
+	return err
 
 
 ## Journals [param character] (players only) after [param event] (spawn,

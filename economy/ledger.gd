@@ -10,8 +10,15 @@ const MAX_BALANCE := 9_223_372_036_854_775_807
 
 var _accounts := {}  # id -> Account
 var _by_owner := {}  # "kind:id:fund" -> Account
-var _entries: Array[Dictionary] = []  # {"seq", "from", "to", "amount", "reason"}
+## Movements the world's save doesn't have yet (all of them, in a world that is
+## never saved): {"seq", "tick", "unix", "from", "to", "amount", "reason"}. The
+## rest are in its database (EconomySave), up to seq _saved_through.
+var _entries: Array[Dictionary] = []
 var _next_id := 1
+var _next_seq := 1
+var _saved_through := 0
+## Real time, in Unix seconds, each movement is stamped with; tests set their own.
+var clock := Time.get_unix_time_from_system
 
 
 ## The account of [param owner_id] (an [enum Account.Owner] of
@@ -70,7 +77,8 @@ func transfer(from: Account, to: Account, amount: int, reason: String) -> bool:
 	return true
 
 
-## Every logged movement, oldest first (copies).
+## The movements logged and not yet known to be in the world's save, oldest
+## first (copies). Economy.statement reads the whole history.
 func entries() -> Array[Dictionary]:
 	var copy: Array[Dictionary] = []
 	for e in _entries:
@@ -78,12 +86,34 @@ func entries() -> Array[Dictionary]:
 	return copy
 
 
-## Plain data for a save: every account and the whole log.
+## The next account ID to be handed out.
+func next_id() -> int:
+	return _next_id
+
+
+## The last movement logged; 0 for none.
+func last_seq() -> int:
+	return _next_seq - 1
+
+
+## The last movement known to be in the world's save; 0 for none.
+func saved_through() -> int:
+	return _saved_through
+
+
+## The world's save has every movement up to [param seq]: this forgets them.
+func forget_saved(seq: int) -> void:
+	_entries.assign(_entries.filter(func(e: Dictionary) -> bool: return e.seq > seq))
+	_saved_through = maxi(_saved_through, seq)
+
+
+## Plain data for a save: every account and the movements since the last one.
 func to_data() -> Dictionary:
 	var accounts: Array[Dictionary] = []
 	for a: Account in _accounts.values():
 		accounts.append(a.to_data())
-	return {"next_id": _next_id, "accounts": accounts, "entries": entries()}
+	return {"next_id": _next_id, "next_seq": _next_seq, "saved_through": _saved_through,
+			"accounts": accounts, "entries": entries()}
 
 
 ## A ledger from [method to_data] output; account IDs are kept.
@@ -96,12 +126,16 @@ static func from_data(data: Dictionary) -> Ledger:
 	ledger._next_id = maxi(ledger._next_id, int(data.get("next_id", 1)))
 	for e: Dictionary in data.get("entries", []):
 		ledger._entries.append(e.duplicate())
+		ledger._next_seq = maxi(ledger._next_seq, e.seq + 1)
+	ledger._next_seq = maxi(ledger._next_seq, int(data.get("next_seq", 1)))
+	ledger._saved_through = data.get("saved_through", 0)
 	return ledger
 
 
 func _log(from_id: int, to_id: int, amount: int, reason: String) -> void:
-	_entries.append({"seq": _entries.size() + 1, "from": from_id, "to": to_id,
-			"amount": amount, "reason": reason})
+	_entries.append({"seq": _next_seq, "tick": NetworkTime.tick, "unix": int(clock.call()),
+			"from": from_id, "to": to_id, "amount": amount, "reason": reason})
+	_next_seq += 1
 
 
 func _add(a: Account) -> void:

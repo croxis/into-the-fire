@@ -29,6 +29,10 @@ static func steps() -> Array:
 		# characters, so its players pick a spawn as they did.
 		{to = 4, name = "player journal", statements = func(_store: SaveStore) -> Array:
 			return [[PlayerJournal.TABLE]]},
+		# The economy (#42). Empty: a world from before it has no accounts, and
+		# opens them as it goes on, as a new world does.
+		{to = 5, name = "economy", statements = func(_store: SaveStore) -> Array:
+			return EconomySave.SCHEMA.map(func(sql: String) -> Array: return [sql])},
 	]
 
 

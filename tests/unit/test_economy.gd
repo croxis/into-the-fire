@@ -31,6 +31,14 @@ func _character(pilot_id: int, player_id := 0, faction: Faction = null, rank := 
 	return c
 
 
+## Babylon 5's audit as [param reader] gets it.
+func _audit(from: Economy, reader: Character) -> Array:
+	var got := []
+	from.audit(reader, b5, func(rows: Array[Dictionary]) -> void: got.append(rows))
+	await wait_process_frames(2)
+	return got[0]
+
+
 func test_a_players_wallet_outlives_their_character() -> void:
 	var first_life := _character(10, 3)
 	economy.ledger.mint(economy.wallet_of(first_life), 50, "found")
@@ -129,7 +137,7 @@ func test_the_leader_reads_an_audit_of_every_spend() -> void:
 	economy.spend(ivanova, supplier, 2000, "a Starfury")
 	economy.approve(sinclair, economy.pending(b5)[0].id)
 	var who := economy.wallet_of(ivanova).id
-	var lines := economy.audit(sinclair, b5).map(
+	var lines := (await _audit(economy, sinclair)).map(
 			func(e: Dictionary) -> Array: return [e.wallet_id, e.amount, e.reason, e.outcome])
 	assert_eq(lines, [
 		[who, 300, "missiles", &"spent"],
@@ -137,7 +145,7 @@ func test_the_leader_reads_an_audit_of_every_spend() -> void:
 		[who, 2000, "a Starfury", &"needs_approval"],
 		[who, 2000, "a Starfury", &"approved"],
 	])
-	assert_eq(economy.audit(ivanova, b5), [], "only the leader reads it")
+	assert_eq(await _audit(economy, ivanova), [], "only the leader reads it")
 
 
 func test_parents_send_stipends_down_and_children_send_tax_up() -> void:
@@ -228,7 +236,7 @@ func test_an_economy_survives_the_world_state_save() -> void:
 	assert_eq(copy.ledger.entries(), economy.ledger.entries())
 	assert_eq(copy.spend(ivanova, supplier, 200, "more"), Economy.Spend.REFUSED_ALLOWANCE,
 			"this period's spending is remembered")
-	assert_eq(copy.audit(sinclair, b5).size(), 3, "the audit is kept")
+	assert_eq((await _audit(copy, sinclair)).size(), 3, "the audit is kept")
 	assert_true(copy.approve(sinclair, copy.pending(b5)[0].id), "a waiting request still waits")
 	copy.run_period(factions)
 	assert_eq(copy.treasury(b5).balance, 2900, "1550 + 1000 stipend + 450 to the floor - 100 tax")
@@ -248,7 +256,7 @@ func test_a_member_who_leaves_takes_their_requests_with_them() -> void:
 	economy.spend(talia, supplier, 2000, "a favour")
 	economy.leave_faction(talia)
 	assert_eq(economy.pending(b5), [], "nobody is left to want it")
-	assert_eq(economy.audit(sinclair, b5)[-1].outcome, &"withdrawn")
+	assert_eq((await _audit(economy, sinclair))[-1].outcome, &"withdrawn")
 	assert_eq(supplier.balance, 0)
 
 
@@ -258,4 +266,4 @@ func test_only_members_leave_a_trace_in_a_faction_audit() -> void:
 	var outsider := _character(93, 3, ea, 4)
 	var supplier := economy.ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
 	assert_eq(economy.spend(outsider, supplier, 100, "x", b5), Economy.Spend.REFUSED_NOT_MEMBER)
-	assert_eq(economy.audit(sinclair, b5), [], "an outsider can't fill another faction's audit")
+	assert_eq(await _audit(economy, sinclair), [], "an outsider can't fill another faction's audit")

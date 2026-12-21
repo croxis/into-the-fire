@@ -52,6 +52,12 @@ var autosave_minutes := 10.0
 var absent_players := AbsentPlayers.Mode.DOCK
 ## --absent-grace=MINUTES: how long, in game time, they wait first.
 var absent_grace_minutes := 5.0
+## --ledger-days=N: how many real days of money transfers (and faction audit)
+## a save keeps; older ones become one summary per account (WorldSaver.ledger_days).
+## 0: all of them, for good.
+var ledger_days := 0
+## The most --ledger-days takes (100 years): far below where the cutoff's seconds wrap.
+const MAX_LEDGER_DAYS := 36_500
 ## The test server's scenario when none is given (owner, 2026-12-12: Testbox
 ## is the default for gameplay testing).
 const TEST_SCENARIO := &"b5:testbox"
@@ -208,6 +214,12 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			options.absent_grace_minutes = float(g)
 		else:
 			options.unknown.append("--absent-grace=" + g)
+	if flags.has("ledger-days"):
+		var d: String = flags["ledger-days"]
+		if d.is_valid_int() and int(d) >= 0 and int(d) <= MAX_LEDGER_DAYS:
+			options.ledger_days = int(d)
+		else:
+			options.unknown.append("--ledger-days=" + d)
 	options.pause_when_empty = not options.testing
 	if flags.has("pause-when-empty"):
 		match flags["pause-when-empty"]:
@@ -219,7 +231,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save", "absent-players", "absent-grace"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days"]:
 			options.unknown.append("--" + key)
 	return options
 

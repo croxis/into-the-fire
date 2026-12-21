@@ -95,3 +95,26 @@ func test_a_file_database_uses_write_ahead_logging() -> void:
 	on_disk.close()
 	for suffix in ["", "-wal", "-shm"]:
 		DirAccess.remove_absolute(path + suffix)
+
+
+func test_a_later_query_answers_on_the_main_thread_with_every_write_queued_before_it() -> void:
+	store.queue_transaction([["INSERT INTO ship (id, name, credits) VALUES (1, 'a', ?)", [BEYOND_DOUBLE]]])
+	var got := []
+	var on_main := []
+	store.query_later("SELECT credits FROM ship WHERE id = ?", [1], func(rows: Array[Dictionary]) -> void:
+		got.append(rows)
+		on_main.append(OS.get_thread_caller_id() == OS.get_main_thread_id()))
+	assert_eq(got, [], "it returns at once, before the answer")
+	store.flush()
+	await wait_process_frames(2)
+	assert_eq(got, [[{"credits": BEYOND_DOUBLE}]])
+	assert_eq(on_main, [true])
+
+
+func test_a_later_query_that_fails_answers_empty_and_blames_no_save() -> void:
+	var got := []
+	store.query_later("SELECT * FROM no_such_table", [], func(rows: Array[Dictionary]) -> void: got.append(rows))
+	assert_eq(store.flush(), OK, "flush reports failed writes, not failed reads")
+	await wait_process_frames(2)
+	assert_engine_error("SQL error")
+	assert_eq(got, [[]])

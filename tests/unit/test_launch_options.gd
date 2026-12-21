@@ -316,3 +316,15 @@ func test_absent_players_and_their_grace() -> void:
 	assert_eq(bad.absent_grace_minutes, 5.0)
 	assert_has(bad.unknown, "--absent-players=eject")
 	assert_has(bad.unknown, "--absent-grace=-2")
+
+
+func test_ledger_days_keeps_everything_unless_given_whole_days() -> void:
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--server"])).ledger_days, 0, "0: kept for good")
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--ledger-days=30"]))
+	assert_eq(o.ledger_days, 30)
+	assert_eq(o.unknown, PackedStringArray())
+	# A number that would wrap could put the cutoff in the future: archive it all.
+	for bad in ["-1", "1.5", "", "99999999999999999"]:
+		o = LaunchOptions.parse(PackedStringArray(["--server", "--ledger-days=" + bad]))
+		assert_eq(o.ledger_days, 0)
+		assert_has(o.unknown, "--ledger-days=" + bad)

@@ -20,7 +20,7 @@ trap 'rm -rf "$work"' EXIT
 
 boot() {
 	timeout 600 "$godot" --headless --path "$project" --quit-after "$frames" --server --pause-when-empty=off \
-		--save-dir="$work/saves" --world=smoke >"$1" 2>&1
+		--save-dir="$work/saves" --world=smoke --ledger-days=30 >"$1" 2>&1
 }
 
 failed=0

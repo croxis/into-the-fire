@@ -94,6 +94,6 @@ func test_a_save_without_the_table_has_no_entries() -> void:
 func test_format_step_4_makes_the_journal_table() -> void:
 	assert_eq(store.transaction([[WorldSave.MIGRATIONS_TABLE], store.version_statement(3)]), OK)
 	assert_eq(WorldSave.migrate(store), OK)
-	assert_eq(store.get_version(), 4)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
 	assert_true(store.has_table("player_characters"))
 	assert_eq(PlayerJournal.load_from(store), [])

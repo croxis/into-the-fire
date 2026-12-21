@@ -17,8 +17,13 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   money moves along the faction tree only by stipend (down, plus a floor top-up for NPC factions) and tax
   (up). Spending needs `min_rank`, stays within a per-period allowance per member (keyed by wallet, so a
   respawn doesn't reset it), and waits for the leader (`approve`/`deny`) above a threshold; the leader spends
-  freely. Every try is in an audit only the leader reads. `leave_faction` pays severance
+  freely. `leave_faction` pays severance
   ((rank + 1) x rate x hours of online service); the wallet stays the player's.
+- **History**, for the leader only (owner 2026-12-21: two lists): `audit` (every spend a member tried, and how
+  it ended) and `statement` (every credit in or out of the treasury). Both hand a page (the newest first, pages
+  back by `seq`) to a callback, later: saved rows are read from the world's database on its writer thread,
+  unsaved ones added from memory. `Ledger.entries()` is only what the save doesn't have yet. A world never
+  saved keeps it all in memory.
 - **Tick-driven entry points**: `run_period` (stipends, floors, tax, fresh allowances) and `add_service`
   (online time). The economy tick (slice 4, once a minute, server only) will call them; nothing does yet,
   and tests call them by hand.
@@ -33,9 +38,9 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   `set_target` refuse with an error (a check for mistakes, not a defence: only server code may call them).
   Holds a per-good target stock for slice 3 pricing (`set_target`, a wish, not a cap).
   Not saved yet (no `to_data`): saves of objects come with the persistence slices.
-- **Saves**: `to_data`/`from_data` (`Economy`, `Ledger`, `Account`) round-trip through `var_to_bytes` and
-  `var_to_str` with int64 intact. Don't use JSON: it turns ints into floats (exact only to 2^53).
-- Open: the ledger log and audits grow without end (trim or archive with the save format); no cap on a
+- **Saves** (`saves/CLAUDE.md`, `EconomySave`, #42): real tables, filled from `to_data`/`from_data`; new state
+  here needs a column or table there and a format step. Never JSON: it turns ints into floats (exact only to 2^53).
+- Open: no cap on a
   member's waiting requests; leadership succession (a leader who leaves sets `leader_id` to 0, stranding
   waiting requests); `Faction.leader_id` is a pilot ID, which a player who dies and spawns afresh loses;
   `Faction.add_member` moves a character without `leave_faction` (no severance, service left behind).

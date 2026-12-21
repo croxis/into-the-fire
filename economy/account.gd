@@ -6,6 +6,7 @@ extends RefCounted
 
 ## Who an account belongs to. A player's wallet follows their player ID for
 ## good; an NPC's follows its pilot ID. A station has two funds (FUND_*).
+## Saves store the number: add new kinds at the end.
 enum Owner { PLAYER, CHARACTER, FACTION, STATION }
 
 ## A station's day-to-day money (docking fees in, wages and upkeep out).
@@ -33,6 +34,6 @@ static func from_data(data: Dictionary) -> Account:
 	a.id = data.get("id", 0)
 	a.owner_kind = data.get("owner_kind", Owner.PLAYER)
 	a.owner_id = data.get("owner_id", 0)
-	a.fund = data.get("fund", &"")
+	a.fund = StringName(data.get("fund", &""))
 	a.balance = data.get("balance", 0)
 	return a

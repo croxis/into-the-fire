@@ -3,8 +3,8 @@ extends RefCounted
 ## Saves and loads a world's own records (saves slice 3, #38) in its database
 ## (SaveStore): the game's name, scenario, seed and time, the mods it was
 ## saved with, ID counters, factions, player logins, objectives and air
-## groups, and its objects (ships, stations, gates: ObjectSave, #39), in one
-## transaction. Only scenarios kept in
+## groups, its money (EconomySave, #42), and its objects (ships, stations,
+## gates: ObjectSave, #39), in one transaction. Only scenarios kept in
 ## saves (Scenario.saved) are: never a match (PvE, PvP), so waves and game
 ## over (WorldStatus) have no tables.
 ##
@@ -20,9 +20,9 @@ extends RefCounted
 ## The save format. Raise it with a migration (#40) when a table changes.
 ## 2: objects and their components (#39); a format 1 save has none, and its
 ## objects come from its scenario. 3: the content migrations applied (#40).
-## 4: the player journal (#41, PlayerJournal).
+## 4: the player journal (#41, PlayerJournal). 5: the economy (#42, EconomySave).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 4
+const FORMAT_VERSION := 5
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -128,6 +128,7 @@ static func load_from(store: SaveStore) -> Saved:
 	saved.air_groups = _load_air_groups(store)
 	saved.objects = ObjectSave.load_from(store)
 	saved.journal = PlayerJournal.load_from(store)
+	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
 		for row in store.query("SELECT name FROM migrations ORDER BY place"):
 			saved.migrations.append(StringName(row.name))
@@ -159,6 +160,7 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 	var counters := state.ids.to_data()
 	counters["faction"] = state.factions.to_data().next_id
 	counters["player"] = state.players.to_data().next_id
+	counters.merge(state.economy.counters())
 	for counter: String in counters:
 		out.append(["INSERT INTO id_counters (name, next_id) VALUES (?, ?)", [counter, counters[counter]]])
 	_faction_rows(state.factions, out)
@@ -182,6 +184,7 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 	for migration: StringName in state.migrations:
 		out.append(["INSERT INTO migrations (name, place) VALUES (?, ?)", [String(migration), place]])
 		place += 1
+	out.append_array(EconomySave.statements(state.economy))
 	if objects == null:
 		objects = ObjectSave.new()
 	out.append_array(objects.statements(WorldSpawner.capture(galaxy)))
@@ -364,6 +367,8 @@ class Saved:
 	## Where its player characters are (PlayerJournal), possibly written after
 	## the rest; Galaxy.continue_world replays them over the records.
 	var journal: Array[PlayerJournal.Entry] = []
+	## Its money (EconomySave); its history stays in the database.
+	var economy := Economy.new()
 
 	## Puts these records into [param galaxy]. [param with_object_records]
 	## false leaves out what points at objects (objectives, air groups): for a
@@ -377,6 +382,7 @@ class Saved:
 		galaxy.state.players = players
 		galaxy.ids = ids  # Hands the counter to the objective board too.
 		galaxy.state.migrations = migrations
+		galaxy.state.economy = economy
 		if with_object_records:
 			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
 			galaxy.state.air_groups = air_groups

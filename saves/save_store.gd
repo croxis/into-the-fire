@@ -38,6 +38,15 @@ func query(_sql: String, _bindings: Array = []) -> Array[Dictionary]:
 	return []
 
 
+## Like query(), but returns at once: `done` is called with the rows on the main
+## thread, some frames later (empty when the query fails). For reads while the
+## game runs (a ledger's history), which must not wait for the disk. It sees
+## every write queued before it. A failed one is not reported by flush(). A store
+## that isn't open answers empty too.
+func query_later(_sql: String, _bindings: Array, _done: Callable) -> void:
+	pass
+
+
 ## Runs `statements` as one transaction: all of them are written, or (if one
 ## fails) none are.
 func transaction(_statements: Array) -> Error:
@@ -46,7 +55,10 @@ func transaction(_statements: Array) -> Error:
 
 ## Like transaction(), but returns at once; the write happens in the background
 ## (autosave). Queued work runs in order, before anything asked for later.
-func queue_transaction(_statements: Array) -> void:
+## [param done], when given, is called with its Error on the main thread, some
+## frames later, and flush() doesn't report it: for work that may fail without
+## the saves around it having failed.
+func queue_transaction(_statements: Array, _done := Callable()) -> void:
 	pass
 
 

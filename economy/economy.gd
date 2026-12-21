@@ -17,6 +17,10 @@ enum Spend {
 	REFUSED_FUNDS,
 }
 
+## Rows a page of history has (audit, statement) unless asked for fewer or more.
+const PAGE := 50
+const PAGE_MAX := 200
+
 var ledger := Ledger.new()
 ## faction ID -> {"min_rank", "allowance", "approval_over"}. A faction with
 ## none: only its leader spends.
@@ -28,11 +32,18 @@ var _spent := {}
 ## ID), "amount", "reason"}: spends waiting for a leader, oldest first.
 var _requests := {}
 var _next_request := 1
-## Faction ID -> its audit: every spend tried, approved or denied, oldest first:
-## {"wallet_id" (who spent or asked), "to", "amount", "reason", "outcome"}.
-## The outcome is a Spend name in lower case (&"spent", &"refused_rank", ...),
-## &"approved", &"denied" or &"withdrawn" (the asker left). Only its leader reads it (audit).
-var _audits := {}
+## Every faction's audit that the world's save doesn't have yet (as with
+## Ledger's entries): every spend tried, approved or denied, oldest first:
+## {"seq", "tick", "unix", "faction_id", "wallet_id" (who spent or asked), "to",
+## "amount", "reason", "outcome"}. The outcome is a Spend name in lower case
+## (&"spent", &"refused_rank", ...), &"approved", &"denied" or &"withdrawn" (the
+## asker left). Only its leader reads it (audit).
+var _audits: Array[Dictionary] = []
+var _next_audit := 1
+var _audit_saved_through := 0
+## The world's database, once it holds history this has forgotten; null: all of
+## it is here.
+var history: SaveStore
 ## Child faction ID -> {"amount", "floor"}: what its parent sends down each
 ## period (run_period).
 var _stipends := {}
@@ -184,14 +195,114 @@ func deny(leader: Character, request_id: int) -> bool:
 	return true
 
 
-## [param faction]'s audit, oldest first (copies), for [param reader] if they
-## lead it; empty for anyone else.
-func audit(reader: Character, faction: Faction) -> Array[Dictionary]:
-	var list: Array[Dictionary] = []
-	if _leads(reader, faction.faction_id):
-		for e: Dictionary in _audits.get(faction.faction_id, []):
-			list.append(e.duplicate())
-	return list
+## Hands [param faction]'s audit (every spend its members tried) to
+## [param done], if [param reader] leads it; an empty list for anyone else.
+## A page at a time: the newest [param limit] rows (PAGE_MAX at most) before
+## row [param before] (a seq; 0: the newest there are), oldest first. The next
+## page back starts before the first row's seq.
+##
+## [param done] is called later, never before this returns: saved rows come
+## from the world's database (history), read on its writer thread so the game
+## never waits for the disk, and rows not saved yet are added from memory.
+## Each: {"seq", "tick", "unix", "faction_id", "wallet_id", "to", "amount", "reason", "outcome"}.
+func audit(reader: Character, faction: Faction, done: Callable, before := 0, limit := PAGE) -> void:
+	var id := faction.faction_id
+	if not _leads(reader, id):
+		_answer(done, [])
+		return
+	var unsaved := _audits.filter(func(e: Dictionary) -> bool: return e.faction_id == id)
+	_read("SELECT * FROM faction_audit WHERE faction_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?",
+			[[id]], _audit_saved_through, unsaved, before, limit, done)
+
+
+## Like audit, for the treasury's statement: every credit that moved in or out
+## of [param faction]'s treasury, whoever moved it (spends paid, stipends, tax,
+## severance). Each: {"seq", "tick", "unix", "from", "to" (account IDs; from 0:
+## new money), "amount", "reason"}.
+func statement(reader: Character, faction: Faction, done: Callable, before := 0, limit := PAGE) -> void:
+	if not _leads(reader, faction.faction_id):
+		_answer(done, [])
+		return
+	var id := treasury(faction).id
+	var unsaved := ledger.entries().filter(func(e: Dictionary) -> bool: return e.from == id or e.to == id)
+	# One read per side, so each uses its index (an OR would scan the lot). No
+	# transfer has one account on both sides, so none comes twice.
+	_read("SELECT * FROM (SELECT * FROM transfers WHERE from_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?) AS paid"
+			+ " UNION ALL SELECT * FROM (SELECT * FROM transfers WHERE to_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?)"
+			+ " AS got ORDER BY seq DESC", [[id], [id]], ledger.saved_through(), unsaved, before, limit, done)
+
+
+## A page of history: rows up to [param saved_through] by [param sql], then
+## [param unsaved] ones. [param keys]: for each part of [param sql], its first
+## bindings; the seq to stop before and the limit follow them.
+func _read(sql: String, keys: Array, saved_through: int, unsaved: Array, before: int, limit: int,
+		done: Callable) -> void:
+	limit = clampi(limit, 1, PAGE_MAX)
+	if before > 0:
+		unsaved = unsaved.filter(func(e: Dictionary) -> bool: return e.seq < before)
+	unsaved = unsaved.slice(-limit).map(func(e: Dictionary) -> Dictionary: return e.duplicate())
+	if history == null or unsaved.size() == limit:
+		_answer(done, unsaved)
+		return
+	# Up to saved_through only: a row can be in the database and still here,
+	# until its save is known to be written.
+	var stop := mini(before, saved_through + 1) if before > 0 else saved_through + 1
+	var bindings := []
+	for key: Array in keys:
+		bindings.append_array(key + [stop, limit])
+	history.query_later(sql, bindings, _merge_page.bind(unsaved, limit, done))
+
+
+## The database's [param rows] (newest first), then [param unsaved] ones, to
+## [param done]. Static: the economy may be gone when they come (a new world).
+static func _merge_page(rows: Array[Dictionary], unsaved: Array, limit: int, done: Callable) -> void:
+	var page: Array[Dictionary] = []
+	for row in rows.slice(0, limit - unsaved.size()):
+		row["to"] = row.to_id
+		row.erase("to_id")
+		if row.has("from_id"):
+			row["from"] = row.from_id
+			row.erase("from_id")
+		if row.has("outcome"):
+			row.outcome = StringName(row.outcome)
+		page.append(row)
+	page.reverse()
+	page.append_array(unsaved)
+	if done.is_valid():  # Whoever asked may be gone too.
+		done.call(page)
+
+
+static func _answer(done: Callable, rows: Array) -> void:
+	var page: Array[Dictionary] = []
+	page.assign(rows)
+	done.call_deferred(page)
+
+
+## The next ID each of its counters will hand out, for a save's id_counters.
+## The history's too: its last rows may be archived, and no number comes twice.
+func counters() -> Dictionary:
+	return {"account": ledger.next_id(), "transfer": ledger.last_seq() + 1,
+			"spend_request": _next_request, "faction_audit": _next_audit}
+
+
+## The last rows of history known to be in the world's database (forget_saved).
+func saved_marks() -> Dictionary:
+	return {"transfer": ledger.saved_through(), "audit": _audit_saved_through}
+
+
+## The last rows of history written so far, for forget_saved once a save made
+## now is known to be in the database.
+func history_marks() -> Dictionary:
+	return {"transfer": ledger.last_seq(), "audit": _next_audit - 1}
+
+
+## [param store] has every row of history up to [param marks] (history_marks):
+## this forgets them, and reads them from there from now on.
+func forget_saved(store: SaveStore, marks: Dictionary) -> void:
+	history = store
+	ledger.forget_saved(marks.transfer)
+	_audits.assign(_audits.filter(func(e: Dictionary) -> bool: return e.seq > marks.audit))
+	_audit_saved_through = maxi(_audit_saved_through, marks.audit)
 
 
 ## Server, once each economy period (driven by the economy tick; tests call it
@@ -290,14 +401,14 @@ func _leads(c: Character, faction_id: int) -> bool:
 
 func _audit(faction_id: int, wallet_id: int, to_id: int, amount: int, reason: String,
 		outcome: StringName) -> void:
-	if not _audits.has(faction_id):
-		_audits[faction_id] = []
-	_audits[faction_id].append({"wallet_id": wallet_id, "to": to_id, "amount": amount,
+	_audits.append({"seq": _next_audit, "tick": NetworkTime.tick, "unix": int(ledger.clock.call()),
+			"faction_id": faction_id, "wallet_id": wallet_id, "to": to_id, "amount": amount,
 			"reason": reason, "outcome": outcome})
+	_next_audit += 1
 
 
 ## Plain data for a save: the ledger and every faction rule, allowance spent,
-## waiting request, audit and service time.
+## waiting request, service time, and the audit since the last one.
 func to_data() -> Dictionary:
 	return {
 		"ledger": ledger.to_data(),
@@ -306,6 +417,8 @@ func to_data() -> Dictionary:
 		"requests": _requests.duplicate(true),
 		"next_request": _next_request,
 		"audits": _audits.duplicate(true),
+		"next_audit": _next_audit,
+		"audit_saved_through": _audit_saved_through,
 		"stipends": _stipends.duplicate(true),
 		"taxes": _taxes.duplicate(),
 		"severance": _severance.duplicate(),
@@ -323,7 +436,11 @@ static func from_data(data: Dictionary) -> Economy:
 	e._next_request = data.get("next_request", 1)
 	for id: int in e._requests:
 		e._next_request = maxi(e._next_request, id + 1)
-	e._audits = data.get("audits", {}).duplicate(true)
+	e._audits.assign(data.get("audits", []).duplicate(true))
+	e._next_audit = data.get("next_audit", 1)
+	for row: Dictionary in e._audits:
+		e._next_audit = maxi(e._next_audit, row.seq + 1)
+	e._audit_saved_through = data.get("audit_saved_through", 0)
 	e._stipends = data.get("stipends", {}).duplicate(true)
 	e._taxes = data.get("taxes", {}).duplicate()
 	e._severance = data.get("severance", {}).duplicate()

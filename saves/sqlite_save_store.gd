@@ -69,13 +69,25 @@ func query(sql: String, bindings: Array = []) -> Array[Dictionary]:
 	return rows
 
 
+func query_later(sql: String, bindings: Array, done: Callable) -> void:
+	if _thread == null:
+		push_error("SqliteSaveStore: query_later() before open()")
+		var none: Array[Dictionary] = []
+		done.call_deferred(none)
+		return
+	var job := _Writer.job(&"query", sql, bindings)
+	job.done = null
+	job.answer = done
+	_writer.post(job)
+
+
 func transaction(statements: Array) -> Error:
 	if not _valid(statements):
 		return ERR_INVALID_PARAMETER
 	return _call(_Writer.job(&"transaction", statements))
 
 
-func queue_transaction(statements: Array) -> void:
+func queue_transaction(statements: Array, done := Callable()) -> void:
 	if _thread == null:
 		push_error("SqliteSaveStore: queue_transaction() before open()")
 		return
@@ -83,6 +95,8 @@ func queue_transaction(statements: Array) -> void:
 		return
 	var job := _Writer.job(&"transaction", statements)
 	job.done = null
+	if done.is_valid():
+		job.answer = done
 	_writer.post(job)
 
 
@@ -169,7 +183,9 @@ class _Writer:
 	var _queued_error := OK
 
 	## A job: what to run, a semaphore the caller waits on (null when nobody
-	## waits), and the result the writer thread fills in before posting it.
+	## waits), and the result the writer thread fills in before posting it. A
+	## query_later, or a queue_transaction that wants to know, has an `answer`
+	## instead, called on the main thread.
 	static func job(kind: StringName, arg: Variant = null, bindings: Array = []) -> Dictionary:
 		return {kind = kind, arg = arg, bindings = bindings, done = Semaphore.new(), result = OK, rows = []}
 
@@ -205,6 +221,15 @@ class _Writer:
 			next.result = _run_job(db, next)
 			if next.done != null:
 				next.done.post()
+			elif next.has("answer"):
+				# Its caller hears how it went, so flush doesn't report it.
+				if next.kind == &"query":
+					var rows: Array[Dictionary] = []
+					if next.result == OK:
+						rows.assign(next.rows)
+					(next.answer as Callable).call_deferred(rows)
+				else:
+					(next.answer as Callable).call_deferred(next.result)
 			elif next.result != OK:
 				_mutex.lock()
 				if _queued_error == OK:
