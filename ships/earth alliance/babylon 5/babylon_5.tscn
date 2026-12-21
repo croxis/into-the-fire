@@ -64,13 +64,13 @@ radius = 5000.0
 height = 20000.0
 
 [node name="Babylon 5" unique_id=1278673232 groups=["station"] instance=ExtResource("1_47i3c")]
-cargo_capacity_m3 = 10000000.0
 camera_path = NodePath("rotation/CnC/Camera3D")
 is_station = true
 has_spawn_points = true
 sensor = ExtResource("2_fo5hp")
 small_craft_bays = Array[NodePath]([NodePath("rotation/Area3DDockRotate")])
 max_health = 20000
+cargo_capacity_m3 = 10000000.0
 
 [node name="Crew" parent="." index="3" unique_id=1064126352]
 max_crew = 250000
@@ -175,9 +175,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3000, 0, -10000)
 script = ExtResource("16_dkpoy")
 
 [node name="CapitalDock" parent="." index="17" unique_id=397743604 instance=ExtResource("17_fo5hp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 339.59559884113173, -4047.4006662115817)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 339.59559884113173, -4418.905546994089)
 
-[node name="Market" type="Node3D" parent="." index="19" unique_id=1660931275]
+[node name="Market" type="Node3D" parent="." index="18" unique_id=1660931275]
 script = ExtResource("51_market")
 docking_fee = 25
 

@@ -140,3 +140,36 @@ func test_the_shot_down_dont_respawn_aboard_it() -> void:
 	sol.add_ship(fighter)
 	fighter.global_position = ship.global_position + Vector3(0, 300, 0)
 	assert_eq(sol.nearest_carrier_on_side(station.faction, fighter), station)
+
+
+## Metres out of a dock at [param at] where the freighter, flown straight in,
+## would touch the hull of [param of].
+func _hits(of: Ship, at: Transform3D) -> Array[int]:
+	var port := ship.global_transform.orthonormalized().affine_inverse() * ship.docking.global_position
+	var facing := Basis(at.basis.y, PI) * at.basis
+	var out: Array[int] = []
+	for off in range(0, 501, 20):
+		var where := Transform3D(facing, at * Vector3(0, 0, -off) - facing * port)
+		for part: CollisionShape3D in ship.find_children("CollisionShape3D*", "CollisionShape3D", false):
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = part.shape
+			query.transform = where * part.transform
+			query.exclude = [ship.get_rid()]
+			var touched := of.get_world_3d().direct_space_state.intersect_shape(query)
+			if touched.any(func(hit: Dictionary) -> bool: return hit.collider == of or of.is_ancestor_of(hit.collider)):
+				out.append(off)
+				break
+	return out
+
+
+func test_it_fits_every_dock_it_trades_at() -> void:
+	await Ticks.run(2, NetworkTime.tick)
+	var b5: Ship = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")
+	for at: Ship in [station, b5]:
+		var docks := DockingPolicy.capital_docks_of(at)
+		assert_gt(docks.size(), 0)
+		for dock in docks:
+			assert_eq(_hits(at, dock.global_transform.orthonormalized()), [] as Array[int], "%s %s" % [at.name, dock.name])
+	# Between Babylon 5's arms, where its dock was until 2026-12-21, it doesn't fit.
+	var between := (b5.get_node("CapitalDock") as Node3D).global_transform.orthonormalized()
+	assert_gt(_hits(b5, between * Transform3D(Basis(), Vector3(0, 0, 371.5))).size(), 0)
