@@ -95,6 +95,12 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 		ship.angular_velocity = record.motion.angular_velocity
 	# Once in the world: its faction finds it through Galaxy and owns it.
 	object.faction_id = record.faction_id
+	if record.hangars:
+		# A save knows its hangars: not stocked again. Their ships come back
+		# as records of their own (ShipStorage.put_all, once all are built).
+		for hangar in ShipStorage.all_of(object):
+			if record.hangars.based_out.has(hangar.name):
+				hangar.restore(record.hangars.based_out[hangar.name])
 	if record.cargo:
 		var hold := object.get_component(CargoHold) as CargoHold
 		if hold:
@@ -141,12 +147,16 @@ static func spawn_crew(ship: Ship, crew: ObjectRecord.Crew, registry: FactionReg
 
 
 ## Every object [param galaxy]'s systems hold that a save keeps
-## (SpaceObject.kept_in_saves), as records, system by system.
+## (SpaceObject.kept_in_saves), as records, system by system, each followed by
+## the ships kept in its hangars (stowed, hangars #45), numbered from the
+## world's counters if they have no ID yet (ShipStorage.number_stored).
 static func capture(galaxy: Galaxy, content: ContentRegistry = Content.registry) -> Array[ObjectRecord]:
 	var records: Array[ObjectRecord] = []
 	if galaxy.zones == null:
 		return records  # Never in the tree: no world, no objects (records-only tests).
 	for system in galaxy.zones.systems():
+		# A save has numbered them already, before reading its counters (WorldSave).
+		ShipStorage.number_stored(system.get_objects(), galaxy.state.ids)
 		for object in system.get_objects():
 			if not object.kept_in_saves or object.is_queued_for_deletion():
 				continue
@@ -157,7 +167,27 @@ static func capture(galaxy: Galaxy, content: ContentRegistry = Content.registry)
 						Log.MessageType.WARNING)
 				continue
 			records.append(record)
+			records.append_array(stored_of(object))
 	return records
+
+
+## The ships kept in [param object]'s hangars (ShipStorage), as they are kept,
+## each marked with where (ObjectRecord.stowed): its carrier, hangar and place.
+static func stored_of(object: SpaceObject) -> Array[ObjectRecord]:
+	var out: Array[ObjectRecord] = []
+	for hangar in ShipStorage.all_of(object):
+		var place := 0
+		for r in hangar.stored():
+			if r.object_id == 0:
+				push_error("Records: a ship in %s's %s has no ID; not kept" % [object.name, hangar.name])
+				continue
+			r.stowed = ObjectRecord.Stowed.new()
+			r.stowed.carrier_id = object.ship_id
+			r.stowed.hangar = hangar.name
+			r.stowed.place = place
+			place += 1
+			out.append(r)
+	return out
 
 
 ## [param object]'s state now, as a record: asked for before a save, never
@@ -201,6 +231,13 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 	if hold and not hold.contents().is_empty():
 		r.cargo = ObjectRecord.Cargo.new()
 		r.cargo.units = hold.contents()
+	var hangars := ShipStorage.all_of(object)
+	if not hangars.is_empty():
+		r.hangars = ObjectRecord.Hangars.new()
+		for hangar in hangars:
+			var out := PackedInt64Array(hangar.based_out())
+			out.sort()  # In one order, so unchanged spaces compare equal.
+			r.hangars.based_out[hangar.name] = out
 	var ship := object as Ship
 	r.is_station = ship != null and ship.is_station
 	if ship:

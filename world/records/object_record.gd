@@ -44,6 +44,12 @@ var jump_drive: Drive
 var cargo: Cargo
 ## Its NPC crew, in spawn order (players come back through their logins).
 var crew: Array[Crew] = []
+## Kept in a hangar (ShipStorage, hangars #45), not flying: no motion, no system.
+## Null: in space.
+var stowed: Stowed
+## Its hangars' state, by hangar node name; null: not known (a scenario's record,
+## or a save from before hangars), so each starts with its scene's stock.
+var hangars: Hangars
 
 
 
@@ -91,6 +97,23 @@ class Drive:
 ## wants and has none of. The goods it wants, and how many, are the scenario's.
 class Cargo:
 	var units: Dictionary[StringName, int] = {}
+
+
+## Where a ship kept in a hangar is: its carrier's ID, the hangar's node name
+## (empty: any of the carrier's that takes it, as a journalled dock after the
+## save puts it, #41) and its place there, oldest first.
+class Stowed:
+	var carrier_id := 0
+	var hangar: StringName
+	var place := 0
+
+
+## A carrier's hangars (ShipStorage) as a save knows them: hangar node name ->
+## the IDs of the ships based there that are out, each keeping its space. A
+## hangar named here is not stocked again; the ships it holds are records of
+## their own (stowed).
+class Hangars:
+	var based_out: Dictionary[StringName, PackedInt64Array] = {}
 
 
 ## One crew member aboard (Character.serialize / restore keys, without the

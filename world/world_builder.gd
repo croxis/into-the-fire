@@ -114,12 +114,21 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	var records: Array[ObjectRecord] = _saved.objects.records if from_save \
 			else ScenarioLoader.to_records(_scenario, Content.registry, _galaxy.factions, _galaxy.ids,
 					WorldSpawner.ephemerides_of(systems))
+	# Ships kept in hangars aren't built: they go back in their hangars as records (#45).
+	var stowed: Array[ObjectRecord] = []
 	if from_save:
 		_turn_as_scenario(records)
-	var placed := WorldSpawner.spawn_all(records, systems, Content.registry, _galaxy.factions,
+		stowed.assign(records.filter(func(r: ObjectRecord) -> bool: return r.stowed != null))
+	var flying: Array[ObjectRecord] = []
+	flying.assign(records.filter(func(r: ObjectRecord) -> bool: return r.stowed == null))
+	var placed := WorldSpawner.spawn_all(flying, systems, Content.registry, _galaxy.factions,
 			_galaxy.multiplayer.get_unique_id(), _galaxy.state.air_groups)
+	var by_id := {}
+	for object in placed:
+		by_id[object.ship_id] = object
+	var put := ShipStorage.put_all(stowed, by_id)
 	if from_save:
-		_saved.objects.note_built(placed)
+		_saved.objects.note_built(placed, put)
 		_saved.objects.records.clear()  # Built: the nodes hold them now.
 	DockingPolicy.hold_at_docks(placed, NetworkTime.tick)
 	_galaxy.saver.objects = _saved.objects if from_save else ObjectSave.new()

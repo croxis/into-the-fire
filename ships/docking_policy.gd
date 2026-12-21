@@ -104,7 +104,8 @@ static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 		pilots.append(c.pilot_id)
 		var aboard := carrier.spawn_crew(c.serialize())
 		if aboard and carrier.galaxy:
-			carrier.galaxy.saver.note(aboard, &"dock", carrier, ship.ship_id)  # Players only (#41).
+			# Players only (#41). A stow: the craft lives on in the hangar (#45).
+			carrier.galaxy.saver.note(aboard, PlayerJournal.STOW if hangar else &"dock", carrier, ship.ship_id)
 	ship.queue_free()
 	CrewOrders.docked(carrier, pilots)  # Orders to come home here are done.
 	return true

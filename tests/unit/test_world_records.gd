@@ -271,6 +271,9 @@ func test_every_scenario_builds_and_captures_one_record_per_entry() -> void:
 		assert_true(galaxy.start_new_world(), "%s builds" % id)
 		var scenario := load(Content.path_of(id)) as Scenario
 		var records := WorldSpawner.capture(galaxy)
+		# Ships kept in hangars are their scenes' stock, not entries (hangars #45).
+		assert_false(records.any(func(r: ObjectRecord) -> bool: return r.object_id == 0), "%s: all numbered" % id)
+		records.assign(records.filter(func(r: ObjectRecord) -> bool: return r.stowed == null))
 		records.sort_custom(func(a: ObjectRecord, b: ObjectRecord) -> bool: return a.object_id < b.object_id)
 		assert_eq(records.size(), scenario.ships.size(), "%s: one record per entry" % id)
 		for i in mini(records.size(), scenario.ships.size()):

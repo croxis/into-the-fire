@@ -21,9 +21,10 @@ extends RefCounted
 ## 2: objects and their components (#39); a format 1 save has none, and its
 ## objects come from its scenario. 3: the content migrations applied (#40).
 ## 4: the player journal (#41, PlayerJournal). 5: the economy (#42, EconomySave).
-## 6: what cargo holds have (ObjectSave's object_cargo).
+## 6: what cargo holds have (ObjectSave's object_cargo). 7: the turn of what
+## rides rails. 8: hangars and the ships kept in them (ObjectSave.HANGAR_TABLES).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 7
+const FORMAT_VERSION := 8
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -166,6 +167,9 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		out.append(["DELETE FROM " + table])
 	out.append(store.version_statement(FORMAT_VERSION))
 	var state := galaxy.state
+	# Before the counters are read: a stocked ship in a hangar has no ID yet, and
+	# its rows are keyed by one (hangars #45). Once given, it keeps it.
+	ShipStorage.number_stored(_objects_of(galaxy), state.ids)
 	out.append(["INSERT INTO meta (singleton, game_name, scenario_id, world_seed, tick, tickrate, saved_unix)"
 			+ " VALUES (1, ?, ?, ?, ?, ?, ?)", [state.game_name, String(galaxy.scenario_id), state.world_seed,
 			tick, NetworkTime.tickrate, int(Time.get_unix_time_from_system())]])
@@ -207,6 +211,16 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 	if journal == null:
 		journal = PlayerJournal.new()
 	out.append_array(journal.statements(galaxy, tick))
+	return out
+
+
+## Every object in [param galaxy]'s systems.
+static func _objects_of(galaxy: Galaxy) -> Array[SpaceObject]:
+	var out: Array[SpaceObject] = []
+	if galaxy.zones == null:
+		return out
+	for system in galaxy.zones.systems():
+		out.append_array(system.get_objects())
 	return out
 
 

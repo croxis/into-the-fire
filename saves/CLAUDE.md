@@ -12,7 +12,7 @@ doc's Saves section; build slices are GitLab #36-#43.
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION` (7). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (8). Tests: `test_world_save.gd`.
 - Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
   one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
   copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the
@@ -50,14 +50,13 @@ doc's Saves section; build slices are GitLab #36-#43.
   started: it resets the tick to 0). No separate epoch: `System.seconds_at(tick)` stays right, and so does
   every saved tick. A save from another tickrate converts only its headline tick (`WorldClock.at_rate`);
   the other saved ticks (objective expiry) are not: changing the tickrate is unsupported.
-  `WorldBuilder` sets the tick again once the scenes are loaded: ticks run while they load, and moved
-  stations on rails away from the restored ships (the Hyperion came back inside Babylon 5, 2026-12-20).
+  `WorldBuilder` sets the tick again once scenes load: ticks ran while they loaded, moving stations on rails
+  away from the restored ships.
 - `WorldSaver` (`Galaxy.saver`): autosave every `--autosave` minutes (frame time: a world paused while empty
   saves nothing new), and a waiting save in `_exit_tree` (a clean shutdown). Children leave the tree last
   first, so anything Galaxy-level a shutdown save reads must not be cleared in the `_exit_tree` of a child
-  added later. SIGTERM and SIGINT quit cleanly (and so
-  save) only with godot-custom's patch 0003 (4.8-itf.7 and later; stock Godot dies at once); a second signal
-  or SIGKILL keeps only the last autosave.
+  added later. SIGTERM and SIGINT save first only with
+  godot-custom's patch 0003 (4.8-itf.7+); a second signal or SIGKILL keeps only the last autosave.
 - Player journal (#41, format 4, `PlayerJournal`; owner 2026-12-20): `player_characters`, one latest row per
   player character (ship, seat, home carrier, the ship's system and motion), not an event log. Upserted in a
   small queued transaction on spawn, launch, dock, jump (`WorldSaver.note`, called from `SpawnService`,
@@ -100,6 +99,8 @@ doc's Saves section; build slices are GitLab #36-#43.
   `W.sqlite.lock` (freed by the OS on a crash; the file staying means nothing), else `ERR_BUSY`. Never open a
   lock file, or a save in use, with `FileAccess`: closing it drops the process's locks (POSIX). Test:
   `test_save_lock.gd` (a second real process).
+- Hangars (#45, format 8): `object_stowed`, `object_hangars`, `object_hangar_out`; the rules are in
+  `ShipStorage`'s doc comment. Tests: `test_hangar_save.gd`.
 - Not kept yet: deck queues, turret aim.
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots on one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). The other smoke and lag scripts

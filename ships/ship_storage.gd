@@ -15,8 +15,18 @@ extends SpaceObjectComponent
 ## It holds capacity ships. A ship launched from it is based here and keeps its
 ## space while it is out (owner: a full hangar turns visitors away, but its own
 ## ships can always come home); it gives the space up when it is destroyed.
-## Server only: clients have no use for it yet (the ship picker is #46). Not
-## saved yet (#45).
+## Server only: clients have no use for it yet (the ship picker is #46).
+##
+## Saved with its carrier (#45): each kept ship is a record of its own with a
+## `stowed` row (its carrier, this hangar's node name, its place), and the
+## carrier's record names its hangars and the ships based out of each
+## (ObjectRecord.Hangars). A hangar a save names is not stocked again
+## (restore); one it doesn't (an older save, a hangar added since) keeps its
+## scene's stock. A kept ship is not built: WorldBuilder puts it back (put_all).
+## Stocked ships get their IDs as a save starts, before it reads the counters
+## (number_stored): rows are keyed by ID, and a world never saved spends none.
+## A player's dock into a hangar is journalled as a stow (PlayerJournal.STOW):
+## after a crash, replay puts the craft in the hangar rather than dropping it.
 ##
 ## Stopgaps: a ship no hangar of its carrier takes docks as before hangars (its
 ## node freed, nothing kept) until Babylon 5's main hangar (#47); an empty
@@ -100,6 +110,41 @@ func store(ship: Ship) -> bool:
 ## Server: takes [param record] out to fly (ShipLaunch.launch builds it).
 func take(record: ObjectRecord) -> void:
 	_stored.erase(record)
+	record.stowed = null
+
+
+## Server: puts the saved [param record] back in, after the others (a world
+## built from its save, in the saved order: WorldBuilder). A ship based here
+## is home: its kept space is its space again.
+func put(record: ObjectRecord) -> void:
+	_based_out.erase(record.object_id)
+	record.motion = null
+	record.system = &""
+	_stored.append(record)
+
+
+## Server: its state from a save: empty (no stock: the save's ships come in by
+## put), keeping a space for each of [param based_out]. Who those are is bound
+## later (keep_spaces), once the world's ships are built.
+func restore(based_out: PackedInt64Array) -> void:
+	_stored.clear()
+	_based_out.clear()
+	for id in based_out:
+		_based_out[id] = true
+
+
+## Server: binds its kept spaces to the ships of [param ships] (ID -> Ship)
+## they are kept for, so a loss gives the space up as before the restart. A
+## space kept for a ship not in the world (its mod removed) is given up.
+func keep_spaces(ships: Dictionary) -> void:
+	for id: int in _based_out.keys():
+		var ship := ships.get(id) as Ship
+		if ship:
+			launched(ship)
+		else:
+			Log.log([name, ": ship ", id, " based here is not in the world; its space is free"],
+					Log.MessageType.WARNING)
+			_based_out.erase(id)
 
 
 ## Server: [param ship] was launched from here: it keeps its space while it is
@@ -131,6 +176,62 @@ static func homes_of(ship: SpaceObject) -> Array[ShipStorage]:
 static func carry_over(from: Ship, to: Ship) -> void:
 	for hangar in homes_of(from):
 		hangar.launched(to)
+
+
+## Server: gives every ship kept in [param objects]' hangars that has no ID
+## yet (a stocked one, which a scene can't number) one from [param ids]. A save
+## does, before it reads its counters: every row is keyed by object ID.
+static func number_stored(objects: Array[SpaceObject], ids: WorldIds) -> void:
+	for object in objects:
+		for hangar in all_of(object):
+			for record in hangar.stored():
+				if record.object_id == 0:
+					record.object_id = ids.next_ship()
+
+
+## Server: puts each of [param records] (stowed: kept in a hangar when saved)
+## into its hangar on its carrier among [param carriers] (ID -> SpaceObject),
+## in their saved order, then binds every hangar's kept spaces to the ships
+## built. Returns the records put away; one whose carrier or hangar isn't
+## there (its mod removed, its scene changed) is left out, logged, and stays in
+## the save untouched (ObjectSave.note_built).
+static func put_all(records: Array[ObjectRecord], carriers: Dictionary) -> Array[ObjectRecord]:
+	var sorted := records.duplicate()
+	sorted.sort_custom(func(a: ObjectRecord, b: ObjectRecord) -> bool:
+		return a.stowed.place < b.stowed.place if a.stowed.carrier_id == b.stowed.carrier_id \
+				else a.stowed.carrier_id < b.stowed.carrier_id)
+	var out: Array[ObjectRecord] = []
+	for r: ObjectRecord in sorted:
+		var carrier := carriers.get(r.stowed.carrier_id) as SpaceObject
+		var hangar := _hangar_for(carrier, r) if carrier else null
+		if hangar == null:
+			Log.log(["Hangars: no hangar ", r.stowed.hangar, " on ship ", r.stowed.carrier_id, " for ",
+					r.content_id, " ", r.object_id, "; kept in the save"], Log.MessageType.WARNING)
+			continue
+		hangar.put(r)
+		out.append(r)
+	for id: int in carriers:
+		for hangar in all_of(carriers[id]):
+			hangar.keep_spaces(carriers)
+	return out
+
+
+## The hangar of [param carrier] [param record] goes back into: the one it
+## names, else (a journalled dock, which names none) the one keeping a space
+## for it, else the first that takes it with room for it.
+static func _hangar_for(carrier: SpaceObject, record: ObjectRecord) -> ShipStorage:
+	for hangar in all_of(carrier):
+		if hangar.name == record.stowed.hangar:
+			return hangar
+	if record.stowed.hangar != &"":
+		return null
+	for hangar in all_of(carrier):
+		if hangar._based_out.has(record.object_id):
+			return hangar  # Its home first.
+	for hangar in all_of(carrier):
+		if hangar.takes_id(record.content_id) and hangar.has_room():
+			return hangar
+	return null
 
 
 static func _content_id(ship: Ship) -> StringName:

@@ -11,7 +11,8 @@ extends RefCounted
 ## A row names the ship the character is aboard and, for a craft launched from
 ## a carrier, that carrier (its home): a craft launched after the last save is
 ## not in it, so its pilot goes back aboard their home (owner). A dock names
-## the craft it ended, which a save from before still holds. The ship's place
+## the craft it ended, which a save from before still holds; a stow (a dock
+## into a hangar, #45) names the craft it kept, which replay puts in the hangar. The ship's place
 ## at the event rides along: a jump after the save moves it.
 ##
 ## The player's login goes with the row (WorldSaver.note): one who joined after
@@ -27,6 +28,10 @@ const TABLE := "CREATE TABLE IF NOT EXISTS player_characters (player_id BIGINT P
 		+ " qy DOUBLE PRECISION, qz DOUBLE PRECISION, qw DOUBLE PRECISION, vx DOUBLE PRECISION,"\
 		+ " vy DOUBLE PRECISION, vz DOUBLE PRECISION, wx DOUBLE PRECISION, wy DOUBLE PRECISION,"\
 		+ " wz DOUBLE PRECISION, tick BIGINT, event TEXT)"
+
+## The event of a dock that kept the craft in a hangar (ShipStorage, #45): it
+## lives on there, where a plain dock ended it.
+const STOW := &"stow"
 
 const COLUMNS := ["player_id", "pilot_id", "name", "faction_id", "rank", "wing", "wing_carrier_id", "ship_id",
 		"seat", "home_id", "left_ship_id", "system", "has_motion", "px", "py", "pz", "qx", "qy", "qz", "qw",
@@ -110,7 +115,20 @@ static func replay(saved: WorldSave.Saved) -> void:
 			func(e: Entry) -> bool: return e.tick >= saved.tick and e.event != &"save")
 	later.sort_custom(func(a: Entry, b: Entry) -> bool: return a.tick < b.tick)
 	for e: Entry in later:
-		if e.left_ship_id and by_id.has(e.left_ship_id):
+		if e.event == STOW and e.left_ship_id and by_id.has(e.left_ship_id):
+			# Docked into a hangar (#45): the ship lives on there, as the save had it
+			# (its cargo too, so nothing to undo), in the carrier it is aboard now.
+			var craft: ObjectRecord = by_id[e.left_ship_id]
+			if craft.stowed == null:
+				craft.stowed = ObjectRecord.Stowed.new()
+				craft.stowed.carrier_id = e.ship_id
+				craft.stowed.place = 1 << 62  # After the hangar's own.
+				craft.motion = null
+				craft.system = &""
+				# A kept ship has no crew (ShipStorage.store). A player's craft
+				# carries no NPCs today (one seat); a crewed one would lose them here.
+				craft.crew.clear()
+		elif e.left_ship_id and by_id.has(e.left_ship_id):
 			if _has_cargo(by_id[e.left_ship_id]):
 				e.ship_id = e.left_ship_id
 				e.seat = NodePath()
@@ -119,7 +137,9 @@ static func replay(saved: WorldSave.Saved) -> void:
 			saved.objects.drop(e.left_ship_id)
 			by_id.erase(e.left_ship_id)
 		var r: ObjectRecord = by_id.get(e.ship_id)
-		if r == null:
+		if r == null or r.stowed:
+			# Launched after the save: a ship the save lacks, or one it kept in a
+			# hangar (#45), where it stays.
 			e.ship_id = e.home_id
 			e.seat = NodePath()
 			continue

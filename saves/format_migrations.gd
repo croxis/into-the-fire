@@ -43,6 +43,12 @@ static func steps() -> Array:
 			return ["qx", "qy", "qz", "qw"].map(func(column: String) -> Array:
 				return ["ALTER TABLE object_rails ADD COLUMN %s DOUBLE PRECISION" % column]) \
 						if store.has_table("object_rails") else []},
+		# Hangars and the ships kept in them (#45). Empty: a carrier no hangar
+		# row names starts with its scene's stock, as that game's did. A save
+		# with no objects table takes its objects from its scenario, so it gets none.
+		{to = 8, name = "hangars", statements = func(store: SaveStore) -> Array:
+			return ObjectSave.HANGAR_TABLES.map(func(sql: String) -> Array: return [sql]) \
+					if store.has_table("objects") else []},
 	]
 
 

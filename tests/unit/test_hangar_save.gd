@@ -1,0 +1,261 @@
+extends GutTest
+## Hangars slice 2 (#45): the ships kept in hangars (ShipStorage) are saved and
+## come back with the world, each once, in its hangar (never flying), with its
+## damage, cargo and the spaces kept for its ships that are out. An older save
+## with no hangar rows gets the scenario's starting stock. After a crash (the
+## galaxy freed with no save), a dock or launch after the last save leaves no
+## ship twice and none missing.
+
+const PLAYER_ID := 3
+const STARFURY := &"b5:aurora_starfury"
+const WATER := &"b5:water"
+
+var store: SaveStore
+var galaxies: Array[Galaxy] = []
+
+
+func before_each() -> void:
+	store = SqliteSaveStore.new()
+	assert_eq(store.open(":memory:"), OK)
+	NetworkTime._tick = 0
+
+
+func after_each() -> void:
+	for galaxy in galaxies:
+		if is_instance_valid(galaxy):
+			galaxy.saver.store = null  # Not saved again as it is freed, after the store closes.
+	galaxies.clear()
+	store.close()
+	NetworkTime._tick = 0  # WorldClock moved the game's clock; tests share it.
+
+
+func _galaxy() -> Galaxy:
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	galaxies.append(galaxy)
+	return galaxy
+
+
+## A new sandbox world, saved in the test's store.
+func _world() -> Galaxy:
+	var galaxy := _galaxy()
+	assert_true(galaxy.start_new_world())
+	galaxy.saver.store = store
+	return galaxy
+
+
+func _save_at(galaxy: Galaxy, tick: int) -> void:
+	NetworkTime._tick = tick
+	assert_eq(galaxy.saver.save_now(), OK)
+
+
+## A clean stop after a save, or a crash with none: the galaxy goes either way.
+func _stop(galaxy: Galaxy) -> void:
+	assert_eq(store.flush(), OK)
+	galaxy.saver.store = null
+	remove_child(galaxy)
+	galaxy.free()
+
+
+func _continue() -> Galaxy:
+	var galaxy := _galaxy()
+	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
+	galaxy.saver.store = store
+	return galaxy
+
+
+func _b5(galaxy: Galaxy) -> Ship:
+	for system in galaxy.zones.systems():
+		for ship in system.get_ships():
+			if Content.registry.id_of(ship.scene_file_path) == &"b5:babylon_5":
+				return ship
+	return null
+
+
+func _cobra(galaxy: Galaxy) -> ShipStorage:
+	return _b5(galaxy).get_component(ShipStorage) as ShipStorage
+
+
+func _ship(galaxy: Galaxy, ship_id: int) -> Ship:
+	for system in galaxy.zones.systems():
+		for ship in system.get_ships():
+			if ship.ship_id == ship_id and not ship.is_queued_for_deletion():
+				return ship
+	return null
+
+
+func _flying_starfuries(galaxy: Galaxy) -> Array[int]:
+	var out: Array[int] = []
+	for system in galaxy.zones.systems():
+		for ship in system.get_ships():
+			if Content.registry.id_of(ship.scene_file_path) == STARFURY and not ship.is_queued_for_deletion():
+				out.append(ship.ship_id)
+	return out
+
+
+func _stored_ids(hangar: ShipStorage) -> Array[int]:
+	var out: Array[int] = []
+	for r in hangar.stored():
+		out.append(r.object_id)
+	return out
+
+
+## Ivanova enters the world aboard Babylon 5.
+func _spawn_ivanova(galaxy: Galaxy) -> Character:
+	var b5 := _b5(galaxy)
+	var ivanova := galaxy.spawns.enter_world(b5, "Ivanova", galaxy.factions.get_by_id(b5.faction_id), 0, PLAYER_ID)
+	assert_not_null(ivanova)
+	return ivanova
+
+
+## Ivanova launches from Babylon 5's cobra bays; her Starfury.
+func _launch(galaxy: Galaxy) -> Ship:
+	assert_eq(ShipLaunch.launch(_b5(galaxy), galaxy.zones.player_character(PLAYER_ID), galaxy.ids), "")
+	var fighter := galaxy.zones.player_character(PLAYER_ID).current_ship
+	fighter.is_spawning = false  # Clear of the bay, as ShipLaunch's timer makes it.
+	return fighter
+
+
+## [param fighter] docks with Babylon 5 (now, as the policy would: Babylon 5 rides
+## its rails at 2.7 km/s, which a fighter left in place can't match).
+func _dock(galaxy: Galaxy, fighter: Ship) -> void:
+	assert_true(DockingPolicy.bring_aboard(_b5(galaxy), fighter), "docked")
+
+
+func test_stored_ships_come_back_once_with_damage_cargo_and_reserved_spaces() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var out_id := _launch(world).ship_id
+	var cobra := _cobra(world)
+	assert_eq(cobra.stored().size(), 27)
+	var damaged := cobra.stored()[3]
+	damaged.health = ObjectRecord.Hull.new()
+	damaged.health.hull = 40
+	damaged.health.system_points = PackedFloat32Array([1.5, 2.5])
+	damaged.cargo = ObjectRecord.Cargo.new()
+	damaged.cargo.units[WATER] = 3
+	_save_at(world, 1000)
+	var ids := _stored_ids(cobra)
+	assert_false(0 in ids, "a save gives every stored ship an ID")
+	var damaged_id := damaged.object_id
+	_stop(world)
+
+	var galaxy := _continue()
+	var back := _cobra(galaxy)
+	assert_eq(_stored_ids(back), ids, "each one back, once, in its order")
+	assert_eq(back.based_out(), [out_id] as Array[int], "her Starfury's space is still kept")
+	assert_eq(_flying_starfuries(galaxy), [out_id] as Array[int], "no stored ship flies")
+	var again: ObjectRecord = back.stored()[3]
+	assert_eq(again.object_id, damaged_id)
+	assert_eq(again.health.hull, 40, "its damage")
+	assert_eq(Array(again.health.system_points), [1.5, 2.5])
+	assert_eq(again.cargo.units, {WATER: 3} as Dictionary[StringName, int], "its cargo")
+	assert_gt(galaxy.ids.next_ship(), ids.max(), "no stored ship's ID is handed out again")
+	_ship(galaxy, out_id).destroy()
+	assert_eq(back.based_out(), [] as Array[int], "its space goes when it is lost, as before the restart")
+
+	# And saved again (a full rewrite too), nothing doubles.
+	galaxy.saver.objects.forget()
+	_save_at(galaxy, 2000)
+	_stop(galaxy)
+	assert_eq(_stored_ids(_cobra(_continue())), ids)
+
+
+func test_a_stored_ship_launches_after_a_restart_as_itself() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	_save_at(world, 1000)
+	var first := _cobra(world).stored()[0].object_id
+	_stop(world)
+	var galaxy := _continue()
+	var fighter := _launch(galaxy)
+	assert_eq(fighter.ship_id, first, "the oldest, with the ID its save gave it")
+	assert_eq(_cobra(galaxy).stored().size(), 27)
+
+
+func test_an_older_save_gets_the_starting_stock() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	_launch(world)  # 27 kept: the older save must not take that as its stock.
+	_save_at(world, 1000)
+	_stop(world)
+	var undo := []
+	for table in ["object_hull", "object_systems", "object_cargo", "objects"]:
+		undo.append(["DELETE FROM %s WHERE %s IN (SELECT object_id FROM object_stowed)"
+				% [table, "id" if table == "objects" else "object_id"]])
+	for table in ["object_stowed", "object_hangars", "object_hangar_out"]:
+		undo.append(["DROP TABLE " + table])
+	undo.append(store.version_statement(7))
+	assert_eq(store.transaction(undo), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	assert_eq(_cobra(_continue()).stored().size(), 28, "the scenario's 28 Starfuries")
+
+
+func test_a_new_world_is_stocked_once() -> void:
+	var world := _world()
+	_save_at(world, 1000)
+	_stop(world)
+	var galaxy := _continue()
+	assert_eq(_cobra(galaxy).stored().size(), 28, "the save's 28, not 28 more")
+	assert_eq(_flying_starfuries(galaxy), [] as Array[int])
+
+
+func test_a_launch_after_the_save_puts_the_ship_back_in_its_hangar() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	_save_at(world, 1000)
+	var ids := _stored_ids(_cobra(world))
+	NetworkTime._tick = 1100
+	var fighter_id := _launch(world).ship_id
+	_stop(world)  # A crash.
+	var galaxy := _continue()
+	assert_eq(galaxy.zones.player_character(PLAYER_ID).current_ship, _b5(galaxy), "back aboard (owner)")
+	assert_eq(_stored_ids(_cobra(galaxy)), ids, "its ship kept, as saved")
+	assert_true(fighter_id in ids)
+	assert_eq(_flying_starfuries(galaxy), [] as Array[int], "not flying as well")
+	assert_eq(_cobra(galaxy).based_out(), [] as Array[int])
+
+
+func test_a_dock_after_the_save_keeps_the_ship_in_its_hangar() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var fighter := _launch(world)
+	var fighter_id := fighter.ship_id
+	fighter.health = 55
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	_dock(world, fighter)
+	_stop(world)  # A crash.
+	var galaxy := _continue()
+	var cobra := _cobra(galaxy)
+	assert_eq(galaxy.zones.player_character(PLAYER_ID).current_ship, _b5(galaxy), "aboard")
+	assert_eq(_flying_starfuries(galaxy), [] as Array[int], "not left flying")
+	assert_eq(_stored_ids(cobra).count(fighter_id), 1, "kept, once: not lost with the dock")
+	assert_eq(cobra.stored().size(), 28)
+	assert_eq(cobra.based_out(), [] as Array[int], "home: its kept space is its space again")
+	assert_eq(cobra.stored()[-1].health.hull, 55, "as the save had it")
+	_save_at(galaxy, 2000)
+	_stop(galaxy)
+	assert_eq(_stored_ids(_cobra(_continue())).count(fighter_id), 1, "and saved so")
+
+
+func test_a_dock_and_a_launch_after_the_save_leave_no_ship_twice() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var fighter := _launch(world)
+	var fighter_id := fighter.ship_id
+	_save_at(world, 1000)
+	var ids := _stored_ids(_cobra(world))
+	NetworkTime._tick = 1100
+	_dock(world, fighter)
+	await wait_physics_frames(1)  # The docked node goes.
+	NetworkTime._tick = 1200
+	var second_id := _launch(world).ship_id  # The oldest kept, not the one just docked.
+	_stop(world)  # A crash.
+	var galaxy := _continue()
+	assert_eq(galaxy.zones.player_character(PLAYER_ID).current_ship, _b5(galaxy), "back aboard")
+	var all := _stored_ids(_cobra(galaxy)) + _flying_starfuries(galaxy)
+	assert_eq(all.count(fighter_id), 1, "the first, once")
+	assert_eq(all.count(second_id), 1, "the second, once")
+	assert_eq(_stored_ids(_cobra(galaxy)), ids, "the hangar as saved")

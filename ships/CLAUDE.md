@@ -120,7 +120,7 @@ queued, hold on rings round the bay's `Approach*` marker, each at its own `DeckC
 
 Hangars: `ShipStorage` (#44; not `HangarCapability`), detail in its doc comment. A docked small ship's node is
 freed and its record kept there; `ShipLaunch.launch` builds it again (same ID, damage). Several per station
-(`SpaceObject.get_components`).
+(`SpaceObject.get_components`). Saves: `saves/CLAUDE.md`.
 
 ## Health
 

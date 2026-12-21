@@ -22,6 +22,17 @@ extends RefCounted
 const CARGO_TABLE := "CREATE TABLE IF NOT EXISTS object_cargo (object_id BIGINT, good_id TEXT, units BIGINT,"\
 		+ " PRIMARY KEY (object_id, good_id))"
 
+## Hangars (#45): where a ship kept in one is (its carrier, the hangar's node
+## name, its place, oldest first); each carrier's hangars a save knows (none:
+## stocked from the scene); and the ships based out of each, keeping a space.
+const HANGAR_TABLES := [
+	"CREATE TABLE IF NOT EXISTS object_stowed (object_id BIGINT PRIMARY KEY, carrier_id BIGINT, hangar TEXT,"
+			+ " place BIGINT)",
+	"CREATE TABLE IF NOT EXISTS object_hangars (object_id BIGINT, hangar TEXT, PRIMARY KEY (object_id, hangar))",
+	"CREATE TABLE IF NOT EXISTS object_hangar_out (object_id BIGINT, hangar TEXT, ship_id BIGINT,"
+			+ " PRIMARY KEY (object_id, hangar, ship_id))",
+]
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -44,7 +55,7 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-]
+] + HANGAR_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -58,11 +69,14 @@ const COLUMNS := {
 	"object_cargo": ["object_id", "good_id", "units"],
 	"object_crew": ["object_id", "pilot_id", "place", "name", "faction_id", "rank", "on_duty", "wing",
 			"wing_carrier_id", "seat"],
+	"object_stowed": ["object_id", "carrier_id", "hangar", "place"],
+	"object_hangars": ["object_id", "hangar"],
+	"object_hangar_out": ["object_id", "hangar", "ship_id"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
-		"object_cargo", "object_crew"]
+		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -168,12 +182,17 @@ func forget() -> void:
 ## its rows). A loaded record not among them couldn't be built (its content or
 ## system is missing): its rows stay in the save as they are. One the save
 ## doesn't hold yet (a content migration added it) is written by the next save,
-## so the migration marked applied never loses it.
-func note_built(objects: Array[SpaceObject]) -> void:
+## so the migration marked applied never loses it. [param stowed]: the loaded
+## records put back in their hangars (ShipStorage.put_all), which are in the
+## world too, as records.
+func note_built(objects: Array[SpaceObject], stowed: Array[ObjectRecord] = []) -> void:
 	var built := {}
 	for object in objects:
 		built[object.ship_id] = true
 		_lasting[object.ship_id] = not (object is Ship) or (object as Ship).is_station
+	for record in stowed:
+		built[record.object_id] = true
+		_lasting[record.object_id] = false
 	for record in records:
 		var id := record.object_id
 		if not built.has(id) and not _written.has(id):
@@ -283,6 +302,25 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			c.wing_carrier_id = int(row.wing_carrier_id)
 			c.seat = NodePath(String(row.seat))
 			r.crew.append(c)
+	for row in _rows(store, "object_stowed", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.stowed = ObjectRecord.Stowed.new()
+			r.stowed.carrier_id = int(row.carrier_id)
+			r.stowed.hangar = StringName(row.hangar)
+			r.stowed.place = int(row.place)
+	for row in _rows(store, "object_hangars", "object_id, hangar"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			if r.hangars == null:
+				r.hangars = ObjectRecord.Hangars.new()
+			r.hangars.based_out[StringName(row.hangar)] = PackedInt64Array()
+	for row in _rows(store, "object_hangar_out", "object_id, hangar, ship_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r and r.hangars and r.hangars.based_out.has(StringName(row.hangar)):
+			var ids: PackedInt64Array = r.hangars.based_out[StringName(row.hangar)]
+			ids.append(int(row.ship_id))  # A packed array is a copy: put it back.
+			r.hangars.based_out[StringName(row.hangar)] = ids
 	# What it holds now, in the form a save compares with. Tombstones aren't
 	# remembered: never touched again.
 	for r in loaded.records:
@@ -354,4 +392,16 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 				c.wing_carrier_id, String(c.seat)])
 	if not crew.is_empty():
 		out["object_crew"] = crew
+	if r.stowed:
+		out["object_stowed"] = [[id, r.stowed.carrier_id, String(r.stowed.hangar), r.stowed.place]]
+	if r.hangars:
+		var names: Array = r.hangars.based_out.keys().map(func(h: StringName) -> String: return String(h))
+		names.sort()
+		out["object_hangars"] = names.map(func(h: String) -> Array: return [id, h])
+		var spaces := []
+		for h: String in names:
+			for ship_id in r.hangars.based_out[StringName(h)]:
+				spaces.append([id, h, ship_id])
+		if not spaces.is_empty():
+			out["object_hangar_out"] = spaces
 	return out
