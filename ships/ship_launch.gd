@@ -46,8 +46,10 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds) -> Strin
 
 
 ## Launches [param passenger] (a player or an NPC aboard [param carrier]) in a
-## new fighter, seated at its controls. Returns why not ("" when launched).
-## Everything is checked before anything is built.
+## fighter, seated at its controls: one kept in the carrier's hangars
+## (ShipStorage, hangars #44), the same ship that docked, or a new one of
+## launch_ship_id from a carrier with no hangar. Returns why not ("" when
+## launched). Everything is checked before anything is built.
 static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String:
 	if passenger == null or passenger.is_queued_for_deletion() or not passenger in carrier.get_crew():
 		return "not aboard"
@@ -56,19 +58,25 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 	var spawn := carrier.find_free_spawner()
 	if spawn.is_empty():
 		return NO_FREE_BAY
-	var new_ship := Content.instantiate(carrier.launch_ship_id) as Ship
+	var craft: Variant = pick_craft(carrier)
+	if craft == null:
+		return "no craft in the hangar"
+	var hangar := (craft as Dictionary).get("hangar") as ShipStorage
+	var record := (craft as Dictionary).get("record") as ObjectRecord
+	var new_ship := _build(carrier, record, passenger.faction_id, ids)
 	if new_ship == null:
-		Log.log(["Cannot launch ", carrier.launch_ship_id, " from ", carrier.name], Log.MessageType.ERROR)
+		var id: StringName = record.content_id if record else carrier.launch_ship_id
+		Log.log(["Cannot launch ", id, " from ", carrier.name], Log.MessageType.ERROR)
 		return "no craft to launch"
+	if record:
+		hangar.take(record)
+	if hangar:
+		hangar.launched(new_ship)  # Its space is kept while it is out.
 
 	Log.log(["Launching ", passenger.name, " from ", carrier.name], Log.MessageType.QUESTION)
 	new_ship.is_spawning = true
-	#TODO: Pull ship from existing invetory using the id
-	new_ship.ship_id = ids.next_ship()
-	carrier.get_current_system().add_ship(new_ship)
 	new_ship.global_transform.origin = spawn[1]
 	spawn[0].spawn_ship(new_ship)
-	new_ship.faction_id = passenger.faction_id  # Before it is shown: the pilot knows it through their side.
 	# Show it to clients now (N5a2): not as it entered the world, since its spawn
 	# goes with its place at that moment, and not after the pilot leaves the
 	# carrier, since a player between ships has no character and knows nothing.
@@ -87,6 +95,47 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds) -> String
 		carrier.disable_capital_ui.rpc_id(pilot.multiplayer_id)
 	_finish(carrier.get_tree(), new_ship, pilot)
 	return ""
+
+
+## What [param carrier] launches next: {"hangar": ShipStorage, "record":
+## ObjectRecord} for a kept ship, the oldest first (more time to be repaired,
+## #48); {"hangar": ShipStorage} for a new launch_ship_id when its hangars are
+## empty but one has room for it (a stopgap until replacements, #48); {} for a
+## new one from a carrier with no hangar; or null when nothing can launch.
+## Slice 3 (#46) lets the pilot pick.
+static func pick_craft(carrier: Ship) -> Variant:
+	var hangars := ShipStorage.all_of(carrier)
+	if hangars.is_empty():
+		return {}
+	for hangar in hangars:
+		if not hangar.stored().is_empty():
+			return {"hangar": hangar, "record": hangar.stored()[0]}
+	for hangar in hangars:
+		if hangar.takes_id(carrier.launch_ship_id) and hangar.has_room():
+			return {"hangar": hangar}
+	return null
+
+
+## [param record]'s ship (a new launch_ship_id for none), in [param carrier]'s
+## system, of [param faction_id] (before it is shown: the pilot knows it through
+## their side), or null when it can't be built. A new ship, or a stocked one
+## flying for the first time, gets its ID from [param ids].
+static func _build(carrier: Ship, record: ObjectRecord, faction_id: int, ids: WorldIds) -> Ship:
+	var system := carrier.get_current_system()
+	if record == null:
+		var fresh := Content.instantiate(carrier.launch_ship_id) as Ship
+		if fresh:
+			fresh.ship_id = ids.next_ship()
+			system.add_ship(fresh)
+			fresh.faction_id = faction_id
+		return fresh
+	if not Content.registry.has(record.content_id):
+		return null  # Its mod is gone: kept, not launched.
+	record.faction_id = faction_id  # Ownership waits for #46: the pilot's side flies it, as before.
+	if record.object_id == 0:
+		record.object_id = ids.next_ship()
+	return WorldSpawner.spawn(record, system, Content.registry, carrier.factions,
+			carrier.multiplayer.get_unique_id()) as Ship
 
 
 ## The launched craft is clear of the bay after a moment.

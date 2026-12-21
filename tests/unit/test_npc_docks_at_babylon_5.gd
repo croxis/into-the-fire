@@ -21,9 +21,15 @@ func test_a_recalled_pilot_docks() -> void:
 	if b5 == null:
 		return
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
 	fighter.faction_id = b5.faction_id
 	ran.add_ship(fighter)
 	fighter.faction = b5.faction
+	# One of Babylon 5's own Starfuries, out: its cobra bays start full and turn
+	# visitors away (hangars #44).
+	var cobra := b5.get_component(ShipStorage) as ShipStorage
+	cobra.take(cobra.stored()[0])
+	cobra.launched(fighter)
 	await Ticks.run(2, 0)
 	var pilot := fighter.spawn_crew(Character.pilot_data("Homebound", b5.faction_id, 1, galaxy.ids.next_pilot()))
 	(fighter.get_node("Consoles/Cockpit") as Console).occupy(pilot)

@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 [ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
+[ext_resource type="Script" path="res://ships/ship_storage.gd" id="52_hangar"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v4i4k"]
 size = Vector3(2.78468, 17.7212, 53.8007)
@@ -180,6 +181,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 339.59559884113173, -4418.
 [node name="Market" type="Node3D" parent="." index="18" unique_id=1660931275]
 script = ExtResource("51_market")
 docking_fee = 25
+
+[node name="CobraBayHangar" type="Node3D" parent="." index="19" unique_id=1056261358]
+script = ExtResource("52_hangar")
+capacity = 28
+accepts = Array[StringName]([&"b5:aurora_starfury"])
+stock_id = &"b5:aurora_starfury"
+stock_count = 28
 
 [connection signal="body_entered" from="rotation/Area3DDockRotate" to="." method="_on_area_3d_dock_body_entered"]
 

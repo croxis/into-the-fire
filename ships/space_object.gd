@@ -284,6 +284,16 @@ func get_component(type: Script) -> SpaceObjectComponent:
 	return null
 
 
+## All its components that are a [param type], in scene order (a station's
+## several hangars, ShipStorage).
+func get_components(type: Script) -> Array[SpaceObjectComponent]:
+	var out: Array[SpaceObjectComponent] = []
+	for c in components():
+		if is_instance_of(c, type):
+			out.append(c)
+	return out
+
+
 ## Whether it rides a body's Kepler rails (OrbitRails): every machine then
 ## places it from the tick, and it needs no snapshots.
 func on_rails() -> bool:

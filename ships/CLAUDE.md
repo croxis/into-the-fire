@@ -118,6 +118,10 @@ queue; ships over 10 km out only when none nearer waits), the bay rests 3 s afte
 queued, hold on rings round the bay's `Approach*` marker, each at its own `DeckControl.hold_slot`, off the way in
 (`CrewOrders._fly_dock`, `AiPilot.hold_off`). Tests: `test_deck_control.gd`, `test_docking.gd`.
 
+Hangars: `ShipStorage` (#44; not `HangarCapability`), detail in its doc comment. A docked small ship's node is
+freed and its record kept there; `ShipLaunch.launch` builds it again (same ID, damage). Several per station
+(`SpaceObject.get_components`).
+
 ## Health
 
 `Ship.health` starts at the scene's `max_health` (set in `_ready`; a client's spawn carries the server's).

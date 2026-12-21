@@ -49,6 +49,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.angular_velocity = spin
 
 	_copy_helm_modes(ship, moved)
+	ShipStorage.carry_over(ship, moved)  # Its home hangar keeps its space (hangars #44).
 
 	var seats := _move_crew(ship, moved)
 	ship.leave()

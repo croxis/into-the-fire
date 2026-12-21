@@ -57,7 +57,7 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 	var crew := ship.get_crew().size()
 	if carrier.get_node("Crew").get_child_count() + crew > carrier.get_node("Crew").max_crew:
 		return "no room for its %d crew" % crew
-	return ""
+	return ShipStorage.refusal(carrier, ship)
 
 
 ## Docks [param ship] with [param carrier] if the policy allows: its crew come
@@ -84,12 +84,21 @@ static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 
 ## Docks [param ship] with [param carrier] now, without asking the policy (a
 ## player who didn't come back after a restart: AbsentPlayers): try_dock's work.
-## Only if its whole crew fits aboard; returns whether it docked.
+## The ship is kept in a hangar that takes it (ShipStorage, hangars #44), and
+## its node freed; one no hangar takes is freed all the same, as before
+## hangars. Only if its whole crew fits aboard and a hangar that takes ships
+## like it has room; returns whether it docked.
 static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 	var crew: Node = carrier.get_node("Crew")
 	if crew.get_child_count() + ship.get_crew().size() > crew.max_crew:
 		return false  # Its crew would be freed with it.
-	Log.log([ship.name, " docked on ", carrier.name], Log.MessageType.INFO)
+	if ShipStorage.refusal(carrier, ship):
+		return false  # Its hangar is full.
+	var hangar := ShipStorage.for_ship(carrier, ship)
+	if hangar:
+		hangar.store(ship)
+	Log.log([ship.name, " docked on ", carrier.name, (" in " + hangar.name) if hangar else ""],
+			Log.MessageType.INFO)
 	var pilots: Array[int] = []
 	for c in ship.get_crew():
 		pilots.append(c.pilot_id)
@@ -214,7 +223,7 @@ static func request_refusal(carrier: Ship, ship: Ship) -> String:
 		return "not on %s's side" % carrier.name
 	if System.find_for(ship) != System.find_for(carrier):
 		return "not in this system"
-	return ""
+	return ShipStorage.refusal(carrier, ship) if not ship.is_capital else ""
 
 
 ## The ship [param character] flies: the one whose helm it sits at, or null.

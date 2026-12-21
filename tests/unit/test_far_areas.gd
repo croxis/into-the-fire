@@ -152,6 +152,11 @@ func test_beside_b5_on_rails_a_fighter_moving_with_it_docks() -> void:
 	var bay: Area3D = b5.deck.lanes()[0]
 	var fighter := _fighter(b5.global_position + Vector3(0, 0, 20000), b5.motion_velocity())
 	var pilot: int = fighter.get_crew()[0].pilot_id
+	# One of B5's own Starfuries, out: its cobra bays start full and turn
+	# visitors away (hangars #44).
+	var cobra := b5.get_component(ShipStorage) as ShipStorage
+	cobra.take(cobra.stored()[0])
+	cobra.launched(fighter)
 	assert_eq(b5.deck.request_dock(fighter), bay, "cleared for the main bay")
 	fighter.place(Transform3D(Basis(), _shape(bay).global_position))
 	fighter.linear_velocity = b5.motion_velocity()
