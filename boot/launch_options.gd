@@ -92,6 +92,11 @@ var fly := false
 ## (Consoles/Turret1) and traverses it, reversing every 2 s; with --fire it
 ## also holds the trigger (lag runs of turret prediction).
 var gun := false
+## --trade: with --launch, before launching, a test player buys one unit into
+## the last stored ship the ready room lists, from the market of the station
+## it is aboard (hangars #49: Market.request_trade with that ship's ID), and
+## logs the server's answer.
+var trade := false
 ## --dock: after --launch, a test player asks the carrier it left to dock
 ## (deck control slice 3) and logs what it is told.
 var dock := false
@@ -110,7 +115,7 @@ var headless := false
 ## any automation flag below): no music, so test runs stay quiet.
 var testing := false
 ## Flags that only the automated tests use; any of them makes [member testing] true.
-const TEST_FLAGS := ["testserver", "testplayer", "faction", "wing", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log"]
+const TEST_FLAGS := ["testserver", "testplayer", "faction", "wing", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade"]
 ## Arguments that were not recognised, kept for logging.
 var unknown: PackedStringArray = []
 
@@ -176,6 +181,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.fly = flags.has("fly")
 	options.gun = flags.has("gun")
 	options.dock = flags.has("dock")
+	options.trade = flags.has("trade")
 	options.jump = flags.has("jump")
 	options.fly_out = flags.has("fly-out")
 	options.frame_log = flags.has("frame-log")
@@ -231,7 +237,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days"]:
 			options.unknown.append("--" + key)
 	return options
 

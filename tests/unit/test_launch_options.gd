@@ -330,3 +330,9 @@ func test_ledger_days_keeps_everything_unless_given_whole_days() -> void:
 		o = LaunchOptions.parse(PackedStringArray(["--server", "--ledger-days=" + bad]))
 		assert_eq(o.ledger_days, 0)
 		assert_has(o.unknown, "--ledger-days=" + bad)
+
+
+func test_trade_flag_for_the_join_smoke() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--trade"]))
+	assert_true(options.trade)
+	assert_false("--trade" in options.unknown)

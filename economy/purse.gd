@@ -1,7 +1,8 @@
 class_name Purse
 extends Node
 ## What the local player has (economy slice 3, #31): their money, what they may
-## spend for their faction, and the cargo of the ship they are aboard. The
+## spend for their faction, the cargo of the ship they are aboard, and the holds
+## of ships stored where they are that they may trade with (hangars #49). The
 ## server sends each player's client its own, only when it changes, and nobody
 ## else's; the balance on the HUD and the trade screen read it here. A child of
 ## Galaxy on server and clients alike, since an RPC needs the same node path.
@@ -11,7 +12,7 @@ extends Node
 
 const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
-const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0}
+const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": []}
 
 ## The server has said what this player has.
 var known := false
@@ -23,6 +24,11 @@ var budget := -1
 ## (0: no hold).
 var cargo := {}
 var capacity := 0.0
+## The holds of ships kept in the hangars of the station they are aboard that
+## they may trade with (hangars #49, StoredHold.rows_for): {id, content_id,
+## hangar, cargo, capacity}. Theirs alone: who may use a ship, and what it
+## carries, is nobody else's business (fog of war).
+var holds: Array = []
 
 var _galaxy: Galaxy
 var _since := 0.0
@@ -83,6 +89,7 @@ func purse_of(character: Character) -> Dictionary:
 		out.capacity = hold.capacity_m3
 		for id in hold.goods():
 			out.cargo[id] = hold.units(id)
+	out.holds.assign(StoredHold.rows_for(character))  # Untyped: compared with what was sent.
 	return out
 
 
@@ -92,6 +99,7 @@ func receive(data: Dictionary) -> void:
 	budget = data.budget
 	cargo = data.cargo
 	capacity = data.capacity
+	holds = data.get("holds", [])
 	known = true
 
 

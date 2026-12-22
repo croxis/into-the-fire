@@ -73,9 +73,11 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   (`CapitalDocking`), not hostile, whole or not at all, refused if the total got worse than the one shown. A
   wallet or a faction budget pays (`Economy.may_spend` first: an approval request would later pay for cargo
   never loaded). The station's side is its operating fund, as are docking fees (ships with a hold only).
-  Fighters are taken aboard and freed when they dock, so they can't trade.
-- **`Purse`** (`Galaxy.purse`, slice 3): each player's own money, spendable faction budget and ship's cargo, sent
-  to them alone on change. HUD: `BalanceLabel`, `TradeScreen` in `ui/hud/`.
+  A small ship kept in a hangar trades from there (hangars #49, `StoredHold`): `trade` with its ID, for a
+  trader aboard the station who may use it (`AccessRules`), on its record's cargo. Trade and launch are
+  exclusive by running whole on the main thread, the record the only copy (`StoredHold`'s doc).
+- **`Purse`** (`Galaxy.purse`, slice 3): each player's own money, spendable faction budget, ship's cargo and
+  the stored holds they may trade with (`holds`), sent to them alone on change. HUD: `BalanceLabel`, `TradeScreen` in `ui/hud/`.
 - **Starting money** (`Scenario`, `WorldBuilder._set_up_economy`): `Ledger.open_with` mints only into an account
   not opened yet, so saves and respawns never get it twice. `Market.open` likewise puts `market_stock` only into a hold that
   didn't come from a save (`CargoHold.restored`).

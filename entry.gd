@@ -261,10 +261,43 @@ func _launch_when_aboard() -> void:
 	# The carrier it launches from, for --dock: the ship it is aboard now.
 	var me: Character = $Galaxy.zones.player_character(LocalGameManager.player_id)
 	var carrier: Ship = me.current_ship if me else null
+	if options.trade:
+		await _trade_from_hangar(me)
 	Log.log(["Test player launching"], Log.MessageType.INFO)
 	_launch_hud(hud).request_launch.emit()
 	_press_launch_again(hud, carrier)  # Not awaited: the steps after a launch start as before.
 	await _after_launch(carrier)
+
+
+## --trade: buys one unit of the smallest good the market of the station
+## [param me] is aboard trades into the last stored ship its ready room lists
+## (hangars #49), as the trade screen would, and waits up to 10 s for the answer.
+func _trade_from_hangar(me: Character) -> void:
+	var market := Market.aboard(me)
+	var hangar := me.current_console.get_capability(HangarCapability) as HangarCapability \
+			if me and me.current_console else null
+	for wait in 20:
+		if hangar == null or market == null or not hangar.choices.is_empty():
+			break
+		await get_tree().create_timer(0.5).timeout
+	var rows := hangar.choices.filter(func(row: Dictionary) -> bool: return int(row.id) != 0) if hangar else []
+	if market == null or market.goods().is_empty() or rows.is_empty():
+		Log.log(["Test player can't trade here: no market or no stored ship"], Log.MessageType.WARNING)
+		return
+	var goods := market.goods()
+	goods.sort_custom(func(a: StringName, b: StringName) -> bool:
+			return Content.registry.good(a).volume_m3 < Content.registry.good(b).volume_m3)
+	var answer := []
+	market.trade_answered.connect(func(why: String) -> void: answer.append(why), CONNECT_ONE_SHOT)
+	var ship_id := int(rows.back().id)  # The newest: NPC pilots take the oldest first.
+	Log.log(["Test player buying 1 ", goods[0], " into ship ", ship_id], Log.MessageType.INFO)
+	market.request_trade.rpc_id(1, goods[0], 1, false, market.quote_buy(goods[0], 1), false, ship_id)
+	for wait in 20:
+		if not answer.is_empty():
+			break
+		await get_tree().create_timer(0.5).timeout
+	Log.log(["Test player's trade answered: ", answer[0] if answer and answer[0] else ("Done" if answer else "nothing")],
+			Log.MessageType.INFO)
 
 
 ## --launch refused (the ship picked went to someone first, hangars #46):

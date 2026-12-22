@@ -419,3 +419,42 @@ func test_a_save_from_before_replacements_loads_with_none_on_the_way() -> void:
 	var galaxy := _continue()
 	assert_eq(_cobra(galaxy).replacements().size(), 0)
 	assert_eq(_cobra(galaxy).stored().size(), 27)
+
+
+## Ivanova, aboard Babylon 5, buys [param count] water into the kept shuttle
+## [param id] (hangars #49).
+func _buy_into(galaxy: Galaxy, id: int, count: int) -> void:
+	var market := _b5(galaxy).get_component(Market) as Market
+	var ivanova := galaxy.zones.player_character(PLAYER_ID)
+	galaxy.state.economy.ledger.mint(galaxy.state.economy.wallet_of(ivanova), 5000, "test")
+	assert_eq(market.trade(ivanova, WATER, count, false, 1_000_000, false, id), "")
+
+
+func _wallet_of_ivanova(galaxy: Galaxy) -> int:
+	return galaxy.state.economy.ledger.account(Account.Owner.PLAYER, PLAYER_ID).balance
+
+
+func test_a_trade_with_a_stored_ship_survives_a_save_and_a_crash_after_it() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var id := _stow_shuttle(world)
+	_buy_into(world, id, 10)
+	var wallet := _wallet_of_ivanova(world)
+	_save_at(world, 1000)
+	_stop(world)  # A crash after the save: the galaxy goes, unsaved again.
+	var galaxy := _continue()
+	assert_eq(_main(galaxy).stored()[0].cargo.units[WATER], 35, "the bought water kept aboard")
+	assert_eq(_wallet_of_ivanova(galaxy), wallet, "and paid for, once")
+
+
+func test_a_trade_after_the_last_save_is_lost_whole_in_a_crash() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	var id := _stow_shuttle(world)
+	_save_at(world, 1000)
+	var wallet := _wallet_of_ivanova(world)
+	_buy_into(world, id, 10)
+	_stop(world)  # A crash with no save since the trade.
+	var galaxy := _continue()
+	assert_eq(_main(galaxy).stored()[0].cargo.units[WATER], 25, "the water as saved")
+	assert_eq(_wallet_of_ivanova(galaxy), wallet, "the money as saved: neither half of the trade")

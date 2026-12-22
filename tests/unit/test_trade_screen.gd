@@ -71,7 +71,7 @@ func test_buying_asks_the_server_with_the_total_shown() -> void:
 	_show()
 	water.buy.pressed.emit()
 	assert_signal_emitted_with_parameters(screen, "trade_requested",
-			[market, &"b5:water", 10, false, market.quote_buy(&"b5:water", 10), false])
+			[market, &"b5:water", 10, false, market.quote_buy(&"b5:water", 10), false, 0])
 
 
 func test_an_amount_typed_counts_without_pressing_enter() -> void:
@@ -112,3 +112,58 @@ func test_credits_are_readable() -> void:
 	assert_eq(BalanceLabel.credits(0), "0 cr")
 	assert_eq(BalanceLabel.credits(1234), "1,234 cr")
 	assert_eq(BalanceLabel.credits(1234567), "1,234,567 cr")
+
+
+## Aboard a station (hangars #49): the holds of ships kept in its hangars that
+## the server says they may use, picked by Hold; at the helm, the ship flown first.
+func _stored_holds() -> void:
+	purse.receive({"money": 1234, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [
+		{"id": 12, "content_id": "b5:ea_shuttle_cargo", "hangar": "Main Hangar",
+				"cargo": {&"b5:water": 40}, "capacity": 1000.0},
+		{"id": 15, "content_id": "b5:ea_shuttle_cargo", "hangar": "Main Hangar", "cargo": {}, "capacity": 1000.0},
+	]})
+
+
+func test_at_the_helm_the_ship_flown_is_the_only_hold_and_hold_is_hidden() -> void:
+	_show()
+	assert_eq(screen._hold_pick.item_count, 1)
+	assert_false(screen._hold_row.visible)
+
+
+func test_aboard_a_station_it_trades_with_a_stored_ships_hold() -> void:
+	_stored_holds()
+	screen.refresh(market, purse, me, false)
+	assert_true(screen.visible)
+	assert_true(screen._hold_row.visible)
+	assert_eq(screen._hold_pick.item_count, 2)
+	assert_eq(screen._hold_pick.get_item_text(0), "Ea Shuttle Cargo  #12  (Main Hangar)")
+	assert_eq(screen._hold_label.text, "Hold: 40.0 of 1000.0 m³")
+	assert_eq(screen._rows[&"b5:water"].aboard.text, "40")
+	screen._hold_pick.select(1)
+	screen.refresh(market, purse, me, false)
+	assert_eq(screen._rows[&"b5:water"].aboard.text, "0", "the second shuttle's, empty")
+
+
+func test_selling_from_a_stored_hold_names_the_ship() -> void:
+	screen.trade_requested.disconnect(screen.trade_requested.get_connections()[0].callable)
+	watch_signals(screen)
+	_stored_holds()
+	screen.refresh(market, purse, me, false)
+	var water: Dictionary = screen._rows[&"b5:water"]
+	water.amount.value = 10
+	screen.refresh(market, purse, me, false)
+	water.sell.pressed.emit()
+	assert_signal_emitted_with_parameters(screen, "trade_requested",
+			[market, &"b5:water", 10, true, market.quote_sell(&"b5:water", 10), false, 12])
+
+
+func test_the_hold_picked_stays_picked_when_the_list_changes() -> void:
+	_stored_holds()
+	screen.refresh(market, purse, me, false)
+	screen._hold_pick.select(1)
+	purse.holds = [purse.holds[1]]  # The first launched.
+	screen.refresh(market, purse, me, false)
+	assert_eq(screen._craft_id(), 15)
+	purse.holds = []
+	screen.refresh(market, purse, me, false)
+	assert_eq(screen._craft_id(), 0, "none left")

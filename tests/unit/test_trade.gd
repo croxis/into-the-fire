@@ -183,15 +183,15 @@ func test_a_hostile_faction_is_refused() -> void:
 
 func test_the_request_takes_its_sender_from_the_connection() -> void:
 	# The host asks itself: sender_character finds the player by its peer.
-	assert_eq(market.request_trade.get_argument_count(), 5, "no ID of who asks among them")
-	market.request_trade(&"b5:water", 1, false, 1_000_000, false)
+	assert_eq(market.request_trade.get_argument_count(), 6, "no ID of who asks among them (the last: a stored ship's)")
+	market.request_trade(&"b5:water", 1, false, 1_000_000, false, 0)
 	_assert_nothing_moved("this machine's peer plays nobody")
 	var players: Players = galaxy.get_node("Players")
 	players.register_player("Trader", "secret", multiplayer.get_unique_id())
 	pilot._player_pilot_id = players.get_node("Trader").player_id
 	var ledger := galaxy.state.economy.ledger
 	ledger.mint(_wallet(), 100, "test")
-	market.request_trade(&"b5:water", 1, false, 1_000_000, false)
+	market.request_trade(&"b5:water", 1, false, 1_000_000, false, 0)
 	assert_eq(_cargo().units(&"b5:water"), 1, "now it does")
 
 

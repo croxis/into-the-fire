@@ -8,7 +8,7 @@
 # Unit tests run in one process, with no real connection. This is the test of
 # the whole path over ENet: login handshake, interest, spawning on the client,
 # snapshots, the ready room's ship picker (its list and the launch it asks
-# for, hangars #46), launch, and the pilot's input reaching the server.
+# for, hangars #46), a trade into a stored ship's hold (hangars #49), launch, and the pilot's input reaching the server.
 #
 # Usage: GODOT=/path/to/godot tests/smoke/join_smoke.sh
 # Env:   GODOT (default: godot), JOIN_PORT (default: 2270, so a game on 2258 can keep running),
@@ -39,6 +39,7 @@ server_markers=(
 	"Created pilot: Test Player in faction Babylon 5"
 	"Interest: peer"
 	"Hangar choices for Test Player on "
+	"Test Player bought 1 "
 	"Launching Test Player"
 	"First input from Test Player applied"
 	"Spawn complete for Test Player"
@@ -48,6 +49,7 @@ client_markers=(
 	"factions from server"
 	"First snapshot for EASS Hyperion"
 	"Hangar choices from "
+	"Test player's trade answered: Done"
 	"Asking to launch ship "
 	"Ship Auora_Starfury faction"
 )
@@ -107,7 +109,7 @@ until grep -qF "the world is paused" "$server_log"; do
 	fi
 	sleep 0.5
 done
-"$godot" --headless --path "$project" --testplayer --faction="Babylon 5" --launch \
+"$godot" --headless --path "$project" --testplayer --faction="Babylon 5" --launch --trade \
 	--port="$port" >"$client_log" 2>&1 &
 client=$!
 

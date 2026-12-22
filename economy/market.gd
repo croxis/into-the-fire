@@ -153,6 +153,14 @@ static func open_to(character: Character) -> Market:
 	return station.get_component(Market) as Market if station else null
 
 
+## The market of the station (or carrier) [param character] is aboard, where
+## they trade with ships kept in its hangars (#49); null for none. Clients ask
+## it too, for the screen.
+static func aboard(character: Character) -> Market:
+	var at := character.current_ship if character else null
+	return at.get_component(Market) as Market if at else null
+
+
 ## Takes the docking fee from the wallet of [param ship]'s pilot, as it docks.
 ## Only a ship with a cargo hold pays: a warship is no trader. One who can't
 ## pay it all pays what they have, so they can still dock to sell their cargo.
@@ -174,15 +182,33 @@ func charge_docking(ship: Ship) -> void:
 ## [param quoted] is the total they were shown: a worse one is refused, since
 ## another trader may have moved the price. Their wallet pays or is paid, or
 ## with [param for_faction] their faction's treasury, by its spending rules.
-## Returns why not ("" when done). Everything is checked before anything moves.
+## With [param craft_id], the hold is instead that of the ship of that ID kept
+## in this station's hangars, for a trader aboard the station who may use it
+## (hangars slice 6, #49: StoredHold). Returns why not ("" when done).
+## Everything is checked before anything moves.
 func trade(trader: Character, good_id: StringName, count: int, selling: bool, quoted: int,
-		for_faction := false) -> String:
-	if trader == null or open_to(trader) != self:
-		return "not at the helm of a ship docked here"
-	var ship := trader.current_ship
-	if Hostility.hostile(ship.faction, object.faction):
+		for_faction := false, craft_id := 0) -> String:
+	if craft_id == 0:
+		if trader == null or open_to(trader) != self:
+			return "not at the helm of a ship docked here"
+		var ship := trader.current_ship
+		if Hostility.hostile(ship.faction, object.faction):
+			return "hostile ships don't trade here"
+		return _trade_with(ship.cargo, trader, good_id, count, selling, quoted, for_faction)
+	var found := StoredHold.find(object, trader, craft_id)
+	if found.has("why"):
+		return found.why
+	if Hostility.hostile(trader.faction, object.faction):
 		return "hostile ships don't trade here"
-	var cargo := ship.cargo
+	var record: ObjectRecord = found.record
+	var cargo := StoredHold.hold_of(record)
+	var why := _trade_with(cargo, trader, good_id, count, selling, quoted, for_faction)
+	StoredHold.write_back(record, cargo)
+	return why
+
+
+func _trade_with(cargo: CargoHold, trader: Character, good_id: StringName, count: int, selling: bool,
+		quoted: int, for_faction: bool) -> String:
 	if not cargo.exists():
 		return "no cargo hold"
 	if count < 1:
@@ -214,18 +240,22 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 	return ""
 
 
-## The player at this ship's helm asks to trade (trade). Who asks comes from
-## the connection.
+## A player asks to trade (trade): at the helm of a ship docked here, or with
+## [param craft_id] aboard the station, with a ship kept in its hangars. Who
+## asks comes from the connection; craft_id is only a choice, checked by trade.
 @rpc("any_peer", "call_local", "reliable")
-func request_trade(good_id: StringName, count: int, selling: bool, quoted: int, for_faction: bool) -> void:
+func request_trade(good_id: StringName, count: int, selling: bool, quoted: int, for_faction: bool,
+		craft_id: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	var trader := sender_character()
-	var why := trade(trader, good_id, count, selling, quoted, for_faction)
+	var why := trade(trader, good_id, count, selling, quoted, for_faction, craft_id)
 	if trader and why == "":  # A refused good_id is whatever a client sent: kept out of the log.
-		Log.log([trader.name, " sold " if selling else " bought ", count, " ", good_id, " at ", object.name],
-				Log.MessageType.INFO)
+		Log.log([trader.name, " sold " if selling else " bought ", count, " ", good_id, " at ", object.name,
+				(" with ship %d" % craft_id) if craft_id else ""], Log.MessageType.INFO)
+	elif trader:
+		Log.log([trader.name, "'s trade at ", object.name, " refused: ", why], Log.MessageType.INFO)
 	if sender == 0 or sender == multiplayer.get_unique_id():
 		trade_answered.emit(why)
 	elif sender in watchers():
