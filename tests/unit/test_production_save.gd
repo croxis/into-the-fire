@@ -1,10 +1,10 @@
 extends GutTest
 ## A station's progress through a production cycle is saved (economy slice 4,
 ## #32): its inputs left the hold as the cycle started, so a cycle restarted on
-## load would lose them. Sandbox's Ganymede trade station makes foodstuffs
-## (Io's did until slice 5, #33).
+## load would lose them. Sandbox's Callisto trade station makes luxury foods
+## (Io's made foodstuffs until slice 5, #33).
 
-const SHOP := "Ganymede Trade Station"
+const SHOP := "Callisto Trade Station"
 
 var store: SaveStore
 var _galaxies: Array[Galaxy] = []
@@ -61,17 +61,17 @@ func _production(galaxy: Galaxy) -> Production:
 	return null
 
 
-func test_the_sandbox_ganymede_station_makes_foodstuffs() -> void:
+func test_the_sandbox_callisto_station_makes_luxury_foods() -> void:
 	var world := _galaxy()
 	assert_true(world.start_new_world())  # Not saved.
 	var p := _production(world)
 	assert_not_null(p)
-	assert_eq(p.recipe_id, &"b5:make_foodstuffs")
+	assert_eq(p.recipe_id, &"b5:make_luxury_foods")
 	var water := p.hold.units(&"b5:water")
-	var food := p.hold.units(&"b5:foodstuffs")
+	var luxury := p.hold.units(&"b5:luxury_foods")
 	assert_eq(p.run(p.recipe.cycle_seconds), 1)
 	assert_eq(p.hold.units(&"b5:water"), water - 2 * p.recipe.inputs[&"b5:water"], "the next cycle has started")
-	assert_eq(p.hold.units(&"b5:foodstuffs"), food + p.recipe.outputs[&"b5:foodstuffs"])
+	assert_eq(p.hold.units(&"b5:luxury_foods"), luxury + p.recipe.outputs[&"b5:luxury_foods"])
 
 
 func test_a_cycle_under_way_comes_back() -> void:
@@ -83,7 +83,7 @@ func test_a_cycle_under_way_comes_back() -> void:
 	_stop(world)
 
 	var back := _production(_continue())
-	assert_eq(back.progress(), {"recipe": &"b5:make_foodstuffs", "running": true, "elapsed": 100.0})
+	assert_eq(back.progress(), {"recipe": &"b5:make_luxury_foods", "running": true, "elapsed": 100.0})
 	assert_eq(back.hold.units(&"b5:water"), water, "its inputs not taken twice")
 
 
@@ -93,7 +93,7 @@ func test_an_unchanged_cycle_writes_no_row_again() -> void:
 	assert_eq(world.saver.save_now(), OK)
 	var rows := world.saver.objects._written.values().map(
 			func(t: Dictionary) -> Array: return t.get("object_production", []))
-	assert_eq(rows.filter(func(r: Array) -> bool: return not r.is_empty()).size(), 2, "two stations make things: Ganymede and Callisto")
+	assert_eq(rows.filter(func(r: Array) -> bool: return not r.is_empty()).size(), 1, "one station makes things: Callisto")
 	_stop(world)
 
 
@@ -106,7 +106,7 @@ func test_a_save_from_before_production_starts_its_cycles_afresh() -> void:
 	assert_eq(WorldSave.migrate(store), OK)
 	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
 	var back := _production(_continue())
-	assert_eq(back.recipe_id, &"b5:make_foodstuffs", "from the scenario")
+	assert_eq(back.recipe_id, &"b5:make_luxury_foods", "from the scenario")
 	assert_false(back.running, "no saved cycle")
 
 
@@ -116,7 +116,7 @@ func test_its_market_offers_change_only_when_its_stock_does() -> void:
 	var world := _galaxy()
 	assert_true(world.start_new_world())
 	var p := _production(world)
-	p.hold.remove(&"b5:water", 1_000_000)  # Nothing to make foodstuffs from.
+	p.hold.remove(&"b5:water", 1_000_000)  # Nothing to make luxury foods from.
 	var stalled: Dictionary = p.object.component_state.duplicate(true)
 	p.run(600.0)
 	assert_eq(p.state(), Production.State.WAITING_INPUTS)

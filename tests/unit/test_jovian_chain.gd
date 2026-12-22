@@ -1,6 +1,7 @@
 extends GutTest
 ## The first production chain (economy slice 5, #33), traded end to end in the
-## Testbox: Europa's water -> Ganymede makes foodstuffs from it -> Callisto
+## Testbox: Europa's water -> Ganymede (its people farm: foodstuffs by the
+## population formula, owner 2026-12-21; it buys water too) -> Callisto
 ## makes luxury foods from foodstuffs and water -> Babylon 5 buys luxury foods
 ## and water. One player flies EAS Tradewind between Sol's trade stations;
 ## the haul through hyperspace to Ran is skipped (its cargo is moved to a
@@ -80,7 +81,7 @@ func test_the_chain_trades_end_to_end() -> void:
 	var europa := _station("Europa Trade Station")
 	var ganymede := _station("Ganymede Trade Station")
 	var callisto := _station("Callisto Trade Station")
-	_empty(ganymede)  # Each step makes only what the trader brings.
+	_empty(ganymede)  # Each step has only what it makes or the trader brings.
 	_empty(callisto)
 
 	_dock_at(europa)
@@ -91,7 +92,8 @@ func test_the_chain_trades_end_to_end() -> void:
 	_sell(ganymede, &"b5:water", 200)
 	_minutes(15)
 	var food := ganymede.cargo.units(&"b5:foodstuffs")
-	assert_gte(food, 45, "Ganymede made foodstuffs from the water")
+	assert_gte(food, 45, "Ganymede's farmers grew foodstuffs")
+	assert_lt(ganymede.cargo.units(&"b5:water"), 200, "and its people drank the water")
 	_buy(ganymede, &"b5:foodstuffs", 45)
 
 	_dock_at(callisto)
@@ -138,6 +140,25 @@ func test_sols_moons_ride_rails_and_their_stations_trade_for_them() -> void:
 	assert_true(_market(_station("Europa Trade Station")).trades(&"b5:water"))
 	assert_null(_station("Io Trade Station").get_component(Production).recipe,
 			"Io is a depot by the gate now: Ganymede makes the food")
+	assert_null(_station("Ganymede Trade Station").get_component(Production).recipe, "its food is its people's")
+	assert_eq(_station("Callisto Trade Station").get_component(Production).recipe_id, &"b5:make_luxury_foods")
 	var b5: Ship = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")
 	assert_eq(_market(b5).planet.body.population, 250_000)
 	assert_false(_market(b5).trades(&"b5:foodstuffs"), "its food is net zero")
+
+
+func test_testbox_parks_the_moon_stations_by_the_gate_and_the_sandbox_puts_them_at_their_moons() -> void:
+	var ephemeris := Ephemeris.new(load("res://systems/sol/sol.tres") as CelestialSystem)
+	var gate := ephemeris.position_of(&"jump_gate", 0.0)
+	for id in ["testbox", "sandbox"]:
+		var scenario: Scenario = load("res://content/scenarios/%s.tres" % id)
+		for moon: StringName in [&"europa", &"ganymede", &"callisto"]:
+			var entry: ScenarioShip = scenario.ships.filter(func(e: ScenarioShip) -> bool:
+				return e.economy_body == moon)[0]
+			var at := ephemeris.position_of(entry.rails_body, 0.0)
+			if id == "testbox":  # Minutes apart for testing (owner, 2026-12-21).
+				assert_lt(at.distance_to(gate), 100_000.0, "%s: %s by the gate" % [id, moon])
+			else:  # Real distances (owner, 2026-12-21): hours from the gate at sublight.
+				var from_moon := at.distance_to(ephemeris.position_of(moon, 0.0))
+				assert_lt(from_moon, 5_000_000.0, "%s: %s's station orbits it" % [id, moon])
+				assert_gt(at.distance_to(gate), 100_000_000.0, "%s: %s is far from the gate" % [id, moon])

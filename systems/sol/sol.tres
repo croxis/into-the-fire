@@ -120,31 +120,70 @@ radius_km = 2410.3
 tidal_lock = true
 orbit = SubResource("Resource_callisto_orbit")
 
-[sub_resource type="Resource" id="Resource_europa_station"]
+[sub_resource type="Resource" id="Resource_europa_station_at_gate"]
 script = ExtResource("1_ao587")
-id = &"europa_station"
+id = &"europa_station_at_gate"
 parent_id = &"jump_gate"
 radius_km = 0.5
 offset = Vector3(60000, 0, -20000)
 reference_radius_km = 100.0
 
-[sub_resource type="Resource" id="Resource_ganymede_station"]
+[sub_resource type="Resource" id="Resource_ganymede_station_at_gate"]
 script = ExtResource("1_ao587")
-id = &"ganymede_station"
+id = &"ganymede_station_at_gate"
 parent_id = &"jump_gate"
 radius_km = 0.5
 offset = Vector3(-60000, 0, -20000)
 reference_radius_km = 100.0
 
-[sub_resource type="Resource" id="Resource_callisto_station"]
+[sub_resource type="Resource" id="Resource_callisto_station_at_gate"]
 script = ExtResource("1_ao587")
-id = &"callisto_station"
+id = &"callisto_station_at_gate"
 parent_id = &"jump_gate"
 radius_km = 0.5
 offset = Vector3(0, 50000, -50000)
 reference_radius_km = 100.0
 
+[sub_resource type="Resource" id="Resource_europa_station_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 3000.0
+distance_unit = 1
+
+[sub_resource type="Resource" id="Resource_europa_station"]
+script = ExtResource("1_ao587")
+id = &"europa_station"
+parent_id = &"europa"
+radius_km = 0.5
+orbit = SubResource("Resource_europa_station_orbit")
+reference_radius_km = 100.0
+
+[sub_resource type="Resource" id="Resource_ganymede_station_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 4500.0
+distance_unit = 1
+
+[sub_resource type="Resource" id="Resource_ganymede_station"]
+script = ExtResource("1_ao587")
+id = &"ganymede_station"
+parent_id = &"ganymede"
+radius_km = 0.5
+orbit = SubResource("Resource_ganymede_station_orbit")
+reference_radius_km = 100.0
+
+[sub_resource type="Resource" id="Resource_callisto_station_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 4000.0
+distance_unit = 1
+
+[sub_resource type="Resource" id="Resource_callisto_station"]
+script = ExtResource("1_ao587")
+id = &"callisto_station"
+parent_id = &"callisto"
+radius_km = 0.5
+orbit = SubResource("Resource_callisto_station_orbit")
+reference_radius_km = 100.0
+
 [resource]
 script = ExtResource("2_1oijj")
-bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate"), SubResource("Resource_io_station"), SubResource("Resource_europa"), SubResource("Resource_ganymede"), SubResource("Resource_callisto"), SubResource("Resource_europa_station"), SubResource("Resource_ganymede_station"), SubResource("Resource_callisto_station")])
+bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate"), SubResource("Resource_io_station"), SubResource("Resource_europa"), SubResource("Resource_ganymede"), SubResource("Resource_callisto"), SubResource("Resource_europa_station_at_gate"), SubResource("Resource_ganymede_station_at_gate"), SubResource("Resource_callisto_station_at_gate"), SubResource("Resource_europa_station"), SubResource("Resource_ganymede_station"), SubResource("Resource_callisto_station")])
 metadata/_custom_type_script = "uid://cb53li22qtsvc"

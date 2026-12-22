@@ -157,13 +157,14 @@ population = 10000
 [sub_resource type="Resource" id="Resource_body_europa"]
 script = ExtResource("6_body")
 body_id = &"europa"
-population = 200000
+population = 500000
 resource_tags = Array[StringName]([&"water_ice"])
 
 [sub_resource type="Resource" id="Resource_body_ganymede"]
 script = ExtResource("6_body")
 body_id = &"ganymede"
-population = 50000
+population = 1000000
+resource_tags = Array[StringName]([&"farmland"])
 
 [sub_resource type="Resource" id="Resource_body_callisto"]
 script = ExtResource("6_body")
@@ -196,7 +197,7 @@ system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 200, 0)
 faction = "Jovian Colonies"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_europacmd"), SubResource("Resource_europadeck")])
-rails_body = &"europa_station"
+rails_body = &"europa_station_at_gate"
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 100})
 operating_funds = 20000
 economy_body = &"europa"
@@ -221,11 +222,9 @@ system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 160, 0)
 faction = "Jovian Colonies"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_ganymedecmd"), SubResource("Resource_ganymededeck")])
-rails_body = &"ganymede_station"
-market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 1000})
-market_stock = Dictionary[StringName, int]({&"b5:water": 600, &"b5:foodstuffs": 300})
+rails_body = &"ganymede_station_at_gate"
+market_stock = Dictionary[StringName, int]({&"b5:water": 600, &"b5:foodstuffs": 1000})
 operating_funds = 20000
-production_recipes = Array[StringName]([&"b5:make_foodstuffs"])
 economy_body = &"ganymede"
 
 [sub_resource type="Resource" id="Resource_callistocmd"]
@@ -248,7 +247,7 @@ system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 20, 0)
 faction = "Jovian Colonies"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_callistocmd"), SubResource("Resource_callistodeck")])
-rails_body = &"callisto_station"
+rails_body = &"callisto_station_at_gate"
 market_targets = Dictionary[StringName, int]({&"b5:water": 1000, &"b5:foodstuffs": 1000, &"b5:luxury_foods": 500})
 market_stock = Dictionary[StringName, int]({&"b5:water": 200, &"b5:foodstuffs": 200, &"b5:luxury_foods": 40})
 operating_funds = 20000

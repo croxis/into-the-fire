@@ -48,8 +48,9 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   `Market` a `PlanetMarket` (`Market.planet`), run by the tick after Production: an exported good flows in up to
   the target (the station pays, `Ledger.sink`, as far as its fund goes), an imported one drains (its people pay,
   `Ledger.mint`: planets are the money source), at trader prices. Target = max(scenario's, stock_hours of net
-  flow). Nothing new is saved (stock is the hold's; under a unit of flow is lost on a restart). Made goods
-  (Ganymede's food, Callisto's luxury foods) are station recipes, not the formula. Numbers are placeholders.
+  flow). Nothing new is saved (stock is the hold's; under a unit of flow is lost on a restart). Owner
+  2026-12-21: Ganymede's food is the formula (farmland tag); Callisto's luxury foods a station recipe; Io's
+  station is a depot with people. Numbers are placeholders.
 - **Goods and recipes** (slice 2) are content: `Good` (volume per unit in m^3; base, min, max price for X4
   linear pricing, whole credits, min 1) and `Recipe` (inputs and outputs by good ID in whole units, cycle
   time in game seconds), `.tres` files in `content/goods/` and `content/recipes/`, listed under `[good]` and
