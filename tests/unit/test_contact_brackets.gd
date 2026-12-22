@@ -182,3 +182,26 @@ func test_names_of_ships_at_the_same_spot_do_not_overlap() -> void:
 		taken.append(box)
 	assert_eq(ContactBrackets.label_origin(font, "Alpha 1  4.2 km", ContactBrackets.BRACKET, Vector2.INF, at, SIZE),
 			Vector2(ContactBrackets.BRACKET + 4.0, 4.0), "nothing drawn yet: to the right, as before")
+
+
+func test_a_marks_distance_is_on_a_second_line() -> void:
+	# Owner 2026-12-22: objects' and waypoints' distance on its own line.
+	assert_eq(ContactBrackets.mark_text("Alpha 2", 4200.0), "Alpha 2\n4.2 km")
+	assert_eq(ContactBrackets.mark_text("Patrol: 2 hits, 4:10 left", 850.0), "Patrol: 2 hits, 4:10 left\n850 m")
+
+
+func test_a_two_line_label_is_measured_by_its_longest_line_and_both_lines() -> void:
+	var font := ThemeDB.fallback_font
+	var at := Vector2(400, 300)
+	var one := ContactBrackets.label_box(font, "Alpha 2", at, Vector2.ZERO)
+	var two := ContactBrackets.label_box(font, ContactBrackets.mark_text("Alpha 2", 4200.0), at, Vector2.ZERO)
+	assert_almost_eq(two.size.x, one.size.x, 0.5, "as wide as the name, the longer line")
+	assert_gt(two.size.y, one.size.y * 1.5, "two lines tall")
+	assert_eq(two.position, one.position, "starting where one line does")
+	# Two marks one above the other: the lower one's label no longer runs into the upper's.
+	var upper_box := ContactBrackets.label_box(font, ContactBrackets.mark_text("Alpha 1", 4200.0), at,
+			Vector2(ContactBrackets.BRACKET + 4.0, 4.0))
+	var lower_at := at + Vector2(0.0, ContactBrackets.LABEL_SIZE + 6.0)
+	var origin := ContactBrackets.label_origin(font, ContactBrackets.mark_text("Alpha 2", 4200.0),
+			ContactBrackets.BRACKET, Vector2.INF, lower_at, SIZE, [upper_box] as Array[Rect2])
+	assert_ne(origin, Vector2(ContactBrackets.BRACKET + 4.0, 4.0), "moved off the label above")

@@ -1,7 +1,7 @@
 class_name ContactBrackets
 extends Control
 ## Client: a bracket on the HUD for every other ship in the zone the player is
-## viewing, with its name and distance, visible however far away it is (a
+## viewing, with its name and, under it, its distance, visible however far away it is (a
 ## Starfury 10 km out is smaller than a pixel). A ship off screen gets an arrow
 ## at the edge pointing to it. Red for ships hostile to the player (Hostility:
 ## in an arena, the other wings of the player's air group, though they share the
@@ -85,17 +85,18 @@ func _draw() -> void:
 		if mark.on_screen:
 			draw_texture_rect(icon_of(side), Rect2(-Vector2.ONE * BRACKET,
 					Vector2.ONE * BRACKET * 2.0), false, color)
-			var text := "%s  %s" % [label_of(ship), distance_text(surface.eye().distance_to(ship.global_position))]
+			var title := label_of(ship)
 			var aim_point := Vector3.INF
 			if ship == selected and subsystem:
-				text += "  [%s]" % TargetSelector.subsystem_text(subsystem)
+				title += "  [%s]" % TargetSelector.subsystem_text(subsystem)
 				aim_point = subsystem.aim_point()
+			var text := mark_text(title, surface.eye().distance_to(ship.global_position))
 			var avoid := _pip_offset(me, ship, mark, aim_point) if ship == selected or ship == priority \
 					else Vector2.INF
 			var reach := BRACKET * (TARGET_SCALE if ship == selected else 1.0)
 			var text_at := label_origin(font, text, reach, avoid, mark.frame.origin, surface.canvas_size(), taken)
 			taken.append(label_box(font, text, mark.frame.origin, text_at))
-			draw_string(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+			draw_multiline_string(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, -1, color)
 			if ship == selected:
 				var half := Vector2.ONE * BRACKET * TARGET_SCALE
 				draw_texture_rect(TARGET_ICON, Rect2(-half, half * 2.0), false, color)
@@ -138,6 +139,12 @@ func _pip_offset(me: Character, ship: SpaceObject, mark: Dictionary, point := Ve
 	return (pip.frame.origin as Vector2) - (mark.frame.origin as Vector2)
 
 
+## A mark's label: [param title] (a name, a patrol's progress), and under it
+## the distance, [param metres] (owner 2026-12-22: on a second line).
+static func mark_text(title: String, metres: float) -> String:
+	return "%s\n%s" % [title, distance_text(metres)]
+
+
 ## Where the name and distance text starts, from the mark's origin. It goes to
 ## the right of the mark, else to its left, else under it: the first that stays
 ## on the pane (canvas [param canvas], the mark at [param at]), clear of the
@@ -146,10 +153,10 @@ func _pip_offset(me: Character, ship: SpaceObject, mark: Dictionary, point := Ve
 ## the mark goes.
 static func label_origin(font: Font, text: String, reach: float, avoid: Vector2,
 		at: Vector2, canvas: Vector2, taken: Array[Rect2] = []) -> Vector2:
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+	var width := label_size(font, text).x
 	var right := Vector2(BRACKET + 4.0, 4.0)
 	var candidates := [right, Vector2(-BRACKET - 4.0 - width, 4.0),
-			Vector2(-width / 2.0, reach + LABEL_SIZE + 4.0)]
+			Vector2(-width / 2.0, reach + LABEL_SIZE + 4.0)]  # Its first line's baseline.
 	for origin: Vector2 in candidates:
 		var box := label_box(font, text, at, origin)
 		var on_pane := box.position.x >= 0.0 and box.position.y >= 0.0 \
@@ -161,11 +168,16 @@ static func label_origin(font: Font, text: String, reach: float, avoid: Vector2,
 	return right
 
 
-## The canvas box the text [param text] covers when it starts [param origin]
-## from a mark at [param at].
+## The canvas box the text [param text] (one line or more) covers when its
+## first line's baseline starts [param origin] from a mark at [param at].
 static func label_box(font: Font, text: String, at: Vector2, origin: Vector2) -> Rect2:
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
-	return Rect2(at + origin + Vector2(0.0, -LABEL_SIZE), Vector2(width, LABEL_SIZE + 3.0))
+	var size := label_size(font, text)
+	return Rect2(at + origin + Vector2(0.0, -LABEL_SIZE), Vector2(size.x, size.y + 3.0 - (font.get_height(LABEL_SIZE) - LABEL_SIZE)))
+
+
+## [param text]'s width (its longest line) and height, every line, at LABEL_SIZE.
+static func label_size(font: Font, text: String) -> Vector2:
+	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE)
 
 
 ## The bay the player's ship is cleared for, marked where it is (owner: a
@@ -197,10 +209,10 @@ func _draw_waypoint(font: Font) -> void:
 	if mark.on_screen:
 		draw_texture_rect(WAYPOINT_ICON, Rect2(-Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
 				WAYPOINT_COLOR)
-		var text := "%s  %s" % [waypoint_text(shift, NetworkTime.tick, NetworkTime.tickrate),
-				distance_text(surface.eye().distance_to(at))]
-		draw_string(font, Vector2(BRACKET + 4.0, -8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE,
-				WAYPOINT_COLOR)
+		var text := mark_text(waypoint_text(shift, NetworkTime.tick, NetworkTime.tickrate),
+				surface.eye().distance_to(at))
+		draw_multiline_string(font, Vector2(BRACKET + 4.0, -8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				LABEL_SIZE, -1, WAYPOINT_COLOR)
 	else:
 		_draw_arrow(Vector2.ZERO, mark.angle, WAYPOINT_COLOR, false)
 
