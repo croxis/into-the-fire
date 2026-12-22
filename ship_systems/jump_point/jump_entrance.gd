@@ -119,10 +119,10 @@ static func exit_speed(ship: Ship) -> float:
 	# its speed relative to the vortex as it crossed the mouth.
 	if ship.entry_ride and ship.entry_ride.drift != Vector3.ZERO:
 		return minf(ship.entry_ride.entry_speed(),
-				ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 10000.0))
+				ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 20000.0))
 	var velocity := ship.entry_ride.start_velocity if ship.entry_ride else ship.motion_velocity()
 	var speed := (velocity - ship.reference_velocity()).length()
-	return minf(speed, ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 10000.0))
+	return minf(speed, ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 20000.0))
 
 
 ## Clients: a ship left for hyperspace at [param at].
