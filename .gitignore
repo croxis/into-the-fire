@@ -32,3 +32,6 @@ export/*
 
 # Blender backup files (previous save)
 *.blend1
+
+# Python bytecode (tests/lag tools)
+__pycache__/
