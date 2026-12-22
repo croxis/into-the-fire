@@ -82,18 +82,19 @@ func test_a_player_buys_sells_back_leaves_and_docks_again() -> void:
 	var pilot := _pilot()
 	var market := station.get_component(Market) as Market
 	var wallet: Account = galaxy.state.economy.wallet_of(pilot)
-	assert_eq(wallet.balance, 1000, "no fee: it starts docked")
+	var start := galaxy.spawns.starting_money  # The scenario's.
+	assert_eq(wallet.balance, start, "no fee: it starts docked")
 	var stock := market.stock(&"b5:water")
 	var supplies := ship.cargo.units(&"b5:water")  # Its crew's (LifeSupport).
 	var cost: int = market.quote_buy(&"b5:water", 10)
 	assert_eq(market.trade(pilot, &"b5:water", 10, false, cost, false), "")
 	assert_eq(ship.cargo.units(&"b5:water"), supplies + 10)
 	assert_eq(market.stock(&"b5:water"), stock - 10)
-	assert_eq(wallet.balance, 1000 - cost)
+	assert_eq(wallet.balance, start - cost)
 	var pays: int = market.quote_sell(&"b5:water", 10)
 	assert_eq(market.trade(pilot, &"b5:water", 10, true, pays, false), "")
 	assert_eq(ship.cargo.units(&"b5:water"), supplies)
-	assert_eq(wallet.balance, 1000, "sold back for what it cost")
+	assert_eq(wallet.balance, start, "sold back for what it cost")
 
 	assert_eq(ship.docking.depart(), "")
 	await Ticks.run(1000, NetworkTime.tick, 10)
@@ -104,7 +105,7 @@ func test_a_player_buys_sells_back_leaves_and_docks_again() -> void:
 	station.deck.request_dock(ship)
 	await Ticks.run(60, NetworkTime.tick + 1000)
 	assert_true(CapitalDocking.joined(ship, station), "docked again")
-	assert_eq(wallet.balance, 1000 - market.docking_fee, "the docking fee")
+	assert_eq(wallet.balance, start - market.docking_fee, "the docking fee")
 
 
 func test_it_is_still_docked_when_its_world_continues() -> void:

@@ -320,7 +320,7 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 [resource]
 script = ExtResource("3_sol30")
 title = "Testbox"
-starting_money = 1000
+starting_money = 10000
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_iofaction"), SubResource("Resource_jovianfaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation")])
