@@ -1,0 +1,80 @@
+extends GutTest
+## Trade stations' hangars (owner, 2026-12-21): every EA trade station has a
+## 20-space hangar; each Jovian station starts with three cargo shuttles in it
+## and three pilots aboard to fly them (the commander will send them to buy and
+## sell for the station, a later slice); Io's starts with its patrol's three
+## Starfuries. A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
+## continued world has what it saved.
+
+const SHUTTLE := &"b5:ea_shuttle_cargo"
+const JOVIAN := ["Europa Trade Station", "Ganymede Trade Station", "Callisto Trade Station"]
+
+var store: SaveStore
+
+
+func before_each() -> void:
+	store = SqliteSaveStore.new()
+	assert_eq(store.open(":memory:"), OK)
+	NetworkTime._tick = 0
+
+
+func after_each() -> void:
+	store.close()
+	NetworkTime._tick = 0
+
+
+func _world(scenario_id: StringName) -> Galaxy:
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	galaxy.scenario_id = scenario_id
+	assert_true(galaxy.start_new_world())
+	return galaxy
+
+
+func _station(galaxy: Galaxy, station_name: String) -> Ship:
+	return galaxy.zones.system_for_content(&"b5:sol_system").get_node("ships/" + station_name)
+
+
+func _kept(station: Ship) -> Array:
+	var out := []
+	for hangar in ShipStorage.all_of(station):
+		for record in hangar.stored():
+			out.append(record.content_id)
+	return out
+
+
+func test_every_ea_trade_station_has_a_20_space_hangar() -> void:
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	autofree(station)
+	var hangars := ShipStorage.all_of(station)
+	assert_eq(hangars.size(), 1)
+	if hangars.size() == 1:
+		assert_eq(hangars[0].capacity, 20)
+
+
+func test_each_jovian_station_starts_with_three_crewed_shuttles() -> void:
+	for id: StringName in [&"b5:testbox", &"b5:sandbox"]:
+		var galaxy := _world(id)
+		for station_name in JOVIAN:
+			var station := _station(galaxy, station_name)
+			assert_eq(_kept(station), [SHUTTLE, SHUTTLE, SHUTTLE], "%s: %s's shuttles" % [id, station_name])
+			var pilots := station.get_crew().filter(func(c: Character) -> bool:
+				return galaxy.state.air_groups.wing_of(c.pilot_id) != "")
+			assert_eq(pilots.size(), 3, "%s: %s has a pilot for each" % [id, station_name])
+		var io := _station(galaxy, "Io Trade Station")
+		assert_eq(_kept(io), [&"b5:aurora_starfury", &"b5:aurora_starfury", &"b5:aurora_starfury"],
+				"%s: Io's patrol fighters" % id)
+		remove_child(galaxy)
+		galaxy.free()
+
+
+func test_a_continued_world_is_not_stocked_again() -> void:
+	var galaxy := _world(&"b5:testbox")
+	assert_eq(WorldSave.save(galaxy, store, 60), OK)
+	remove_child(galaxy)
+	galaxy.free()
+	var back: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(back)
+	back.scenario_id = &"b5:testbox"
+	assert_true(back.continue_world(WorldSave.load_from(store)))
+	assert_eq(_kept(_station(back, "Europa Trade Station")), [SHUTTLE, SHUTTLE, SHUTTLE], "the saved three, not six")

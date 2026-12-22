@@ -127,6 +127,13 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	for object in placed:
 		by_id[object.ship_id] = object
 	var put := ShipStorage.put_all(stowed, by_id)
+	# A save that knew a carrier's hangars has its ships; anything else is stocked as new.
+	var saved_hangars := {}
+	if from_save:
+		for r in records:
+			if r.hangars != null:
+				saved_hangars[r.object_id] = true
+	_stock_hangars(placed, saved_hangars)
 	if from_save:
 		_saved.objects.note_built(placed, put)
 		_saved.objects.records.clear()  # Built: the nodes hold them now.
@@ -165,6 +172,34 @@ func _turn_as_scenario(records: Array[ObjectRecord]) -> void:
 		var i := r.object_id - 1  # As in _set_up_economy.
 		if i < _scenario.ships.size() and _scenario.ships[i].content_id == r.content_id:
 			r.rails.turn = Quaternion.from_euler(_scenario.ships[i].rotation_degrees * PI / 180.0)
+
+
+## Puts each scenario entry's hangar_stock into its object's first hangar,
+## unless [param saved_hangars] (object ID -> true) says a save already knew
+## its hangars. Stocked ships have no ID until saved or flown, as a scene's own
+## stock (ShipStorage.number_stored).
+func _stock_hangars(placed: Array[SpaceObject], saved_hangars: Dictionary) -> void:
+	for i in _scenario.ships.size():
+		var entry := _scenario.ships[i]
+		if entry.hangar_stock.is_empty() or saved_hangars.has(i + 1):
+			continue
+		for object in placed:
+			if object.ship_id != i + 1 or ResourceUID.ensure_path(object.scene_file_path) \
+					!= ResourceUID.ensure_path(Content.path_of(entry.content_id)):
+				continue
+			var hangars := ShipStorage.all_of(object)
+			if hangars.is_empty():
+				Log.log([object.name, " has no hangar for its stock"], Log.MessageType.WARNING)
+				continue
+			for id in entry.hangar_stock:
+				for n in entry.hangar_stock[id]:
+					if hangars[0].spaces_used() >= hangars[0].capacity:
+						Log.log([object.name, "'s hangar is full: ", id, " left out"], Log.MessageType.WARNING)
+						break
+					var record := ObjectRecord.new()
+					record.kind = &"ship"
+					record.content_id = id
+					hangars[0].put(record)
 
 
 ## The scenario's money and markets. Accounts open with starting money once, so a

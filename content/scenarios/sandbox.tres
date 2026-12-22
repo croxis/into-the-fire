@@ -225,6 +225,7 @@ market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
 operating_funds = 20000
 economy_body = &"io"
+hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3})
 
 [sub_resource type="Resource" id="Resource_freighter"]
 script = ExtResource("4_jdg3x")
@@ -282,6 +283,24 @@ name = "Lt Tomas Reyes"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
+[sub_resource type="Resource" id="Resource_europashuttle1"]
+script = ExtResource("5_tgw0d")
+name = "Ens Lena Fischer"
+rank = "Ensign"
+wing = "Europa Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_europashuttle2"]
+script = ExtResource("5_tgw0d")
+name = "Ens Kofi Mensah"
+rank = "Ensign"
+wing = "Europa Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_europashuttle3"]
+script = ExtResource("5_tgw0d")
+name = "Ens Ana Sousa"
+rank = "Ensign"
+wing = "Europa Cargo Flight"
+
 [sub_resource type="Resource" id="Resource_europastation"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:ea_trade_station"
@@ -289,11 +308,12 @@ ship_name = "Europa Trade Station"
 system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 200, 0)
 faction = "Jovian Colonies"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_europacmd"), SubResource("Resource_europadeck")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_europacmd"), SubResource("Resource_europadeck"), SubResource("Resource_europashuttle1"), SubResource("Resource_europashuttle2"), SubResource("Resource_europashuttle3")])
 rails_body = &"europa_station"
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 100})
 operating_funds = 20000
 economy_body = &"europa"
+hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 
 [sub_resource type="Resource" id="Resource_ganymedecmd"]
 script = ExtResource("5_tgw0d")
@@ -307,6 +327,24 @@ name = "Lt Priya Raman"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
+[sub_resource type="Resource" id="Resource_ganymedeshuttle1"]
+script = ExtResource("5_tgw0d")
+name = "Ens Ravi Iyer"
+rank = "Ensign"
+wing = "Ganymede Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_ganymedeshuttle2"]
+script = ExtResource("5_tgw0d")
+name = "Ens Mei Chen"
+rank = "Ensign"
+wing = "Ganymede Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_ganymedeshuttle3"]
+script = ExtResource("5_tgw0d")
+name = "Ens Lars Berg"
+rank = "Ensign"
+wing = "Ganymede Cargo Flight"
+
 [sub_resource type="Resource" id="Resource_ganymedestation"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:ea_trade_station"
@@ -314,11 +352,12 @@ ship_name = "Ganymede Trade Station"
 system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 160, 0)
 faction = "Jovian Colonies"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_ganymedecmd"), SubResource("Resource_ganymededeck")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_ganymedecmd"), SubResource("Resource_ganymededeck"), SubResource("Resource_ganymedeshuttle1"), SubResource("Resource_ganymedeshuttle2"), SubResource("Resource_ganymedeshuttle3")])
 rails_body = &"ganymede_station"
 market_stock = Dictionary[StringName, int]({&"b5:water": 600, &"b5:foodstuffs": 1000})
 operating_funds = 20000
 economy_body = &"ganymede"
+hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 
 [sub_resource type="Resource" id="Resource_callistocmd"]
 script = ExtResource("5_tgw0d")
@@ -332,6 +371,24 @@ name = "Lt Rosa Delgado"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
+[sub_resource type="Resource" id="Resource_callistoshuttle1"]
+script = ExtResource("5_tgw0d")
+name = "Ens Yusuf Demir"
+rank = "Ensign"
+wing = "Callisto Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_callistoshuttle2"]
+script = ExtResource("5_tgw0d")
+name = "Ens Clara Moreau"
+rank = "Ensign"
+wing = "Callisto Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_callistoshuttle3"]
+script = ExtResource("5_tgw0d")
+name = "Ens Dmitri Orlov"
+rank = "Ensign"
+wing = "Callisto Cargo Flight"
+
 [sub_resource type="Resource" id="Resource_callistostation"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:ea_trade_station"
@@ -339,13 +396,14 @@ ship_name = "Callisto Trade Station"
 system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 20, 0)
 faction = "Jovian Colonies"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_callistocmd"), SubResource("Resource_callistodeck")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_callistocmd"), SubResource("Resource_callistodeck"), SubResource("Resource_callistoshuttle1"), SubResource("Resource_callistoshuttle2"), SubResource("Resource_callistoshuttle3")])
 rails_body = &"callisto_station"
 market_targets = Dictionary[StringName, int]({&"b5:water": 1000, &"b5:foodstuffs": 1000, &"b5:luxury_foods": 500})
 market_stock = Dictionary[StringName, int]({&"b5:water": 200, &"b5:foodstuffs": 200, &"b5:luxury_foods": 40})
 operating_funds = 20000
 production_recipes = Array[StringName]([&"b5:make_luxury_foods"])
 economy_body = &"callisto"
+hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 
 [resource]
 script = ExtResource("3_sol30")

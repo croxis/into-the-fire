@@ -182,6 +182,16 @@ func test_one_station_trades_for_a_body_and_its_tuning_makes_sense() -> void:
 			"ship 'B': body 'europa' already trades at 'A'"]))
 
 
+func test_a_hangar_stocks_only_ships() -> void:
+	var s := _scenario()
+	var station := _ship("Shop", "Earth Alliance")
+	station.hangar_stock = {SYSTEM: 1, SHIP: -2}
+	s.ships.assign([station])
+	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray([
+			"ship 'Shop': its hangar holds 't:system', which is not a ship",
+			"ship 'Shop': its hangar holds -2 of 't:ship'"]))
+
+
 func test_unknown_factions_on_ships_and_crew() -> void:
 	var s := _scenario()
 	var ship := _ship("Narn cruiser", "Narn Regime")
