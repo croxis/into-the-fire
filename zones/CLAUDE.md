@@ -14,6 +14,13 @@ the full suite, so they excuse exactly this warning (`Ticks.excuse_jolt_job_pool
 
 Zone model decision: `docs/adr/0007-zones-per-physics-world.md`.
 
+## The pieces
+
+- `ZoneView` draws the viewed zone in the main window: zone SubViewports don't render.
+- `ZoneStepper` (`Galaxy.zone_stepper`) steps each system's physics space itself, after each netfox tick; modes FULL
+  and PAUSED.
+- `ZoneTransfer` moves a ship and its crew between zones (below).
+
 ## Render warm-up
 
 `RenderWarmup` (`render_warmup.gd`, added by `entry.gd` on machines that render) draws each ship scene from

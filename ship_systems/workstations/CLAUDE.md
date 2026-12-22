@@ -4,7 +4,7 @@ Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`. O
 the design doc's "Consoles, crew and access" under AI and orders; my memory notes list the answers.
 
 A `Console` is a place aboard a ship or station where crew work. Its `ConsoleCapability` children (Helm,
-Weapons, Command; later Turret, Hangar...) decide what it does: each may drive a system node
+Weapons, Command, Turret, Hangar, DeckControl) decide what it does: each may drive a system node
 (`system_node_path`) and carry a behaviour tree that an NPC sitting there runs (combined in a `BTParallel` on
 the character's `OperatingConsoleState`). Other children (cameras, reticles) are not capabilities.
 
@@ -14,7 +14,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `min_rank` (a ready room also seats visitors not hostile to its side, Q6). Ranks: `Faction.ranks` ladders (lowest first, child factions inherit), `Character.rank` an index into
   its faction's; `min_rank` is on the ship faction's ladder, and a child faction with its own ladder is measured by
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
-  Captain's access (economy 7a, #35; `ShipCaptain`, `ships/CLAUDE.md`): players only, not the ready room.
+  Captain's access (economy 7a, #35; `ShipCaptain`): players only, not the ready room.
   Play-testing: in a system with `players_use_any_console` (a scenario's `any_console_systems`) players may take any
   console aboard, rank and side aside.
 - **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated
@@ -72,12 +72,12 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   server-only. Test: `--testplayer --faction="Babylon 5" --wing="Alpha Wing" --spawn-at="EASS Hyperion" --gun [--fire]`.
 - **Deck control** (`console_deck.tscn`: `DeckControlCapability`, `deck_console.gd`; HUD
   `ui/hud/deck_control_hud.tscn`): a player seated here runs the carrier's `DeckControl`
-  (`ships/CLAUDE.md`): approve (nearest free bay), deny (30 s), reorder docking; launches need approval
+  (`.claude/rules/docking-hangars.md`): approve (nearest free bay), deny (30 s), reorder docking; launches need approval
   only while ships wait to dock. Nobody or an NPC there: automatic; NPCs fill it (owner). Min rank 3,
   priority 6; on B5 and the Hyperion. Playtest crew there: Lt Mara Okafor (B5), Lt Theo Varga (Hyperion). The server sends the controller
   `DeckControl.view()` when it changes; buttons come back as the `command` RPC.
-- System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repair; deck control (after
-  turrets).
+- System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repairing
+  systems in flight.
 - **Virtual helm** (`console_virtual_helm.tscn` + `virtual_cockpit.tscn`, for ships with no cockpit model): a `VirtualCockpit`
   child of the ship holds `Eye` and `Chase` cameras (move them in the ship's scene); the console's `camera_path`
   and `other_cameras` already point at them, and the ship's `camera_path` should be `VirtualCockpit/Eye`. Used by the

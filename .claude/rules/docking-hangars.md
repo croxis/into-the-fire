@@ -1,0 +1,43 @@
+---
+paths:
+  - "ships/{deck_control,docking_policy,capital_docking,ship_storage,hangar_upkeep,ship_launch,bay_launch,ship_ownership,ship_captain}.gd"
+  - "factions/access_rules.gd"
+  - "ships/**/spawner.gd"
+  - "ship_systems/docks/**"
+  - "ship_systems/ship_storage.tscn"
+  - "ship_systems/workstations/{hangar,deck_console}.gd"
+  - "ui/hud/{comms_menu,deck_control_hud,docking_guide,dock_status_label,access_panel}.gd"
+  - "ai/tasks/crew/*dock*.gd"
+  - "ai/tasks/crew/hold_off*.gd"
+  - "tests/unit/test_{docking,deck_control,capital_docking,main_hangar,ship_captain}.gd"
+  - "tests/unit/test_hangar*.gd"
+  - "tests/unit/test_npc_docks*.gd"
+---
+# Docking, deck control and hangars
+
+How each class works is in its doc comment; making bays and docks: `documentation/ships_and_stations.md`.
+
+- **Docking** (`DockingPolicy`, server): a small ship slowly inside a carrier's bay is in: its crew come aboard
+  through the carrier's spawner, never reparented. Every check is in `refusal`: speed relative to the carrier,
+  not hostile (capitals: own side only), room aboard, the clearance.
+- **Capital ships**: `CapitalDock` on a station, `CapitalDocking` on the ship. They stay in the world, held there
+  each tick. Players only for now.
+- **Bays** (`bays_of`): `Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`; Hyperion: `Spawner/Bay1..3`, which
+  launch too), else `Area3DDock*`.
+- **Deck control** (`DeckControl`, `Ship.deck`, owner 2026-11-30): one ship per bay; a clearance names it
+  (`request_dock`, first come first served; ships over 10 km out only when none nearer waits); the bay rests 3 s
+  after a ship leaves; launches wait for a free one (`queue_launch`). A player at a deck console decides
+  (`ship_systems/workstations/CLAUDE.md`).
+- **Players** ask by comms (C: `Ship.request_docking`, `cancel_docking`; answer `_receive_dock_status`; HUD
+  `ui/hud/comms_menu.gd`).
+- **AI pilots** ask on a DOCK order and, while queued, hold on rings round the bay's `Approach*` marker, each at its
+  own `DeckControl.hold_slot`, off the way in (`AiPilot.hold_off`; tasks `DockIn`, `HoldOffForClearance`:
+  `ai/CLAUDE.md`).
+- **Hangars** (`ShipStorage`, #44; not `HangarCapability`, the ready room's Launch button): a docked small ship's
+  record is kept and its node freed; `ShipLaunch.launch` builds it again from the hangar's `launch_points` (B5
+  main bay: `BayLaunch`), else `Spawner`. Add one as an instance of `ship_systems/ship_storage.tscn` (owner).
+  Upkeep: `HangarUpkeep`. Saves: `saves/CLAUDE.md`.
+- **Who may take a ship**: `Ship.ownership` (`ShipOwnership`, #46) and `AccessRules`. Captain and console access:
+  `ShipCaptain` (#35).
+- Tests: `test_deck_control.gd`, `test_docking.gd`, `test_capital_docking.gd`, `test_main_hangar.gd`,
+  `test_hangar_upkeep.gd`, `test_ship_captain.gd`.

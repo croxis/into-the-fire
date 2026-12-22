@@ -4,12 +4,11 @@ A persistent, self-hosted 3D space combat and trading sandbox set in Babylon 5, 
 general sci-fi spaceship engine with Babylon 5 as the default mod. Early development: many systems are partial
 or stubbed.
 
-Docs: `documentation/` (`netcode.md`, `testing.md`, `content_registry.md`, `ships_and_stations.md`, `factions.md`, `scenarios.md`,
-`command_line.md`, `sqlite.md`).
+Docs: `documentation/`, one file per topic.
 Design doc (target architecture, decisions, open questions): https://claude.ai/artifact/SbiKWXHGRsfhgvoeBBGW7J
-Folders with their own `CLAUDE.md` (loaded when you work there): `ships/` (flight, own-ship prediction,
-snapshots), `characters/` (pilot input, jitter buffer, disconnect and rejoin), `network/` (interest
-management, fog of war), `zones/` (Jolt job pool warning).
+Most folders have their own `CLAUDE.md`, loaded when you work there. Topics within a folder are in
+`.claude/rules/`, loaded for the files their `paths:` list: `ship-netcode.md` (own-ship prediction, snapshots) and
+`docking-hangars.md`.
 
 ## Working agreements
 
@@ -25,8 +24,10 @@ management, fog of war), `zones/` (Jolt job pool warning).
   skipped). To search an addon, name its path: `rg NetworkTime addons/netfox`.
 - Use the `researcher` agent for code lookups before reading files.
 - This file holds only what applies everywhere; it loads in every session. A feature's detail goes in the
-  `CLAUDE.md` of the folder its code lives in (create one if needed), with at most a one-line pointer here.
-  `tests/unit/test_claude_md_budget.gd` fails past 10 KB here or in a folder: move detail, don't raise it.
+  `CLAUDE.md` of the folder its code lives in (create one if needed), or a `.claude/rules/` file for one topic of a
+  big folder, with at most a one-line pointer here. How a class works goes in its doc comment, not in these:
+  they keep rules, owner decisions and traps. `tests/unit/test_claude_md_budget.gd` fails past 10 KB in any of
+  them: move detail, don't raise it.
 
 ## Engine: custom Godot 4.7.2 build (required)
 
@@ -34,8 +35,7 @@ Stock Godot will not open this project correctly. The build has:
 
 - `precision=double` (large world coordinates). Jolt is built with `JPH_DOUBLE_PRECISION`.
 - LimboAI as an engine module (BT/HSM classes: `LimboHSM`, `BTPlayer`, `BTAction`, ...).
-- Physics stepping patch, godot PR 76462 (`PhysicsServer3D.space_step` / `space_flush_queries`), for
-  per-zone manual stepping (not netfox physics rollback).
+- Physics stepping patch, godot PR 76462 (`PhysicsServer3D.space_step`), for per-zone manual stepping.
 
 Jolt physics, zero gravity and damping. Speed cap raised to 10 km/s, spin cap 1350°/s
 (`physics/jolt_physics_3d/limits/*`). Zone spaces are inactive and stepped by `ZoneStepper`; a space created
@@ -60,46 +60,39 @@ machines; nothing on the server path may depend on rendering.
   (`Content.instantiate(&"b5:aurora_starfury")`), never by `res://` path; IDs are in manifests such as
   `content/babylon5.cfg`.
 - `network/network.gd`: ENet host/join and the custom auth handshake.
-- `Galaxy.gd`: the root of one world. Its data is a `world/WorldState` record (`Galaxy.state`: factions,
-  `ids`, `game_name`, player logins), what saves will keep; `start_new_world()` builds it from
-  scenario `scenario_id` (default `b5:sandbox`) with `world/WorldBuilder`; `world/WorldReplicator`
-  sends joining clients a world snapshot (factions). `world_ids.gd`: ship and pilot ID counters (never statics).
+- `Galaxy.gd`: the root of one world, with its data in `Galaxy.state` (`world/WorldState`, what saves keep).
+  `world/WorldBuilder` builds it from a scenario or a save (`world/CLAUDE.md`, `saves/CLAUDE.md`); IDs come from
+  `world_ids.gd`, never statics.
+- `economy/`: money, goods, trade (its `CLAUDE.md`).
 - `waves/`: `WaveDirector` (`Galaxy.waves`), PvE enemy waves through a gate (its `CLAUDE.md`).
 - `spawning/`: `SpawnService` (`Galaxy.spawns`): first spawn, rejoin, respawn by `RespawnRules`.
 - `scenario/`: `Scenario` resources and `ScenarioLoader`; scenarios are content (`content/scenarios/`).
 - `systems/`: each star system is a zone: a `SubViewport` with its own `World3D`, holding `ships`, `bolts`
-  and their spawners. `System.find_for(node)` finds a node's system; `SystemSky` its sun and bodies, `SpaceBackdrop` its nebulae. Hyperspace's look: its `CLAUDE.md`.
-- `addons/kepler/` (ours): bodies on Keplerian rails, `Ephemeris` (positions by time, SOI, ship gravity);
-  its `README.md`. Star systems design: the design doc.
+  and their spawners. `System.find_for(node)` finds a node's system. Hyperspace: its `CLAUDE.md`.
+- `addons/kepler/` (ours): bodies on Keplerian rails, `Ephemeris`; its `README.md`, `documentation/star_systems.md`.
 - `zones/`: `Zones` (`Galaxy.zones`) knows a world's zones and who is in each; look systems up there, never by
-  `Galaxy/Zones/<name>` path. `ZoneView` draws the viewed zone in the main window (zone SubViewports don't render).
-  `ZoneStepper` (`Galaxy.zone_stepper`) steps each system's physics space itself; modes FULL and PAUSED.
-  `ZoneTransfer` moves a ship and crew between zones (hyperspace); see `zones/CLAUDE.md`.
-- `ui/hud/`: `HudLayer` (`Galaxy.hud`), the local player's HUD, client-side only, with `ContactBrackets`. 2D UI inside a ship is never
-  drawn, so HUDs go here (passenger HUD, a console's `hud_scene`). "Console" is a spacecraft's crew
-  interface; "station" means a space station.
+  `Galaxy/Zones/<name>` path. Drawing, stepping and moving between zones: its `CLAUDE.md`.
+- `ui/hud/`: `HudLayer` (`Galaxy.hud`), the local player's HUD, client-side only. 2D UI inside a ship is never
+  drawn, so HUDs go here. "Console" is a spacecraft's crew interface; "station" means a space station.
 - Flashing effects honour the player's Reduce Flashes (`ui/flash_settings.gd` `FlashSettings`; photosensitivity):
   a new flash reads it, and nothing may flash 3 times a second at full strength.
 - Orientation: every ship and station has its nose on -Z, top +Y (Godot's `Vector3.FORWARD`; forward is
   `-basis.z`). Turn a model that faces elsewhere in its scene, never in code; `test_ship_orientation.gd`.
-- `ships/`: `SpaceObject` (base; its node components keep the rules in `space_object_component.gd`), `Ship`, `Engines`, `FlightIntegrator`, prediction (see `ships/CLAUDE.md`).
-- `ship_systems/workstations/`: `Console` plus capabilities (Helm, Weapons, Command), each with a behaviour
-  tree run in the occupant's `BrainHSM`. Helm's part in prediction: `ships/CLAUDE.md`.
-- `ship_systems/weapons/`: guns and shots (weapons netcode, see its `CLAUDE.md`).
+- `ships/`: `SpaceObject` (base; its node components keep the rules in `space_object_component.gd`), `Ship`,
+  flight (its `CLAUDE.md`).
+- `ship_systems/`: jump drives, system health; `workstations/` (`Console` and its capabilities), `weapons/` (guns
+  and shots). Each has a `CLAUDE.md`.
 - `characters/`: `Character` (crew, player or NPC), input, LimboAI state.
-- `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`; found via
-  `Galaxy.find_for(node)` or an explicit `faction_registry` in tests). ID 0 is "no faction".
+- `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`). ID 0 is "no faction".
 - `objectives/`: `ObjectiveBoard` (`Galaxy.state.objectives`), how orders reach NPCs and players (its `CLAUDE.md`).
   `ai/` (NPC AI, its `CLAUDE.md`), `demo/` (LimboAI demo, not game code).
 
-Autoloads include netfox (`NetworkTime`, `NetworkRollback`, ...), `Log`, `LimboConsole`, `LocalGameManager`
-(local player id), `Content`, and `_mcp_game_helper` (godot-ai).
-
 ## Netcode
 
-- ENet, encrypted with DTLS (`ServerIdentity`, `KnownServers` pins certificates), with Godot's high-level multiplayer (RPCs, `MultiplayerSpawner`, `MultiplayerSynchronizer`). Server
-  authoritative. netfox 1.35 is installed, rollback disabled; own-ship prediction is our own (`ships/CLAUDE.md`). Decision: `docs/adr/0002-server-netcode.md`.
-  netfox carries two patches marked "ITF patch" (`characters/CLAUDE.md`): reapply on updates.
+- ENet, encrypted with DTLS (`ServerIdentity`, `KnownServers` pins certificates), with Godot's high-level
+  multiplayer. Server authoritative (`docs/adr/0002-server-netcode.md`). netfox 1.35 is installed, rollback
+  disabled; own-ship prediction is our own (`.claude/rules/ship-netcode.md`). netfox carries two patches marked
+  "ITF patch" (`characters/CLAUDE.md`): reapply on updates.
 - The simulation runs on netfox ticks, 60 Hz inside the physics frame, in a fixed order: `before_tick`
   characters hand input to their console's helm, `on_tick` ships run their helms then fly
   (`Ship._rollback_tick`), `after_tick` `ZoneStepper` steps each zone. Nothing ticks until a game is hosted or
