@@ -33,6 +33,13 @@ const HANGAR_TABLES := [
 			+ " PRIMARY KEY (object_id, hangar, ship_id))",
 ]
 
+## Replacements on their way to a hangar (#48, format 11), in order (place 0
+## is coming now): the type, its owning faction, whether it is paid for and the
+## game seconds since. No rows: none on the way.
+const REPLACING_TABLE := "CREATE TABLE IF NOT EXISTS object_hangar_replacing (object_id BIGINT, hangar TEXT,"\
+		+ " place BIGINT, content_id TEXT, faction_id BIGINT, paid BIGINT, elapsed DOUBLE PRECISION,"\
+		+ " PRIMARY KEY (object_id, hangar, place))"
+
 ## Ownership (#46, format 9): who owns a ship (a faction or a pilot), whom it
 ## is assigned to and where it is based; and the pilots let fly it. No row: its
 ## faction's, nobody assigned (ShipOwnership.resolve).
@@ -71,7 +78,7 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE]
+] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE]
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -91,12 +98,13 @@ const COLUMNS := {
 	"object_owner": ["object_id", "owner_faction_id", "owner_pilot_id", "assigned_pilot_id", "home_id"],
 	"object_access": ["object_id", "pilot_id"],
 	"object_production": ["object_id", "place", "recipe", "running", "elapsed"],
+	"object_hangar_replacing": ["object_id", "hangar", "place", "content_id", "faction_id", "paid", "elapsed"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
 		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
-		"object_owner", "object_access", "object_production"]
+		"object_owner", "object_access", "object_production", "object_hangar_replacing"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -341,6 +349,16 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			var ids: PackedInt64Array = r.hangars.based_out[StringName(row.hangar)]
 			ids.append(int(row.ship_id))  # A packed array is a copy: put it back.
 			r.hangars.based_out[StringName(row.hangar)] = ids
+	for row in _rows(store, "object_hangar_replacing", "object_id, hangar, place"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r and r.hangars and r.hangars.based_out.has(StringName(row.hangar)):
+			var on_way := ObjectRecord.Replacement.new()
+			on_way.content_id = StringName(row.content_id)
+			on_way.faction_id = int(row.faction_id)
+			on_way.paid = bool(row.paid)
+			on_way.elapsed = float(row.elapsed)
+			var list: Array = r.hangars.replacing.get_or_add(StringName(row.hangar), [])
+			list.append(on_way)
 	for row in _rows(store, "object_owner", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -445,6 +463,15 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 				spaces.append([id, h, ship_id])
 		if not spaces.is_empty():
 			out["object_hangar_out"] = spaces
+		var replacing := []
+		for h: String in names:
+			var list: Array = r.hangars.replacing.get(StringName(h), [])
+			for i in list.size():
+				var on_way: ObjectRecord.Replacement = list[i]
+				replacing.append([id, h, i, String(on_way.content_id), on_way.faction_id, int(on_way.paid),
+						on_way.elapsed])
+		if not replacing.is_empty():
+			out["object_hangar_replacing"] = replacing
 	if r.ownership:
 		var o := r.ownership
 		out["object_owner"] = [[id, o.owner_faction_id, o.owner_pilot_id, o.assigned_pilot_id, o.home_id]]

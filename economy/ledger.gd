@@ -1,8 +1,9 @@
 class_name Ledger
 extends RefCounted
 ## Every account in one world and every movement of credits between them
-## (economy). Money only moves by transfer (both sides logged) or enters by
-## mint (the world's money source: scenario start, later planets). Server
+## (economy). Money only moves by transfer (both sides logged), enters by
+## mint (the world's money source: scenario start, later planets) and leaves
+## by sink (to 0). Server
 ## only; part of WorldState through Economy, so saves keep it.
 
 ## No balance goes past this (int64): adding more would wrap negative.
@@ -61,6 +62,18 @@ func mint(to: Account, amount: int, reason: String) -> bool:
 		return false
 	to.balance += amount
 	_log(0, to.id, amount, reason)
+	return true
+
+
+## Takes [param amount] credits out of [param from] and out of the world: a
+## sink (hangar replacements and repairs, #48, until ships are built by
+## someone paid for it). Logged with to = 0. False, and nothing moves, for an
+## amount under 1 or more than [param from] has.
+func sink(from: Account, amount: int, reason: String) -> bool:
+	if amount < 1 or from.balance < amount:
+		return false
+	from.balance -= amount
+	_log(from.id, 0, amount, reason)
 	return true
 
 

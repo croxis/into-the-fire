@@ -10,7 +10,8 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   ID, so a wallet outlives every character a player plays), `CHARACTER` (an NPC's pilot ID), `FACTION`, or
   `STATION` with a fund (`FUND_OPERATING`, `FUND_BUILD`).
 - **`Ledger`**: the only thing that changes a balance. `account()` opens one on first ask; `mint` is money
-  entering the world (logged from 0); `transfer` moves it, logged, never overdrawing. Escrow (slice 6) will
+  entering the world (logged from 0); `sink` money leaving it (logged to 0: hangar replacements and repairs);
+  `transfer` moves it, logged, never overdrawing. Escrow (slice 6) will
   add a held amount that `transfer` must leave alone: put it on `Account` and check it in `transfer`.
 - **`Economy`**: the rules, with people passed in as `Character`s (rank, faction, leader by `pilot_id` as
   `Faction.leader_id` is). Only members spend a treasury (`spend`), so nobody spends a parent's directly:
@@ -28,7 +29,8 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   Game time is netfox's tick, so it stops with `EmptyPause`, carries on across saves and catches nothing up
   (a jump runs each zone once at most); no state to save. Each zone (by name, i of n) runs once a minute at
   offset i x period / n: its stations' `Production`, then `zone_ticked(zone, seconds)`, the hook for the rest
-  of a zone's economy (hangar replacements and repairs, #48). The world's run, at offset 0: `add_service`
+  of a zone's economy: `HangarUpkeep` (`ships/hangar_upkeep.gd`, #48) replaces lost based ships and repairs
+  stored ones, charged to their home base's operating fund (a private ship: its owner). The world's run, at offset 0: `add_service`
   for connected players each minute, `run_period` (stipends, floors, tax, fresh allowances) every
   `minutes_per_budget` (60, a placeholder). Not while a world is built, loaded or taken down
   (`Galaxy.has_world`). Tests drive it with `advance_to(tick)`.

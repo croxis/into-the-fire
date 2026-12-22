@@ -124,11 +124,24 @@ class Stowed:
 
 
 ## A carrier's hangars (ShipStorage) as a save knows them: hangar node name ->
-## the IDs of the ships based there that are out, each keeping its space. A
-## hangar named here is not stocked again; the ships it holds are records of
-## their own (stowed).
+## the IDs of the ships based there that are out, each keeping its space, and
+## the replacements on their way, each keeping one too. A hangar named here is
+## not stocked again; the ships it holds are records of their own (stowed).
 class Hangars:
 	var based_out: Dictionary[StringName, PackedInt64Array] = {}
+	## Hangar node name -> its replacements on the way (#48), first first.
+	var replacing: Dictionary[StringName, Array] = {}
+
+
+## A new ship on its way to a hangar, for one based there that was lost
+## (hangars #48, ShipStorage.replacements): its type, the faction that owns it,
+## whether its home base has paid for it yet, and the game seconds it has been
+## coming since (it comes once paid).
+class Replacement:
+	var content_id: StringName
+	var faction_id := FactionRegistry.NO_FACTION
+	var paid := false
+	var elapsed := 0.0
 
 
 ## One crew member aboard (Character.serialize / restore keys, without the

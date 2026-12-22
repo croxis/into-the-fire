@@ -36,6 +36,10 @@ class_name Ship
 ## when nobody is assigned to it (hangars #46, AccessRules). Unconfirmed rule:
 ## 0, the lowest, unless a ship type asks for more (ShipLaunch.min_rank_for).
 @export var min_pilot_rank := 0
+## What a new one costs, in whole credits: what its home base pays to replace
+## one lost (hangars #48, HangarUpkeep), and what a full repair is priced
+## from. A placeholder until ship construction prices ships.
+@export var hull_price := HangarUpkeep.DEFAULT_HULL_PRICE
 ## Server: who owns it, who flies it, where it is based (ShipOwnership, #46);
 ## null: its faction's, nobody assigned, no home. Saved with its record.
 var ownership: ShipOwnership

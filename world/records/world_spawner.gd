@@ -102,7 +102,8 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 		# as records of their own (ShipStorage.put_all, once all are built).
 		for hangar in ShipStorage.all_of(object):
 			if record.hangars.based_out.has(hangar.name):
-				hangar.restore(record.hangars.based_out[hangar.name])
+				hangar.restore(record.hangars.based_out[hangar.name],
+						record.hangars.replacing.get(hangar.name, []))
 	if record.cargo:
 		var hold := object.get_component(CargoHold) as CargoHold
 		if hold:
@@ -256,6 +257,16 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 			var out := PackedInt64Array(hangar.based_out())
 			out.sort()  # In one order, so unchanged spaces compare equal.
 			r.hangars.based_out[hangar.name] = out
+			var replacing := []
+			for on_way in hangar.replacements():
+				var copy := ObjectRecord.Replacement.new()  # Plain values for the writer thread.
+				copy.content_id = on_way.content_id
+				copy.faction_id = on_way.faction_id
+				copy.paid = on_way.paid
+				copy.elapsed = on_way.elapsed
+				replacing.append(copy)
+			if not replacing.is_empty():
+				r.hangars.replacing[hangar.name] = replacing
 	var ship := object as Ship
 	r.is_station = ship != null and ship.is_station
 	if ship and ship.ownership:

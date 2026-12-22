@@ -12,7 +12,7 @@ doc's Saves section; build slices are GitLab #36-#43.
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
   hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION` (10). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (11). Tests: `test_world_save.gd`.
 - Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
   one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
   copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the
@@ -95,11 +95,12 @@ doc's Saves section; build slices are GitLab #36-#43.
   a menu host logs in to the save's players before hosting, and `Galaxy._host_enters` resumes their character.
   Tests: `test_world_list.gd`, `test_opened_world.gd`, `test_load_game_page.gd`, `test_host_continues.gd`.
 - One process per world: `SaveStore.open(path, true)` takes `SaveLock`, an SQLite lock on an empty
-  `W.sqlite.lock` (the OS frees it on a crash; the file staying means nothing), else `ERR_BUSY`. Never open a
-  lock file, or a save in use, with `FileAccess`: closing it drops the process's locks (POSIX). Test:
-  `test_save_lock.gd` (a second real process).
-- Hangars (#45, format 8): `object_stowed`, `_hangars`, `_hangar_out`, rules: `ShipStorage`'s doc; owners
-  (#46, 9): `object_owner`, `_access` (`test_hangar_save.gd`). Production (#32, 10): `object_production`,
-  `economy/CLAUDE.md`. Not kept: deck queues, turret aim.
+  `W.sqlite.lock` (the OS frees it on a crash), else `ERR_BUSY`. Never open a
+  lock file or a save in use with `FileAccess`: closing it drops the process's locks. Test:
+  `test_save_lock.gd`.
+- Format 8 hangars (`object_stowed`, `_hangars`, `_hangar_out`; rules: `ShipStorage`'s doc), 9 owners
+  (`object_owner`, `_access`), 11 replacements (`object_hangar_replacing`; repairs: the record's hull rows):
+  `test_hangar_save.gd`. 10 production (`object_production`, `economy/CLAUDE.md`).
+  Not kept: deck queues, turret aim.
 - Smoke: `tests/smoke/save_restart_smoke.sh` (two boots, one save dir), `save_on_signal_smoke.sh` (stopped
   by SIGTERM, then SIGINT). Other smoke and lag scripts pass a temporary `--save-dir`.

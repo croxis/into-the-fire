@@ -92,6 +92,8 @@ var status := WorldStatus.new(self)
 var empty_pause := EmptyPause.new(self)
 ## Server: the economy's clock, once a minute of game time per zone.
 var economy_tick := EconomyTick.new(self)
+## Server: hangar replacements and repairs, on the economy tick (#48).
+var hangar_upkeep := HangarUpkeep.new(self)
 ## Server: a machine that froze skips no tick.
 var freeze_guard := FreezeGuard.new()
 ## Server: saves the world every few minutes and when it shuts down, once
@@ -161,6 +163,7 @@ func _ready():
 	add_child(status)
 	add_child(empty_pause)
 	add_child(economy_tick)
+	economy_tick.zone_ticked.connect(hangar_upkeep.run_zone)
 	add_child(freeze_guard)
 	add_child(saver)
 	add_child(absent)

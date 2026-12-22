@@ -58,6 +58,10 @@ static func steps() -> Array:
 		# row starts its cycle afresh, as that game had none under way.
 		{to = 10, name = "production", statements = func(store: SaveStore) -> Array:
 			return [[ObjectSave.PRODUCTION_TABLE]] if store.has_table("objects") else []},
+		# Hangar replacements (#48). Empty: no replacement on the way, as that
+		# game had none (lost ships gave their spaces up).
+		{to = 11, name = "hangar replacements", statements = func(store: SaveStore) -> Array:
+			return [[ObjectSave.REPLACING_TABLE]] if store.has_table("objects") else []},
 	]
 
 

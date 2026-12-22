@@ -354,3 +354,68 @@ func test_a_save_from_before_the_main_hangar_loads_with_it_empty() -> void:
 	assert_eq(_main(galaxy).stored().size(), 0, "empty, as it starts")
 	assert_eq(_main(galaxy).based_out(), [] as Array[int])
 	assert_eq(_cobra(galaxy).stored().size(), 27, "the cobra bays as saved")
+
+
+## [param minutes] economy minutes pass at Babylon 5 (HangarUpkeep, #48).
+func _upkeep(galaxy: Galaxy, minutes: int) -> void:
+	for i in minutes:
+		galaxy.economy_tick.zone_ticked.emit(_b5(galaxy).get_current_system(), 60.0)
+
+
+func _b5_fund(galaxy: Galaxy) -> Account:
+	return galaxy.state.economy.ledger.account(Account.Owner.STATION, _b5(galaxy).ship_id,
+			Account.FUND_OPERATING)
+
+
+func test_replacements_and_repairs_survive_a_save_and_reload() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	_launch(world).destroy()  # Ivanova respawns aboard a carrier (military respawns are free).
+	var b5 := _b5(world)
+	var pilot := b5.spawn_crew(Character.pilot_data("Alpha", b5.faction_id, 0, world.ids.next_pilot()))
+	assert_eq(ShipLaunch.launch(b5, pilot, world.ids), "", "an NPC launches too")
+	for ship in b5.get_current_system().get_ships():
+		if ship.is_spawning and not ship.is_queued_for_deletion():
+			ship.destroy()  # Its Starfury, just out.
+	var cobra := _cobra(world)
+	assert_eq(cobra.replacements().size(), 2, "two on the way")
+	var damaged := cobra.stored()[0]
+	damaged.health = ObjectRecord.Hull.new()
+	damaged.health.hull = 40
+	_upkeep(world, 3)
+	var hull := damaged.health.hull
+	assert_gt(hull, 40, "being mended")
+	var balance := _b5_fund(world).balance
+	_save_at(world, 1000)
+	var damaged_id := damaged.object_id
+	_stop(world)
+
+	var galaxy := _continue()
+	var back := _cobra(galaxy)
+	assert_eq(back.replacements().size(), 2, "both still on the way")
+	assert_true(back.replacements()[0].paid, "the first paid for")
+	assert_eq(back.replacements()[0].elapsed, 180.0, "3 minutes into it")
+	assert_false(back.replacements()[1].paid, "the second not yet")
+	assert_eq(back.spaces_used(), 28, "their spaces still kept")
+	assert_eq(_b5_fund(galaxy).balance, balance, "the money as saved")
+	assert_eq(back.stored()[0].object_id, damaged_id)
+	assert_eq(back.stored()[0].health.hull, hull, "its repair so far")
+	var stored := back.stored().size()
+	_upkeep(galaxy, 7)
+	assert_eq(back.stored().size(), stored + 1, "the first in at 10 minutes, counting before the restart")
+	assert_eq(back.replacements().size(), 1)
+	assert_true(back.replacements()[0].paid, "the second started")
+
+
+func test_a_save_from_before_replacements_loads_with_none_on_the_way() -> void:
+	var world := _world()
+	_spawn_ivanova(world)
+	_launch(world)
+	_save_at(world, 1000)
+	_stop(world)
+	assert_eq(store.transaction([["DROP TABLE object_hangar_replacing"], store.version_statement(10)]), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	var galaxy := _continue()
+	assert_eq(_cobra(galaxy).replacements().size(), 0)
+	assert_eq(_cobra(galaxy).stored().size(), 27)

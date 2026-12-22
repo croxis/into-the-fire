@@ -25,8 +25,9 @@ extends RefCounted
 ## rides rails. 8: hangars and the ships kept in them (ObjectSave.HANGAR_TABLES).
 ## 9: who owns ships, flies them and where they are based (OWNER_TABLES, #46).
 ## 10: production cycles under way (ObjectSave.PRODUCTION_TABLE, #32).
+## 11: hangar replacements on their way (ObjectSave.REPLACING_TABLE, #48).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 10
+const FORMAT_VERSION := 11
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

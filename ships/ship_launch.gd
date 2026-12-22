@@ -151,11 +151,11 @@ static func helm_console(ship: Ship) -> Console:
 ## What [param carrier] launches for [param passenger]: {"hangar":
 ## ShipStorage, "record": ObjectRecord} for a kept ship: the one with ID
 ## [param craft_id], or for 0 the oldest they may take (more time for the
-## others to be repaired, #48); {"hangar": ShipStorage} for a new
-## launch_ship_id when its hangars are empty but one has room for it (a stopgap
-## until replacements, #48); {} for a new one from a carrier with no hangar; or
-## {"why": String} when nothing can launch: no such ship aboard, or one they
-## may not take (AccessRules). The new-ship stopgaps check no access, as before.
+## others to be repaired, #48); {} for a new launch_ship_id from a carrier
+## with no hangar; or {"why": String} when nothing can launch: no such ship
+## aboard, none at all (an empty hangar launches nothing: its losses are
+## replaced, HangarUpkeep), or one they may not take (AccessRules). The
+## no-hangar launch checks no access, as before.
 static func pick_craft(carrier: Ship, passenger: Character, craft_id := 0) -> Dictionary:
 	var hangars := ShipStorage.all_of(carrier)
 	if hangars.is_empty():
@@ -175,9 +175,6 @@ static func pick_craft(carrier: Ship, passenger: Character, craft_id := 0) -> Di
 		return {"why": "no such ship aboard"}
 	if refused:
 		return {"why": "no ship you may take (%s)" % refused}
-	for hangar in hangars:
-		if hangar.takes_id(carrier.launch_ship_id) and hangar.has_room():
-			return {"hangar": hangar}
 	return {"why": "no craft in the hangar"}
 
 
@@ -200,20 +197,19 @@ static func min_rank_for(content_id: StringName) -> int:
 ## The stored ships of [param carrier] that [param who] may take, oldest
 ## first, as plain rows for their client's picker (HangarCapability):
 ## {id, content_id, condition (hull, 0 to 1), hangar (the one it launches
-## from, as players read it: ShipStorage.display_name)}. With none kept but room for a
-## new launch_ship_id (or no hangar at all), one row of ID 0: "a new one".
+## from, as players read it: ShipStorage.display_name)}. A carrier with no
+## hangar has one row of ID 0: "a new one".
 ## Stocked ships are numbered from [param ids] first, so each has an ID to pick.
 static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[Dictionary]:
 	ShipStorage.number_stored([carrier] as Array[SpaceObject], ids)
 	var out: Array[Dictionary] = []
-	var any_kept := false
-	for hangar in ShipStorage.all_of(carrier):
+	var hangars := ShipStorage.all_of(carrier)
+	for hangar in hangars:
 		for record in hangar.stored():
-			any_kept = true
 			if craft_refusal(hangar, record, who) == "":
 				out.append({"id": record.object_id, "content_id": String(record.content_id),
 						"condition": condition_of(record), "hangar": hangar.display_name()})
-	if not any_kept and not pick_craft(carrier, who).has("why"):
+	if hangars.is_empty():
 		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0, "hangar": ""})
 	return out
 

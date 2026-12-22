@@ -1,0 +1,262 @@
+extends GutTest
+## Hangars slice 5 (#48; owner 2026-12-21): a ship based at a hangar that is
+## lost is replaced by its home base, which pays once; replacements take a
+## fixed time each and come one at a time, and the lost ship's space stays kept
+## until its replacement is in. Stored ships are repaired over time, paid by
+## their home base (a private ship: its owner). With no money in the paying
+## account, both wait until there is. Both run on the economy tick's
+## zone_ticked, once a minute of game time per zone (HangarUpkeep).
+
+const STARFURY := &"b5:aurora_starfury"
+const MINUTE := 60.0
+
+var galaxy: Galaxy
+var system: System
+var ea: Faction
+var aircrew: Faction
+
+
+func before_each() -> void:
+	galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	ea = galaxy.factions.create("Earth Alliance")
+	aircrew = galaxy.factions.create("Aircrew", true, false, ea)
+	system = preload("res://systems/system_template.tscn").instantiate()
+	galaxy.zones.add_system(system)
+
+
+## A Hyperion with one hangar for Starfuries holding [param stock] of them.
+func _carrier(capacity := 4, stock := 0) -> Ship:
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	for node in carrier.find_children("*", "", true, false):
+		if node is ShipStorage:
+			node.get_parent().remove_child(node)
+			node.free()
+	carrier.ship_id = galaxy.ids.next_ship()
+	var hangar := ShipStorage.new()
+	hangar.name = &"Hangar"
+	hangar.capacity = capacity
+	hangar.accepts = [STARFURY]
+	hangar.stock_id = STARFURY
+	hangar.stock_count = stock
+	carrier.add_child(hangar)
+	system.add_ship(carrier)
+	carrier.faction_id = ea.faction_id
+	return carrier
+
+
+func _hangar(carrier: Ship) -> ShipStorage:
+	return carrier.get_component(ShipStorage) as ShipStorage
+
+
+func _ledger() -> Ledger:
+	return galaxy.state.economy.ledger
+
+
+## [param carrier]'s operating fund, which pays for its ships.
+func _fund(carrier: Ship) -> Account:
+	return _ledger().account(Account.Owner.STATION, carrier.ship_id, Account.FUND_OPERATING)
+
+
+func _pay_in(carrier: Ship, amount: int) -> void:
+	assert_true(_ledger().mint(_fund(carrier), amount, "test"))
+
+
+## A pilot launched from [param carrier]: the ship they fly, based there.
+func _launch(carrier: Ship) -> Ship:
+	var pilot := carrier.spawn_crew(Character.pilot_data("Alpha", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
+	assert_eq(ShipLaunch.launch(carrier, pilot, galaxy.ids), "", "launched")
+	var out := pilot.current_ship
+	for ship in system.get_ships():
+		if ship.is_spawning and not ship.is_queued_for_deletion():
+			out = ship
+	out.is_spawning = false
+	return out
+
+
+## [param minutes] economy minutes pass in the carrier's zone.
+func _minutes(minutes: int) -> void:
+	for i in minutes:
+		galaxy.economy_tick.zone_ticked.emit(system, MINUTE)
+
+
+func _price() -> int:
+	return HangarUpkeep.replacement_price(STARFURY)
+
+
+func test_a_lost_fighter_is_replaced_after_ten_minutes_and_paid_for_once() -> void:
+	var carrier := _carrier(4, 1)
+	_pay_in(carrier, 100_000)
+	var fighter := _launch(carrier)
+	assert_eq(_hangar(carrier).stored().size(), 0)
+	fighter.destroy()
+	assert_eq(_hangar(carrier).replacements().size(), 1, "one replacement on its way")
+	_minutes(1)
+	assert_eq(_fund(carrier).balance, 100_000 - _price(), "paid as it starts")
+	_minutes(8)
+	assert_eq(_hangar(carrier).stored().size(), 0, "not yet: 9 minutes")
+	_minutes(1)
+	assert_eq(_hangar(carrier).stored().size(), 1, "in at 10 minutes")
+	assert_eq(_hangar(carrier).replacements().size(), 0)
+	assert_eq(_fund(carrier).balance, 100_000 - _price(), "paid once")
+	var record := _hangar(carrier).stored()[0]
+	assert_eq(record.content_id, STARFURY)
+	assert_eq(_hangar(carrier).ownership_of(record).home_id, carrier.ship_id, "based here")
+	assert_eq(_hangar(carrier).ownership_of(record).owner_faction_id, ea.faction_id, "the base's side's")
+
+
+func test_heavy_losses_are_made_good_one_at_a_time() -> void:
+	var carrier := _carrier(4, 3)
+	_pay_in(carrier, 100_000)
+	var ships: Array[Ship] = [_launch(carrier), _launch(carrier), _launch(carrier)]
+	for ship in ships:
+		ship.destroy()
+	assert_eq(_hangar(carrier).replacements().size(), 3)
+	_minutes(10)
+	assert_eq(_hangar(carrier).stored().size(), 1, "the first at 10 minutes")
+	assert_eq(_fund(carrier).balance, 100_000 - 2 * _price(), "the second paid as it starts")
+	_minutes(10)
+	assert_eq(_hangar(carrier).stored().size(), 2, "the second at 20")
+	_minutes(10)
+	assert_eq(_hangar(carrier).stored().size(), 3, "the third at 30")
+	assert_eq(_fund(carrier).balance, 100_000 - 3 * _price(), "each paid once")
+	_minutes(10)
+	assert_eq(_fund(carrier).balance, 100_000 - 3 * _price(), "nothing more")
+
+
+func test_a_lost_ships_space_stays_kept_until_its_replacement_is_in() -> void:
+	var carrier := _carrier(1, 1)
+	_pay_in(carrier, 100_000)
+	_launch(carrier).destroy()
+	var visitor: Ship = Content.instantiate(STARFURY)
+	visitor.ship_id = galaxy.ids.next_ship()
+	system.add_ship(visitor)
+	visitor.faction_id = aircrew.faction_id
+	assert_false(_hangar(carrier).has_room_for(visitor), "kept for the replacement")
+	_minutes(10)
+	assert_eq(_hangar(carrier).spaces_used(), 1, "the replacement in its space")
+	assert_false(_hangar(carrier).has_room_for(visitor))
+
+
+func test_an_empty_fund_holds_a_replacement_until_money_is_paid_in() -> void:
+	var carrier := _carrier(4, 1)
+	_launch(carrier).destroy()
+	_minutes(20)
+	assert_eq(_hangar(carrier).stored().size(), 0, "nothing to pay with: it waits")
+	assert_eq(_hangar(carrier).replacements().size(), 1, "still wanted")
+	_pay_in(carrier, _price() - 1)
+	_minutes(5)
+	assert_eq(_fund(carrier).balance, _price() - 1, "not enough: nothing taken")
+	_pay_in(carrier, 1)
+	_minutes(10)
+	assert_eq(_hangar(carrier).stored().size(), 1, "10 minutes after it was paid for")
+	assert_eq(_fund(carrier).balance, 0)
+
+
+func test_a_visitors_loss_is_not_replaced_and_frees_its_space() -> void:
+	var carrier := _carrier(1, 0)
+	_pay_in(carrier, 100_000)
+	var visitor: Ship = Content.instantiate(STARFURY)
+	visitor.ship_id = galaxy.ids.next_ship()
+	system.add_ship(visitor)
+	visitor.faction_id = aircrew.faction_id
+	visitor.ownership = ShipOwnership.for_faction(aircrew.faction_id, 999)  # Based elsewhere.
+	_hangar(carrier).launched(visitor)
+	visitor.destroy()
+	assert_eq(_hangar(carrier).replacements().size(), 0, "not this base's ship")
+	assert_eq(_hangar(carrier).spaces_used(), 0, "its space is free")
+
+
+func test_a_ship_that_docks_home_is_not_replaced() -> void:
+	var carrier := _carrier(4, 1)
+	_pay_in(carrier, 100_000)
+	var fighter := _launch(carrier)
+	assert_true(DockingPolicy.bring_aboard(carrier, fighter))
+	_minutes(10)
+	assert_eq(_hangar(carrier).replacements().size(), 0)
+	assert_eq(_hangar(carrier).stored().size(), 1, "only itself")
+	assert_eq(_fund(carrier).balance, 100_000)
+
+
+func test_an_empty_hangar_launches_nothing_now_that_replacements_exist() -> void:
+	var carrier := _carrier(1, 0)
+	var pilot := carrier.spawn_crew(Character.pilot_data("Alpha", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
+	assert_ne(ShipLaunch.launch(carrier, pilot, galaxy.ids), "", "no free new fighter")
+	assert_eq(ShipLaunch.choices_for(carrier, pilot, galaxy.ids), [] as Array[Dictionary], "nothing to pick")
+
+
+func test_a_respawned_pilot_takes_a_stored_ship_and_the_base_pays_the_replacement() -> void:
+	var carrier := _carrier(4, 2)
+	_pay_in(carrier, 100_000)
+	var fighter := _launch(carrier)
+	fighter.destroy()  # Its pilot respawns aboard: military respawns are free.
+	var again := _launch(carrier)
+	assert_not_null(again, "a stored ship")
+	assert_eq(_hangar(carrier).stored().size(), 0)
+	_minutes(10)
+	assert_eq(_hangar(carrier).stored().size(), 1, "the lost one replaced")
+	assert_eq(_fund(carrier).balance, 100_000 - _price())
+
+
+## A stored Starfury of [param carrier] with its hull at [param hull] of 100 and
+## its first system at [param system] points.
+func _damaged(carrier: Ship, hull: int, system_points: float) -> ObjectRecord:
+	var fighter := _launch(carrier)
+	fighter.health = hull
+	fighter.system_healths[0].points = system_points
+	assert_true(DockingPolicy.bring_aboard(carrier, fighter))
+	return _hangar(carrier).stored()[-1]
+
+
+func _full_points() -> PackedFloat32Array:
+	var fighter: Ship = autofree(Content.instantiate(STARFURY))
+	SystemHealth.equip(fighter)
+	var out := PackedFloat32Array()
+	for h in SystemHealth.all_of(fighter):
+		out.append(h.max_points)
+	return out
+
+
+func test_a_damaged_stored_ship_is_repaired_over_time_and_paid_for() -> void:
+	var carrier := _carrier(4, 1)
+	_pay_in(carrier, 100_000)
+	var record := _damaged(carrier, 40, 5.0)
+	_minutes(1)
+	assert_gt(record.health.hull, 40, "mending")
+	assert_lt(record.health.hull, 100, "not at once")
+	var after_one := _fund(carrier).balance
+	assert_lt(after_one, 100_000, "paid for")
+	_minutes(20)
+	assert_eq(record.health.hull, 100, "full hull")
+	assert_eq(record.health.system_points, _full_points(), "every system at full points")
+	var spent := 100_000 - _fund(carrier).balance
+	assert_gt(spent, 0)
+	assert_lt(spent, _price(), "cheaper than a new one")
+	_minutes(5)
+	assert_eq(_fund(carrier).balance, 100_000 - spent, "nothing more once whole")
+
+
+func test_repairs_wait_for_money() -> void:
+	var carrier := _carrier(4, 1)
+	var record := _damaged(carrier, 40, 5.0)
+	_minutes(5)
+	assert_eq(record.health.hull, 40, "nothing to pay with")
+	_pay_in(carrier, 100_000)
+	_minutes(1)
+	assert_gt(record.health.hull, 40, "mending once paid in")
+
+
+func test_a_private_ship_is_repaired_at_its_owners_cost() -> void:
+	var carrier := _carrier(4, 1)
+	var record := _damaged(carrier, 40, 5.0)
+	var owner_pilot := 4242
+	record.ownership = ShipOwnership.for_pilot(owner_pilot)
+	var wallet := _ledger().account(Account.Owner.CHARACTER, owner_pilot)
+	_pay_in(carrier, 100_000)
+	_minutes(3)
+	assert_eq(record.health.hull, 40, "the base doesn't pay for it")
+	assert_eq(_fund(carrier).balance, 100_000)
+	assert_true(_ledger().mint(wallet, 10_000, "test"))
+	_minutes(1)
+	assert_gt(record.health.hull, 40, "its owner pays")
+	assert_lt(wallet.balance, 10_000)

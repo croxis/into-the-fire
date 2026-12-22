@@ -14,7 +14,14 @@ extends SpaceObjectComponent
 ##
 ## It holds capacity ships. A ship launched from it is based here and keeps its
 ## space while it is out (owner: a full hangar turns visitors away, but its own
-## ships can always come home); it gives the space up when it is destroyed.
+## ships can always come home). When it is destroyed, a faction ship whose home
+## is this carrier (ShipOwnership.home_id) is replaced (#48): its space stays
+## kept for a new one of its type (replacements), which its home base pays for
+## once and which arrives replacement_seconds after it is paid for, one at a
+## time. Any other ship (a visitor's, a private one) gives its space up. Stored
+## ships are repaired over time (repair_per_minute), paid by their home base or
+## a private ship's owner; with no money, both wait. HangarUpkeep does both, on
+## the economy tick (zone_ticked).
 ## Server only: clients see what it holds through the ready room's picker
 ## (HangarCapability, #46), never the records themselves.
 ##
@@ -35,9 +42,10 @@ extends SpaceObjectComponent
 ## the main bay, BayLaunch). Add one to a ship or station as an instance of
 ## res://ship_systems/ship_storage.tscn (owner, 2026-12-21).
 ##
-## Stopgaps: a ship no hangar of its carrier takes docks as before hangars (its
-## node freed, nothing kept); an empty hangar with room launches a new
-## launch_ship_id until replacements (#48).
+## Stopgap: a ship no hangar of its carrier takes docks as before hangars (its
+## node freed, nothing kept). An empty hangar launches nothing (#48: the free
+## new fighter it launched before replacements is gone); a carrier with no
+## hangar still launches a new launch_ship_id.
 
 ## How many ships it holds, counting the spaces kept for its ships that are out.
 @export var capacity := 10
@@ -54,9 +62,17 @@ extends SpaceObjectComponent
 ## Where its ships launch from: launch points (each with find_free_spawner and
 ## spawn_ship, as BayLaunch), tried in order. Empty: the carrier's Spawner.
 @export var launch_points: Array[Node] = []
+## Game seconds each replacement takes once paid for (owner, 2026-12-21: a
+## fixed time each, one at a time; 10 minutes to start with, to be tuned).
+@export var replacement_seconds := 600.0
+## The share of a stored ship's hull, and of each of its systems' points,
+## mended each minute of game time (a placeholder: from wrecked to whole in 10
+## minutes).
+@export var repair_per_minute := 0.1
 
 var _stored: Array[ObjectRecord] = []
 var _based_out: Dictionary[int, bool] = {}  # ship_id -> true: based here, out flying.
+var _replacing: Array[ObjectRecord.Replacement] = []  # On the way, first first.
 
 
 func _ready() -> void:
@@ -77,9 +93,16 @@ func based_out() -> Array[int]:
 	return _based_out.keys()
 
 
-## Spaces taken: ships held, and spaces kept for its ships that are out.
+## The replacements on their way (#48), the first (the one coming now) first.
+## Read only: HangarUpkeep pays for them and brings them in (arrive).
+func replacements() -> Array[ObjectRecord.Replacement]:
+	return _replacing
+
+
+## Spaces taken: ships held, and spaces kept for its ships that are out and
+## for the replacements on their way.
 func spaces_used() -> int:
-	return _stored.size() + _based_out.size()
+	return _stored.size() + _based_out.size() + _replacing.size()
 
 
 ## Whether it takes ships like [param ship] at all, full or not. Never a
@@ -119,6 +142,22 @@ func is_own(ship: Ship) -> bool:
 		if c.wing_carrier_id == carrier.ship_id:
 			return true
 	return false
+
+
+## Server: [param replacement], the first on its way, is in: a new ship of
+## its type, owned by its faction and based here, in the space kept for it.
+## Stocked like a scene's ships: no ID until it first flies or is saved.
+func arrive(replacement: ObjectRecord.Replacement) -> void:
+	if not _replacing.has(replacement):
+		return
+	_replacing.erase(replacement)
+	var carrier := SpaceObject.owning(self)
+	var record := ObjectRecord.new()
+	record.kind = &"ship"
+	record.content_id = replacement.content_id
+	record.faction_id = replacement.faction_id
+	record.ownership = ShipOwnership.for_faction(replacement.faction_id, carrier.ship_id if carrier else 0)
+	_stored.append(record)
 
 
 ## Whether it has room for one more ship not based here.
@@ -173,13 +212,16 @@ func put(record: ObjectRecord) -> void:
 
 
 ## Server: its state from a save: empty (no stock: the save's ships come in by
-## put), keeping a space for each of [param based_out]. Who those are is bound
-## later (keep_spaces), once the world's ships are built.
-func restore(based_out: PackedInt64Array) -> void:
+## put), keeping a space for each of [param based_out] and the replacements
+## [param replacing] on their way. Who the ships out are is bound later
+## (keep_spaces), once the world's ships are built.
+func restore(based_out: PackedInt64Array, replacing: Array = []) -> void:
 	_stored.clear()
 	_based_out.clear()
+	_replacing.clear()
 	for id in based_out:
 		_based_out[id] = true
+	_replacing.assign(replacing)
 
 
 ## Server: binds its kept spaces to the ships of [param ships] (ID -> Ship)
@@ -205,8 +247,30 @@ func launched(ship: Ship) -> void:
 		ship.destroyed.connect(_on_based_lost.bind(ship.ship_id))
 
 
-func _on_based_lost(_object: SpaceObject, ship_id: int) -> void:
+func _on_based_lost(object: SpaceObject, ship_id: int) -> void:
+	if not _based_out.has(ship_id):
+		return  # Kept in a hangar since (store).
 	_based_out.erase(ship_id)
+	var o := replaced_as(object)
+	if o:
+		var r := ObjectRecord.Replacement.new()
+		r.content_id = _content_id(object as Ship)
+		r.faction_id = o.owner_faction_id
+		_replacing.append(r)  # In its space.
+
+
+## Who owns the replacement for [param object], based here and lost: a faction
+## ship whose home is this hangar's carrier is replaced for its faction; null:
+## not replaced (a visitor's, a private ship: civilians buy theirs).
+func replaced_as(object: SpaceObject) -> ShipOwnership:
+	var ship := object as Ship
+	var carrier := SpaceObject.owning(self)
+	if ship == null or carrier == null or carrier.ship_id == 0 or not takes(ship):
+		return null
+	var o := ShipOwnership.resolve(ship.ownership, ship.faction_id)
+	if o.is_private() or o.home_id != carrier.ship_id:
+		return null
+	return o
 
 
 ## The hangars keeping a space for [param ship] while it is out: those it was

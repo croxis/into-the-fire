@@ -111,7 +111,7 @@ static func archive(economy: Economy, before_unix: int) -> Array:
 		["INSERT INTO transfer_checkpoints (account_id, through_unix, balance, total_in, total_out, transfers)"
 				+ " SELECT account_id, MAX(unix), SUM(got) - SUM(paid), SUM(got), SUM(paid), COUNT(*) FROM ("
 				+ "SELECT to_id AS account_id, unix, amount AS got, 0 AS paid FROM transfers"
-				+ " WHERE seq <= ? AND unix < ?"
+				+ " WHERE seq <= ? AND unix < ? AND to_id <> 0"
 				+ " UNION ALL SELECT from_id, unix, 0, amount FROM transfers"
 				+ " WHERE seq <= ? AND unix < ? AND from_id <> 0) AS moved GROUP BY account_id"
 				+ " ON CONFLICT (account_id) DO UPDATE SET through_unix = excluded.through_unix,"

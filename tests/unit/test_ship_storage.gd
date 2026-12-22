@@ -122,7 +122,8 @@ func test_a_full_hangar_turns_a_visitor_away_but_takes_back_its_own() -> void:
 	assert_eq(_hangar(carrier).stored().size(), 1)
 
 
-func test_a_lost_ship_gives_up_its_space() -> void:
+func test_a_lost_ship_keeps_its_space_for_its_replacement() -> void:
+	# Its home is the carrier (based where it first flew from): replaced (#48).
 	var carrier := _carrier(1)
 	var own := _fighter()
 	var pilot_id: int = own.get_crew()[0].pilot_id
@@ -130,7 +131,8 @@ func test_a_lost_ship_gives_up_its_space() -> void:
 	await wait_physics_frames(1)
 	own = _launch(carrier, _aboard(carrier, pilot_id))
 	own.destroy()
-	assert_eq(DockingPolicy.request_refusal(carrier, _fighter()), "", "room again")
+	assert_eq(_hangar(carrier).replacements().size(), 1)
+	assert_ne(DockingPolicy.request_refusal(carrier, _fighter()), "", "kept for the replacement")
 
 
 func test_a_ship_that_changes_zone_keeps_its_space_until_lost() -> void:
@@ -180,21 +182,6 @@ func test_a_hangar_takes_only_its_types_and_others_dock_as_before() -> void:
 	assert_true(DockingPolicy.bring_aboard(carrier, other))
 	assert_true(other.is_queued_for_deletion())
 	assert_eq(_hangar(carrier).stored().size(), 0, "not kept")
-
-
-func test_an_empty_hangar_launches_a_new_fighter_for_now() -> void:
-	# A stopgap until replacements arrive (#48): a new ship, with a new ID,
-	# based in the hangar.
-	var carrier := _carrier(1)
-	var pilot := carrier.spawn_crew(Character.pilot_data("Alpha", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
-	var out := _launch(carrier, pilot)
-	assert_not_null(out)
-	if out == null:
-		return
-	assert_gt(out.ship_id, 0, "given an ID")
-	assert_ne(DockingPolicy.request_refusal(carrier, _fighter()), "", "its space is kept: full")
-	var second := carrier.spawn_crew(Character.pilot_data("Beta", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
-	assert_ne(ShipLaunch.launch(carrier, second, galaxy.ids), "", "no room for another")
 
 
 func test_a_carrier_without_a_hangar_launches_new_ships() -> void:

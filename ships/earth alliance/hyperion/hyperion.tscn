@@ -321,6 +321,8 @@ script = ExtResource("11_docking")
 
 [node name="ShipStorage" parent="." index="15" unique_id=539699113 instance=ExtResource("14_6k70i")]
 capacity = 6
+stock_id = &"b5:aurora_starfury"
+stock_count = 4
 
 [editable path="Consoles/Bridge"]
 [editable path="Consoles/Helm"]
