@@ -25,8 +25,11 @@ func set_health(new_health: int):
 
 ## [param speed] relative to [param reference] (a body's name: what
 ## "stopped" means there, Ship.reference_velocity), or to nothing named.
+## Relative speed commented as it breaks the current layout in this little window
+## TODO: If we get 2-3 letter abbrivations for objects, that could fit
 func set_speed(speed, reference := ""):
-	$VBoxContainer/Speed.text = "SPEED: %.1f m/s" % speed + (" REL " + reference if reference else "")
+	#$VBoxContainer/Speed.text = "SPEED: %.1f m/s" % speed + (" REL " + reference if reference else "")
+	$VBoxContainer/Speed.text = "SPEED: %.1f m/s" % speed
 
 
 func _process(_delta: float) -> void:
