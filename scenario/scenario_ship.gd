@@ -55,9 +55,14 @@ extends Resource
 ## Scenario.bodies, economy slice 5): its market's stock moves toward what the
 ## body's population needs and makes (PlanetMarket). Empty for none.
 @export var economy_body: StringName
-## Ships its hangar (ShipStorage, the first if it has several) holds in a new
-## world, by content ID: count. A continued world has what it saved; one saved
+## Ships its hangars (ShipStorage: each into the first that takes it and has
+## room) hold in a new world, by content ID: count. A continued world has what it saved; one saved
 ## before the hangar existed is stocked as new. Its scene's own stock_count
 ## comes first. Trade stations: Io's patrol fighters, the Jovian stations'
 ## cargo shuttles (owner, 2026-12-21).
 @export var hangar_stock: Dictionary[StringName, int] = {}
+## Of its own stock, how many of each type (content ID: count) a station keeps
+## and won't sell (economy slice 7c, #35; owner 2026-12-22: Babylon 5 keeps 28
+## Starfuries and 3 cargo shuttles, trade stations 3 shuttles). The rest of
+## what its hangars hold for it is for sale (ShipSales).
+@export var keep_in_stock: Dictionary[StringName, int] = {}

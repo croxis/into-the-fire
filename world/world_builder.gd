@@ -147,6 +147,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
 	_set_up_economy(placed)
+	_set_up_sales(placed)
 	for character in back:
 		# One who joined after the save has no wallet in it; anyone else keeps theirs.
 		_galaxy.spawns.open_wallet(character.get_player_id())
@@ -174,7 +175,8 @@ func _turn_as_scenario(records: Array[ObjectRecord]) -> void:
 			r.rails.turn = Quaternion.from_euler(_scenario.ships[i].rotation_degrees * PI / 180.0)
 
 
-## Puts each scenario entry's hangar_stock into its object's first hangar,
+## Puts each scenario entry's hangar_stock into its object's hangars (each ship
+## into the first that takes its type and has room),
 ## unless [param saved_hangars] (object ID -> true) says a save already knew
 ## its hangars. Stocked ships have no ID until saved or flown, as a scene's own
 ## stock (ShipStorage.number_stored).
@@ -193,13 +195,31 @@ func _stock_hangars(placed: Array[SpaceObject], saved_hangars: Dictionary) -> vo
 				continue
 			for id in entry.hangar_stock:
 				for n in entry.hangar_stock[id]:
-					if hangars[0].spaces_used() >= hangars[0].capacity:
-						Log.log([object.name, "'s hangar is full: ", id, " left out"], Log.MessageType.WARNING)
+					var into: ShipStorage = null
+					for h in hangars:
+						if h.takes_id(id) and h.spaces_used() < h.capacity:
+							into = h
+							break
+					if into == null:
+						Log.log([object.name, "'s hangars are full: ", id, " left out"], Log.MessageType.WARNING)
 						break
 					var record := ObjectRecord.new()
 					record.kind = &"ship"
 					record.content_id = id
-					hangars[0].put(record)
+					into.put(record)
+
+
+## Each station's minimum stock it won't sell (ScenarioShip.keep_in_stock,
+## ShipSales), from the scenario on every boot, as its market targets are.
+func _set_up_sales(placed: Array[SpaceObject]) -> void:
+	for i in _scenario.ships.size():
+		var entry := _scenario.ships[i]
+		if entry.keep_in_stock.is_empty():
+			continue
+		for object in placed:
+			if object.ship_id == i + 1 and object is Ship and ResourceUID.ensure_path(object.scene_file_path) \
+					== ResourceUID.ensure_path(Content.path_of(entry.content_id)):
+				(object as Ship).keep_in_stock = entry.keep_in_stock.duplicate()
 
 
 ## The scenario's money and markets. Accounts open with starting money once, so a

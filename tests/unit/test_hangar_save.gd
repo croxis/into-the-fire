@@ -351,6 +351,20 @@ func _main(galaxy: Galaxy) -> ShipStorage:
 	return _b5(galaxy).get_node("MainHangar") as ShipStorage
 
 
+## What Babylon 5's main hangar holds in a new world: the scenario's stock that
+## the cobra bays have no room or no berth for (economy 7c, #35: 2 Starfuries,
+## 6 cargo shuttles).
+const MAIN_STOCK := 8
+
+
+## The record [param id] in [param hangar]; null if not there.
+func _kept(hangar: ShipStorage, id: int) -> ObjectRecord:
+	for r in hangar.stored():
+		if r.object_id == id:
+			return r
+	return null
+
+
 ## A cargo shuttle of Babylon 5's side, carrying [param water], docks there:
 ## kept in the main hangar (#47). Its ID.
 func _stow_shuttle(galaxy: Galaxy, water := 25) -> int:
@@ -361,7 +375,7 @@ func _stow_shuttle(galaxy: Galaxy, water := 25) -> int:
 	shuttle.faction_id = b5.faction_id
 	shuttle.cargo.add(WATER, water)
 	_dock(galaxy, shuttle)
-	assert_eq(_main(galaxy).stored().size(), 1, "in the main hangar")
+	assert_not_null(_kept(_main(galaxy), shuttle.ship_id), "in the main hangar")
 	return shuttle.ship_id
 
 
@@ -372,13 +386,14 @@ func test_the_main_hangar_is_saved_like_the_cobra_bays() -> void:
 	_stop(world)
 	var galaxy := _continue()
 	var main := _main(galaxy)
-	assert_eq(_stored_ids(main), [id] as Array[int], "back in the main hangar")
-	assert_eq(main.stored()[0].cargo.units, {WATER: 25} as Dictionary[StringName, int], "its cargo")
+	assert_eq(main.stored().size(), MAIN_STOCK + 1, "back in the main hangar, with its stock")
+	assert_not_null(_kept(main, id))
+	assert_eq(_kept(main, id).cargo.units, {WATER: 25} as Dictionary[StringName, int], "its cargo")
 	assert_eq(_cobra(galaxy).stored().size(), 28, "the cobra bays as saved")
 	assert_null(_ship(galaxy, id), "not flying")
 
 
-func test_a_save_from_before_the_main_hangar_loads_with_it_empty() -> void:
+func test_a_save_from_before_the_main_hangar_loads_with_it_stocked_as_new() -> void:
 	var world := _world()
 	_spawn_ivanova(world)
 	_launch(world)
@@ -387,7 +402,7 @@ func test_a_save_from_before_the_main_hangar_loads_with_it_empty() -> void:
 	# A slice 3 save names only the cobra bays.
 	assert_eq(store.transaction([["DELETE FROM object_hangars WHERE hangar = 'MainHangar'"]]), OK)
 	var galaxy := _continue()
-	assert_eq(_main(galaxy).stored().size(), 0, "empty, as it starts")
+	assert_eq(_main(galaxy).stored().size(), MAIN_STOCK, "stocked as it starts in a new world")
 	assert_eq(_main(galaxy).based_out(), [] as Array[int])
 	assert_eq(_cobra(galaxy).stored().size(), 27, "the cobra bays as saved")
 
@@ -479,7 +494,7 @@ func test_a_trade_with_a_stored_ship_survives_a_save_and_a_crash_after_it() -> v
 	_save_at(world, 1000)
 	_stop(world)  # A crash after the save: the galaxy goes, unsaved again.
 	var galaxy := _continue()
-	assert_eq(_main(galaxy).stored()[0].cargo.units[WATER], 35, "the bought water kept aboard")
+	assert_eq(_kept(_main(galaxy), id).cargo.units[WATER], 35, "the bought water kept aboard")
 	assert_eq(_wallet_of_ivanova(galaxy), wallet, "and paid for, once")
 
 
@@ -492,5 +507,5 @@ func test_a_trade_after_the_last_save_is_lost_whole_in_a_crash() -> void:
 	_buy_into(world, id, 10)
 	_stop(world)  # A crash with no save since the trade.
 	var galaxy := _continue()
-	assert_eq(_main(galaxy).stored()[0].cargo.units[WATER], 25, "the water as saved")
+	assert_eq(_kept(_main(galaxy), id).cargo.units[WATER], 25, "the water as saved")
 	assert_eq(_wallet_of_ivanova(galaxy), wallet, "the money as saved: neither half of the trade")

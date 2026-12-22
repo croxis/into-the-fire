@@ -1,12 +1,14 @@
 extends GutTest
 ## Trade stations' hangars (owner, 2026-12-21): every EA trade station has a
-## 20-space hangar; each Jovian station starts with three cargo shuttles in it
-## and three pilots aboard to fly them (the commander will send them to buy and
-## sell for the station, a later slice); Io's starts with its patrol's three
-## Starfuries. A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
+## 20-space hangar; each Jovian station starts with six cargo shuttles in it
+## (three it keeps, three for sale: owner 2026-12-22, #35) and three pilots
+## aboard to fly them (the commander will send them to buy and sell for the
+## station, a later slice); Io's starts with its patrol's three Starfuries and
+## six shuttles. A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
 ## continued world has what it saved.
 
 const SHUTTLE := &"b5:ea_shuttle_cargo"
+const SIX := [SHUTTLE, SHUTTLE, SHUTTLE, SHUTTLE, SHUTTLE, SHUTTLE]
 const JOVIAN := ["Europa Trade Station", "Ganymede Trade Station", "Callisto Trade Station"]
 
 var store: SaveStore
@@ -52,18 +54,20 @@ func test_every_ea_trade_station_has_a_20_space_hangar() -> void:
 		assert_eq(hangars[0].capacity, 20)
 
 
-func test_each_jovian_station_starts_with_three_crewed_shuttles() -> void:
+func test_each_jovian_station_starts_with_six_shuttles_and_three_pilots() -> void:
 	for id: StringName in [&"b5:testbox", &"b5:sandbox"]:
 		var galaxy := _world(id)
 		for station_name in JOVIAN:
 			var station := _station(galaxy, station_name)
-			assert_eq(_kept(station), [SHUTTLE, SHUTTLE, SHUTTLE], "%s: %s's shuttles" % [id, station_name])
+			assert_eq(_kept(station), SIX, "%s: %s's shuttles" % [id, station_name])
 			var pilots := station.get_crew().filter(func(c: Character) -> bool:
 				return galaxy.state.air_groups.wing_of(c.pilot_id) != "")
 			assert_eq(pilots.size(), 3, "%s: %s has a pilot for each" % [id, station_name])
 		var io := _station(galaxy, "Io Trade Station")
-		assert_eq(_kept(io), [&"b5:aurora_starfury", &"b5:aurora_starfury", &"b5:aurora_starfury"],
-				"%s: Io's patrol fighters" % id)
+		var io_kept := _kept(io)
+		assert_eq(io_kept.count(&"b5:aurora_starfury"), 3, "%s: Io's patrol fighters" % id)
+		assert_eq(io_kept.count(SHUTTLE), 6, "%s: Io's shuttles" % id)
+		assert_eq(io_kept.size(), 9, "%s: nothing else at Io" % id)
 		remove_child(galaxy)
 		galaxy.free()
 
@@ -77,4 +81,4 @@ func test_a_continued_world_is_not_stocked_again() -> void:
 	add_child_autofree(back)
 	back.scenario_id = &"b5:testbox"
 	assert_true(back.continue_world(WorldSave.load_from(store)))
-	assert_eq(_kept(_station(back, "Europa Trade Station")), [SHUTTLE, SHUTTLE, SHUTTLE], "the saved three, not six")
+	assert_eq(_kept(_station(back, "Europa Trade Station")), SIX, "the saved six, not twelve")

@@ -45,6 +45,10 @@ restart, because the new world's factions reuse the old faction IDs.
   moves. A trader is at the helm of a ship docked there, or aboard with a stored ship they may use
   (`StoredHold`, #49). Docking fees go to the operating fund. It sells none of a good it has a goods contract
   out for: one load sold, bought back and sold again would drain the reward.
+- **Ship sales** (#35 7c, owner 2026-12-22): `ShipSales` (`ships/`), in a station's ready room. Stock above
+  `ScenarioShip.keep_in_stock` (not saved: reapplied each boot) is for sale at `hull_price`; wallet: theirs,
+  faction budget: the faction's. Sold back for 75% less damage, the station's again. No salaries: patrol pay
+  (`objectives/CLAUDE.md`).
 - **`Purse`** (`Galaxy.purse`): what each player's client is told about their own money and cargo, theirs alone.
   HUD: `BalanceLabel`, `TradeScreen`, `SupplyLabel` in `ui/hud/`.
 
@@ -55,6 +59,8 @@ Prices, recipe amounts, planet numbers, `SUPPLY_HOURS` and `minutes_per_budget` 
 - Whoever flies a ship may sell its cargo into their own wallet: ships have owners now (`ShipOwnership`, #46),
   but `Market.trade` doesn't check them at the helm.
 - No cap on a member's waiting requests.
+- A private ship (`owner_pilot_id`) and a captain's crew list are keyed by pilot ID: a player who dies and
+  respawns loses both (#35).
 - Leadership: a leader who leaves sets `leader_id` to 0, stranding waiting requests; and `Faction.leader_id` is a
   pilot ID, which a player who dies and spawns afresh loses.
 - `Faction.add_member` moves a character without `leave_faction` (no severance, service left behind).

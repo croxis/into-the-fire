@@ -128,6 +128,8 @@ rails_body = &"babylon_5"
 market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000})
 market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100})
 operating_funds = 100000
+hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 2, &"b5:ea_shuttle_cargo": 6})
+keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 28, &"b5:ea_shuttle_cargo": 3})
 economy_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_deckhy"]
@@ -225,7 +227,8 @@ market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
 operating_funds = 20000
 economy_body = &"io"
-hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3})
+hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3, &"b5:ea_shuttle_cargo": 6})
+keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3, &"b5:ea_shuttle_cargo": 3})
 
 [sub_resource type="Resource" id="Resource_freighter"]
 script = ExtResource("4_jdg3x")
@@ -312,7 +315,8 @@ rails_body = &"europa_station"
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 100})
 operating_funds = 20000
 economy_body = &"europa"
-hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
+hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 6})
+keep_in_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 
 [sub_resource type="Resource" id="Resource_ganymedecmd"]
 script = ExtResource("5_tgw0d")
@@ -356,7 +360,8 @@ rails_body = &"ganymede_station"
 market_stock = Dictionary[StringName, int]({&"b5:water": 600, &"b5:foodstuffs": 1000})
 operating_funds = 20000
 economy_body = &"ganymede"
-hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
+hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 6})
+keep_in_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 
 [sub_resource type="Resource" id="Resource_callistocmd"]
 script = ExtResource("5_tgw0d")
@@ -402,7 +407,8 @@ market_stock = Dictionary[StringName, int]({&"b5:water": 200, &"b5:foodstuffs": 
 operating_funds = 20000
 production_recipes = Array[StringName]([&"b5:make_luxury_foods"])
 economy_body = &"callisto"
-hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
+hangar_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 6})
+keep_in_stock = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 3})
 
 [resource]
 script = ExtResource("3_sol30")

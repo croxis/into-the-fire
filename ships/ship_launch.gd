@@ -25,13 +25,13 @@ static func request(carrier: Ship, sender: int, craft_id := 0) -> void:
 	if refusal:
 		Log.log(["Launch refused for ", player.name, " from ", carrier.name, ": ", refusal],
 				Log.MessageType.WARNING)
-		_tell(carrier, galaxy.zones.player_character(player.player_id), "Launch refused: " + refusal)
+		tell(carrier, galaxy.zones.player_character(player.player_id), "Launch refused: " + refusal)
 
 
 ## Tells [param who] (a player aboard [param carrier]) [param text] by comms
 ## (its HUD's CommsReplyLabel): why a launch was refused, such as a picked
 ## ship that someone else took first (their list then refreshes).
-static func _tell(carrier: Ship, who: Character, text: String) -> void:
+static func tell(carrier: Ship, who: Character, text: String) -> void:
 	if who == null or who.current_ship != carrier or not who.player_connected:
 		return
 	if who._plays_here():

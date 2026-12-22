@@ -43,6 +43,10 @@ class_name Ship
 ## Server: who owns it, who flies it, where it is based (ShipOwnership, #46);
 ## null: its faction's, nobody assigned, no home. Saved with its record.
 var ownership: ShipOwnership
+## Server: of each type (content ID: count), how many of its own stock a
+## station keeps and won't sell (ShipSales, economy slice 7c, #35), from its
+## scenario entry (ScenarioShip.keep_in_stock) on every boot. Not saved.
+var keep_in_stock: Dictionary[StringName, int] = {}
 
 @export var sensor: Sensor
 @onready var crew := $Crew
