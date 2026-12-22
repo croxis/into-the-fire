@@ -85,6 +85,7 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 		bodies[body.body_id] = true
 
 	var traded_at := {}  # Body ID -> the station trading for it: one, or its flows count twice.
+	var leaders := {}  # Faction name -> the crew member leading it: one at most.
 	for ship in scenario.ships:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)
 		if ship.economy_body != &"" and not bodies.has(ship.economy_body):
@@ -133,6 +134,12 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 		if ship.crew.filter(func(c: ScenarioCrew) -> bool: return c.captain).size() > 1:
 			errors.append("ship '%s': more than one captain" % label)
 		for crew in ship.crew:
+			if crew.leader:
+				var led: String = crew.faction if crew.faction else ship.faction
+				if leaders.has(led):
+					errors.append("faction '%s': more than one leader ('%s' and '%s')" % [
+							led, leaders[led], crew.name])
+				leaders[led] = crew.name
 			if crew.faction and not names.has(crew.faction):
 				errors.append("crew '%s' on '%s': unknown faction '%s'" % [crew.name, label, crew.faction])
 			elif crew.rank:
@@ -267,6 +274,10 @@ static func to_records(scenario: Scenario, content: ContentRegistry, registry: F
 			if crew.wing:
 				crew_rec.wing_carrier_id = record.object_id  # Its wing is in this ship's air group.
 			record.crew.append(crew_rec)
+			if crew.leader:
+				var led := registry.get_by_id(crew_rec.faction_id)
+				if led:
+					led.leader_id = crew_rec.pilot_id  # Members and leaders are pilot IDs (Economy).
 			if crew.captain:
 				record.ownership = ShipOwnership.for_faction(record.faction_id)
 				record.ownership.captain_pilot_id = crew_rec.pilot_id

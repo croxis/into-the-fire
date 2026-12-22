@@ -155,7 +155,7 @@ func relevant_for(character: Character) -> Array[Objective]:
 		if not o in out:
 			out.append(o)
 	if character.faction:
-		for o in board.open_for(character.faction, _galaxy.factions):
+		for o in board.open_for(character.faction, _galaxy.factions, character.wing_carrier_id):
 			if not o in out:
 				out.append(o)
 	return out
@@ -237,7 +237,8 @@ func claim_for_peer(peer: int, id: int) -> String:
 	var board := _galaxy.state.objectives
 	if not board.claimed_by(character.pilot_id).is_empty():
 		return "already holds an objective"
-	var refusal := board.claim(id, character.pilot_id, character.faction, _galaxy.factions)
+	var refusal := board.claim(id, character.pilot_id, character.faction, _galaxy.factions,
+			character.wing_carrier_id)
 	if not refusal:
 		Log.log([character.name, " took ", board.get_objective(id)], Log.MessageType.INFO)
 	return refusal

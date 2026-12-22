@@ -15,6 +15,10 @@ extends RefCounted
 ## claimed it; a goods contract pays whoever delivers, unit by unit (deliver).
 ## Whatever is left when it is over goes back to the account it came from.
 
+## The postings a carrier's own air group may claim whatever their faction (_in_scope).
+const AIR_GROUP_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.INTERCEPT,
+		Objective.Type.HYPERSPACE_PATROL]
+
 ## Emitted whenever [param objective] is posted, assigned or changes state or
 ## claims. One that is over has already left the board.
 signal changed(objective: Objective)
@@ -159,7 +163,8 @@ func size() -> int:
 
 ## Why [param pilot_id], whose faction is [param pilot_faction], may not claim
 ## objective [param id], or "" when the claim is made.
-func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegistry) -> String:
+func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegistry,
+		carrier_id := 0) -> String:
 	var o := get_objective(id)
 	if o == null:
 		return "no objective %d" % id
@@ -172,7 +177,7 @@ func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegi
 	if o.audience == Objective.Audience.ASSIGNED:
 		if pilot_id != o.assignee_id:
 			return "assigned to someone else"
-	elif not _in_scope(o, pilot_faction, registry):
+	elif not _in_scope(o, pilot_faction, registry, carrier_id):
 		return "not for that side"
 	if o.open_slots() == 0:
 		return "no slot left"
@@ -236,11 +241,11 @@ func expire(tick: int) -> void:
 
 
 ## The postings a character on [param faction]'s side could claim now.
-func open_for(faction: Faction, registry: FactionRegistry) -> Array[Objective]:
+func open_for(faction: Faction, registry: FactionRegistry, carrier_id := 0) -> Array[Objective]:
 	var out: Array[Objective] = []
 	for o: Objective in _objectives.values():
 		if o.audience == Objective.Audience.POSTED and o.state == Objective.State.OPEN \
-				and _in_scope(o, faction, registry):
+				and _in_scope(o, faction, registry, carrier_id):
 			out.append(o)
 	return out
 
@@ -356,12 +361,20 @@ static func _update_state(o: Objective) -> void:
 
 
 ## Whether [param faction] is the objective's side or below it; for one open to
-## outsiders, whether it isn't hostile to that side.
-static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry) -> bool:
+## outsiders, whether it isn't hostile to that side. A patrol or intercept a
+## carrier posts is also its own air group's, whatever their faction, unless
+## hostile: [param carrier_id] is the carrier whose air group the pilot is in
+## (Character.wing_carrier_id, set by the server; 0: none). Owner, 2026-12-22:
+## a Jovian station's Earthforce pilots fly its patrols.
+static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry,
+		carrier_id := 0) -> bool:
 	var side := registry.get_by_id(o.faction_id)
 	if faction == null or side == null:
 		return false
 	if o.open_to_outsiders and not Hostility.hostile(faction, side):
+		return true
+	if carrier_id != 0 and o.type in AIR_GROUP_TYPES and o.params.get("anchor_ship_id", 0) == carrier_id \
+			and not Hostility.hostile(faction, side):
 		return true
 	return faction == side or faction.is_a_parent(side)
 

@@ -67,13 +67,15 @@ static func consoles_of(ship: Ship) -> Array[Console]:
 	return out
 
 
-## The NPCs aboard [param ship] free to take a console: no console, and no
-## objective but a MAN_CONSOLE order.
+## The NPCs aboard [param ship] free to take a console: no console, no
+## objective but a MAN_CONSOLE order, and not a fighter pilot of an air group.
 static func available_crew(ship: Ship, board: ObjectiveBoard) -> Array[Character]:
 	var out: Array[Character] = []
 	for c in ship.get_crew():
 		if c.is_player() or c.is_queued_for_deletion() or c.current_console != null:
 			continue
+		if c.wing_carrier_id != 0:
+			continue  # A fighter pilot of an air group flies, never mans a console (Hyperion's helm).
 		if board and _busy(c, board):
 			continue
 		out.append(c)

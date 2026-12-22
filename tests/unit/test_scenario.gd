@@ -427,15 +427,100 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		parents[f.name] = f.parent
 	assert_eq_deep(parents, {
 		"Earth Alliance": "", "Earthforce": "Earth Alliance", "Babylon 5": "Earthforce", "Raiders": "",
-		"Io Station": "Earth Alliance",  # The trade station at Io, staffed by NPCs (2026-12-20).
-		"Jovian Colonies": "Earth Alliance"})  # Europa, Ganymede and Callisto stations (#33).
+		# Io's trade station is part of the Colonies, no faction of its own (owner, 2026-12-22).
+		"Jovian Colonies": "Earth Alliance"})  # Io, Europa, Ganymede and Callisto stations (#33).
 	var factions := ScenarioLoader.build_factions(sandbox)
-	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders"]:
+	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders", "Jovian Colonies"]:
 		var f := factions.find_by_name(faction_name)
 		assert_not_null(f, faction_name)
 		if f:
 			var joinable: bool = faction_name != "Raiders"
 			assert_eq(f.accept_players, joinable, "%s takes players: %s" % [faction_name, joinable])
+
+
+func test_sandbox_hyperion_guards_the_jovian_moons_for_earthforce() -> void:
+	# Owner, 2026-12-22: the Hyperion is Earthforce's, parked by Io Station
+	# (patrolling the moons itself is a later slice), with a captain on the
+	# bridge so its commander sends its Starfuries out, and Earthforce's general
+	# aboard as its leader.
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	galaxy.scenario_id = &"b5:sandbox"
+	assert_true(galaxy.start_new_world())
+	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
+	var hyperion := sol.get_node_or_null("ships/EASS Hyperion") as Ship
+	assert_not_null(hyperion, "the Hyperion is in Sol")
+	if hyperion == null:
+		return
+	var io := sol.get_node("ships/Io Trade Station") as Ship
+	assert_lt(hyperion.global_position.distance_to(io.global_position), 20000.0, "near Io Station")
+	assert_eq(hyperion.faction.resource_name, "Earthforce")
+	assert_not_null(hyperion.faction.doctrine, "Earthforce patrols")
+	assert_eq(galaxy.state.air_groups.pilots(hyperion.ship_id, "Hyperion Wing").size(), 3,
+			"three pilots for its Starfuries")
+	var bridge := hyperion.get_node("Consoles/Bridge") as Console
+	assert_not_null(bridge.occupant, "a captain on the bridge")
+	if bridge.occupant:
+		assert_eq(bridge.occupant.rank_name(), "Captain")
+	sol.fill_consoles()
+	for id in galaxy.state.air_groups.pilots(hyperion.ship_id, "Hyperion Wing"):
+		var pilot := galaxy.zones.character_by_pilot_id(id)
+		assert_null(pilot.current_console if pilot else null,
+				"its fighter pilots aren't seated at its consoles: they fly")
+	var helm := hyperion.get_node("Consoles/Helm") as Console
+	assert_not_null(helm.occupant, "a helmsman, so it stays parked")
+	if helm.occupant:
+		assert_eq(galaxy.state.air_groups.wing_of(helm.occupant.pilot_id), "")
+	var general: Character = null
+	for c in hyperion.get_crew():
+		if c.name.begins_with("General"):
+			general = c
+	assert_not_null(general, "Earthforce's general is aboard")
+	if general:
+		assert_eq(galaxy.factions.find_by_name("Earthforce").leader_id, general.pilot_id,
+				"and leads Earthforce")
+		assert_eq(general.faction.resource_name, "Earthforce")
+
+
+func test_sandbox_earth_alliance_players_start_at_any_station_below_it() -> void:
+	# Owner, 2026-12-22: the Hyperion is Earthforce's now, so the Earth Alliance
+	# has no ship of its own to start at: its players may start at any station
+	# of a faction below it.
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	galaxy.scenario_id = &"b5:sandbox"
+	assert_true(galaxy.start_new_world())
+	var names: Array = []
+	var points: Dictionary = galaxy.spawns.spawn_points(galaxy.factions.find_by_name("Earth Alliance"))
+	for system_name: String in points:
+		names.append_array(points[system_name])
+	for station in ["Babylon 5", "Io Trade Station", "Europa Trade Station"]:
+		assert_has(names, station)
+	assert_does_not_have(names, "EASS Hyperion", "stations only: not a ship below it")
+	var b5_points: Dictionary = galaxy.spawns.spawn_points(galaxy.factions.find_by_name("Babylon 5"))
+	var b5_names: Array = []
+	for system_name: String in b5_points:
+		b5_names.append_array(b5_points[system_name])
+	assert_has(b5_names, "EASS Hyperion", "Babylon 5's players still start at a ship above them")
+	assert_does_not_have(b5_names, "Io Trade Station", "but not at a station beside them")
+
+
+func test_a_crew_member_may_lead_their_faction_once() -> void:
+	var registry := ContentRegistry.new()
+	var scenario := Scenario.new()
+	scenario.factions.append(_faction("Earth Alliance", ""))
+	for i in 2:
+		var ship := ScenarioShip.new()
+		ship.ship_name = "Ship %d" % i
+		ship.faction = "Earth Alliance"
+		var crew := ScenarioCrew.new()
+		crew.name = "General %d" % i
+		crew.leader = true
+		ship.crew.append(crew)
+		scenario.ships.append(ship)
+	var problems := ScenarioLoader.validate(scenario, registry)
+	assert_true(Array(problems).any(func(p: String) -> bool: return "leader" in p),
+			"two leaders for one faction: %s" % [problems])
 
 
 func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
@@ -445,8 +530,8 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var wings := {}
 	for ship in sandbox.ships:
-		if ship.content_id == &"b5:ea_trade_station":
-			continue  # Its own wing: test_trade_station.gd.
+		if ship.content_id in [&"b5:ea_trade_station", &"b5:hyperion"]:
+			continue  # Their own wings: test_station_shuttles.gd, and the Hyperion's below.
 		for crew in ship.crew:
 			if crew.wing:
 				assert_eq(ship.content_id, &"b5:babylon_5", "%s is aboard Babylon 5" % crew.name)

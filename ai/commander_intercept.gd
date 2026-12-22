@@ -73,10 +73,10 @@ static func _stand_down(board: ObjectiveBoard, issuer_id: int, anchor: Ship, pos
 			if pilot == null or patrol.open_slots() == 0:
 				continue
 			board.release(posting.id, id)
-			if board.claim(patrol.id, id, pilot.faction, galaxy.factions) == "":
+			if board.claim(patrol.id, id, pilot.faction, galaxy.factions, pilot.wing_carrier_id) == "":
 				Log.log([pilot.name, " back on ", patrol], Log.MessageType.INFO)
 			else:
-				board.claim(posting.id, id, pilot.faction, galaxy.factions)  # Not taken: recall it below.
+				board.claim(posting.id, id, pilot.faction, galaxy.factions, pilot.wing_carrier_id)  # Not taken: recall it below.
 	CommanderPatrol.recall(board, issuer_id, anchor, posting, posting.claims.size())
 
 

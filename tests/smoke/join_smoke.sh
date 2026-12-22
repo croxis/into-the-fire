@@ -47,7 +47,7 @@ server_markers=(
 client_markers=(
 	"Connection Succeded"
 	"factions from server"
-	"First snapshot for EASS Hyperion"
+	"First snapshot for Auora_Starfury"
 	"Hangar choices from "
 	"Test player's trade answered: Done"
 	"Asking to launch ship "

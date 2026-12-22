@@ -101,7 +101,7 @@ func test_ships_come_back_where_they_were_from_a_station_on_rails_however_long_l
 	assert_true(first.start_new_world())
 	NetworkTime._tick = 5000
 	await Ticks.run(1, 5000)
-	var before := _hyperion_from_babylon_5(first)
+	var before := _hyperion_from_io_station(first)
 	assert_eq(WorldSave.save(first, store, 5001), OK)
 	remove_child(first)
 	first.free()
@@ -111,11 +111,11 @@ func test_ships_come_back_where_they_were_from_a_station_on_rails_however_long_l
 			WorldBuilder.load_now(paths, done)
 	assert_true(galaxy.continue_world(WorldSave.load_from(store)))
 	assert_eq(NetworkTime.tick, 5001, "no game time passes while it loads")
-	assert_almost_eq(_hyperion_from_babylon_5(galaxy), before, Vector3.ONE, "as far from the station as it was")
+	assert_almost_eq(_hyperion_from_io_station(galaxy), before, Vector3.ONE, "as far from the station as it was")
 
 
-func _hyperion_from_babylon_5(galaxy: Galaxy) -> Vector3:
-	var station: Ship = _named(galaxy, "Babylon 5")[0]
+func _hyperion_from_io_station(galaxy: Galaxy) -> Vector3:
+	var station: Ship = _named(galaxy, "Io Trade Station")[0]  # Both in Sol (owner, 2026-12-22).
 	return (_named(galaxy, "EASS Hyperion")[0] as Ship).global_position - station.global_position
 
 

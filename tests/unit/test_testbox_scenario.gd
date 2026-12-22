@@ -103,6 +103,37 @@ func test_players_join_babylon_5_and_it_has_no_wing_factions() -> void:
 	assert_true(_scenario().arena_systems.is_empty(), "no arena")
 
 
+func test_io_station_is_part_of_the_jovian_colonies_which_players_may_join() -> void:
+	# Owner, 2026-12-22: Io's station merged into the Jovian Colonies (no faction
+	# of its own), which take players and patrol by Io's old doctrine.
+	var factions := ScenarioLoader.build_factions(_scenario())
+	assert_null(factions.find_by_name("Io Station"), "no Io Station faction")
+	var colonies := factions.find_by_name("Jovian Colonies")
+	assert_not_null(colonies)
+	if colonies == null:
+		return
+	assert_true(colonies.accept_players, "players may join the Jovian Colonies")
+	assert_not_null(colonies.doctrine, "the Colonies' stations patrol")
+	if colonies.doctrine:
+		assert_eq(colonies.doctrine.minimum_patrol_fighters, 3)
+	var earthforce := factions.find_by_name("Earthforce")
+	assert_not_null(earthforce, "Earthforce, for the moon stations' pilots")
+	if earthforce:
+		assert_eq(earthforce.parent_faction, factions.find_by_name("Earth Alliance"))
+
+
+func test_a_jovian_colonies_player_may_start_at_io_or_a_moon_station() -> void:
+	_build()
+	var colonies := galaxy.factions.find_by_name("Jovian Colonies")
+	var points: Dictionary = galaxy.spawns.spawn_points(colonies)
+	var names: Array = []
+	for system_name: String in points:
+		names.append_array(points[system_name])
+	for station in ["Io Trade Station", "Europa Trade Station", "Ganymede Trade Station",
+			"Callisto Trade Station"]:
+		assert_has(names, station, "the Colonies' players may start at %s" % station)
+
+
 func test_babylon_5s_air_group_is_four_empty_wings_players_pick_from() -> void:
 	# Owner, 2026-12-16: no NPC pilots (the wings are for players, as before),
 	# and players pick their wing at join, as in PvE.

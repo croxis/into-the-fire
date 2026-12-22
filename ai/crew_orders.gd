@@ -111,7 +111,8 @@ static func break_off_for_intercept(character: Character, galaxy: Galaxy) -> boo
 	if patrol == null or patrol.type != Objective.Type.PATROL or character.faction == null:
 		return false
 	var board := galaxy.state.objectives
-	var engage := _best_of(character, board.open_for(character.faction, galaxy.factions).filter(
+	var engage := _best_of(character, board.open_for(character.faction, galaxy.factions,
+			character.wing_carrier_id).filter(
 			func(o: Objective) -> bool: return o.type == Objective.Type.INTERCEPT), galaxy)
 	if engage == null:
 		return false
@@ -144,7 +145,8 @@ static func claim_assigned(character: Character, galaxy: Galaxy) -> bool:
 static func claim_posted(character: Character, galaxy: Galaxy) -> bool:
 	if character.faction == null:
 		return false
-	var best := _best_of(character, galaxy.state.objectives.open_for(character.faction, galaxy.factions), galaxy)
+	var best := _best_of(character, galaxy.state.objectives.open_for(character.faction, galaxy.factions,
+			character.wing_carrier_id), galaxy)
 	return best != null and _claim(character, best, galaxy) != null
 
 
@@ -164,7 +166,7 @@ static func _best_of(character: Character, options: Array, galaxy: Galaxy) -> Ob
 ## Claims [param objective] for [param character]; null when refused.
 static func _claim(character: Character, objective: Objective, galaxy: Galaxy) -> Objective:
 	var refusal := galaxy.state.objectives.claim(objective.id, character.pilot_id, character.faction,
-			galaxy.factions)
+			galaxy.factions, character.wing_carrier_id)
 	if refusal:
 		Log.log([character.name, " could not claim ", objective, ": ", refusal], Log.MessageType.WARNING)
 		return null

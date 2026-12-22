@@ -227,11 +227,18 @@ func spawn_points_for(faction: Faction) -> Array:
 	return names
 
 
-## Server: the nearest capital ship or station here on [param pilot]'s side to
-## [param destroyed], not counting it, or null: where the crew of a destroyed
-## ship respawn. [param destroyed] is still listed here: it is only queued for
-## freeing.
+## Server: where the crew of a destroyed ship respawn: a pilot's own air
+## group's carrier when it is here and not hostile (a Jovian station's
+## Earthforce pilots, owner 2026-12-22), else the nearest capital ship or station
+## here on [param pilot]'s side to [param destroyed], not counting it, or null.
+## [param destroyed] is still listed here: it is only queued for freeing.
 func nearest_carrier_for(pilot: Character, destroyed: Ship) -> Ship:
+	if pilot.wing_carrier_id != 0:
+		for target in get_ships():
+			if target.ship_id == pilot.wing_carrier_id and target != destroyed \
+					and not target.is_queued_for_deletion() and target.has_launch_bays() \
+					and not Hostility.hostile(pilot.faction, target.faction):
+				return target
 	return nearest_carrier_on_side(pilot.faction, destroyed)
 
 
@@ -271,11 +278,15 @@ func add_ghost(marker: GhostMarker) -> void:
 	ghosts.add_child(marker)
 
 
-## Whether [param ship] is on [param faction]'s side: its own faction or one
-## above it.
+## Whether [param ship] is on [param faction]'s side, as a place to start or
+## come back to: its own faction or one above it, or a station of a faction
+## below it (owner, 2026-12-22: the Sandbox's Earth Alliance players start at
+## any station in the alliance).
 static func _on_side(ship: Ship, faction: Faction) -> bool:
 	var side := ship.faction
-	return side != null and (side == faction or faction.is_a_parent(side))
+	if side == null:
+		return false
+	return side == faction or faction.is_a_parent(side) or (ship.is_station and side.is_a_parent(faction))
 
 
 ## Server: NPC crew aboard each ship here take its free consoles.

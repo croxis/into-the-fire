@@ -152,6 +152,30 @@ func test_respawn_picks_nearest_own_side_capital() -> void:
 	assert_eq(system.nearest_carrier_for(pilot, dying), near)
 
 
+func test_respawn_goes_back_to_the_pilots_own_carrier_first() -> void:
+	# Owner, 2026-12-22: a Jovian station's Earthforce pilots are in its air
+	# group, though the station (Jovian Colonies) is not on Earthforce's side.
+	var registry := FactionRegistry.new()
+	var t := _playtest_tree(registry)
+	var colonies := registry.create("Jovian Colonies", true, false, t.ea)
+	var earthforce := registry.create("Earthforce", true, false, t.ea)
+	var system := _system()
+	var dying := _ship_in(system, registry, earthforce, "", 0)
+	var hyperion := _ship_in(system, registry, earthforce, "", 1000)
+	hyperion.is_capital = true
+	var station := _ship_in(system, registry, colonies, "", 9000)
+	station.is_station = true
+	station.ship_id = 42
+	var pilot := _pilot(registry, earthforce)
+	assert_eq(system.nearest_carrier_for(pilot, dying), hyperion, "no air group: the nearest on its side")
+	pilot.wing_carrier_id = 42
+	assert_eq(system.nearest_carrier_for(pilot, dying), station, "its own carrier, though farther")
+	var narn := registry.create("Narn Regime")
+	narn.relations[earthforce.faction_id] = -10
+	station.faction_id = narn.faction_id
+	assert_eq(system.nearest_carrier_for(pilot, dying), hyperion, "never a carrier turned hostile")
+
+
 func test_a_ghost_replaces_an_older_one_of_the_same_ship() -> void:
 	var system := _system()
 	var contacts := ContactLog.new(1.0 / 60.0)

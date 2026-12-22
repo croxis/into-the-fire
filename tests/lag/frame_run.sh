@@ -7,7 +7,8 @@
 #
 # A dedicated server and two test players in Babylon 5, all with --frame-log
 # (boot/frame_probe.gd), each player behind its own lag_proxy.py: "Watcher"
-# launches from EASS Hyperion and coasts; "Mover" launches from Babylon 5 with
+# launches from Babylon 5 too (the Hyperion is at Io since 2026-12-22) and
+# coasts; "Mover" launches from Babylon 5 with
 # MOVER FLAGS (default --fly --fire). tests/lag/frame_compare.py then lines the
 # clients' drawn offsets up with the server's by tick. Examples:
 #   frame_run.sh 50 60                  pattern and fire beside B5
@@ -38,7 +39,7 @@ timeout -k 5 $((seconds + 10)) "$GODOT" --headless --path . --server --pause-whe
 server=$!
 sleep 3
 timeout -k 5 "$seconds" "$GODOT" --headless --path . --testplayer --port=$((port + 1)) --name=Watcher \
-	--faction="Babylon 5" --spawn-at="EASS Hyperion" --launch --frame-log > "$logs/watcher.log" 2>&1 &
+	--faction="Babylon 5" --spawn-at="Babylon 5" --launch --frame-log > "$logs/watcher.log" 2>&1 &
 watcher=$!
 timeout -k 5 "$seconds" "$GODOT" --headless --path . --testplayer --port=$((port + 2)) --name=Mover \
 	--faction="Babylon 5" --spawn-at="Babylon 5" --launch --frame-log "${mover_flags[@]}" \

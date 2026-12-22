@@ -34,7 +34,7 @@ func _world() -> Galaxy:
 	return galaxy
 
 
-## The sandbox's Hyperion, a carrier in Ran.
+## The sandbox's Hyperion, a carrier by Io Station in Sol.
 func _hyperion(galaxy: Galaxy) -> Ship:
 	for system in galaxy.zones.systems():
 		for ship in system.get_ships():

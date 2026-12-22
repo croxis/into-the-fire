@@ -42,6 +42,28 @@ func test_a_posting_is_open_to_its_side_and_the_factions_below_it() -> void:
 			"not the side above the issuer's")
 
 
+func test_a_carriers_air_group_may_claim_its_patrols_whatever_their_faction() -> void:
+	# Owner, 2026-12-22: the Jovian stations' Earthforce pilots fly the station's
+	# patrols, though Earthforce sits beside the Jovian Colonies, not below.
+	var ea := registry.find_by_name("Earth Alliance")
+	var colonies := registry.create("Jovian Colonies", true, false, ea)
+	var earthforce := registry.create("Earthforce", true, false, ea)
+	const STATION := 7
+	var patrol := board.post(Objective.Type.PATROL, COMMANDER, colonies.faction_id, 3,
+			{"route": [Vector3(1000, 0, 0)], "anchor_ship_id": STATION}, "Patrol near Europa")
+	assert_does_not_have(board.open_for(earthforce, registry), patrol, "not their side's on its own")
+	assert_has(board.open_for(earthforce, registry, STATION), patrol, "but their carrier's")
+	assert_does_not_have(board.open_for(earthforce, registry, STATION + 1), patrol, "not another carrier's")
+	assert_ne(board.claim(patrol.id, ALPHA_1, earthforce, registry), "", "checked: no carrier, no claim")
+	assert_eq(board.claim(patrol.id, ALPHA_1, earthforce, registry, STATION), "")
+	narn.relations[colonies.faction_id] = -10
+	assert_ne(board.claim(patrol.id, NARN_PILOT, narn, registry, STATION), "",
+			"never a side hostile to the poster's, even aboard")
+	var dock := board.post(Objective.Type.DOCK, COMMANDER, colonies.faction_id, 1,
+			{"carrier_id": STATION, "anchor_ship_id": STATION}, "Dock")
+	assert_does_not_have(board.open_for(earthforce, registry, STATION), dock, "patrols and intercepts only")
+
+
 func test_claims_fill_a_posting_and_releases_reopen_it() -> void:
 	var patrol := _patrol(2)
 	assert_eq(board.claim(patrol.id, ALPHA_1, aircrew, registry), "")

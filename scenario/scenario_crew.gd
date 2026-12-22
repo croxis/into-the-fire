@@ -16,3 +16,7 @@ extends Resource
 ## The ship's captain (economy slice 7a, #35): sets who may use its consoles
 ## (ShipCaptain). At most one per ship; none: the highest rank aboard.
 @export var captain := false
+## Leads their faction (Faction.leader_id): approves its waiting spends
+## (Economy). At most one per faction. Sandbox: Earthforce's general (owner,
+## 2026-12-22).
+@export var leader := false

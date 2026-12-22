@@ -59,15 +59,48 @@ func test_each_jovian_station_starts_with_six_shuttles_and_three_pilots() -> voi
 		var galaxy := _world(id)
 		for station_name in JOVIAN:
 			var station := _station(galaxy, station_name)
-			assert_eq(_kept(station), SIX, "%s: %s's shuttles" % [id, station_name])
-			var pilots := station.get_crew().filter(func(c: Character) -> bool:
-				return galaxy.state.air_groups.wing_of(c.pilot_id) != "")
-			assert_eq(pilots.size(), 3, "%s: %s has a pilot for each" % [id, station_name])
+			var kept := _kept(station)
+			assert_eq(kept.count(SHUTTLE), 6, "%s: %s's shuttles" % [id, station_name])
+			var colonists := station.get_crew().filter(func(c: Character) -> bool:
+				return galaxy.state.air_groups.wing_of(c.pilot_id) != "" \
+						and c.faction.resource_name == "Jovian Colonies")
+			assert_eq(colonists.size(), 3, "%s: %s has a pilot for each" % [id, station_name])
 		var io := _station(galaxy, "Io Trade Station")
 		var io_kept := _kept(io)
 		assert_eq(io_kept.count(&"b5:aurora_starfury"), 3, "%s: Io's patrol fighters" % id)
 		assert_eq(io_kept.count(SHUTTLE), 6, "%s: Io's shuttles" % id)
 		assert_eq(io_kept.size(), 9, "%s: nothing else at Io" % id)
+		remove_child(galaxy)
+		galaxy.free()
+
+
+func test_each_jovian_station_has_three_earthforce_starfuries_and_pilots() -> void:
+	# Owner, 2026-12-22: every station without Starfuries gets three, kept (not
+	# for sale), and three Earthforce pilots to fly its patrol. They are listed
+	# before the shuttles, so a pilot launching for a patrol takes a Starfury.
+	for id: StringName in [&"b5:testbox", &"b5:sandbox"]:
+		var scenario := load(Content.path_of(id)) as Scenario
+		for entry in scenario.ships:
+			if entry.ship_name in JOVIAN:
+				assert_eq(entry.keep_in_stock.get(&"b5:aurora_starfury", 0), 3,
+						"%s: %s keeps its Starfuries" % [id, entry.ship_name])
+		var galaxy := _world(id)
+		for station_name in JOVIAN:
+			var station := _station(galaxy, station_name)
+			assert_eq(_kept(station).count(&"b5:aurora_starfury"), 3, "%s: %s" % [id, station_name])
+			var pilots := station.get_crew().filter(func(c: Character) -> bool:
+				return galaxy.state.air_groups.wing_of(c.pilot_id) != "" \
+						and c.faction.resource_name == "Earthforce")
+			assert_eq(pilots.size(), 3, "%s: %s's Earthforce pilots" % [id, station_name])
+			if pilots.is_empty():
+				continue
+			assert_eq(pilots[0].wing_carrier_id, station.ship_id,
+					"in the station's air group, so they may claim its patrols (ObjectiveBoard._in_scope)")
+			var picked := ShipLaunch.pick_craft(station, pilots[0])
+			var record := picked.get("record") as ObjectRecord
+			assert_not_null(record, "%s: %s's pilot may take one: %s" % [id, station_name, picked])
+			if record:
+				assert_eq(record.content_id, &"b5:aurora_starfury", "a patrol launches a Starfury")
 		remove_child(galaxy)
 		galaxy.free()
 
@@ -81,4 +114,6 @@ func test_a_continued_world_is_not_stocked_again() -> void:
 	add_child_autofree(back)
 	back.scenario_id = &"b5:testbox"
 	assert_true(back.continue_world(WorldSave.load_from(store)))
-	assert_eq(_kept(_station(back, "Europa Trade Station")), SIX, "the saved six, not twelve")
+	var kept := _kept(_station(back, "Europa Trade Station"))
+	assert_eq(kept.count(SHUTTLE), 6, "the saved six shuttles, not twelve")
+	assert_eq(kept.size(), 9, "and its three Starfuries, not six")

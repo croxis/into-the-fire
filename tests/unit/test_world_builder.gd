@@ -125,11 +125,16 @@ func test_a_scenarios_rules_come_from_it_not_from_the_system() -> void:
 	plain.free()
 
 
-func test_free_ships_start_beside_babylon_5_moving_with_it() -> void:
+func test_free_ships_start_beside_their_body_moving_with_it() -> void:
+	# The Hyperion waits by Io Station (owner, 2026-12-22; it was beside B5).
 	galaxy.start_new_world()
-	var ran := galaxy.zones.system_for_content(&"b5:ran")
-	var hyperion: Ship = ran.get_ships().filter(func(s: Ship) -> bool: return s.name == "EASS Hyperion")[0]
+	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
+	var found := sol.get_ships().filter(func(s: Ship) -> bool: return s.name == "EASS Hyperion")
+	assert_eq(found.size(), 1, "the Hyperion is in Sol")
+	if found.is_empty():
+		return
+	var hyperion: Ship = found[0]
 	var t := System.seconds_at(NetworkTime.tick)
-	var b5 := ran.ephemeris.position_of(&"babylon_5", t)
-	assert_almost_eq(hyperion.position - b5, Vector3(0, 0, -5800), Vector3.ONE * 1e-3, "off the bays, ahead on -Z")
-	assert_almost_eq(hyperion.linear_velocity, ran.ephemeris.velocity_of(&"babylon_5", t), Vector3.ONE * 1e-6)
+	var io := sol.ephemeris.position_of(&"io_station", t)
+	assert_almost_eq(hyperion.position - io, Vector3(5000, 0, 0), Vector3.ONE * 1e-3, "5 km off Io Station")
+	assert_almost_eq(hyperion.linear_velocity, sol.ephemeris.velocity_of(&"io_station", t), Vector3.ONE * 1e-6)

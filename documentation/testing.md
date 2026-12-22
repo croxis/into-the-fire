@@ -110,7 +110,7 @@ of a join to appear in the logs:
 | Server log | Client log |
 | --- | --- |
 | Server hosted, Test Player authenticated, pilot created in Babylon 5 | Connection succeeded, factions received |
-| Interest: the peer knows some ships | First snapshot for EASS Hyperion |
+| Interest: the peer knows some ships | First snapshot for Auora_Starfury (Babylon 5's patrol) |
 | Launching Test Player, first input applied, spawn complete | Asking to launch, the Starfury spawned |
 
 "First input from Test Player applied" is the strongest check: it means the client spawned its new
@@ -355,7 +355,7 @@ The proxy can also go in front of a game you play in a window: run it, start `--
 A client draws other ships, and their shots, relative to the body they move with (`FrameShift`,
 `documentation/star_systems.md`). `tests/lag/frame_run.sh` checks that from two clients at once: a
 dedicated server in Sandbox (Ran) and two test players, each behind its own lag proxy. "Watcher" launches
-from EASS Hyperion and coasts; "Mover" launches from Babylon 5 and flies, by default `--fly --fire`:
+from Babylon 5 (the Hyperion has been at Io since 2026-12-22) and coasts; "Mover" launches from Babylon 5 and flies, by default `--fly --fire`:
 
 ```bash
 GODOT=$GODOT tests/lag/frame_run.sh 50 60
