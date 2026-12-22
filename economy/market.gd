@@ -24,6 +24,11 @@ var hold: CargoHold:
 		if _hold == null and object:
 			_hold = object.cargo
 		return _hold
+	set(value):
+		_hold = value
+## Server: the planet whose orbital trade station this is (economy slice 5),
+## moving its stock each economy tick; null for none. Set by the WorldBuilder.
+var planet: PlanetMarket
 var _hold: CargoHold
 var _shown := {}  # Clients: the offers the server sent.
 var _goods := {}  # Good ID -> Good, read once: offers are made every network frame.

@@ -186,7 +186,8 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 					entry.spend_approval_over)
 	for i in _scenario.ships.size():
 		var entry := _scenario.ships[i]
-		if entry.market_targets.is_empty() and entry.operating_funds == 0 and entry.production_recipes.is_empty():
+		if entry.market_targets.is_empty() and entry.operating_funds == 0 and entry.production_recipes.is_empty() \
+				and entry.economy_body == &"":
 			continue
 		for object in placed:
 			# to_records hands out IDs in the scenario's order from 1, and saves keep them.
@@ -197,8 +198,14 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 			economy.ledger.open_with(Account.Owner.STATION, object.ship_id, entry.operating_funds,
 					Account.FUND_OPERATING)
 			var market := object.get_component(Market) as Market
+			if market == null and entry.economy_body != &"":
+				Log.log([object.name, " trades for ", entry.economy_body, " but has no market"], Log.MessageType.WARNING)
 			if market:
 				market.open(entry.market_targets, entry.market_stock)
+				var body := _body_economy(entry.economy_body)
+				if body:
+					market.planet = PlanetMarket.new(body, market, economy.ledger, market.fund())
+					market.planet.open()
 			# After the records: a saved cycle of the same recipe carries on.
 			var modules := object.get_components(Production)
 			for m in modules.size():
@@ -207,6 +214,16 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 			if entry.production_recipes.size() > modules.size():
 				Log.log([object.name, " has ", modules.size(), " production modules for ",
 						entry.production_recipes.size(), " recipes"], Log.MessageType.WARNING)
+
+
+## The scenario's economy of body [param id], or null (none, or empty id).
+func _body_economy(id: StringName) -> BodyEconomy:
+	if id == &"":
+		return null
+	for body in _scenario.bodies:
+		if body.body_id == id:
+			return body
+	return null
 
 
 ## Where system [param id], round star [param star], is in hyperspace: where

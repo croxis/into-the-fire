@@ -21,6 +21,16 @@ const MIN_VOLUME_M3 := 0.001
 @export var min_price := 1
 @export var max_price := 1
 
+## Planets (economy slice 5, #33): units one person of a body's population
+## uses in an hour of game time (BodyEconomy demand). 0: nobody needs it.
+@export var need_per_capita_hour := 0.0
+## Units one person makes in an hour of game time on a body with resource_tag,
+## before the body's efficiency (BodyEconomy supply).
+@export var output_per_capita_hour := 0.0
+## The body resource tag it is made from (Europa's water_ice: water); empty:
+## no body makes it, only recipes.
+@export var resource_tag: StringName
+
 
 ## The price of one unit where [param stock] units are held against a target
 ## of [param target] (X4 linear pricing, slice 3): max_price when empty,
@@ -42,6 +52,8 @@ func problems() -> PackedStringArray:
 		out.append("min price %d is below 1" % min_price)
 	elif min_price > base_price:
 		out.append("min price %d is above base price %d" % [min_price, base_price])
+	if need_per_capita_hour < 0.0 or output_per_capita_hour < 0.0:
+		out.append("per-capita need and output can't be negative")
 	if max_price < base_price:
 		out.append("max price %d is below base price %d" % [max_price, base_price])
 	return out

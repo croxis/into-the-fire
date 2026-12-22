@@ -52,6 +52,25 @@ func test_a_stations_market_opens_as_the_scenario_says() -> void:
 	assert_eq(_market().fund().balance, 3000)
 
 
+func test_a_planets_station_trades_for_its_people() -> void:
+	var io := BodyEconomy.new()
+	io.body_id = &"io"
+	io.population = 10_000
+	scenario.bodies = [io]
+	scenario.ships[0].economy_body = &"io"
+	_build()
+	assert_not_null(_market().planet, "its stock follows Io's people")
+	assert_eq(_market().planet.body, io)
+	assert_eq(_market().planet.fund, _market().fund())
+	assert_gt(_market().hold.target(&"b5:foodstuffs"), 0, "Io wants food")
+	assert_eq(_market().hold.target(&"b5:water"), 100, "the scenario's water target, larger than Io's")
+
+
+func test_a_station_without_a_planet_has_none() -> void:
+	_build()
+	assert_null(_market().planet)
+
+
 func test_a_faction_starts_with_money_and_who_may_spend_it() -> void:
 	_build()
 	var ea := galaxy.factions.find_by_name("Earth Alliance")

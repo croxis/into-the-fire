@@ -94,7 +94,7 @@ func test_the_sandbox_and_testbox_have_it_by_the_gate_at_io() -> void:
 		var scenario: Scenario = load("res://content/scenarios/%s.tres" % id)
 		assert_eq(ScenarioLoader.validate(scenario, Content.registry), PackedStringArray())
 		var found := scenario.ships.filter(func(e: ScenarioShip) -> bool:
-			return e.content_id == &"b5:ea_trade_station")
+			return e.content_id == &"b5:ea_trade_station" and e.rails_body == &"io_station")
 		assert_eq(found.size(), 1, id)
 		if found.is_empty():
 			continue

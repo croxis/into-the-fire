@@ -22,6 +22,10 @@ extends Resource
 ## Content IDs of the systems to load, e.g. b5:ran.
 @export var systems: Array[StringName] = []
 @export var ships: Array[ScenarioShip] = []
+## Planets' and moons' economies, one per body ID (economy slice 5): their
+## population and resource tags. A station trades for one by its
+## ScenarioShip.economy_body.
+@export var bodies: Array[BodyEconomy] = []
 ## Play-testing rules, by system content ID (they must be in systems), so a
 ## real system such as Ran stays plain in other scenarios (owner, 2026-12-06):
 ## systems whose wings fight each other (System.arena), and those where

@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://systems/body_look.gd" id="4_look"]
 [ext_resource type="Resource" path="res://systems/sol/jupiter_look.tres" id="5_jupiter"]
 [ext_resource type="Resource" path="res://systems/sol/io_look.tres" id="6_io"]
+[ext_resource type="Resource" path="res://systems/sol/europa_look.tres" id="7_europa"]
+[ext_resource type="Resource" path="res://systems/sol/ganymede_look.tres" id="8_ganymede"]
+[ext_resource type="Resource" path="res://systems/sol/callisto_look.tres" id="9_callisto"]
 
 [node name="System" unique_id=725850945 instance=ExtResource("1_8n5sg")]
 celestial_system_id = &"b5:sol"
@@ -23,5 +26,8 @@ body_scenes = Dictionary[StringName, PackedScene]({
 })
 body_looks = Dictionary[StringName, ExtResource("4_look")]({
 &"jupiter": ExtResource("5_jupiter"),
-&"io": ExtResource("6_io")
+&"io": ExtResource("6_io"),
+&"europa": ExtResource("7_europa"),
+&"ganymede": ExtResource("8_ganymede"),
+&"callisto": ExtResource("9_callisto")
 })

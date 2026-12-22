@@ -149,6 +149,39 @@ func test_a_ship_is_on_rails_or_near_a_body_not_both() -> void:
 	assert_eq(ScenarioLoader.validate(s, content).size(), 1)
 
 
+func test_a_stations_planet_must_be_listed_once() -> void:
+	var s := _scenario()
+	var station := _ship("Shop", "Earth Alliance")
+	station.economy_body = &"europa"
+	s.ships.assign([station])
+	assert_eq(ScenarioLoader.validate(s, content),
+			PackedStringArray(["ship 'Shop': trades for body 'europa', which has no economy in the scenario"]))
+	var europa := BodyEconomy.new()
+	europa.body_id = &"europa"
+	europa.population = -1
+	s.bodies.assign([europa, europa])
+	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray([
+			"body 'europa': population is below 0", "body 'europa': population is below 0",
+			"body 'europa' has two economies"]))
+
+
+func test_one_station_trades_for_a_body_and_its_tuning_makes_sense() -> void:
+	var s := _scenario()
+	var europa := BodyEconomy.new()
+	europa.body_id = &"europa"
+	europa.stock_hours = -1.0
+	europa.full_efficiency_population = 1
+	s.bodies.assign([europa])
+	var a := _ship("A", "Earth Alliance")
+	a.economy_body = &"europa"
+	var b := _ship("B", "Earth Alliance")
+	b.economy_body = &"europa"
+	s.ships.assign([a, b])
+	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray([
+			"body 'europa': stock hours are below 0", "body 'europa': full efficiency population must be over 1",
+			"ship 'B': body 'europa' already trades at 'A'"]))
+
+
 func test_unknown_factions_on_ships_and_crew() -> void:
 	var s := _scenario()
 	var ship := _ship("Narn cruiser", "Narn Regime")
@@ -384,7 +417,8 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		parents[f.name] = f.parent
 	assert_eq_deep(parents, {
 		"Earth Alliance": "", "Earthforce": "Earth Alliance", "Babylon 5": "Earthforce", "Raiders": "",
-		"Io Station": "Earth Alliance"})  # The trade station at Io, staffed by NPCs (2026-12-20).
+		"Io Station": "Earth Alliance",  # The trade station at Io, staffed by NPCs (2026-12-20).
+		"Jovian Colonies": "Earth Alliance"})  # Europa, Ganymede and Callisto stations (#33).
 	var factions := ScenarioLoader.build_factions(sandbox)
 	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders"]:
 		var f := factions.find_by_name(faction_name)

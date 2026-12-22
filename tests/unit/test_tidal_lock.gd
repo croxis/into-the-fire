@@ -76,13 +76,15 @@ func test_a_held_locked_body_still_faces_its_parent_with_a_proper_axis() -> void
 	assert_eq(basis, e.orientation_of(&"moon", 0.0), "held: it does not turn")
 
 
-func test_io_and_epsilon_iiis_moon_are_locked_and_the_rest_are_not() -> void:
+func test_jupiters_moons_and_epsilon_iiis_moon_are_locked_and_the_rest_are_not() -> void:
 	var sol := load(Content.path_of(&"b5:sol")) as CelestialSystem
 	var ran := load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem
-	assert_true(sol.find(&"io").tidal_lock)
-	assert_true(ran.find(&"epsilon_iii_moon").tidal_lock)
+	var locked := [&"io", &"europa", &"ganymede", &"callisto", &"epsilon_iii_moon"]
+	for id: StringName in locked:
+		var body := sol.find(id) if sol.find(id) else ran.find(id)
+		assert_true(body.tidal_lock, "%s is locked" % id)
 	for body in sol.bodies + ran.bodies:
-		if body.id not in [&"io", &"epsilon_iii_moon"]:
+		if body.id not in locked:
 			assert_false(body.tidal_lock, "%s spins as it is" % body.id)
 
 

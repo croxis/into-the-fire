@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://c4ytnxgaketv7" path="res://scenario/scenario.gd" id="3_sol30"]
 [ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
+[ext_resource type="Script" uid="uid://c4pf4fe1jjubp" path="res://economy/body_economy.gd" id="6_body"]
 
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
@@ -127,6 +128,7 @@ rails_body = &"babylon_5"
 market_targets = Dictionary[StringName, int]({&"b5:water": 5000, &"b5:luxury_foods": 1000})
 market_stock = Dictionary[StringName, int]({&"b5:water": 500, &"b5:luxury_foods": 100})
 operating_funds = 100000
+economy_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_deckhy"]
 script = ExtResource("5_tgw0d")
@@ -222,7 +224,7 @@ rails_body = &"io_station"
 market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 200})
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
 operating_funds = 20000
-production_recipes = Array[StringName]([&"b5:make_foodstuffs"])
+economy_body = &"io"
 
 [sub_resource type="Resource" id="Resource_freighter"]
 script = ExtResource("4_jdg3x")
@@ -234,11 +236,124 @@ rotation_degrees = Vector3(0, 20, 0)
 faction = "Io Station"
 near_body = &"io_station"
 
+[sub_resource type="Resource" id="Resource_jovianfaction"]
+script = ExtResource("1_aa56t")
+name = "Jovian Colonies"
+parent = "Earth Alliance"
+ranks = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_body_io"]
+script = ExtResource("6_body")
+body_id = &"io"
+population = 10000
+
+[sub_resource type="Resource" id="Resource_body_europa"]
+script = ExtResource("6_body")
+body_id = &"europa"
+population = 200000
+resource_tags = Array[StringName]([&"water_ice"])
+
+[sub_resource type="Resource" id="Resource_body_ganymede"]
+script = ExtResource("6_body")
+body_id = &"ganymede"
+population = 50000
+
+[sub_resource type="Resource" id="Resource_body_callisto"]
+script = ExtResource("6_body")
+body_id = &"callisto"
+population = 5000
+
+[sub_resource type="Resource" id="Resource_body_babylon_5"]
+script = ExtResource("6_body")
+body_id = &"babylon_5"
+population = 250000
+unmodelled = Array[StringName]([&"b5:foodstuffs"])
+
+[sub_resource type="Resource" id="Resource_europacmd"]
+script = ExtResource("5_tgw0d")
+name = "Cmdr Elena Marsh"
+rank = "Commander"
+console = NodePath("Consoles/StationCommand")
+
+[sub_resource type="Resource" id="Resource_europadeck"]
+script = ExtResource("5_tgw0d")
+name = "Lt Tomas Reyes"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_europastation"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:ea_trade_station"
+ship_name = "Europa Trade Station"
+system = &"b5:sol_system"
+rotation_degrees = Vector3(0, 200, 0)
+faction = "Jovian Colonies"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_europacmd"), SubResource("Resource_europadeck")])
+rails_body = &"europa_station"
+market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 100})
+operating_funds = 20000
+economy_body = &"europa"
+
+[sub_resource type="Resource" id="Resource_ganymedecmd"]
+script = ExtResource("5_tgw0d")
+name = "Cmdr Ade Okonkwo"
+rank = "Commander"
+console = NodePath("Consoles/StationCommand")
+
+[sub_resource type="Resource" id="Resource_ganymededeck"]
+script = ExtResource("5_tgw0d")
+name = "Lt Priya Raman"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_ganymedestation"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:ea_trade_station"
+ship_name = "Ganymede Trade Station"
+system = &"b5:sol_system"
+rotation_degrees = Vector3(0, 160, 0)
+faction = "Jovian Colonies"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_ganymedecmd"), SubResource("Resource_ganymededeck")])
+rails_body = &"ganymede_station"
+market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 1000})
+market_stock = Dictionary[StringName, int]({&"b5:water": 600, &"b5:foodstuffs": 300})
+operating_funds = 20000
+production_recipes = Array[StringName]([&"b5:make_foodstuffs"])
+economy_body = &"ganymede"
+
+[sub_resource type="Resource" id="Resource_callistocmd"]
+script = ExtResource("5_tgw0d")
+name = "Cmdr Johan Lind"
+rank = "Commander"
+console = NodePath("Consoles/StationCommand")
+
+[sub_resource type="Resource" id="Resource_callistodeck"]
+script = ExtResource("5_tgw0d")
+name = "Lt Rosa Delgado"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_callistostation"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:ea_trade_station"
+ship_name = "Callisto Trade Station"
+system = &"b5:sol_system"
+rotation_degrees = Vector3(0, 20, 0)
+faction = "Jovian Colonies"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_callistocmd"), SubResource("Resource_callistodeck")])
+rails_body = &"callisto_station"
+market_targets = Dictionary[StringName, int]({&"b5:water": 1000, &"b5:foodstuffs": 1000, &"b5:luxury_foods": 500})
+market_stock = Dictionary[StringName, int]({&"b5:water": 200, &"b5:foodstuffs": 200, &"b5:luxury_foods": 40})
+operating_funds = 20000
+production_recipes = Array[StringName]([&"b5:make_luxury_foods"])
+economy_body = &"callisto"
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
 starting_money = 1000
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_iofaction")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_iofaction"), SubResource("Resource_jovianfaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter")])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation")])
+bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5")])
 any_console_systems = Array[StringName]([&"b5:ran"])

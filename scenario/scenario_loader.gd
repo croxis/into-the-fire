@@ -72,8 +72,29 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 		if id not in scenario.systems:
 			errors.append("hyperspace point for system '%s', which is not in the scenario's systems" % id)
 
+	var bodies := {}
+	for body in scenario.bodies:
+		if body.population < 0:
+			errors.append("body '%s': population is below 0" % body.body_id)
+		if body.stock_hours < 0.0:
+			errors.append("body '%s': stock hours are below 0" % body.body_id)
+		if body.full_efficiency_population <= 1:
+			errors.append("body '%s': full efficiency population must be over 1" % body.body_id)
+		if bodies.has(body.body_id):
+			errors.append("body '%s' has two economies" % body.body_id)
+		bodies[body.body_id] = true
+
+	var traded_at := {}  # Body ID -> the station trading for it: one, or its flows count twice.
 	for ship in scenario.ships:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)
+		if ship.economy_body != &"" and not bodies.has(ship.economy_body):
+			errors.append("ship '%s': trades for body '%s', which has no economy in the scenario" % [
+					label, ship.economy_body])
+		elif traded_at.has(ship.economy_body):
+			errors.append("ship '%s': body '%s' already trades at '%s'" % [label, ship.economy_body,
+					traded_at[ship.economy_body]])
+		elif ship.economy_body != &"":
+			traded_at[ship.economy_body] = label
 		var kind := content.get_kind(ship.content_id)
 		if ship.operating_funds < 0:
 			errors.append("ship '%s': operating funds are below 0" % label)

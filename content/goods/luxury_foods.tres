@@ -9,3 +9,4 @@ volume_m3 = 0.5
 base_price = 200
 min_price = 160
 max_price = 240
+need_per_capita_hour = 0.0004

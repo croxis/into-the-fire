@@ -51,3 +51,7 @@ extends Resource
 ## The recipes its Production modules run (content IDs, kind "recipe"), in the
 ## order of those modules in its scene; a module past the end is idle.
 @export var production_recipes: Array[StringName] = []
+## The body whose orbital trade station it is (a BodyEconomy.body_id in
+## Scenario.bodies, economy slice 5): its market's stock moves toward what the
+## body's population needs and makes (PlanetMarket). Empty for none.
+@export var economy_body: StringName

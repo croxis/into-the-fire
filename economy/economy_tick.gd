@@ -16,7 +16,8 @@ extends Node
 ## It never runs while a world is being built, loaded or taken down
 ## (Galaxy.has_world), and starts counting afresh when one is there again.
 ##
-## A zone's run: its stations' Production, then zone_ticked, the place for
+## A zone's run: its stations' Production, then their planets' supply and
+## demand (Market.planet, slice 5), then zone_ticked, the place for
 ## the rest of a zone's economy (hangar replacements and repairs, #48). The
 ## whole world's run, at offset 0: connected players' online service each
 ## minute (Economy.add_service), and faction budgets (Economy.run_period)
@@ -110,6 +111,9 @@ func _run_zone(zone: Node, seconds: float) -> void:
 		for object: SpaceObject in zone.get_objects():
 			for p in object.get_components(Production):
 				(p as Production).run(seconds)
+			var market := object.get_component(Market) as Market
+			if market and market.planet:
+				market.planet.run(seconds)  # After production: its people buy what the recipe made.
 	zone_ticked.emit(zone, seconds)
 
 

@@ -1,9 +1,10 @@
 extends GutTest
 ## A station's progress through a production cycle is saved (economy slice 4,
 ## #32): its inputs left the hold as the cycle started, so a cycle restarted on
-## load would lose them. Sandbox's Io trade station makes foodstuffs.
+## load would lose them. Sandbox's Ganymede trade station makes foodstuffs
+## (Io's did until slice 5, #33).
 
-const SHOP := &"b5:ea_trade_station"
+const SHOP := "Ganymede Trade Station"
 
 var store: SaveStore
 var _galaxies: Array[Galaxy] = []
@@ -55,12 +56,12 @@ func _stop(galaxy: Galaxy) -> void:
 func _production(galaxy: Galaxy) -> Production:
 	for system in galaxy.zones.systems():
 		for ship in system.get_ships():
-			if Content.registry.id_of(ship.scene_file_path) == SHOP:
+			if ship.name == SHOP:
 				return ship.get_component(Production) as Production
 	return null
 
 
-func test_the_sandbox_trade_station_makes_foodstuffs() -> void:
+func test_the_sandbox_ganymede_station_makes_foodstuffs() -> void:
 	var world := _galaxy()
 	assert_true(world.start_new_world())  # Not saved.
 	var p := _production(world)
@@ -92,7 +93,7 @@ func test_an_unchanged_cycle_writes_no_row_again() -> void:
 	assert_eq(world.saver.save_now(), OK)
 	var rows := world.saver.objects._written.values().map(
 			func(t: Dictionary) -> Array: return t.get("object_production", []))
-	assert_eq(rows.filter(func(r: Array) -> bool: return not r.is_empty()).size(), 1, "one station makes things")
+	assert_eq(rows.filter(func(r: Array) -> bool: return not r.is_empty()).size(), 2, "two stations make things: Ganymede and Callisto")
 	_stop(world)
 
 

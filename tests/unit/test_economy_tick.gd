@@ -117,6 +117,29 @@ func test_production_runs_in_its_zone() -> void:
 	assert_eq(ran.size(), 1, "then the zone's hook (hangars, #48)")
 
 
+func test_a_planets_station_moves_after_production() -> void:
+	var station := SpaceObject.new()
+	station.cargo_capacity_m3 = -1.0
+	var market := Market.new()
+	station.add_child(market)
+	var zone := _Zone.new()
+	zone.name = "Jupiter"
+	add_child_autofree(zone)
+	zone.add_child(station)
+	zones = [zone]
+	var body := BodyEconomy.new()
+	body.population = 60_000  # Water: 120 an hour, 2 a "minute" of 60 game minutes.
+	var ledger := Ledger.new()
+	var fund := ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
+	market.planet = PlanetMarket.new(body, market, ledger, fund)
+	market.planet.open()
+	station.cargo.add(&"b5:water", 10)
+	tick.period_ticks = 60 * 60  # A real minute here: needs per hour.
+	_advance(0, 60 * 60)
+	assert_eq(station.cargo.units(&"b5:water"), 10 - roundi(body.demand_per_hour(
+			Content.registry.good(&"b5:water")) / 60.0), "its people drank a minute's water")
+
+
 func test_budget_period_runs_every_hour_of_play() -> void:
 	tick.minutes_per_budget = 3
 	var ea := world.factions.create("Earth Alliance")

@@ -69,7 +69,82 @@ radius_km = 0.5
 offset = Vector3(0, 0, -50000)
 reference_radius_km = 100.0
 
+[sub_resource type="Resource" id="Resource_europa_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 671100.0
+distance_unit = 1
+eccentricity = 0.0094
+inclination_deg = 0.466
+mean_anomaly_deg = 120.0
+
+[sub_resource type="Resource" id="Resource_europa"]
+script = ExtResource("1_ao587")
+id = &"europa"
+parent_id = &"jupiter"
+mass = 4.7998e+22
+radius_km = 1560.8
+tidal_lock = true
+orbit = SubResource("Resource_europa_orbit")
+
+[sub_resource type="Resource" id="Resource_ganymede_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 1070400.0
+distance_unit = 1
+eccentricity = 0.0013
+inclination_deg = 0.177
+mean_anomaly_deg = 240.0
+
+[sub_resource type="Resource" id="Resource_ganymede"]
+script = ExtResource("1_ao587")
+id = &"ganymede"
+parent_id = &"jupiter"
+mass = 1.4819e+23
+radius_km = 2631.2
+tidal_lock = true
+orbit = SubResource("Resource_ganymede_orbit")
+
+[sub_resource type="Resource" id="Resource_callisto_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 1882700.0
+distance_unit = 1
+eccentricity = 0.0074
+inclination_deg = 0.192
+mean_anomaly_deg = 60.0
+
+[sub_resource type="Resource" id="Resource_callisto"]
+script = ExtResource("1_ao587")
+id = &"callisto"
+parent_id = &"jupiter"
+mass = 1.0759e+23
+radius_km = 2410.3
+tidal_lock = true
+orbit = SubResource("Resource_callisto_orbit")
+
+[sub_resource type="Resource" id="Resource_europa_station"]
+script = ExtResource("1_ao587")
+id = &"europa_station"
+parent_id = &"jump_gate"
+radius_km = 0.5
+offset = Vector3(60000, 0, -20000)
+reference_radius_km = 100.0
+
+[sub_resource type="Resource" id="Resource_ganymede_station"]
+script = ExtResource("1_ao587")
+id = &"ganymede_station"
+parent_id = &"jump_gate"
+radius_km = 0.5
+offset = Vector3(-60000, 0, -20000)
+reference_radius_km = 100.0
+
+[sub_resource type="Resource" id="Resource_callisto_station"]
+script = ExtResource("1_ao587")
+id = &"callisto_station"
+parent_id = &"jump_gate"
+radius_km = 0.5
+offset = Vector3(0, 50000, -50000)
+reference_radius_km = 100.0
+
 [resource]
 script = ExtResource("2_1oijj")
-bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate"), SubResource("Resource_io_station")])
+bodies = Array[ExtResource("1_ao587")]([SubResource("Resource_sun"), SubResource("Resource_jupiter"), SubResource("Resource_io"), SubResource("Resource_gate"), SubResource("Resource_io_station"), SubResource("Resource_europa"), SubResource("Resource_ganymede"), SubResource("Resource_callisto"), SubResource("Resource_europa_station"), SubResource("Resource_ganymede_station"), SubResource("Resource_callisto_station")])
 metadata/_custom_type_script = "uid://cb53li22qtsvc"

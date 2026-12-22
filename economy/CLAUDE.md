@@ -41,6 +41,15 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   (`ScenarioShip.production_recipes`, in module order; `WorldBuilder._set_up_economy`). Progress is saved
   (format 10, `object_production`): the inputs are gone, so restarting a cycle would lose them; a recipe
   changed since the save starts afresh. Market offers follow the hold, sent only on change.
+- **Planets** (slice 5, #33): `BodyEconomy` (a Resource in `Scenario.bodies`, keyed by body ID, outside kepler):
+  population, resource tags, unmodelled goods (B5's food). Demand = population x `Good.need_per_capita_hour`;
+  supply = population x `Good.output_per_capita_hour` x efficiency (log10(pop) / log10(1e6)), only with the
+  good's `resource_tag`. A station trades for one by `ScenarioShip.economy_body`; `WorldBuilder` gives its
+  `Market` a `PlanetMarket` (`Market.planet`), run by the tick after Production: an exported good flows in up to
+  the target (the station pays, `Ledger.sink`, as far as its fund goes), an imported one drains (its people pay,
+  `Ledger.mint`: planets are the money source), at trader prices. Target = max(scenario's, stock_hours of net
+  flow). Nothing new is saved (stock is the hold's; under a unit of flow is lost on a restart). Made goods
+  (Ganymede's food, Callisto's luxury foods) are station recipes, not the formula. Numbers are placeholders.
 - **Goods and recipes** (slice 2) are content: `Good` (volume per unit in m^3; base, min, max price for X4
   linear pricing, whole credits, min 1) and `Recipe` (inputs and outputs by good ID in whole units, cycle
   time in game seconds), `.tres` files in `content/goods/` and `content/recipes/`, listed under `[good]` and
