@@ -35,7 +35,7 @@ func test_the_launch_button_is_clear_of_the_other_panels() -> void:
 	var me := hyperion.spawn_crew(Character.pilot_data("Ann", ea.faction_id, 0, galaxy.ids.next_pilot()))
 	var room := hyperion.ready_room()
 	hud.show_console(room, room.hud_scene)
-	var consoles := hud.get_node("ConsolePanel") as ConsolePanel
+	var consoles := hud.find_child("ConsolePanel", true, false) as ConsolePanel
 	consoles.refresh(me)
 	var objectives := hud.get_node("ObjectivesPanel") as ObjectivesPanel
 	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, hyperion, 3, 20000.0)
@@ -62,3 +62,25 @@ func test_the_launch_button_is_clear_of_the_other_panels() -> void:
 	assert_true(Rect2(Vector2.ZERO, SCREEN).encloses(list), "the picker on screen: %s" % list)
 	assert_false(list.intersects(consoles.get_global_rect()), "the picker clear of the console list")
 	assert_false(list.intersects(objectives.get_global_rect()), "the picker clear of the objectives")
+
+
+func test_the_console_list_and_access_panel_never_overlap() -> void:
+	# Owner's screenshot, 2026-12-22: both were drawn at the top-left corner,
+	# one over the other (set_anchors_preset kept their (0, 0) rectangles).
+	var me := hyperion.spawn_crew(Character.pilot_data("Ann", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	var consoles := hud.find_child("ConsolePanel", true, false) as ConsolePanel
+	consoles.refresh(me)
+	var access := hud.find_child("AccessPanel", true, false) as AccessPanel
+	var line := Label.new()
+	line.text = "Captain: Commendar Eclair  -  anyone in the faction"
+	access.add_child(line)
+	access.visible = true
+	await wait_process_frames(2)  # Laid out.
+	var a := consoles.get_global_rect()
+	var b := access.get_global_rect()
+	assert_gt(consoles.get_child_count(), 1, "the console list is up")
+	assert_true(Rect2(Vector2.ZERO, SCREEN).encloses(a), "the console list on screen: %s" % a)
+	assert_true(Rect2(Vector2.ZERO, SCREEN).encloses(b), "the access panel on screen: %s" % b)
+	assert_false(a.intersects(b), "apart: %s, %s" % [a, b])
+	assert_gt(a.position.x, 0.0, "in from the left edge")
+	assert_gt(a.position.y, 0.0, "in from the top edge")

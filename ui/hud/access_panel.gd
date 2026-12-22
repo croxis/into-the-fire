@@ -35,13 +35,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Under the console list: 280 px wide, 16 px in, from 64 px above the bottom up.
-	set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	offset_left = 16.0
-	offset_right = 296.0
-	offset_bottom = -64.0
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	mouse_filter = Control.MOUSE_FILTER_IGNORE  # Under the console list: HudLayer's left column.
 	_galaxy = Galaxy.find_for(self)
 	access_requested.connect(func(ship: Ship, access: int, min_rank: int) -> void:
 			ship.request_set_access.rpc_id(1, access, min_rank))

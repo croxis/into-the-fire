@@ -25,11 +25,11 @@ func _launch_button() -> Button:
 	return hud.passenger.find_child("Launch", true, false) as Button
 
 
-## The HUDs on screen: not the objectives panel, console list, access panel,
+## The HUDs on screen: not the objectives panel, the left column (console list, access panel),
 ## targeting, comms, the dock status or comms reply line, the balance, supplies or trade screen, which are always there.
 func _huds() -> Array:
 	return hud.get_children().filter(func(c: Node) -> bool:
-			return not c is ObjectivesPanel and not c is ConsolePanel and not c is AccessPanel \
+			return not c is ObjectivesPanel and c.name != "LeftColumn" \
 					and not c is TargetSelector and not c is CommsMenu and not c is DockStatusLabel \
 					and not c is CommsReplyLabel and not c is CockpitFlash \
 					and not c is PriorityIndicator and not c is WaveCountdownLabel and not c is BalanceLabel \

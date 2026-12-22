@@ -1,6 +1,6 @@
 class_name ConsolePanel
 extends VBoxContainer
-## Client: the consoles aboard the player's ship, left of the HUD (HudLayer):
+## Client: the consoles aboard the player's ship, top-left of the HUD (HudLayer):
 ## each with its capabilities, who sits there and a button, Take where the
 ## player may sit, Leave where they sit; greyed with the reason where they may
 ## not (rank, side, full of players). Consoles slice 1 (owner, 2026-11-29: a
@@ -27,11 +27,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 280 px wide, 16 px in from the left edge, below the middle.
-	set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	offset_left = 16.0
-	offset_right = 296.0
+	mouse_filter = Control.MOUSE_FILTER_IGNORE  # Placed by HudLayer's left column.
 	_galaxy = Galaxy.find_for(self)
 	take_requested.connect(func(ship: Ship, path: NodePath) -> void: ship.request_console.rpc_id(1, path))
 	leave_requested.connect(func(ship: Ship) -> void: ship.request_leave_console.rpc_id(1))

@@ -29,8 +29,9 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **NPC filling** (`ai/crew_consoles.gd`, once a second per system): MAN_CONSOLE orders first (a
   commander's override, `CrewConsoles.order_to`; moves aside an NPC there on no such order, never a
   player), then free seats of `npc_fill` consoles by `priority`, lowest qualifying rank first. Available
-  crew: NPCs aboard, no console, no other objective (a pilot waiting to launch keeps its claim).
-- **HUD list** (`ui/hud/console_panel.gd`, in `HudLayer`): the ship's consoles, who sits there (from
+  crew: NPCs aboard, no console, no other objective (a pilot waiting to launch keeps its claim), not an
+  air group's fighter pilot (they fly: the Hyperion's would take its helm and fly it on their patrol).
+- **HUD list** (`ui/hud/console_panel.gd`, top-left in `HudLayer`'s left column, the access panel under it): the ship's consoles, who sits there (from
   characters' replicated seats) and Take/Leave, greyed with `refusal`'s reason. Aboard capitals,
   stations and multi-seat craft only.
 - **Targeting HUD** (contact brackets, lead indicator, the way in to a targeted jump gate: `GateApproach`): `Console.targeting_hud_scene`, else the ship's

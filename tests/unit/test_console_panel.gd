@@ -114,4 +114,4 @@ func test_the_panel_builds_its_rows() -> void:
 func test_the_hud_layer_has_the_console_list() -> void:
 	var layer := HudLayer.new()
 	autofree(layer)
-	assert_not_null(layer.get_node_or_null("ConsolePanel"))
+	assert_not_null(layer.find_child("ConsolePanel", true, false))

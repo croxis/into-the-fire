@@ -50,8 +50,7 @@ func _init() -> void:
 	name = "HudLayer"
 	layer = 1  # Below the join menu (Galaxy's CanvasLayer is 2).
 	add_child(ObjectivesPanel.new())  # The player's objectives: accept, drop.
-	add_child(ConsolePanel.new())  # The consoles aboard: take, leave.
-	add_child(AccessPanel.new())  # Who is captain; who may use the consoles.
+	add_child(_left_column())  # The consoles aboard, then who may use them.
 	add_child(targets)
 	add_child(PriorityIndicator.new())  # The captain's priority target, shipwide.
 	var comms := CommsMenu.new()  # C: talk to the target (request docking).
@@ -65,6 +64,26 @@ func _init() -> void:
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.
 	add_child(CockpitFlash.new())  # White going into hyperspace, over everything here.
 	add_child(EndScreen.new())  # The game is over (PvE): over everything.
+
+
+## The console list (take, leave) and, under it, the access panel (who is
+## captain, who may use the consoles), stacked in one column at the top-left,
+## so a long list (the Hyperion's) pushes the access panel down, never under it.
+## Anchors and offsets are set together: set_anchors_preset alone keeps a
+## control's rectangle, which left both panels at (0, 0), one over the other
+## (owner's screenshot, 2026-12-22).
+static func _left_column() -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.name = "LeftColumn"
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	column.offset_left = 16.0
+	column.offset_top = 16.0
+	column.offset_right = 296.0  # 280 px wide.
+	column.add_theme_constant_override("separation", 16)
+	column.add_child(ConsolePanel.new())
+	column.add_child(AccessPanel.new())
+	return column
 
 
 func _ready() -> void:
