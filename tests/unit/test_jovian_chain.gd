@@ -97,7 +97,7 @@ func test_the_chain_trades_end_to_end() -> void:
 	_buy(ganymede, &"b5:foodstuffs", 45)
 
 	_dock_at(callisto)
-	_sell(callisto, &"b5:foodstuffs", 45)  # Its people eat some.
+	_sell(callisto, &"b5:foodstuffs", 45)  # Its people and crew eat some.
 	_sell(callisto, &"b5:water", 30)
 	_minutes(20)
 	var luxury := callisto.cargo.units(&"b5:luxury_foods")
@@ -122,9 +122,10 @@ func test_the_chain_trades_end_to_end() -> void:
 
 	var wallet: Account = galaxy.state.economy.wallet_of(pilot)
 	var before := wallet.balance
-	var water_price := _market(b5).quote_sell(&"b5:water", 170) / 170.0
+	var water := hauler.cargo.units(&"b5:water")  # The crew drank a little.
+	var water_price := _market(b5).quote_sell(&"b5:water", water) / float(water)
 	_sell(b5, &"b5:luxury_foods", luxury)
-	_sell(b5, &"b5:water", 170)
+	_sell(b5, &"b5:water", water)
 	assert_gt(wallet.balance, before, "Babylon 5 paid")
 	assert_gt(water_price, water_cost, "water is worth more at Babylon 5 than at Europa")
 
@@ -143,7 +144,7 @@ func test_sols_moons_ride_rails_and_their_stations_trade_for_them() -> void:
 	assert_null(_station("Ganymede Trade Station").get_component(Production).recipe, "its food is its people's")
 	assert_eq(_station("Callisto Trade Station").get_component(Production).recipe_id, &"b5:make_luxury_foods")
 	var b5: Ship = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")
-	assert_eq(_market(b5).planet.body.population, 250_000)
+	assert_eq(_market(b5).planet.body.civilian_population, 250_000)
 	assert_false(_market(b5).trades(&"b5:foodstuffs"), "its food is net zero")
 
 

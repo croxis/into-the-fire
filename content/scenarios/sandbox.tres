@@ -246,29 +246,28 @@ ranks = PackedStringArray()
 [sub_resource type="Resource" id="Resource_body_io"]
 script = ExtResource("6_body")
 body_id = &"io"
-population = 10000
+civilian_population = 10000
 
 [sub_resource type="Resource" id="Resource_body_europa"]
 script = ExtResource("6_body")
 body_id = &"europa"
-population = 500000
+civilian_population = 500000
 resource_tags = Array[StringName]([&"water_ice"])
 
 [sub_resource type="Resource" id="Resource_body_ganymede"]
 script = ExtResource("6_body")
 body_id = &"ganymede"
-population = 1000000
+civilian_population = 1000000
 resource_tags = Array[StringName]([&"farmland"])
 
 [sub_resource type="Resource" id="Resource_body_callisto"]
 script = ExtResource("6_body")
 body_id = &"callisto"
-population = 5000
+civilian_population = 5000
 
 [sub_resource type="Resource" id="Resource_body_babylon_5"]
 script = ExtResource("6_body")
 body_id = &"babylon_5"
-population = 250000
 unmodelled = Array[StringName]([&"b5:foodstuffs"])
 
 [sub_resource type="Resource" id="Resource_europacmd"]

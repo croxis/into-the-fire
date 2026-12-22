@@ -28,9 +28,7 @@ func before_each() -> void:
 	market.hold.add(&"b5:water", 50)
 	ship = Content.instantiate(&"b5:hyperion")
 	ship.ship_id = galaxy.ids.next_ship()
-	var hold := CargoHold.new()
-	hold.capacity_m3 = 30.0
-	ship.add_child(hold)
+	ship.cargo_capacity_m3 = 30.0
 	system.add_ship(ship)
 	ship.faction_id = ea.faction_id
 	pilot = _aboard(ship, 7)

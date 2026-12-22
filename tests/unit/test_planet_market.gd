@@ -57,7 +57,7 @@ func _register(id: StringName, good: Good) -> void:
 func _body(population: int, tags: Array[StringName] = []) -> BodyEconomy:
 	var b := BodyEconomy.new()
 	b.body_id = &"test_moon"
-	b.population = population
+	b.civilian_population = population
 	b.resource_tags = tags
 	return b
 

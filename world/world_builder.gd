@@ -239,6 +239,7 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 				market.open(entry.market_targets, entry.market_stock)
 				var body := _body_economy(entry.economy_body)
 				if body:
+					body = body.with_people(object.civilian_population)
 					market.planet = PlanetMarket.new(body, market, economy.ledger, market.fund())
 					market.planet.open()
 			# After the records: a saved cycle of the same recipe carries on.
@@ -249,6 +250,8 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 			if entry.production_recipes.size() > modules.size():
 				Log.log([object.name, " has ", modules.size(), " production modules for ",
 						entry.production_recipes.size(), " recipes"], Log.MessageType.WARNING)
+	for object in placed:
+		_galaxy.life_support.provision(object)  # After the scenario's own stock and targets.
 
 
 ## The scenario's economy of body [param id], or null (none, or empty id).

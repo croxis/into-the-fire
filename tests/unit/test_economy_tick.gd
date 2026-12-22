@@ -128,7 +128,7 @@ func test_a_planets_station_moves_after_production() -> void:
 	zone.add_child(station)
 	zones = [zone]
 	var body := BodyEconomy.new()
-	body.population = 60_000  # Water: 120 an hour, 2 a "minute" of 60 game minutes.
+	body.civilian_population = 60_000  # Water: 120 an hour, 2 a "minute" of 60 game minutes.
 	var ledger := Ledger.new()
 	var fund := ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
 	market.planet = PlanetMarket.new(body, market, ledger, fund)

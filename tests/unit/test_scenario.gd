@@ -158,10 +158,10 @@ func test_a_stations_planet_must_be_listed_once() -> void:
 			PackedStringArray(["ship 'Shop': trades for body 'europa', which has no economy in the scenario"]))
 	var europa := BodyEconomy.new()
 	europa.body_id = &"europa"
-	europa.population = -1
+	europa.civilian_population = -1
 	s.bodies.assign([europa, europa])
 	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray([
-			"body 'europa': population is below 0", "body 'europa': population is below 0",
+			"body 'europa': civilian population is below 0", "body 'europa': civilian population is below 0",
 			"body 'europa' has two economies"]))
 
 

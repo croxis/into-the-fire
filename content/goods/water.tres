@@ -10,5 +10,6 @@ base_price = 10
 min_price = 5
 max_price = 20
 need_per_capita_hour = 0.002
+need_per_crew_hour = 0.0025
 output_per_capita_hour = 0.01
 resource_tag = &"water_ice"

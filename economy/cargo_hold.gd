@@ -30,6 +30,8 @@ var _targets: Dictionary[StringName, int] = {}
 ## Units a save had of goods no mod has now (restore), kept for the next save:
 ## they take no room, since nothing knows their volume, and nobody sees them.
 var _unknown: Dictionary[StringName, int] = {}
+## The goods the save it was filled from had a row for, even of 0 (was_saved).
+var _saved: Array[StringName] = []
 
 
 ## Adds up to [param count] units of [param good_id], as many whole units as
@@ -143,6 +145,7 @@ func restore(saved: Dictionary[StringName, int]) -> void:
 	restored = true
 	_units.clear()
 	_unknown.clear()
+	_saved.assign(saved.keys())
 	for id in saved:
 		if saved[id] <= 0:
 			continue
@@ -153,6 +156,25 @@ func restore(saved: Dictionary[StringName, int]) -> void:
 			_unknown[id] = saved[id]
 			Log.log(["Good ", id, " is missing (mod removed?): ", saved[id], " units on ",
 					object.name if object else name, " kept in the save"], Log.MessageType.WARNING)
+
+
+## Whether the save it was filled from knew [param good_id]: it held some, or
+## wanted some and had run out.
+func was_saved(good_id: StringName) -> bool:
+	return good_id in _saved
+
+
+## Takes over all [param old] holds and wants: the same ship's hold on its new
+## node in another zone (ZoneTransfer).
+func carry_over(old: CargoHold) -> void:
+	if not _may_change("fill"):
+		return
+	restored = old.restored
+	_units = old._units.duplicate()
+	_volumes = old._volumes.duplicate()
+	_targets = old._targets.duplicate()
+	_unknown = old._unknown.duplicate()
+	_saved = old._saved.duplicate()
 
 
 ## Cubic metres one unit of [param good_id] takes; 0 (with an error) for an ID

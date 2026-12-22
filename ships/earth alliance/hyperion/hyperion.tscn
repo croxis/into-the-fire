@@ -36,6 +36,7 @@ has_spawn_points = true
 sensor = SubResource("Resource_vdalf")
 small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1"), NodePath("Spawner/Bay2"), NodePath("Spawner/Bay3")])
 max_health = 1000
+cargo_capacity_m3 = 5000.0
 
 [node name="Guns" parent="." index="1" unique_id=1852529481]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)

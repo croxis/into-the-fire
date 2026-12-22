@@ -163,6 +163,7 @@ func test_a_good_whose_mod_is_gone_stays_in_the_save() -> void:
 	var pilot := _trader(world)
 	_buy(world, pilot, 7)
 	var id := _ship_of(world, TRADER).ship_id
+	_hold(_ship_of(world, TRADER)).set_target(&"b5:foodstuffs", 1)  # Saved as run out: not supplied again.
 	assert_eq(world.saver.save_now(), OK)
 	_stop(world)
 	assert_eq(store.execute("INSERT INTO object_cargo (object_id, good_id, units) VALUES (?, 'gone:spice', 40)", [id]), OK)
@@ -173,7 +174,7 @@ func test_a_good_whose_mod_is_gone_stays_in_the_save() -> void:
 	assert_almost_eq(hold.used_m3(), 7 * Content.registry.good(WATER).volume_m3, 0.001, "it takes no room")
 	hold.remove(WATER, 7)
 	assert_eq(galaxy.saver.save_now(), OK)
-	var kept := "SELECT good_id, units FROM object_cargo WHERE object_id = ?"
+	var kept := "SELECT good_id, units FROM object_cargo WHERE object_id = ? AND units > 0"
 	assert_eq(store.query(kept, [id]), [{"good_id": "gone:spice", "units": 40}], "kept for when its mod is back")
 	galaxy.saver.objects.forget()
 	assert_eq(galaxy.saver.save_now(), OK)

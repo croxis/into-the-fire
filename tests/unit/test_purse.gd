@@ -19,9 +19,8 @@ func before_each() -> void:
 	galaxy.zones.add_system(system)
 	ship = Content.instantiate(&"b5:hyperion")
 	ship.ship_id = galaxy.ids.next_ship()
-	hold = CargoHold.new()
-	hold.capacity_m3 = 30.0
-	ship.add_child(hold)
+	ship.cargo_capacity_m3 = 30.0
+	hold = ship.cargo
 	system.add_ship(ship)
 	ship.faction_id = ea.faction_id
 

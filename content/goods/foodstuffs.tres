@@ -10,5 +10,6 @@ base_price = 60
 min_price = 48
 max_price = 72
 need_per_capita_hour = 0.001
+need_per_crew_hour = 0.00125
 output_per_capita_hour = 0.0015
 resource_tag = &"farmland"

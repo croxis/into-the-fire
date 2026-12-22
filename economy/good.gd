@@ -24,6 +24,10 @@ const MIN_VOLUME_M3 := 0.001
 ## Planets (economy slice 5, #33): units one person of a body's population
 ## uses in an hour of game time (BodyEconomy demand). 0: nobody needs it.
 @export var need_per_capita_hour := 0.0
+## Units one member of a ship's or station's crew uses in an hour of game time
+## (LifeSupport, economy slice 6). Tuned freely: life support is a closed loop
+## that loses little (owner, 2026-12-22). 0: not needed to live.
+@export var need_per_crew_hour := 0.0
 ## Units one person makes in an hour of game time on a body with resource_tag,
 ## before the body's efficiency (BodyEconomy supply).
 @export var output_per_capita_hour := 0.0
@@ -52,7 +56,7 @@ func problems() -> PackedStringArray:
 		out.append("min price %d is below 1" % min_price)
 	elif min_price > base_price:
 		out.append("min price %d is above base price %d" % [min_price, base_price])
-	if need_per_capita_hour < 0.0 or output_per_capita_hour < 0.0:
+	if need_per_capita_hour < 0.0 or need_per_crew_hour < 0.0 or output_per_capita_hour < 0.0:
 		out.append("per-capita need and output can't be negative")
 	if max_price < base_price:
 		out.append("max price %d is below base price %d" % [max_price, base_price])

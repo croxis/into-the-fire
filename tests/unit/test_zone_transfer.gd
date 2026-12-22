@@ -176,3 +176,16 @@ func test_a_ship_kept_at_zero_hull_moves_without_errors() -> void:
 	assert_not_null(moved)
 	assert_eq(float(moved.health), 0.0, "still at 0")
 	assert_false(_gone(moved), "not destroyed by its own arrival")
+
+
+func test_its_cargo_moves_with_it() -> void:
+	var ship: Ship = Content.instantiate(&"b5:ea_freighter_medium")
+	ship.ship_id = galaxy.ids.next_ship()
+	source.add_ship(ship)
+	ship.cargo.restore({&"b5:water": 7, &"gone:spice": 40} as Dictionary[StringName, int])
+	ship.cargo.set_target(&"b5:foodstuffs", 5)
+	var moved := _move(ship)
+	assert_eq(moved.cargo.units(&"b5:water"), 7)
+	assert_eq(moved.cargo.target(&"b5:foodstuffs"), 5)
+	assert_eq(moved.cargo.contents(), {&"b5:water": 7, &"gone:spice": 40, &"b5:foodstuffs": 0}
+			as Dictionary[StringName, int], "with what a save kept of a removed mod's")

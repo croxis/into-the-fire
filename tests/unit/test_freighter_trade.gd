@@ -84,14 +84,15 @@ func test_a_player_buys_sells_back_leaves_and_docks_again() -> void:
 	var wallet: Account = galaxy.state.economy.wallet_of(pilot)
 	assert_eq(wallet.balance, 1000, "no fee: it starts docked")
 	var stock := market.stock(&"b5:water")
+	var supplies := ship.cargo.units(&"b5:water")  # Its crew's (LifeSupport).
 	var cost: int = market.quote_buy(&"b5:water", 10)
 	assert_eq(market.trade(pilot, &"b5:water", 10, false, cost, false), "")
-	assert_eq(ship.cargo.units(&"b5:water"), 10)
+	assert_eq(ship.cargo.units(&"b5:water"), supplies + 10)
 	assert_eq(market.stock(&"b5:water"), stock - 10)
 	assert_eq(wallet.balance, 1000 - cost)
 	var pays: int = market.quote_sell(&"b5:water", 10)
 	assert_eq(market.trade(pilot, &"b5:water", 10, true, pays, false), "")
-	assert_eq(ship.cargo.units(&"b5:water"), 0)
+	assert_eq(ship.cargo.units(&"b5:water"), supplies)
 	assert_eq(wallet.balance, 1000, "sold back for what it cost")
 
 	assert_eq(ship.docking.depart(), "")

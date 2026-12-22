@@ -18,7 +18,8 @@ extends Node
 ##
 ## A zone's run: its stations' Production, then their planets' supply and
 ## demand (Market.planet, slice 5), then zone_ticked, the place for
-## the rest of a zone's economy (hangar replacements and repairs, #48). The
+## the rest of a zone's economy (life support, LifeSupport; hangar replacements
+## and repairs, #48). The
 ## whole world's run, at offset 0: connected players' online service each
 ## minute (Economy.add_service), objectives past their time
 ## (ObjectiveBoard.expire), and faction budgets (Economy.run_period)
@@ -47,6 +48,10 @@ var zones_of: Callable
 ## The player characters connected now: func() -> Array[Character]. Default:
 ## a sweep of its Galaxy's zones. Tests set their own.
 var online_characters: Callable
+
+## The slot being run: the tick it was due at, not the few ticks later it ran, so
+## a zone's runs are exactly a period apart (LifeSupport measures time by it).
+var slot_tick := 0
 
 var _galaxy: Galaxy
 ## The last tick it looked at; -1: none (starts counting at the next).
@@ -97,21 +102,30 @@ func advance_to(tick: int) -> void:
 	zones.assign(zones_of.call())
 	zones.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name) < String(b.name))
 	for i in zones.size():
-		if _due(i * period / zones.size(), since, tick, period):
+		var offset := i * period / zones.size()
+		if _due(offset, since, tick, period):
+			slot_tick = _next_slot(offset, since, period)
 			_run_zone(zones[i], seconds)
 
 
 ## Whether a slot [param offset] ticks past each period falls in [param from]..[param to].
 static func _due(offset: int, from: int, to: int, period: int) -> bool:
-	var next := from + posmod(offset - from, period)  # The first slot at or after from.
-	return next <= to
+	return _next_slot(offset, from, period) <= to
+
+
+## The first slot [param offset] ticks past a period at or after [param from].
+static func _next_slot(offset: int, from: int, period: int) -> int:
+	return from + posmod(offset - from, period)
 
 
 func _run_zone(zone: Node, seconds: float) -> void:
 	if zone.has_method(&"get_objects"):
 		for object: SpaceObject in zone.get_objects():
-			for p in object.get_components(Production):
-				(p as Production).run(seconds)
+			var modules := object.get_components(Production)
+			if not modules.is_empty():
+				var worked := seconds * LifeSupport.work_rate(object)  # Short of supplies: slower.
+				for p in modules:
+					(p as Production).run(worked)
 			var market := object.get_component(Market) as Market
 			if market and market.planet:
 				market.planet.run(seconds)  # After production: its people buy what the recipe made.

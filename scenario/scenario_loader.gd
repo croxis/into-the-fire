@@ -74,8 +74,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 
 	var bodies := {}
 	for body in scenario.bodies:
-		if body.population < 0:
-			errors.append("body '%s': population is below 0" % body.body_id)
+		if body.civilian_population < 0:
+			errors.append("body '%s': civilian population is below 0" % body.body_id)
 		if body.stock_hours < 0.0:
 			errors.append("body '%s': stock hours are below 0" % body.body_id)
 		if body.full_efficiency_population <= 1:

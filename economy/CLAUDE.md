@@ -41,8 +41,14 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   (`ScenarioShip.production_recipes`, in module order; `WorldBuilder._set_up_economy`). Progress is saved
   (format 10, `object_production`): the inputs are gone, so restarting a cycle would lose them; a recipe
   changed since the save starts afresh. Market offers follow the hold, sent only on change.
+- **`LifeSupport`** (slice 6b, #34; owner 2026-12-22; `Galaxy.life_support`, on `zone_ticked`): capital ships and
+  stations (not small craft, not arenas) use `Good.need_per_crew_hour` x `Crew.max_crew` from their OWN hold;
+  crews restock by trading. Out of one: short of supplies, production at half speed, a HUD warning to those
+  aboard (`Purse.short_of`, `SupplyLabel`). Nothing stored: read from the hold, units due by the clock. A new
+  world starts `SUPPLY_HOURS` (24, a placeholder) aboard. `SpaceObject.civilian_population` (Babylon 5's
+  250,000) is fed by its planet market (`BodyEconomy.with_people`), else here.
 - **Planets** (slice 5, #33): `BodyEconomy` (a Resource in `Scenario.bodies`, keyed by body ID, outside kepler):
-  population, resource tags, unmodelled goods (B5's food). Demand = population x `Good.need_per_capita_hour`;
+  `civilian_population`, resource tags, unmodelled goods (B5's food). Demand = population x `Good.need_per_capita_hour`;
   supply = population x `Good.output_per_capita_hour` x efficiency (log10(pop) / log10(1e6)), only with the
   good's `resource_tag`. A station trades for one by `ScenarioShip.economy_body`; `WorldBuilder` gives its
   `Market` a `PlanetMarket` (`Market.planet`), run by the tick after Production: an exported good flows in up to

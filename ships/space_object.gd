@@ -175,6 +175,10 @@ var _components_found := false
 		cargo_capacity_m3 = new_capacity
 		if _cargo:
 			_cargo.capacity_m3 = new_capacity
+## People living aboard who aren't crew (owner, 2026-12-22): Babylon 5's quarter
+## million. They need what a world's people do (BodyEconomy, which has the same
+## field). Its crew is its Crew node's max_crew.
+@export var civilian_population := 0
 ## Its hold: made when it enters the tree (a CargoHold already below it, from a
 ## scene, is used instead), so the same on every machine.
 var cargo: CargoHold:

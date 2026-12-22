@@ -171,8 +171,8 @@ static func aboard(character: Character) -> Market:
 
 
 ## Takes the docking fee from the wallet of [param ship]'s pilot, as it docks.
-## Only a ship with a cargo hold pays: a warship is no trader. One who can't
-## pay it all pays what they have, so they can still dock to sell their cargo.
+## Only a ship with a cargo hold pays (a warship's is for its supplies). One
+## who can't pay it all pays what they have, so they can still dock to sell their cargo.
 func charge_docking(ship: Ship) -> void:
 	if docking_fee <= 0 or not ship.cargo.exists():
 		return

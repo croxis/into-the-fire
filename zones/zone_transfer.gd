@@ -48,6 +48,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.linear_velocity = velocity
 	moved.angular_velocity = spin
 
+	moved.cargo.carry_over(ship.cargo)
 	_copy_helm_modes(ship, moved)
 	ShipStorage.carry_over(ship, moved)  # Its home hangar keeps its space (hangars #44).
 

@@ -73,9 +73,10 @@ sensor = ExtResource("2_fo5hp")
 small_craft_bays = Array[NodePath]([NodePath("rotation/Area3DDockRotate")])
 max_health = 20000
 cargo_capacity_m3 = 10000000.0
+civilian_population = 250000
 
 [node name="Crew" parent="." index="3" unique_id=1064126352]
-max_crew = 250000
+max_crew = 6500
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3DDock" parent_id_path=PackedInt32Array(1243728702) index="0" unique_id=998985838]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 339.964, -4017.94)

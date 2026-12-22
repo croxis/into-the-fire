@@ -55,7 +55,7 @@ func test_a_stations_market_opens_as_the_scenario_says() -> void:
 func test_a_planets_station_trades_for_its_people() -> void:
 	var io := BodyEconomy.new()
 	io.body_id = &"io"
-	io.population = 10_000
+	io.civilian_population = 10_000
 	scenario.bodies = [io]
 	scenario.ships[0].economy_body = &"io"
 	_build()
