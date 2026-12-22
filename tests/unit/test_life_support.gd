@@ -196,3 +196,21 @@ func test_a_save_from_before_life_support_gets_the_goods_it_never_knew() -> void
 	support.provision(ship)
 	assert_eq(ship.cargo.units(WATER), 0, "it had run out")
 	assert_eq(ship.cargo.units(FOOD), 1, "the save says nothing of food: a day's worth")
+
+
+func test_babylon_5_starts_with_a_day_of_water_and_still_buys_it() -> void:
+	# Owner, 2026-12-22. Its people and crew share the stock. Its target must be
+	# well over it, or it would buy none, at the lowest price, until it ran down.
+	for id: StringName in [&"b5:sandbox", &"b5:testbox"]:
+		var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+		add_child_autofree(world)
+		world.scenario_id = id
+		assert_true(world.start_new_world())
+		var b5: Ship = world.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")
+		var market := b5.get_component(Market) as Market
+		var water := Content.registry.good(WATER)
+		var per_hour: float = LifeSupport.needs_of(b5)[WATER] - market.planet.body.net_per_hour(water)
+		assert_gte(b5.cargo.units(WATER) / per_hour, 24.0, "%s: hours of water" % id)
+		assert_gte(market.buys_up_to(WATER), 10_000, "%s: buys more" % id)
+		assert_gt(water.price_at(market.stock(WATER), market.target(WATER)), 18,
+				"%s: over what Europa asks in a new world, so hauling it pays" % id)

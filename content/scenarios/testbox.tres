@@ -53,8 +53,8 @@ crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource
 wings = PackedStringArray("Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing")
 invulnerable = true
 rails_body = &"babylon_5"
-market_targets = Dictionary[StringName, int]({&"b5:water": 5000, &"b5:luxury_foods": 1000})
-market_stock = Dictionary[StringName, int]({&"b5:water": 500, &"b5:luxury_foods": 100})
+market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000})
+market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100})
 operating_funds = 100000
 economy_body = &"babylon_5"
 
