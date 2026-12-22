@@ -48,6 +48,9 @@ extends SpaceObjectComponent
 ## a scene can't reach its world's WorldIds.
 @export var stock_id: StringName
 @export var stock_count := 0
+## Takes only its carrier's own ships (is_own): Babylon 5's cobra bays (owner,
+## 2026-12-21: visiting and extra Starfuries go to the main hangar).
+@export var own_ships_only := false
 ## Where its ships launch from: launch points (each with find_free_spawner and
 ## spawn_ship, as BayLaunch), tried in order. Empty: the carrier's Spawner.
 @export var launch_points: Array[Node] = []
@@ -92,7 +95,30 @@ func takes_id(content_id: StringName) -> bool:
 ## Whether [param ship] may come in now: a ship it takes, with a free space or
 ## its own kept for it.
 func has_room_for(ship: Ship) -> bool:
-	return takes(ship) and (_based_out.has(ship.ship_id) or spaces_used() < capacity)
+	if not takes(ship):
+		return false
+	if _based_out.has(ship.ship_id):
+		return true
+	return spaces_used() < capacity and (not own_ships_only or is_own(ship))
+
+
+## Whether [param ship] is its carrier's own: based here (out from this
+## hangar), or of the carrier's side with its home there (ShipOwnership.home_id)
+## or a crew member in the carrier's air group (Character.wing_carrier_id: a
+## scenario's fighters, which have no home yet). Anything else is a visitor.
+func is_own(ship: Ship) -> bool:
+	if _based_out.has(ship.ship_id):
+		return true
+	var carrier := SpaceObject.owning(self)
+	if carrier == null or carrier.ship_id == 0 or carrier.faction == null or ship.faction == null \
+			or carrier.faction.top_faction != ship.faction.top_faction:
+		return false
+	if ship.ownership and ship.ownership.home_id == carrier.ship_id:
+		return true
+	for c in ship.get_crew():
+		if c.wing_carrier_id == carrier.ship_id:
+			return true
+	return false
 
 
 ## Whether it has room for one more ship not based here.
@@ -252,7 +278,8 @@ static func _hangar_for(carrier: SpaceObject, record: ObjectRecord) -> ShipStora
 		if hangar._based_out.has(record.object_id):
 			return hangar  # Its home first.
 	for hangar in all_of(carrier):
-		if hangar.takes_id(record.content_id) and hangar.has_room():
+		if hangar.takes_id(record.content_id) and hangar.has_room() and (not hangar.own_ships_only
+				or (record.ownership and record.ownership.home_id == carrier.ship_id)):
 			return hangar
 	return null
 
@@ -275,8 +302,8 @@ func display_name() -> String:
 
 ## The hangar of [param carrier] that keeps [param ship] when it docks: the one
 ## keeping a space for it, else the first with room for it, in scene order
-## (Babylon 5: a Starfury goes to the cobra bays, anything else, or a Starfury
-## when they are full, to the main hangar); null when none takes ships like it
+## (Babylon 5: its own Starfury goes to the cobra bays; a visiting one, an
+## extra one when they are full, or anything else, to the main hangar); null when none takes ships like it
 ## (it docks as before hangars: it is freed), or all that do are full
 ## ([method refusal] says so).
 static func for_ship(carrier: SpaceObject, ship: Ship) -> ShipStorage:

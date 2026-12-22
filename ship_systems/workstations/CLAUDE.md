@@ -11,7 +11,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **Seats**: `seats` (default 1; 0 = any number, a ready room); `occupants` in seating order, `occupant`
   the first. A character freed without leaving no longer holds a seat (`is_full` prunes).
 - **Access** (`refusal`, server): aboard this console's ship, the ship's top-level side, and rank at least
-  `min_rank`. Ranks: `Faction.ranks` ladders (lowest first, child factions inherit), `Character.rank` an index into
+  `min_rank` (a ready room also seats visitors not hostile to its side, Q6). Ranks: `Faction.ranks` ladders (lowest first, child factions inherit), `Character.rank` an index into
   its faction's; `min_rank` is on the ship faction's ladder, and a child faction with its own ladder is measured by
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
   Play-testing: in a system with `players_use_any_console` (a scenario's `any_console_systems`) players may take any

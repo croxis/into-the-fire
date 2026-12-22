@@ -107,7 +107,7 @@ Decision: `docs/adr/0005-snapshots-for-remote-ships.md`.
 
 `DockingPolicy` (server): a ship slowly inside a carrier's bay is in; its crew come aboard through the
 carrier's spawner (never reparented). Checks in `refusal` (`max_docking_speed` relative
-to the carrier, same top-level side, room aboard, and the clearance). Capitals: `CapitalDock` on a station,
+to the carrier, not hostile (capitals: own side), room aboard, the clearance). Capitals: `CapitalDock` on a station,
 `CapitalDocking` on the ship, held there each tick (`documentation/ships_and_stations.md`). Bays: `bays_of` =
 `Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`;
 Hyperion: `Spawner/Bay1..3`, which launch too), else `Area3DDock*`. `DeckControl` (`Ship.deck`, owner

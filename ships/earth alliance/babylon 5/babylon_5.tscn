@@ -192,6 +192,7 @@ capacity = 28
 accepts = Array[StringName]([&"b5:aurora_starfury"])
 stock_id = &"b5:aurora_starfury"
 stock_count = 28
+own_ships_only = true
 
 [node name="MainHangar" parent="." index="20" unique_id=1902770055 node_paths=PackedStringArray("launch_points") instance=ExtResource("20_act2k")]
 capacity = 50

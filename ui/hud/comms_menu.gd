@@ -157,12 +157,15 @@ static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]
 	return out
 
 
-## Whether [param carrier] takes ships like [param ship] from its side
-## (the server checks again: DockingPolicy.request_refusal).
+## Whether [param carrier] takes ships like [param ship] from its side: a
+## small ship of any side not hostile to it (Q6), a capital of its own (the
+## server checks again: DockingPolicy.request_refusal).
 static func is_carrier_for(carrier: Ship, ship: Ship) -> bool:
 	if not carrier.accepts_docking or ship.is_docked() \
 			or DockingPolicy.berths_for(carrier, ship).is_empty():
 		return false
 	var a := carrier.faction
 	var b := ship.faction
-	return a != null and b != null and a.top_faction == b.top_faction
+	if a == null or b == null:
+		return false
+	return not Hostility.hostile(a, b) if not ship.is_capital else a.top_faction == b.top_faction

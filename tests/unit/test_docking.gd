@@ -91,7 +91,9 @@ func test_the_policy_says_who_may_dock() -> void:
 	var carrier := _hyperion(f.ea)
 	assert_eq(DockingPolicy.refusal(carrier, _in_bay(carrier, f.aircrew, 5.0)), "", "own side, slow")
 	assert_ne(DockingPolicy.refusal(carrier, _in_bay(carrier, f.aircrew, 80.0)), "", "too fast")
-	assert_ne(DockingPolicy.refusal(carrier, _in_bay(carrier, f.narn, 5.0)), "", "another side")
+	assert_eq(DockingPolicy.refusal(carrier, _in_bay(carrier, f.narn, 5.0)), "", "another side, not hostile (Q6)")
+	f.narn.relations[f.ea.faction_id] = -10
+	assert_string_contains(DockingPolicy.request_refusal(carrier, _in_bay(carrier, f.narn, 5.0)), "hostile")
 	assert_ne(DockingPolicy.refusal(carrier, _hyperion(f.ea)), "", "a capital ship doesn't dock")
 	assert_ne(DockingPolicy.refusal(carrier, carrier), "", "not into itself")
 	carrier.accepts_docking = false

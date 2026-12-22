@@ -90,8 +90,8 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 	# Before _build sets its faction: a stocked ship's owner is its carrier's side.
 	var ownership := (hangar.ownership_of(record) if record
 			else ShipOwnership.for_faction(carrier.faction_id)).copy()
-	if ownership.home_id == 0 and hangar:
-		ownership.home_id = carrier.ship_id  # Based where it first flew from.
+	if ownership.home_id == 0 and hangar and _carriers_side(carrier, ownership):
+		ownership.home_id = carrier.ship_id  # Based where it first flew from; a visitor's isn't.
 	var new_ship := _build(carrier, record, passenger.faction_id, ids)
 	if new_ship == null:
 		var id: StringName = record.content_id if record else carrier.launch_ship_id
@@ -125,6 +125,15 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		carrier.disable_capital_ui.rpc_id(pilot.multiplayer_id)
 	_finish(carrier.get_tree(), new_ship, pilot)
 	return ""
+
+
+## Whether [param ownership] is of [param carrier]'s side: a faction ship of
+## its top-level faction (a visitor's ship isn't, nor a private one).
+static func _carriers_side(carrier: Ship, ownership: ShipOwnership) -> bool:
+	if ownership.is_private() or carrier.faction == null or carrier.factions == null:
+		return false
+	var owner := carrier.factions.get_by_id(ownership.owner_faction_id) as Faction
+	return owner != null and owner.top_faction == carrier.faction.top_faction
 
 
 ## Where [param ship]'s pilot sits as it launches: its Cockpit (a fighter),

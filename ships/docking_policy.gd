@@ -1,7 +1,7 @@
 class_name DockingPolicy
 extends RefCounted
 ## Server: docking. A ship flies into a carrier's bay (bays_of) slowly and it
-## is in: its crew come aboard and it is gone (owner, 2026-11-28). Every check
+## is in (a small ship of any side not hostile to the carrier's: side_refusal): its crew come aboard and it is gone (owner, 2026-11-28). Every check
 ## is in refusal; since deck control (2026-11-30) a bay takes only the ship
 ## cleared for it (DeckControl.request_dock).
 ##
@@ -33,8 +33,9 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 		return "too big for a bay" if ship.is_station or ship.is_capital else "%s has no bays" % carrier.name
 	if ship.is_docked():
 		return "docked already"
-	if not _same_side(carrier, ship):
-		return "not on %s's side" % carrier.name
+	var side := side_refusal(carrier, ship)
+	if side:
+		return side
 	if bay:
 		var cleared := carrier.deck.cleared_lane(ship)
 		if not bay in berths_for(carrier, ship):
@@ -198,6 +199,20 @@ static func berths_for(carrier: Ship, ship: Ship) -> Array[Area3D]:
 	return out
 
 
+## Why [param ship] may not dock with [param carrier] for who it is, or "".
+## A small ship of any side not hostile to the carrier's may (owner 2026-12-21,
+## Q6: anyone not hostile may store a ship; no fee yet); a capital ship only of
+## the carrier's own side, as before.
+static func side_refusal(carrier: Ship, ship: Ship) -> String:
+	# No side on either: only an unclaimed ship at an unclaimed carrier, as
+	# before (a pilot of no side couldn't sit in a side's ready room to leave).
+	if ship.is_capital or carrier.faction == null or ship.faction == null:
+		return "" if _same_side(carrier, ship) else "not on %s's side" % carrier.name
+	if Hostility.hostile(carrier.faction, ship.faction):
+		return "hostile to %s" % carrier.name
+	return ""
+
+
 static func _same_side(carrier: Ship, ship: Ship) -> bool:
 	var a := carrier.faction
 	var b := ship.faction
@@ -220,8 +235,9 @@ static func request_refusal(carrier: Ship, ship: Ship) -> String:
 		return "too big for a bay" if ship.is_station or ship.is_capital else "%s takes no ships" % carrier.name
 	if ship.is_docked():
 		return "docked already"
-	if not _same_side(carrier, ship):
-		return "not on %s's side" % carrier.name
+	var side := side_refusal(carrier, ship)
+	if side:
+		return side
 	if System.find_for(ship) != System.find_for(carrier):
 		return "not in this system"
 	return ShipStorage.refusal(carrier, ship) if not ship.is_capital else ""

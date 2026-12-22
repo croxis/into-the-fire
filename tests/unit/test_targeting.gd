@@ -73,7 +73,10 @@ func test_comms_offers_docking_with_an_own_side_carrier() -> void:
 	fighter.dock_status = {"state": "waiting", "carrier": hyperion.ship_id, "place": 2}
 	assert_eq(CommsMenu.options_for(me, hyperion)[0].action, "cancel_docking", "once asked")
 	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
-	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "", "nothing to say to the Narn yet")
+	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "request_docking", "the Narn aren't hostile (Q6)")
+	narn.relations[ea.faction_id] = -10
+	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "", "nothing to say to a hostile carrier")
+	narn.relations.erase(ea.faction_id)
 	assert_eq(CommsMenu.options_for(me, _ship(&"b5:aurora_starfury", aircrew, Vector3(50, 0, 0)))[0].action, "",
 			"a fighter takes no ships")
 	assert_eq(CommsMenu.options_for(me, null)[0].action, "")
@@ -82,8 +85,12 @@ func test_comms_offers_docking_with_an_own_side_carrier() -> void:
 func test_the_server_turns_away_requests_it_cannot_take() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
 	assert_eq(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)), "")
+	assert_eq(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", narn, Vector3.ZERO)), "",
+			"another side, not hostile (Q6)")
+	narn.relations[ea.faction_id] = -10
 	assert_ne(DockingPolicy.request_refusal(hyperion, _ship(&"b5:aurora_starfury", narn, Vector3.ZERO)), "",
-			"another side")
+			"a hostile side")
+	narn.relations.erase(ea.faction_id)
 	assert_ne(DockingPolicy.request_refusal(hyperion, _ship(&"b5:hyperion", ea, Vector3(0, 0, 9000))), "",
 			"too big")
 	assert_ne(DockingPolicy.request_refusal(hyperion, hyperion), "")
@@ -194,6 +201,7 @@ func test_open_comms_follows_a_new_target() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
 	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
+	narn.relations[ea.faction_id] = -10  # Hostile: no docking to offer (Q6).
 	var me := _pilot(fighter)
 	var hud: HudLayer = galaxy.hud
 	var menu := hud.get_node("CommsMenu") as CommsMenu

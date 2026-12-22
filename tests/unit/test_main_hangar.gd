@@ -43,12 +43,13 @@ func _bay() -> Area3D:
 
 
 ## A small ship of [param content_id] with one pilot, out in front of the station.
-func _ship(content_id := SHUTTLE) -> Ship:
+func _ship(content_id := SHUTTLE, side: Faction = null) -> Ship:
+	side = side if side else aircrew
 	var ship: Ship = Content.instantiate(content_id)
 	ship.ship_id = galaxy.ids.next_ship()
 	system.add_ship(ship)
-	ship.faction_id = aircrew.faction_id
-	ship.spawn_crew(Character.pilot_data("Pilot %d" % ship.ship_id, aircrew.faction_id, 0,
+	ship.faction_id = side.faction_id
+	ship.spawn_crew(Character.pilot_data("Pilot %d" % ship.ship_id, side.faction_id, 0,
 			galaxy.ids.next_pilot()))
 	ship.place(Transform3D(Basis(), Vector3(0, 0, -20000)))
 	return ship
@@ -142,15 +143,79 @@ func test_the_main_bay_launch_points_out_of_the_bay() -> void:
 	assert_gt((launch.global_position - shape.global_position).dot(out), 0.0, "in front of the bay")
 
 
-func test_a_starfury_docking_through_the_main_bay_goes_to_the_cobra_bays() -> void:
+func test_babylon_5s_own_starfury_docking_through_the_main_bay_goes_to_the_cobra_bays() -> void:
+	if _main() == null:
+		fail_test("no main hangar")
+		return
+	var pilot := b5.spawn_crew(Character.pilot_data("Alpha", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
+	assert_eq(ShipLaunch.launch(b5, pilot, galaxy.ids), "")
+	var fury := _launched()
+	fury.is_spawning = false
+	fury.freeze = false
+	assert_eq(_dock_through_main_bay(fury), "", "docked")
+	assert_eq(_cobra().stored().size(), 28, "home in the cobra bays")
+	assert_eq(_main().stored().size(), 0, "not the main hangar")
+
+
+func test_a_starfury_homed_at_babylon_5_goes_to_the_cobra_bays() -> void:
 	if _main() == null:
 		fail_test("no main hangar")
 		return
 	_cobra().take(_cobra().stored()[0])  # A space free in the cobra bays.
 	var fury := _ship(STARFURY)
+	fury.ownership = ShipOwnership.for_faction(ea.faction_id, b5.ship_id)
 	assert_eq(_dock_through_main_bay(fury), "", "docked")
-	assert_eq(_cobra().stored().size(), 28, "in the cobra bays")
-	assert_eq(_main().stored().size(), 0, "not the main hangar")
+	assert_eq(_cobra().stored().size(), 28, "its home's cobra bays")
+
+
+func test_a_starfury_of_babylon_5s_air_group_goes_to_the_cobra_bays() -> void:
+	if _main() == null:
+		fail_test("no main hangar")
+		return
+	_cobra().take(_cobra().stored()[0])
+	var fury := _ship(STARFURY)
+	fury.get_crew()[0].wing_carrier_id = b5.ship_id
+	assert_eq(_dock_through_main_bay(fury), "", "docked")
+	assert_eq(_cobra().stored().size(), 28, "its pilot flies in B5's air group")
+
+
+func test_a_visiting_starfury_goes_to_the_main_hangar_even_with_room_in_the_cobra_bays() -> void:
+	if _main() == null:
+		fail_test("no main hangar")
+		return
+	_cobra().take(_cobra().stored()[0])
+	var fury := _ship(STARFURY)  # Not based at B5, no home here, no wing of B5's.
+	assert_eq(_dock_through_main_bay(fury), "", "docked")
+	assert_eq(_cobra().stored().size(), 27, "the cobra bays are for B5's own")
+	assert_eq(_main().stored().size(), 1, "a visitor: the main hangar")
+
+
+func test_an_extra_starfury_of_babylon_5s_goes_to_the_main_hangar() -> void:
+	if _main() == null:
+		fail_test("no main hangar")
+		return
+	var fury := _ship(STARFURY)  # Cobra bays full: 28 kept.
+	fury.ownership = ShipOwnership.for_faction(ea.faction_id, b5.ship_id)
+	assert_eq(_dock_through_main_bay(fury), "", "docked")
+	assert_eq(_main().stored().size(), 1, "no room in the cobra bays: the main hangar")
+
+
+func test_a_neutral_ship_may_dock_and_a_hostile_one_may_not() -> void:
+	var traders := galaxy.factions.create("Traders")
+	var raiders := galaxy.factions.create("Raiders")
+	raiders.relations[ea.faction_id] = -10
+	var neutral := _ship(SHUTTLE, traders)
+	var hostile := _ship(SHUTTLE, raiders)
+	assert_eq(DockingPolicy.request_refusal(b5, neutral), "", "not hostile: may store its ship (Q6)")
+	assert_string_contains(DockingPolicy.request_refusal(b5, hostile), "hostile", "hostile: turned away")
+	assert_eq(_dock_through_main_bay(neutral), "", "docked")
+	assert_eq(_main().stored().size(), 1)
+	await wait_physics_frames(2)
+	var pilot := b5.get_crew().filter(func(c: Character) -> bool: return c.faction == traders)[0] as Character
+	assert_eq(b5.ready_room().refusal(pilot), "", "its pilot may wait in the ready room to launch")
+	assert_ne((b5.get_node("Consoles/StationCommand") as Console).refusal(pilot), "", "but no further")
+	var rows := ShipLaunch.choices_for(b5, pilot, galaxy.ids)
+	assert_eq(rows.size(), 1, "only its own ship, none of B5's")
 
 
 func test_a_cobra_bay_starfury_still_launches_off_an_arm() -> void:
@@ -238,3 +303,35 @@ func test_a_launch_waiting_for_the_main_bay_doesnt_hold_up_the_cobra_bays() -> v
 	assert_eq(b5.deck.launches_waiting(), 1, "the Starfury went; the shuttle still waits")
 	assert_true(shuttle_pilot in b5.get_crew(), "the shuttle's pilot is still aboard")
 	assert_false(fury_pilot in b5.get_crew(), "the Starfury's pilot is out")
+
+
+func test_a_ship_of_no_side_may_not_dock() -> void:
+	var stray := _ship()
+	stray.faction_id = FactionRegistry.NO_FACTION
+	assert_ne(DockingPolicy.request_refusal(b5, stray), "",
+			"its pilot couldn't sit in B5's ready room to leave again")
+
+
+func test_a_visitors_starfury_stays_a_visitor_after_it_relaunches() -> void:
+	if _main() == null:
+		fail_test("no main hangar")
+		return
+	var traders := galaxy.factions.create("Traders")
+	_cobra().take(_cobra().stored()[0])  # A space free in the cobra bays.
+	var fury := _ship(STARFURY, traders)
+	var id := fury.ship_id
+	var pilot_id: int = fury.get_crew()[0].pilot_id
+	assert_eq(_dock_through_main_bay(fury), "")
+	assert_eq(_main().stored().size(), 1, "a visitor: the main hangar")
+	await wait_physics_frames(2)
+	assert_eq(ShipLaunch.launch(b5, _aboard(pilot_id), galaxy.ids, id), "", "launched from the main bay")
+	var out := _launched()
+	assert_eq(out.ship_id, id)
+	assert_eq(out.ownership.home_id, 0, "B5 is no home of a visitor's ship")
+	out.is_spawning = false
+	await wait_physics_frames(2)
+	b5.deck.update(NetworkTime.tick)  # The shuttle is clear: the main bay's rest starts.
+	b5.deck.update(NetworkTime.tick + DeckControl.COOLDOWN_TICKS + 1)
+	assert_eq(_dock_through_main_bay(out), "", "back again")
+	assert_eq(_cobra().stored().size(), 27, "still not in the cobra bays")
+	assert_eq(_main().stored().size(), 1, "the main hangar, its space kept for it")
