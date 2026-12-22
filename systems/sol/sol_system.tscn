@@ -3,14 +3,14 @@
 [ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_8n5sg"]
 [ext_resource type="Script" uid="uid://po22jo1evwsh" path="res://systems/system_sky.gd" id="2_sky"]
 [ext_resource type="PackedScene" path="res://systems/sol/bodies/sun.tscn" id="3_sun"]
-[ext_resource type="Script" path="res://systems/body_look.gd" id="4_look"]
+[ext_resource type="Script" uid="uid://c4342yi2igwww" path="res://systems/body_look.gd" id="4_look"]
 [ext_resource type="Resource" path="res://systems/sol/jupiter_look.tres" id="5_jupiter"]
 [ext_resource type="Resource" path="res://systems/sol/io_look.tres" id="6_io"]
 [ext_resource type="Resource" path="res://systems/sol/europa_look.tres" id="7_europa"]
 [ext_resource type="Resource" path="res://systems/sol/ganymede_look.tres" id="8_ganymede"]
 [ext_resource type="Resource" path="res://systems/sol/callisto_look.tres" id="9_callisto"]
 
-[node name="System" unique_id=725850945 instance=ExtResource("1_8n5sg")]
+[node name="Sol" unique_id=725850945 instance=ExtResource("1_8n5sg")]
 celestial_system_id = &"b5:sol"
 display_name = "Sol"
 star_name = "Sol"
@@ -19,14 +19,14 @@ star_name = "Sol"
 celestial_coords = Vector3(0, 0, 0)
 anchor_star = ""
 
-[node name="SystemSky" type="Node3D" parent="." index="5"]
+[node name="SystemSky" type="Node3D" parent="." index="5" unique_id=1442864856]
 script = ExtResource("2_sky")
 body_scenes = Dictionary[StringName, PackedScene]({
 &"sun": ExtResource("3_sun")
 })
 body_looks = Dictionary[StringName, ExtResource("4_look")]({
-&"jupiter": ExtResource("5_jupiter"),
 &"io": ExtResource("6_io"),
+&"jupiter": ExtResource("5_jupiter"),
 &"europa": ExtResource("7_europa"),
 &"ganymede": ExtResource("8_ganymede"),
 &"callisto": ExtResource("9_callisto")
