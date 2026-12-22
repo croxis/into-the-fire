@@ -103,6 +103,8 @@ var freeze_guard := FreezeGuard.new()
 var saver := WorldSaver.new(self)
 ## Server: player characters back from the journal, waiting for their players (#41).
 var absent := AbsentPlayers.new(self)
+## Server: patrol shifts, counted and paid (economy slice 7b, #35).
+var patrol_shifts := PatrolShifts.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
 ## not a timer, decides when a lost game restarts (start_new_world).
 var listen_host := false
@@ -172,6 +174,7 @@ func _ready():
 	add_child(freeze_guard)
 	add_child(saver)
 	add_child(absent)
+	add_child(patrol_shifts)
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -431,6 +434,7 @@ func _clear_world() -> void:
 	_pilots.clear()
 	replicator.forget_world()
 	purse.forget_world()
+	patrol_shifts.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
 	state.economy = Economy.new()  # Its factions went too; new ones reuse their IDs.

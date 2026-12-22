@@ -35,6 +35,10 @@ const SUBSYSTEM_MARK := 5.0
 ## The cleared bay's marker (DockStatusLabel tells the rest).
 const BAY_ICON := preload("res://ui/crosshair/crosshair027.png")
 const BAY_COLOR := Color(0.55, 0.85, 1.0, 0.95)
+## A patrol shift's next waypoint (economy slice 7b, PatrolShifts): a ring,
+## unlike any ship's mark, with the shift's hits and time left.
+const WAYPOINT_ICON := preload("res://ui/crosshair/crosshair031.png")
+const WAYPOINT_COLOR := Color(1.0, 0.9, 0.45, 0.95)
 const COLORS := {Side.OWN: Color(0.35, 1.0, 0.45, 0.9), Side.OTHER: Color(1.0, 0.75, 0.2, 0.9),
 		Side.HOSTILE: Color(1.0, 0.25, 0.2, 0.95)}
 
@@ -102,6 +106,8 @@ func _draw() -> void:
 			if ship == selected:
 				draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 24, color, 2.0)  # The selected one's arrow is ringed.
 	_draw_bay(own, font)
+	if own and not own.is_capital and not own.is_station:
+		_draw_waypoint(font)  # Out in a small craft: dead or aboard, the last shift may linger.
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -177,6 +183,43 @@ func _draw_bay(own: Ship, font: Font) -> void:
 				String(own.dock_status.get("bay", "")).get_file(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
 	else:
 		_draw_arrow(Vector2.ZERO, mark.angle, BAY_COLOR, false)
+
+
+## The player's patrol shift's next waypoint, marked where it is, with its
+## hits and time left (Purse.patrol).
+func _draw_waypoint(font: Font) -> void:
+	var shift := _galaxy.purse.patrol
+	var at := waypoint_position(_galaxy, shift)
+	if at == Vector3.INF:
+		return
+	var mark := surface.mark(at)
+	draw_set_transform_matrix(mark.frame)
+	if mark.on_screen:
+		draw_texture_rect(WAYPOINT_ICON, Rect2(-Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
+				WAYPOINT_COLOR)
+		var text := "%s  %s" % [waypoint_text(shift, NetworkTime.tick, NetworkTime.tickrate),
+				distance_text(surface.eye().distance_to(at))]
+		draw_string(font, Vector2(BRACKET + 4.0, -8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE,
+				WAYPOINT_COLOR)
+	else:
+		_draw_arrow(Vector2.ZERO, mark.angle, WAYPOINT_COLOR, false)
+
+
+## Where [param shift]'s next waypoint is (world space), or INF with no shift
+## or when this client doesn't know its anchor.
+static func waypoint_position(galaxy: Galaxy, shift: Dictionary) -> Vector3:
+	if galaxy == null or shift.is_empty():
+		return Vector3.INF
+	var anchor := DockStatusLabel.find_carrier(galaxy, {"carrier": shift.anchor_ship_id})
+	if anchor == null:
+		return Vector3.INF
+	return PatrolRoute.anchor_frame(anchor) * (shift.point as Vector3)
+
+
+## "Patrol: 3 hits, 4:12 left" for [param shift] at [param tick].
+static func waypoint_text(shift: Dictionary, tick: int, tickrate: int) -> String:
+	var left := maxi(0, (int(shift.ends_tick) - tick) / tickrate)
+	return "Patrol: %d hit%s, %d:%02d left" % [shift.hits, "" if shift.hits == 1 else "s", left / 60, left % 60]
 
 
 ## Where [param own]'s cleared bay is (its middle, world space), or INF when

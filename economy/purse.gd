@@ -12,7 +12,8 @@ extends Node
 
 const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
-const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": []}
+const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": [],
+		"patrol": {}}
 
 ## The server has said what this player has.
 var known := false
@@ -33,6 +34,10 @@ var holds: Array = []
 ## Goods the ship or station they are aboard needs and has none of (LifeSupport.
 ## short_of). Told only to those aboard: its state is nobody else's business.
 var short_of: Array = []
+
+## Their patrol shift under way (economy slice 7b, PatrolShifts.status_of): the
+## next waypoint, relative to its anchor, hits so far, when it ends; {} with none.
+var patrol := {}
 
 var _galaxy: Galaxy
 var _since := 0.0
@@ -96,6 +101,7 @@ func purse_of(character: Character) -> Dictionary:
 	if ship:
 		out.short_of.assign(LifeSupport.short_of(ship))
 	out.holds.assign(StoredHold.rows_for(character))  # Untyped: compared with what was sent.
+	out.patrol = _galaxy.patrol_shifts.status_of(character)
 	return out
 
 
@@ -107,6 +113,7 @@ func receive(data: Dictionary) -> void:
 	capacity = data.capacity
 	holds = data.get("holds", [])
 	short_of = data.get("short_of", [])
+	patrol = data.get("patrol", {})
 	known = true
 
 
