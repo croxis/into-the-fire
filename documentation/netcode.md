@@ -6,8 +6,8 @@ files in `ships/`, `characters/` and `network/`; this page is the overview.
 
 **Status:** the netcode step finished on 2026-11-27. Outside it: fog-of-war sharing, power-use signals and
 range tuning (paused); moving ships between systems and the map-level interest tier (waiting for more
-zones); the Jolt job pool warning after stalls and an occasional DTLS error when a host quits first (engine,
-godot-custom); `--max-rewind` moving into `server.cfg` (server hosting).
+zones); an occasional DTLS error when a host quits first (engine, godot-custom); `--max-rewind` moving into
+`server.cfg` (server hosting).
 
 ## The shape of it
 

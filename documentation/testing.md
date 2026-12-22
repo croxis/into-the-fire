@@ -14,7 +14,7 @@ classes and no double precision, so scripts fail to parse.
 In the commands below, `$GODOT` is the custom editor binary, for example:
 
 ```bash
-export GODOT=~/src/godot-4.7.2-stable/bin/godot.linuxbsd.editor.double.x86_64
+export GODOT=~/src/godot-4.8-stable/bin/godot.linuxbsd.editor.double.x86_64
 ```
 
 ## Why bother

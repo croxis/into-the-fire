@@ -55,7 +55,7 @@ static func out_of(frame: Transform3D, offset: Vector2, depth: float, speed: flo
 	ride.end_tick = from_tick + maxi(1, ticks)
 	# Any faster and the path would overshoot the mouth and come back
 	# (see transform_at): capped just under twice its average speed (about
-	# 12.5 km/s for 9.5 km in 1.5 s, over Jolt's 10 km/s limit). A shallower
+	# 12.5 km/s for 9.5 km in 1.5 s, under Jolt's 20 km/s limit). A shallower
 	# vortex or a longer ride would cap a real exit speed: logged.
 	var average := ride.start.origin.distance_to(ride.end.origin) / (ride.end_tick - ride.start_tick) \
 			/ NetworkTime.ticktime
