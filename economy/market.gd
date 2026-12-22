@@ -80,19 +80,28 @@ func price(good_id: StringName) -> int:
 
 
 ## How many units of [param good_id] it will sell: all it holds of a good it
-## trades.
+## trades, but none of one it has a goods contract out for (ObjectiveBoard):
+## it is short of it, and a load sold, bought back and sold again would earn
+## the contract's reward each time.
 func sells_up_to(good_id: StringName) -> int:
-	return stock(good_id) if trades(good_id) else 0
+	if not _deals():
+		return _offer(good_id, 4)
+	return stock(good_id) if trades(good_id) and _contracts(good_id).is_empty() else 0
 
 
-## How many units of [param good_id] it will buy: up to its target, and no
-## more than fit in its hold.
+## How many units of [param good_id] it will buy: up to its target, or all a
+## goods contract still wants if that is more (else what its people or recipes
+## brought meanwhile would leave the contract unfillable), and no more than fit
+## in its hold.
 func buys_up_to(good_id: StringName) -> int:
 	if not _deals():
 		return _offer(good_id, 2)
 	if not trades(good_id):
 		return 0
-	return clampi(target(good_id) - stock(good_id), 0, hold.units_that_fit(good_id))
+	var wants := target(good_id) - stock(good_id)
+	for o in _contracts(good_id):
+		wants = maxi(wants, o.units_left())
+	return clampi(wants, 0, hold.units_that_fit(good_id))
 
 
 ## What [param count] units of [param good_id] cost to buy from it: each unit
@@ -115,14 +124,14 @@ func quote_sell(good_id: StringName, count: int) -> int:
 	return total
 
 
-## What it shows a trader: good ID -> [price, stock, buys up to, target], for
-## each good it trades.
+## What it shows a trader: good ID -> [price, stock, buys up to, target, sells
+## up to], for each good it trades.
 func offers() -> Dictionary:
 	if not _deals():
 		return _shown
 	var out := {}
 	for id in goods():
-		out[id] = [price(id), stock(id), buys_up_to(id), target(id)]
+		out[id] = [price(id), stock(id), buys_up_to(id), target(id), sells_up_to(id)]
 	return out
 
 
@@ -224,6 +233,8 @@ func _trade_with(cargo: CargoHold, trader: Character, good_id: StringName, count
 		if count > buys_up_to(good_id):
 			return "the station wants %d at most" % buys_up_to(good_id)
 	else:
+		if not _contracts(good_id).is_empty():
+			return "the station is short of it and sells none"
 		if count > sells_up_to(good_id):
 			return "only %d in stock" % sells_up_to(good_id)
 		if count > cargo.units_that_fit(good_id):
@@ -237,7 +248,27 @@ func _trade_with(cargo: CargoHold, trader: Character, good_id: StringName, count
 	var from := cargo if selling else hold
 	var to := hold if selling else cargo
 	to.add(good_id, from.remove(good_id, count))
+	if selling:
+		_pay_contracts(trader, good_id, count, for_faction)
 	return ""
+
+
+## The goods contracts wanting what [param trader] just sold here pay whoever
+## the sale did (ObjectiveBoard.deliver).
+func _pay_contracts(trader: Character, good_id: StringName, count: int, for_faction: bool) -> void:
+	var galaxy := object.galaxy
+	var to := _economy().treasury(trader.faction) if for_faction else _economy().wallet_of(trader)
+	var paid := galaxy.state.objectives.deliver(object.ship_id, good_id, count, trader.faction, galaxy.factions, to)
+	if paid > 0:
+		Log.log([trader.name, " earned ", paid, " credits delivering ", good_id, " to ", object.name],
+				Log.MessageType.INFO)
+
+
+## Server: the goods contracts out for [param good_id] here.
+func _contracts(good_id: StringName) -> Array[Objective]:
+	if object == null or object.galaxy == null:
+		return []
+	return object.galaxy.state.objectives.contracts_for(object.ship_id, good_id)
 
 
 ## A player asks to trade (trade): at the helm of a ship docked here, or with

@@ -26,8 +26,9 @@ extends RefCounted
 ## 9: who owns ships, flies them and where they are based (OWNER_TABLES, #46).
 ## 10: production cycles under way (ObjectSave.PRODUCTION_TABLE, #32).
 ## 11: hangar replacements on their way (ObjectSave.REPLACING_TABLE, #48).
+## 12: objectives' rewards and goods contracts (REWARDS_TABLE, #34).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 11
+const FORMAT_VERSION := 12
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -36,6 +37,11 @@ const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIM
 ## writes a player's row too (WorldSaver.note), maybe before the first save.
 const PLAYERS_TABLE := "CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, player_id BIGINT,"\
 		+ " salt TEXT, hash TEXT)"
+
+## The rewards of the objectives that have one (Objective.reward), whose money
+## is in its escrow account (EconomySave).
+const REWARDS_TABLE := "CREATE TABLE IF NOT EXISTS objective_rewards (objective_id BIGINT PRIMARY KEY,"\
+		+ " reward BIGINT, payer_account_id BIGINT, units BIGINT, delivered BIGINT, open_to_outsiders BIGINT)"
 
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
@@ -66,6 +72,7 @@ const SCHEMA := [
 			+ " PRIMARY KEY (carrier_id, place))",
 	"CREATE TABLE IF NOT EXISTS air_group_pilots (carrier_id BIGINT, wing TEXT, place BIGINT, pilot_id BIGINT,"
 			+ " PRIMARY KEY (carrier_id, wing, place))",
+	REWARDS_TABLE,
 	MIGRATIONS_TABLE,
 	PlayerJournal.TABLE,
 ]
@@ -73,6 +80,7 @@ const SCHEMA := [
 ## Every table a save rewrites, emptied first.
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
+		"objective_rewards",
 		"air_group_wings", "air_group_pilots", "migrations"]
 
 
@@ -282,6 +290,10 @@ static func _objective_rows(o: Objective, out: Array) -> void:
 			+ " slots, state, expires_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			[o.id, o.type, o.description, o.issuer_id, o.faction_id, o.audience, o.assignee_id, o.slots,
 			o.state, o.expires_tick]])
+	if o.reward > 0:
+		out.append(["INSERT INTO objective_rewards (objective_id, reward, payer_account_id, units, delivered,"
+				+ " open_to_outsiders) VALUES (?, ?, ?, ?, ?, ?)",
+				[o.id, o.reward, o.payer_account_id, o.units, o.delivered, int(o.open_to_outsiders)]])
 	for i in o.claims.size():
 		out.append(["INSERT INTO objective_claims (objective_id, place, pilot_id) VALUES (?, ?, ?)",
 				[o.id, i, o.claims[i]]])
@@ -343,7 +355,12 @@ static func _param_value(row: Dictionary) -> Variant:
 
 static func _load_objectives(store: SaveStore) -> Array[Objective]:
 	var out: Array[Objective] = []
+	var rewards := {}
+	if store.has_table("objective_rewards"):  # Format 12 and later.
+		for row in store.query("SELECT * FROM objective_rewards"):
+			rewards[int(row.objective_id)] = row
 	for row in store.query("SELECT * FROM objectives ORDER BY id"):
+		row.merge(rewards.get(int(row.id), {}))
 		var o := Objective.from_data(row)
 		o.id = int(row.id)
 		var claims := store.query("SELECT pilot_id FROM objective_claims WHERE objective_id = ? ORDER BY place", [o.id])

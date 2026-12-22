@@ -16,7 +16,7 @@ func before_each() -> void:
 	market = Market.new()  # No hold: a client's, it shows what it was sent.
 	station.add_child(market)
 	add_child_autofree(station)
-	market.apply_state({&"b5:water": [13, 50, 50, 100], &"b5:foodstuffs": [72, 0, 40, 40]})
+	market.apply_state({&"b5:water": [13, 50, 50, 100, 50], &"b5:foodstuffs": [72, 0, 40, 40, 0]})
 	purse = autofree(Purse.new(null))
 	purse.receive({"money": 1234, "budget": -1, "cargo": {&"b5:water": 5}, "capacity": 30.0})
 	screen = TradeScreen.new()
@@ -40,7 +40,7 @@ func test_each_good_shows_price_stock_and_what_is_aboard() -> void:
 	var water: Dictionary = screen._rows[&"b5:water"]
 	assert_eq([water.price.text, water.stock.text, water.wanted.text, water.aboard.text], ["13", "50", "50", "5"])
 	assert_eq(screen._hold_label.text, "Hold: 5.0 of 30.0 m³")
-	market.apply_state({&"b5:water": [14, 40, 60, 100], &"b5:foodstuffs": [72, 0, 40, 40]})
+	market.apply_state({&"b5:water": [14, 40, 60, 100, 40], &"b5:foodstuffs": [72, 0, 40, 40, 0]})
 	_show()
 	assert_eq(water.stock.text, "40", "the same row, brought up to date")
 

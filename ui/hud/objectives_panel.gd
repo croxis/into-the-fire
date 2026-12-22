@@ -2,7 +2,8 @@ class_name ObjectivesPanel
 extends VBoxContainer
 ## Client: the player's objectives, top right on the HUD (HudLayer). Their
 ## current objective with Drop, then orders given to them and the postings open
-## to their side, with Accept. Read from this machine's objective board: on a client the mirror
+## to their side, with Accept, and the goods contracts their side may deliver
+## to, which nobody claims, so they have no button and always show. Read from this machine's objective board: on a client the mirror
 ## WorldReplicator keeps; on a host, the world's own. Accept and Drop go to the
 ## server (WorldReplicator.request_claim / request_release), which checks them.
 
@@ -57,15 +58,21 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 			func(o: Objective) -> bool: return not o in mine)
 	var open: Array[Objective] = []
 	if mine.is_empty() and character.faction:
-		open = board.open_for(character.faction, registry)
+		open = board.open_for(character.faction, registry).filter(
+				func(o: Objective) -> bool: return not o.is_contract())
+	var contracts: Array[Objective] = []
+	if character.faction:
+		contracts = board.open_for(character.faction, registry).filter(
+				func(o: Objective) -> bool: return o.is_contract())
 	var h := var_to_str([mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			orders.map(func(o: Objective) -> Dictionary: return o.to_data()),
-			open.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
+			open.map(func(o: Objective) -> Dictionary: return o.to_data()),
+			contracts.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
 	if h == _shown_hash and get_child_count() > 0:
 		return
 	_shown_hash = h
 	_clear()
-	visible = not (mine.is_empty() and orders.is_empty() and open.is_empty())
+	visible = not (mine.is_empty() and orders.is_empty() and open.is_empty() and contracts.is_empty())
 	for o in mine:
 		_title("Objective")
 		_row(o, "Drop", drop_requested)
@@ -77,6 +84,10 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 		_title("Open for your side")
 		for o in open:
 			_row(o, "Accept", accept_requested)
+	if not contracts.is_empty():
+		_title("Deliveries wanted")
+		for o in contracts:
+			_text(o, self)
 
 
 func _show_nothing() -> void:
@@ -94,17 +105,28 @@ func _title(text: String) -> void:
 
 func _row(o: Objective, action: String, requested: Signal) -> void:
 	var row := HBoxContainer.new()
-	var label := Label.new()
-	label.text = "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(label)
+	_text(o, row)
 	var button := Button.new()
 	button.name = "%s%d" % [action, o.id]
 	button.text = action
 	button.pressed.connect(func() -> void: requested.emit(o.id))
 	row.add_child(button)
 	add_child(row)
+
+
+## [param o] in words, into [param into]: a contract's units delivered and
+## what each pays, else its claims and what it pays in all.
+func _text(o: Objective, into: Control) -> void:
+	var label := Label.new()
+	if o.is_contract():
+		label.text = "%s (%d/%d), +%s each" % [o.description, o.delivered, o.units, BalanceLabel.credits(o.reward)]
+	else:
+		label.text = "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
+		if o.reward > 0:
+			label.text += ", pays %s" % BalanceLabel.credits(o.reward)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	into.add_child(label)
 
 
 func _clear() -> void:

@@ -238,15 +238,15 @@ func test_it_opens_with_targets_and_stock() -> void:
 	made.add_child(shop)
 	add_child_autofree(made)
 	shop.open({&"b5:water": 50}, {&"b5:water": 20})
-	assert_eq(shop.offers(), {&"b5:water": [14, 20, 30, 50]})
+	assert_eq(shop.offers(), {&"b5:water": [14, 20, 30, 50, 20]})
 
 
 func test_clients_show_what_the_server_sent() -> void:
 	var there := Market.new()
 	add_child_autofree(there)
 	assert_eq(there.offers(), {})
-	there.apply_state({&"b5:water": [13, 50, 50, 100]})
-	assert_eq(there.offers(), {&"b5:water": [13, 50, 50, 100]})
+	there.apply_state({&"b5:water": [13, 50, 50, 100, 50]})
+	assert_eq(there.offers(), {&"b5:water": [13, 50, 50, 100, 50]})
 	# It works out totals itself, the same as the server's.
 	assert_eq(there.price(&"b5:water"), market.price(&"b5:water"))
 	assert_eq(there.quote_buy(&"b5:water", 10), market.quote_buy(&"b5:water", 10))
@@ -285,3 +285,58 @@ func test_a_ship_with_no_hold_docks_free() -> void:
 	_cargo().capacity_m3 = 0.0  # As if its scene gave it no hold.
 	_dock_again()
 	assert_eq(_wallet().balance, 1000)
+
+
+# Goods contracts (economy slice 6a, #34) ---------------------------------------
+
+## A contract for water at this station, 3 credits a unit over the price.
+func _contract(units: int) -> Objective:
+	return galaxy.state.objectives.post_delivery(0, ea.faction_id, station.ship_id, &"b5:water", units, 3,
+			market.fund(), "Deliver water", 9000)
+
+
+func test_selling_what_a_contract_wants_pays_its_reward_too() -> void:
+	var contract := _contract(10)
+	_cargo().add(&"b5:water", 15)
+	var worth := market.quote_sell(&"b5:water", 15)
+	assert_eq(_sell(15), "")
+	assert_eq(_wallet().balance, 1000 + worth + 30, "the reward for the 10 it wanted")
+	assert_true(contract.is_closed())
+
+
+func test_selling_for_the_faction_pays_the_faction_the_reward() -> void:
+	_contract(10)
+	_cargo().add(&"b5:water", 10)
+	var worth := market.quote_sell(&"b5:water", 10)
+	assert_eq(market.trade(pilot, &"b5:water", 10, true, 0, true), "")
+	assert_eq(_wallet().balance, 1000)
+	assert_eq(galaxy.state.economy.treasury(ea).balance, worth + 30)
+
+
+func test_a_station_does_not_sell_what_it_has_a_contract_for() -> void:
+	# Else one load sold, bought back and sold again would earn the whole reward.
+	var contract := _contract(10)
+	assert_eq(market.sells_up_to(&"b5:water"), 0)
+	assert_eq(market.offers()[&"b5:water"][4], 0, "clients are told")
+	assert_ne(_buy(5), "")
+	_assert_nothing_moved_but_escrow(30)
+	galaxy.state.objectives.cancel(contract.id)
+	assert_eq(_buy(5), "")
+
+
+func _assert_nothing_moved_but_escrow(held: int) -> void:
+	assert_eq(_wallet().balance, 1000)
+	assert_eq(market.fund().balance, 1000 - held)
+	assert_eq(market.hold.units(&"b5:water"), 50)
+
+
+func test_a_contract_can_be_filled_past_the_stations_target() -> void:
+	var contract := _contract(70)  # The target is only 50 more.
+	_cargo().add(&"b5:water", 30)
+	assert_eq(market.buys_up_to(&"b5:water"), 70)
+	assert_eq(_sell(30), "")
+	market.hold.add(&"b5:water", 20)  # Its planet sends some: at the target.
+	assert_eq(market.buys_up_to(&"b5:water"), 40, "all the contract still wants")
+	_cargo().add(&"b5:water", 30)
+	assert_eq(_sell(30), "")
+	assert_eq(contract.units_left(), 10)

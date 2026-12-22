@@ -8,11 +8,11 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
 
 - **`Account`**: whole credits in an int64 (never fractions, never negative) for one owner: `PLAYER` (player
   ID, so a wallet outlives every character a player plays), `CHARACTER` (an NPC's pilot ID), `FACTION`, or
-  `STATION` with a fund (`FUND_OPERATING`, `FUND_BUILD`).
+  `STATION` with a fund (`FUND_OPERATING`, `FUND_BUILD`), or `ESCROW` (an objective's posted reward, by
+  objective ID; closed when it is over: `objectives/CLAUDE.md`).
 - **`Ledger`**: the only thing that changes a balance. `account()` opens one on first ask; `mint` is money
   entering the world (logged from 0); `sink` money leaving it (logged to 0: hangar replacements and repairs);
-  `transfer` moves it, logged, never overdrawing. Escrow (slice 6) will
-  add a held amount that `transfer` must leave alone: put it on `Account` and check it in `transfer`.
+  `transfer` moves it, logged, never overdrawing.
 - **`Economy`**: the rules, with people passed in as `Character`s (rank, faction, leader by `pilot_id` as
   `Faction.leader_id` is). Only members spend a treasury (`spend`), so nobody spends a parent's directly:
   money moves along the faction tree only by stipend (down, plus a floor top-up for NPC factions) and tax
@@ -31,7 +31,7 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   offset i x period / n: its stations' `Production`, then `zone_ticked(zone, seconds)`, the hook for the rest
   of a zone's economy: `HangarUpkeep` (`ships/hangar_upkeep.gd`, #48) replaces lost based ships and repairs
   stored ones, charged to their home base's operating fund (a private ship: its owner). The world's run, at offset 0: `add_service`
-  for connected players each minute, `run_period` (stipends, floors, tax, fresh allowances) every
+  for connected players and objective expiry each minute, `run_period` (stipends, floors, tax, fresh allowances) every
   `minutes_per_budget` (60, a placeholder). Not while a world is built, loaded or taken down
   (`Galaxy.has_world`). Tests drive it with `advance_to(tick)`.
 - **`Production`** (slice 4): a scene component on a station (`ea_trade_station.tscn` has one) running a
@@ -73,6 +73,8 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   (`CapitalDocking`), not hostile, whole or not at all, refused if the total got worse than the one shown. A
   wallet or a faction budget pays (`Economy.may_spend` first: an approval request would later pay for cargo
   never loaded). The station's side is its operating fund, as are docking fees (ships with a hold only).
+  Selling what a goods contract wants also earns its reward (`_pay_contracts`, slice 6); a station sells none
+  of a good it has a contract out for, or one load sold, bought back and sold again would drain the reward.
   A small ship kept in a hangar trades from there (hangars #49, `StoredHold`): `trade` with its ID, for a
   trader aboard the station who may use it (`AccessRules`), on its record's cargo. Trade and launch are
   exclusive by running whole on the main thread, the record the only copy (`StoredHold`'s doc).

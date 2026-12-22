@@ -163,6 +163,7 @@ func _ready():
 	add_child(status)
 	add_child(empty_pause)
 	add_child(economy_tick)
+	_give_pilots()
 	economy_tick.zone_ticked.connect(hangar_upkeep.run_zone)
 	add_child(freeze_guard)
 	add_child(saver)
@@ -401,11 +402,18 @@ func leave_world() -> void:
 		$Players.remove_child(player)
 		player.queue_free()
 	state = WorldState.new()
+	_give_pilots()
 	listen_host = false
 	LocalGameManager.player_id = -1
 	replicator.forget_snapshot()
 	purse.forget_world()
 	world_left.emit()
+
+
+## Lets this world's records find a pilot's character, to pay their reward
+## (WorldState.find_pilot): a record holds no nodes.
+func _give_pilots() -> void:
+	state.find_pilot = func(pilot_id: int) -> Character: return zones.character_by_pilot_id(pilot_id)
 
 
 ## Takes down what end_world and leave_world both do: the systems (with what

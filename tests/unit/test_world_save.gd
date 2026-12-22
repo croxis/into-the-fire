@@ -77,6 +77,25 @@ func test_a_saved_world_loads_into_a_fresh_galaxy_with_the_same_records() -> voi
 	assert_eq(after.state.air_groups.to_data(), before.state.air_groups.to_data(), "air groups")
 
 
+func test_a_part_filled_contract_comes_back_with_its_escrow() -> void:
+	var before := _played_world()
+	var ledger := before.state.economy.ledger
+	var fund := ledger.account(Account.Owner.STATION, 5, Account.FUND_OPERATING)
+	var seller := ledger.account(Account.Owner.PLAYER, 1)
+	ledger.mint(fund, 1000, "test")
+	var b5 := before.factions.find_by_name("Babylon 5")
+	var contract := before.state.objectives.post_delivery(0, b5.faction_id, 5, &"b5:water", 50, 4, fund,
+			"Deliver water", 9000)
+	before.state.objectives.deliver(5, &"b5:water", 20, b5, before.factions, seller)
+	assert_eq(WorldSave.save(before, store, 1), OK)
+	var after := _galaxy()
+	WorldSave.load_from(store).restore(after)
+	assert_eq(_objectives(after), _objectives(before))
+	after.state.objectives.cancel(contract.id)
+	assert_eq(after.state.economy.ledger.get_account(fund.id).balance, 920, "what is left goes back to who posted it")
+	assert_eq(after.state.economy.ledger.get_account(seller.id).balance, 80)
+
+
 func test_the_mods_it_was_saved_with_are_kept() -> void:
 	WorldSave.save(_played_world(), store, 1)
 	assert_eq(WorldSave.load_from(store).mods, Content.registry.signature())
@@ -119,3 +138,14 @@ func test_a_save_has_the_format_version() -> void:
 
 func _objectives(galaxy: Galaxy) -> Array:
 	return galaxy.state.objectives.all().map(func(o: Objective) -> Dictionary: return o.to_data())
+
+
+func test_a_format_11_save_keeps_its_objectives_without_rewards() -> void:
+	var before := _played_world()
+	assert_eq(WorldSave.save(before, store, 1), OK)
+	assert_eq(store.transaction([["DROP TABLE objective_rewards"], store.version_statement(11)]), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_true(store.has_table("objective_rewards"))
+	var after := _galaxy()
+	WorldSave.load_from(store).restore(after)
+	assert_eq(_objectives(after), _objectives(before))

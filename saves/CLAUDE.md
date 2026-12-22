@@ -10,9 +10,9 @@ doc's Saves section; build slices are GitLab #36-#43.
   `PRAGMA user_version`).
 - `WorldSave` (#38): a world's own records, one table per kind (`SCHEMA`): `meta` (name, scenario, seed,
   tick, tickrate), `mods`, `id_counters`, factions (+ members, relations, ranks), `players` (salted
-  hashes: never log them), objectives (+ claims, params, typed per row), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
+  hashes: never log them), objectives (+ claims, typed params, rewards), air groups. A save rewrites them in one transaction; `queue_save` builds the rows on the main thread and
   writes on the writer thread. `load_from` gives a `WorldSave.Saved`; `restore` puts it into a Galaxy.
-  Format version `FORMAT_VERSION` (11). Tests: `test_world_save.gd`.
+  Format version `FORMAT_VERSION` (12). Tests: `test_world_save.gd`.
 - Migrations (#40). Format: `FormatMigrations.steps()`, one step per format (never edit a released one, add
   one), each one transaction with its version stamp; entry runs `WorldSave.migrate` before `load_from`,
   copying the file to `<world>.sqlite.format<N>.bak` first. A failed step leaves the save as it was and stops the

@@ -22,6 +22,13 @@ world's and is the only thing that changes them on the server.
   from `WorldIds.next_objective` (`WorldState` hands a replaced counter to the board).
 - **Over means gone.** Completed, cancelled and expired objectives leave the board at once (`_close`), so a long
   game doesn't pile them up: `get_objective` gives null. Hold the `Objective` itself to see how it ended.
+- **Rewards** (economy slice 6, #34; owner 2026-12-22): `post_rewarded` moves the reward from the payer's
+  account into an escrow account of the objective's own (null, nothing posted, if they can't cover it).
+  Completed: shared by its claimants (an assignment: its assignee), wallets found by `WorldState.find_pilot`.
+  Unearned, cancelled or expired: back to the payer. `to_outsiders`: mercenary work, any side not hostile.
+- **Goods contracts** (`post_delivery`, type TRADE with `units`): `reward` is per unit, paid by `deliver` as
+  `Market.trade` moves the cargo, on top of the market's price. Nobody claims one: whoever it is open to
+  delivers, several at once. Expiry runs on the economy tick (`EconomyTick`), once a minute.
 - **Checked claims.** `claim` returns why a claim is refused ("" when made). When players can claim they will
   send an objective ID; check it here, never trust it.
 - **Types.** `Objective.Type` lists general and specific kinds; an NPC only takes the types it has behaviour

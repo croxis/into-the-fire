@@ -5,9 +5,10 @@ extends RefCounted
 ## logged transfer. Server only, part of WorldState (Economy.ledger).
 
 ## Who an account belongs to. A player's wallet follows their player ID for
-## good; an NPC's follows its pilot ID. A station has two funds (FUND_*).
+## good; an NPC's follows its pilot ID. A station has two funds (FUND_*). ESCROW:
+## a posted reward waiting to be earned, by objective ID (ObjectiveBoard).
 ## Saves store the number: add new kinds at the end.
-enum Owner { PLAYER, CHARACTER, FACTION, STATION }
+enum Owner { PLAYER, CHARACTER, FACTION, STATION, ESCROW }
 
 ## A station's day-to-day money (docking fees in, wages and upkeep out).
 const FUND_OPERATING := &"operating"

@@ -8,6 +8,12 @@ extends RefCounted
 ##
 ## Every claim is checked here: when players can claim (they will send an
 ## objective ID), nothing they send is trusted.
+##
+## Rewards (economy slice 6, #34): the reward moves into an escrow account of
+## the objective's own (Account.Owner.ESCROW) when it is posted, so a poster
+## can't promise money and then spend it. Completed, it is shared by those who
+## claimed it; a goods contract pays whoever delivers, unit by unit (deliver).
+## Whatever is left when it is over goes back to the account it came from.
 
 ## Emitted whenever [param objective] is posted, assigned or changes state or
 ## claims. One that is over has already left the board.
@@ -15,8 +21,13 @@ signal changed(objective: Objective)
 
 ## Where objective IDs come from (WorldState keeps this the world's own).
 var ids: WorldIds
+## The world it belongs to, for rewards: its economy, and its pilots. Weak: the
+## world holds the board. Null for a board of its own (tests): no rewards. Only
+## the server posts or ends objectives, so a client's mirror never pays one.
+var world: WeakRef
 
 var _objectives := {}  # id -> Objective, in creation order; only those not over.
+var _contracts := {}  # Server: the goods contracts among them; markets ask each network frame.
 
 
 func _init(world_ids: WorldIds) -> void:
@@ -41,6 +52,71 @@ func assign(type: Objective.Type, issuer_id: int, assignee_id: int, faction_id: 
 	o.assignee_id = assignee_id
 	o.slots = 1
 	return _add(o)
+
+
+## Posts an objective that pays [param reward] credits from [param payer],
+## taken now, to those who claimed it when it is completed. With
+## [param to_outsiders], mercenary work: any side not hostile may claim it.
+## Null, and nothing posted, for no reward or one [param payer] can't cover.
+func post_rewarded(type: Objective.Type, issuer_id: int, faction_id: int, slots: int, params: Dictionary,
+		description: String, payer: Account, reward: int, to_outsiders := false) -> Objective:
+	if payer == null or reward < 1 or payer.balance < reward:
+		return null
+	var o := _make(type, issuer_id, faction_id, params, description)
+	o.slots = maxi(1, slots)
+	o.open_to_outsiders = to_outsiders
+	return _add_rewarded(o, payer, reward, reward)
+
+
+## Posts a goods contract (a faction's trade run, a station's shortage):
+## [param units] of [param good_id] to station [param station_id], paying
+## [param per_unit] credits from [param payer] for each as it is delivered, on
+## top of what the station's market pays. Nobody claims it: anyone it is open
+## to may deliver, several at once. It ends at [param expires_tick] at the
+## latest (owner, 2026-12-22), so a station lost or no longer reached doesn't
+## hold the money for good. Null as post_rewarded.
+func post_delivery(issuer_id: int, faction_id: int, station_id: int, good_id: StringName, units: int,
+		per_unit: int, payer: Account, description: String, expires_tick: int) -> Objective:
+	if payer == null or units < 1 or per_unit < 1 or payer.balance / per_unit < units:
+		return null
+	var o := _make(Objective.Type.TRADE, issuer_id, faction_id, {"good": good_id, "station_id": station_id},
+			description)
+	o.units = units
+	o.expires_tick = expires_tick
+	return _add_rewarded(o, payer, per_unit, units * per_unit)
+
+
+## [param count] units of [param good_id] were sold to station
+## [param station_id] by someone of [param faction]: the contracts that want
+## them, oldest first, pay [param to]. Returns the credits paid.
+func deliver(station_id: int, good_id: StringName, count: int, faction: Faction, registry: FactionRegistry,
+		to: Account) -> int:
+	var paid := 0
+	for o in contracts_for(station_id, good_id):
+		var taken := mini(count, o.units_left())
+		if taken < 1 or not _in_scope(o, faction, registry):
+			continue
+		var amount := taken * o.reward
+		if not _ledger().transfer(_escrow(o), to, amount, "delivered %d %s" % [taken, good_id]):
+			continue  # Only a wallet at the ledger's limit: not counted, so not lost.
+		o.delivered += taken
+		count -= taken
+		paid += amount
+		if o.units_left() == 0:
+			complete(o.id)
+		else:
+			changed.emit(o)
+	return paid
+
+
+## The goods contracts out for [param good_id] at station [param station_id],
+## oldest first.
+func contracts_for(station_id: int, good_id: StringName) -> Array[Objective]:
+	var out: Array[Objective] = []
+	for o: Objective in _contracts.values():
+		if o.params.get("station_id") == station_id and o.params.get("good") == good_id:
+			out.append(o)
+	return out
 
 
 ## Client mirror: takes or updates an objective the server sent
@@ -69,7 +145,7 @@ func all() -> Array[Objective]:
 static func restored(world_ids: WorldIds, objectives: Array[Objective]) -> ObjectiveBoard:
 	var board := ObjectiveBoard.new(world_ids)
 	for o in objectives:
-		board._objectives[o.id] = o
+		board._add(o)
 	return board
 
 
@@ -91,6 +167,8 @@ func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegi
 		return "objective %d is %s" % [id, Objective.State.keys()[o.state].to_lower()]
 	if pilot_id in o.claims:
 		return "already claimed"
+	if o.is_contract():
+		return "nobody claims a goods contract: deliver the goods"
 	if o.audience == Objective.Audience.ASSIGNED:
 		if pilot_id != o.assignee_id:
 			return "assigned to someone else"
@@ -198,6 +276,8 @@ func _make(type: Objective.Type, issuer_id: int, faction_id: int, params: Dictio
 
 func _add(o: Objective) -> Objective:
 	_objectives[o.id] = o
+	if o.is_contract():
+		_contracts[o.id] = o
 	changed.emit(o)
 	return o
 
@@ -211,17 +291,79 @@ func _close(id: int, state: Objective.State) -> void:
 		return
 	o.state = state
 	_objectives.erase(id)
+	_contracts.erase(id)
+	if o.reward > 0:
+		_settle(o)
 	changed.emit(o)
+
+
+## Puts [param held] credits of [param payer]'s in [param o]'s escrow and posts it.
+func _add_rewarded(o: Objective, payer: Account, reward: int, held: int) -> Objective:
+	o.reward = reward
+	o.payer_account_id = payer.id
+	if not _ledger().transfer(payer, _escrow(o), held, "reward held: %s" % o.description):
+		return null
+	return _add(o)
+
+
+## [param o] is over: pays its reward if it was earned, gives back the rest,
+## and closes its escrow.
+func _settle(o: Objective) -> void:
+	var escrow := _escrow(o)
+	if o.state == Objective.State.COMPLETED and not o.is_contract():
+		var payees: Array[int] = o.claims.duplicate()
+		if payees.is_empty() and o.audience == Objective.Audience.ASSIGNED:
+			payees = [o.assignee_id]
+		payees = payees.filter(_is_here)  # A dead claimant's share goes to the others.
+		# Whole credits: what doesn't divide goes one each to the first to claim.
+		for i in payees.size():
+			var share := o.reward / payees.size() + (1 if i < o.reward % payees.size() else 0)
+			if share > 0:
+				_ledger().transfer(escrow, _wallet_of(payees[i]), share, "reward: %s" % o.description)
+	if escrow.balance > 0:
+		var payer := _ledger().get_account(o.payer_account_id)
+		if payer == null or not _ledger().transfer(escrow, payer, escrow.balance, "reward returned: %s" % o.description):
+			push_error("ObjectiveBoard: nobody to return %d credits of %s to" % [escrow.balance, o])
+			return
+	_ledger().close(escrow)
+
+
+func _escrow(o: Objective) -> Account:
+	return _ledger().account(Account.Owner.ESCROW, o.id)
+
+
+## Whether pilot [param pilot_id] is in the world to be paid. Everyone is, for
+## records with no world to look in (WorldState.find_pilot not set).
+func _is_here(pilot_id: int) -> bool:
+	var find: Callable = (world.get_ref() as WorldState).find_pilot
+	return not find.is_valid() or find.call(pilot_id) != null
+
+
+## Where pilot [param pilot_id] is paid: a player's wallet (by player), an
+## NPC's own account.
+func _wallet_of(pilot_id: int) -> Account:
+	var state: WorldState = world.get_ref()
+	var c: Character = state.find_pilot.call(pilot_id) if state.find_pilot.is_valid() else null
+	return state.economy.wallet_of(c) if c else _ledger().account(Account.Owner.CHARACTER, pilot_id)
+
+
+func _ledger() -> Ledger:
+	return (world.get_ref() as WorldState).economy.ledger
 
 
 static func _update_state(o: Objective) -> void:
 	o.state = Objective.State.FILLED if o.open_slots() == 0 else Objective.State.OPEN
 
 
-## Whether [param faction] is the objective's side or below it.
+## Whether [param faction] is the objective's side or below it; for one open to
+## outsiders, whether it isn't hostile to that side.
 static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry) -> bool:
 	var side := registry.get_by_id(o.faction_id)
-	return faction != null and side != null and (faction == side or faction.is_a_parent(side))
+	if faction == null or side == null:
+		return false
+	if o.open_to_outsiders and not Hostility.hostile(faction, side):
+		return true
+	return faction == side or faction.is_a_parent(side)
 
 
 func _where(test: Callable) -> Array[Objective]:

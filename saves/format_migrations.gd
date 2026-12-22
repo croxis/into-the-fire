@@ -62,6 +62,9 @@ static func steps() -> Array:
 		# game had none (lost ships gave their spaces up).
 		{to = 11, name = "hangar replacements", statements = func(store: SaveStore) -> Array:
 			return [[ObjectSave.REPLACING_TABLE]] if store.has_table("objects") else []},
+		# Objectives' rewards (economy slice 6, #34). Empty: none had one.
+		{to = 12, name = "objective rewards", statements = func(_store: SaveStore) -> Array:
+			return [[WorldSave.REWARDS_TABLE]]},
 	]
 
 

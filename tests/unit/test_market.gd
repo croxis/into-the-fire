@@ -157,4 +157,4 @@ func test_state_for_clients_lists_traded_goods() -> void:
 	market.hold.add(&"t:big", 1)
 	var state: Dictionary = market.get_state()
 	assert_eq(state.keys(), [&"t:crate"], "untraded goods stay private")
-	assert_eq(state[&"t:crate"], [20, 50, 50, 100], "price, stock, buys up to, target")
+	assert_eq(state[&"t:crate"], [20, 50, 50, 100, 50], "price, stock, buys up to, target, sells up to")

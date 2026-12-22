@@ -23,8 +23,12 @@ var ids := WorldIds.new():
 		ids = value
 		if objectives:
 			objectives.ids = value
-## How orders pass down the chain of command (server).
-var objectives := ObjectiveBoard.new(ids)
+## How orders pass down the chain of command (server). Each board is told its
+## world: rewards are paid from its economy.
+var objectives := ObjectiveBoard.new(ids):
+	set(value):
+		objectives = value
+		objectives.world = weakref(self)
 ## Server: each carrier's air group, its named wings of pilots (AirGroups).
 ## Not sent to clients yet: only the server's orders read it.
 var air_groups := AirGroups.new()
@@ -36,3 +40,10 @@ var migrations: Array[StringName] = []
 ## Server: the world's money: accounts, transfers, faction spending rules.
 ## Not sent to clients yet.
 var economy := Economy.new()
+## Server: the character with a pilot ID, or null: func(pilot_id) -> Character.
+## Galaxy's search of its zones; not set, no pilot is found.
+var find_pilot: Callable
+
+
+func _init() -> void:
+	objectives.world = weakref(self)  # The setter doesn't run for a first value.

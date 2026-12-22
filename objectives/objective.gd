@@ -65,10 +65,23 @@ var claims: Array[int] = []
 ## nearest); NpcTravel. HYPERSPACE_PATROL (a commander's posting) has
 ## "anchor_ship_id" (its carrier) and "system" (home, the carrier's system):
 ## out along each tachyon beam from that system's beacon and back; HyperspacePatrol.
+## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
+## (its content ID) and "station_id" (where to).
 var params := {}
 var state := State.OPEN
 ## The server tick it expires at; 0 for never.
 var expires_tick := 0
+## Credits it pays: a goods contract for each unit delivered, anything else in
+## all, shared by those who claimed it when it is completed. Held in escrow
+## from when it is posted (ObjectiveBoard.post_rewarded). 0: none.
+var reward := 0
+## The account that put the reward up, and gets back what isn't earned.
+var payer_account_id := 0
+## A goods contract: units wanted, and brought so far. 0: not a contract.
+var units := 0
+var delivered := 0
+## Mercenary work: any side not hostile to the poster's may take it.
+var open_to_outsiders := false
 
 
 ## This objective as plain data (to send to a client; later, to save).
@@ -76,7 +89,8 @@ func to_data() -> Dictionary:
 	return {"id": id, "type": type, "description": description, "issuer_id": issuer_id,
 		"faction_id": faction_id, "audience": audience, "assignee_id": assignee_id, "slots": slots,
 		"claims": Array(claims), "params": params.duplicate(true), "state": state,
-		"expires_tick": expires_tick}
+		"expires_tick": expires_tick, "reward": reward, "payer_account_id": payer_account_id,
+		"units": units, "delivered": delivered, "open_to_outsiders": open_to_outsiders}
 
 
 ## An objective from [method to_data] output.
@@ -94,12 +108,27 @@ static func from_data(data: Dictionary) -> Objective:
 	o.params = data.get("params", {}).duplicate(true)
 	o.state = data.get("state", State.OPEN)
 	o.expires_tick = data.get("expires_tick", 0)
+	o.reward = data.get("reward", 0)
+	o.payer_account_id = data.get("payer_account_id", 0)
+	o.units = data.get("units", 0)
+	o.delivered = data.get("delivered", 0)
+	o.open_to_outsiders = bool(data.get("open_to_outsiders", false))
 	return o
 
 
 ## True when it is over and takes no more claims.
 func is_closed() -> bool:
 	return state in [State.COMPLETED, State.CANCELLED, State.EXPIRED]
+
+
+## Whether it is a goods contract: paid per unit delivered, nobody claims it.
+func is_contract() -> bool:
+	return units > 0
+
+
+## Units a goods contract still wants.
+func units_left() -> int:
+	return maxi(0, units - delivered)
 
 
 func open_slots() -> int:

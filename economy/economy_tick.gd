@@ -20,7 +20,8 @@ extends Node
 ## demand (Market.planet, slice 5), then zone_ticked, the place for
 ## the rest of a zone's economy (hangar replacements and repairs, #48). The
 ## whole world's run, at offset 0: connected players' online service each
-## minute (Economy.add_service), and faction budgets (Economy.run_period)
+## minute (Economy.add_service), objectives past their time
+## (ObjectiveBoard.expire), and faction budgets (Economy.run_period)
 ## every minutes_per_budget minutes.
 
 ## Server, once a minute of game time for each zone, after its stations'
@@ -119,6 +120,7 @@ func _run_zone(zone: Node, seconds: float) -> void:
 
 func _run_world(seconds: float, from: int, to: int, period: int) -> void:
 	var economy := world.economy
+	world.objectives.expire(to)  # Returns their rewards from escrow.
 	for c: Character in online_characters.call():
 		economy.add_service(c, roundi(seconds))
 	if minutes_per_budget > 0 and _due(0, from, to, period * minutes_per_budget):

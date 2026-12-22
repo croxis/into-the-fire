@@ -164,3 +164,34 @@ func test_accept_can_be_clicked_with_the_passenger_hud_up() -> void:
 		if c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_global_rect().intersects(accept.get_global_rect()):
 			blocking.append(c.name)
 	assert_eq(blocking, [], "nothing else on the HUD takes the mouse over Accept")
+
+
+func test_the_panel_shows_goods_contracts_beside_the_players_own_objective() -> void:
+	var carrier := _carrier()
+	var patrol := _patrol(carrier)
+	var me := _player(carrier, "Ivanova", aircrew, 5)
+	var fund := galaxy.state.economy.ledger.account(Account.Owner.STATION, 9, Account.FUND_OPERATING)
+	galaxy.state.economy.ledger.mint(fund, 1000, "test")
+	var contract := galaxy.state.objectives.post_delivery(0, b5.faction_id, 9, &"b5:water", 200, 3, fund,
+			"Deliver Water to Babylon 5", 9000)
+	contract.delivered = 40
+	galaxy.state.objectives.claim(patrol.id, me.pilot_id, aircrew, galaxy.factions)
+	assert_has(galaxy.replicator.relevant_for(me), contract, "sent, though they hold an objective")
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	panel.refresh(galaxy.state.objectives, me, galaxy.factions)
+	var texts := panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_has(texts, "Deliver Water to Babylon 5 (40/200), +3 cr each")
+	assert_null(panel.find_child("Accept%d" % contract.id, true, false), "nobody claims one")
+
+
+func test_a_players_reward_reaches_their_wallet() -> void:
+	var carrier := _carrier()
+	var me := _player(carrier, "Ivanova", aircrew, 5)
+	var economy := galaxy.state.economy
+	economy.ledger.mint(economy.treasury(b5), 500, "test")
+	var job := galaxy.state.objectives.post_rewarded(Objective.Type.DESTROY, 0, b5.faction_id, 1, {}, "Raiders",
+			economy.treasury(b5), 200)
+	assert_eq(galaxy.replicator.claim_for_peer(5, job.id), "")
+	galaxy.state.objectives.complete(job.id)
+	assert_eq(economy.wallet_of(me).balance, 200)

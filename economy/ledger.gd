@@ -54,6 +54,17 @@ func get_account(id: int) -> Account:
 	return _accounts.get(id)
 
 
+## Closes [param a], which must be empty: an escrow whose objective is over, so
+## a long game doesn't keep one for each. Its movements stay in the history and
+## its ID is never reused.
+func close(a: Account) -> void:
+	if a.balance != 0:
+		push_error("Ledger: account %d still holds %d credits" % [a.id, a.balance])
+		return
+	_accounts.erase(a.id)
+	_by_owner.erase(_key(a.owner_kind, a.owner_id, a.fund))
+
+
 ## Adds [param amount] new credits to [param to]: money entering the world.
 ## Logged with from = 0. False for an amount under 1 or one that would pass
 ## MAX_BALANCE.
