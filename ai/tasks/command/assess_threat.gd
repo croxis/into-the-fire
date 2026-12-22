@@ -14,7 +14,7 @@ func _tick(_delta: float) -> Status:
 	var commander := CommanderPatrol.character_of(agent)
 	if commander == null or commander.current_ship == null:
 		return FAILURE
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := ThreatAssessment.now()
 	ThreatAssessment.observe(commander.current_ship, now)
 	blackboard.set_var(out_threat, ThreatAssessment.threat_to(commander.current_ship, now))
 	return SUCCESS

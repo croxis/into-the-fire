@@ -8,6 +8,9 @@ class_name FactionDoctrine
 ## Fighters a commander keeps on patrol in hyperspace, out along each tachyon
 ## beam from its system's beacon and back (HyperspacePatrol); 0 for none.
 @export var hyperspace_patrol: int = 0
+## The most fighters a commander sends to help another of its side's systems
+## whose own are outnumbered (CommanderReinforce); 0 sends none.
+@export var reinforce_fighters: int = 0
 ## Extra fighters wanted per unit of threat (ThreatAssessment).
 @export var fighters_per_threat: int = 0
 ## How far from their ship a commander's patrol flies, and fighters within it

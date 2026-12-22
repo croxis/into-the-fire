@@ -1,0 +1,80 @@
+class_name ThreatMemory
+extends RefCounted
+## Which systems had hostiles, as each faction's commanders remember it
+## (Faction.system_threats). Server; ThreatAssessment.observe feeds it once a
+## second with what the side's ships' sensors see (fog of war: nothing else).
+##
+## Apart from a contact's own memory (Faction.contact_memory, 60 s, the HUD
+## ghost's), because help from another system takes minutes to arrive (owner,
+## 2026-12-16). A hostile is remembered until it is seen elsewhere, seen
+## destroyed, looked for and not found (HuntSearch), or FORGET_SECONDS pass.
+##
+## Where it was is kept relative to the system's jump gate: Sol's gate and
+## stations ride rails round Io at kilometres a second, so a point in the
+## system's own space is left behind at once. Reinforcements come out of that
+## gate, so what is further than REACH from it is not remembered here: the
+## Sandbox's Europa is hours away from it.
+
+## How long a hostile nobody has seen since still matters, seconds.
+const FORGET_SECONDS := 1200.0
+## How far from the gate reinforcements go, m.
+const REACH := 100000.0
+
+
+## [param contact], hostile to [param side], is seen in [param where] at [param now].
+static func remember(side: Faction, contact: Ship, where: System, now: float) -> void:
+	_forget(side, contact.ship_id)
+	var gate := gate_of(where) if where else null
+	if gate == null:
+		return
+	var local := PatrolRoute.anchor_frame(gate).affine_inverse() * contact.global_position
+	if local.length() <= REACH:
+		side.system_threats.get_or_add(String(where.name), {})[contact.ship_id] = {"seen": now, "local": local}
+
+
+## Forgets what no longer matters at [param now]. [param alive]: the IDs of the
+## ships in the world (a set), or null when not known. One that is gone is
+## forgotten only if it was seen moments before (its side saw it go); else its
+## side can't know.
+static func forget_old(side: Faction, now: float, alive: Variant) -> void:
+	for system: String in side.system_threats.keys():
+		var threats: Dictionary = side.system_threats[system]
+		for id: int in threats.keys():
+			var age: float = now - threats[id]["seen"]
+			if age > FORGET_SECONDS or (alive != null and not alive.has(id) \
+					and age <= ThreatAssessment.MEMORY_SECONDS):
+				threats.erase(id)
+		if threats.is_empty():
+			side.system_threats.erase(system)
+
+
+## The hostiles [param side] remembers in the system named [param system], by
+## ship ID: {"seen": seconds, "local": place relative to its gate}. Read only.
+static func threats_in(side: Faction, system: String) -> Dictionary:
+	return side.system_threats.get(system, {})
+
+
+## [param side] has looked within [param radius] of [param local] in
+## [param system] and found nothing: hostiles last seen there are gone.
+static func searched(side: Faction, system: String, local: Vector3, radius: float) -> void:
+	var threats := threats_in(side, system)
+	for id: int in threats.keys():
+		if (threats[id]["local"] as Vector3).distance_to(local) <= radius:
+			threats.erase(id)
+	if threats.is_empty():
+		side.system_threats.erase(system)
+
+
+## The jump gate of [param system], or null.
+static func gate_of(system: System) -> SpaceObject:
+	for o in system.get_objects():
+		if not o.is_queued_for_deletion() and o.get_component(JumpGateControl):
+			return o
+	return null
+
+
+static func _forget(side: Faction, id: int) -> void:
+	for system: String in side.system_threats.keys():
+		side.system_threats[system].erase(id)
+		if side.system_threats[system].is_empty():
+			side.system_threats.erase(system)

@@ -221,9 +221,9 @@ func pilot_rejoined(peer: int) -> void:
 	if ai_flies:
 		set_ai_flies(false)
 		var galaxy := Galaxy.find_for(self)
-		if galaxy:  # The AI's order home goes with it: they fly where they like.
+		if galaxy:  # The AI's orders home go with it: they fly where they like.
 			for o in galaxy.state.objectives.assigned_to(pilot_id):
-				if o.type == Objective.Type.DOCK:
+				if o.type in [Objective.Type.DOCK, Objective.Type.TRAVEL]:
 					galaxy.state.objectives.cancel(o.id)
 
 

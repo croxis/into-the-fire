@@ -9,7 +9,8 @@ extends RefCounted
 ## PATROL and INTERCEPT, for the pilots of the posting carrier's air group, or
 ## for the pilot they were given to outright; DOCK for anyone in a small craft;
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel);
-## HYPERSPACE_PATROL as PATROL, flown by its own tree (HyperspacePatrol). A character holds at most one
+## HYPERSPACE_PATROL and REINFORCE as PATROL, each flown by its own tree
+## (HyperspacePatrol, CommanderReinforce). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
 
@@ -20,7 +21,7 @@ const FAR_KM := 50.0
 ## Whether [param character] has behaviour for [param objective].
 static func can_do(character: Character, objective: Objective) -> bool:
 	match objective.type:
-		Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL:
+		Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE:
 			return given_to(character, objective) or flies_for(character, objective)
 		Objective.Type.INTERCEPT:
 			# Given to this pilot outright, it is followed wherever; taken on its
@@ -181,7 +182,7 @@ static func _claim(character: Character, objective: Objective, galaxy: Galaxy) -
 static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 0) -> String:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
 	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT,
-			Objective.Type.HYPERSPACE_PATROL]:
+			Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE]:
 		return "nothing to fly out for"
 	var carrier := character.current_ship
 	var console := character.current_console

@@ -8,6 +8,8 @@
 [ext_resource type="BehaviorTree" uid="uid://b54vaulpwnqyu" path="res://ai/trees/take_orders.tres" id="8_take"]
 [ext_resource type="BehaviorTree" uid="uid://1ast1yvl51j7" path="res://ai/trees/fly_orders.tres" id="9_fly_tree"]
 [ext_resource type="BehaviorTree" uid="uid://cnowm8vxnu6de" path="res://ai/trees/fight.tres" id="10_fight_tree"]
+[ext_resource type="Script" uid="uid://onna0jcy0mpf" path="res://ai/tasks/reinforce/has_reinforce_order.gd" id="11_reinforce"]
+[ext_resource type="BehaviorTree" uid="uid://c4reinf0rce1h" path="res://ai/trees/reinforce.tres" id="12_reinforce_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -52,6 +54,19 @@ subtree = ExtResource("7_hs_patrol_tree")
 custom_name = "Patrol hyperspace"
 children = [SubResource("BTCondition_hs_patrol"), SubResource("BTSubtree_hs_patrol")]
 
+[sub_resource type="BTCondition" id="BTCondition_reinforce"]
+script = ExtResource("11_reinforce")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_reinforce"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_reinforce"]
+blackboard_plan = SubResource("BlackboardPlan_reinforce")
+subtree = ExtResource("12_reinforce_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_reinforce"]
+custom_name = "Reinforce another system"
+children = [SubResource("BTCondition_reinforce"), SubResource("BTSubtree_reinforce")]
+
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_take"]
 
 [sub_resource type="BTSubtree" id="BTSubtree_take"]
@@ -73,8 +88,8 @@ custom_name = "Fly orders (claim again every second, while flying)"
 children = [SubResource("BTDecorator_claim"), SubResource("BTSubtree_fly")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
-custom_name = "Fight, else travel, else patrol hyperspace, else fly orders"
-children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_orders")]
+custom_name = "Fight, else travel, else patrol hyperspace, else reinforce, else fly orders"
+children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_reinforce"), SubResource("BTDynamicSequence_orders")]
 
 [sub_resource type="BTSequence" id="BTSequence_pilot"]
 custom_name = "Pilot"

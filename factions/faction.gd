@@ -50,6 +50,10 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 ## Vector3, "system": name}. This faction's own, not the top faction's:
 ## relations can differ within a side.
 var contact_memory := {}
+## Server only: the hostiles this faction remembers in each system, long after
+## contact_memory lets them go: system name -> ship ID -> {"seen", "local"}
+## (ThreatMemory, which alone changes it).
+var system_threats := {}
 
 var owned_ships: Array[SpaceObject] = []:
 	get:

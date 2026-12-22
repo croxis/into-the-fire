@@ -104,7 +104,8 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 	return posting
 
 
-## Sends pilot [param pilot_id] of [param posting] home: lets go of its claim
+## Sends pilot [param pilot_id] of [param posting] (a hyperspace patrol, or a
+## REINFORCE, whose "home" isn't its "system") home: lets go of its claim
 ## (the slot opens for the next launch), and, if it is out in a fighter, gives
 ## it TRAVEL to the posting's system (out of hyperspace by the exit) and DOCK on
 ## its carrier, which the pilot tree takes in that order. Still aboard a
@@ -117,12 +118,13 @@ static func send_home(galaxy: Galaxy, posting: Objective, pilot_id: int) -> void
 	var ship := character.current_ship if character else null
 	if ship == null or ship.is_station or ship.is_capital:
 		return  # Not in the world, or not out flying: nobody to send.
-	var home: String = posting.params.get("system", "")
+	var home: String = posting.params.get("home", posting.params.get("system", ""))
 	var carrier_id: int = posting.params.get("anchor_ship_id", 0)
-	board.assign(Objective.Type.TRAVEL, posting.issuer_id, pilot_id, posting.faction_id,
-			{"destination": home}, "Return to " + home)
+	if not character.is_player() or character.ai_flies:  # Only the NPC trees carry a TRAVEL out.
+		board.assign(Objective.Type.TRAVEL, posting.issuer_id, pilot_id, posting.faction_id,
+				{"destination": home}, "Return to " + home)
 	board.assign(Objective.Type.DOCK, posting.issuer_id, pilot_id, posting.faction_id,
-			{"carrier_id": carrier_id, "system": home}, "Land after the hyperspace patrol")
+			{"carrier_id": carrier_id, "system": home}, "Return to your carrier")
 	Log.log(["Pilot ", pilot_id, " heads home from ", posting], Log.MessageType.INFO)
 
 

@@ -12,10 +12,13 @@ an AI pilot flies the helm.
 
 `roles/command.tres`, on the Command capability: whoever sits at a Command console as an NPC (Babylon 5's
 `StationCommand`). Once a second: `AssessThreat`, `EvaluateFighterNeed` (doctrine), `PostPatrolObjective`,
-`PostInterceptObjectives`, `PostHyperspacePatrol`. The logic is in classes without nodes (`ThreatAssessment`,
-`CommanderPatrol`, `CommanderIntercept`); the tasks are thin.
+`PostInterceptObjectives`, `PostHyperspacePatrol`, `PostReinforcements`. The logic is in classes without nodes (`ThreatAssessment`,
+`CommanderPatrol`, `CommanderIntercept`, `CommanderReinforce`); the tasks are thin.
 
 - Only last known positions are used, never a contact's real one (fog of war).
+- Which systems had hostiles is remembered apart from contacts (`ThreatMemory`), relative to the system's gate:
+  a point in Sol's own space is left behind at once, as its gate and stations ride rails. Help goes only where
+  its side is outnumbered (owner, 2026-12-22).
 - Doctrine `intercept_range` (owner, 2026-11-29) is how far NPCs engage on their own, from their own ship: a
   posted intercept beyond it is left to players, one assigned outright is followed anyway. Child factions use
   their parent's doctrine (`Faction.get_doctrine`).
@@ -40,8 +43,8 @@ survives the move from carrier to fighter. Launching is the player's own path (`
   changes. A PATROL's route is sent once: a fight doesn't restart it.
 - DOCK: `HasDockClearance` only looks; `HoldOffForClearance` asks once a second. Asking renews a clearance, and one
   never left to lapse would hold the bay for good. `DockOrder` gives it back however the order ends.
-- The pilot tree: Wait 1 s, then a dynamic selector: fight, else travel, else hyperspace patrol, else claim and
-  fly. So orders wait while it fights.
+- The pilot tree: Wait 1 s, then a dynamic selector: fight, else travel, else hyperspace patrol, else reinforce,
+  else claim and fly. So orders wait while it fights.
 
 ## Fighting
 
@@ -70,9 +73,9 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 - Stations and capitals are flown round (`HullAvoidance`, `System.hull_avoidance`); small ships are not avoided.
 - Flight tests run 4 ticks per frame.
 
-## Travel and hyperspace patrol
+## Travel, hyperspace patrol, reinforcing
 
-`npc_travel.gd`, `hyperspace_patrol.gd`, `tasks/travel/`, `tasks/hyperspace_patrol/`; detail in
+`npc_travel.gd`, `hyperspace_patrol.gd`, `commander_reinforce.gd` and their folders in `tasks/`; detail in
 `documentation/npc_travel.md`. Their trees pick the leg from where the ship is each tick: a jump makes a new
 character (`ZoneTransfer`), so only plain blackboard data survives. Tests: `test_npc_vortex_entry.gd`,
 `test_npc_crossing.gd`.

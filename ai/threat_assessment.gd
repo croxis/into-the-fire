@@ -18,6 +18,12 @@ extends RefCounted
 const MEMORY_SECONDS := 60.0
 
 
+## The time memories are kept by, seconds: the world's, so they don't age while
+## it is paused (EmptyPause).
+static func now() -> float:
+	return NetworkTime.tick * NetworkTime.ticktime
+
+
 ## Remembers the hostile ships [param commander_ship]'s side sees at [param now]
 ## (seconds), and forgets those past MEMORY_SECONDS or no longer in the world.
 static func observe(commander_ship: Ship, now: float) -> void:
@@ -37,11 +43,13 @@ static func observe(commander_ship: Ship, now: float) -> void:
 				var where := System.find_for(seen)
 				side.contact_memory[seen.ship_id] = {"seen": now, "position": seen.global_position,
 						"system": String(where.name) if where else ""}
+				ThreatMemory.remember(side, seen, where, now)
 	var alive: Variant = _ship_ids_in_world(commander_ship)  # A set, or null outside a Galaxy.
 	for id: int in side.contact_memory.keys():
 		if now - side.contact_memory[id]["seen"] > MEMORY_SECONDS \
 				or (alive != null and not alive.has(id)):
 			side.contact_memory.erase(id)
+	ThreatMemory.forget_old(side, now, alive)
 
 
 ## The threat to [param ship] at [param now] (seconds): the sum over its

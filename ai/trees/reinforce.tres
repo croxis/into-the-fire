@@ -1,0 +1,40 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://c4reinf0rce1h"]
+
+[ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="1_ride"]
+[ext_resource type="Script" uid="uid://j3jjnodju40a" path="res://ai/tasks/travel/at_destination.gd" id="2_dest"]
+[ext_resource type="Script" uid="uid://wpmjhfn32q1o" path="res://ai/tasks/reinforce/hunt_system.gd" id="3_hunt"]
+[ext_resource type="Script" uid="uid://c3ig4ysquaafh" path="res://ai/tasks/reinforce/send_reinforcement_home.gd" id="4_home"]
+[ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="5_travel"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_reinforce"]
+
+[sub_resource type="BTAction" id="BTAction_ride"]
+script = ExtResource("1_ride")
+
+[sub_resource type="BTCondition" id="BTCondition_dest"]
+script = ExtResource("2_dest")
+
+[sub_resource type="BTAction" id="BTAction_hunt"]
+script = ExtResource("3_hunt")
+
+[sub_resource type="BTAction" id="BTAction_home"]
+script = ExtResource("4_home")
+
+[sub_resource type="BTSequence" id="BTSequence_there"]
+custom_name = "There: hunt until no hostile is left, then home"
+children = [SubResource("BTCondition_dest"), SubResource("BTAction_hunt"), SubResource("BTAction_home")]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_travel"]
+custom_name = "Else travel there"
+blackboard_plan = SubResource("BlackboardPlan_travel")
+subtree = ExtResource("5_travel")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_reinforce"]
+custom_name = "Hunt in the system to help, else travel there"
+children = [SubResource("BTAction_ride"), SubResource("BTSequence_there"), SubResource("BTSubtree_travel")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_reinforce")
+root_task = SubResource("BTDynamicSelector_reinforce")

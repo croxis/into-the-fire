@@ -8,7 +8,7 @@ How NPC pilots go from one star system to another, and patrol hyperspace. The co
 3. crossing hyperspace;
 4. the whole trip;
 5. hyperspace patrol;
-6. reinforcing another system (not built);
+6. reinforcing another system;
 7. escort and ferry (not built).
 
 Everything here runs on the server.
@@ -122,3 +122,38 @@ Code: `ai/hyperspace_patrol.gd` (`HyperspacePatrol`), `ai/trees/hyperspace_patro
     fighters stay on the circuit.
 - **Testbox** has no NPC pilots aboard Babylon 5, so its posting waits for none.
 - Tests: `test_hyperspace_patrol.gd`.
+
+## Reinforcing another system (slice 6)
+
+Code: `ai/threat_memory.gd` (`ThreatMemory`), `ai/commander_reinforce.gd` (`CommanderReinforce`),
+`ai/hunt_search.gd` (`HuntSearch`), `ai/trees/reinforce.tres`, `ai/tasks/reinforce/`. Owner, 2026-12-16 and
+2026-12-22.
+
+- **Remembering.** A contact's own memory and HUD ghost last 60 s; help takes minutes to arrive. So each
+  faction also remembers which systems had hostiles (`Faction.system_threats`), for 20 minutes, or until they
+  are seen elsewhere, seen destroyed, or looked for and not found.
+  - Only what its side's ship sensors saw goes in. Gates have no sensors.
+  - Places are kept relative to the system's jump gate. Sol's gate and stations ride round Jupiter with Io at
+    kilometres a second, so a point in the system's own space is left behind at once.
+  - Nothing more than 100 km from the gate is remembered: nobody could get there. In the Sandbox that leaves
+    out Europa, Ganymede and Callisto, which are hours from the gate.
+  - It is not saved (the posting is). After a restart the pilots out are sent home, unless the hostiles are seen again.
+- **When help is sent.** Only when the hostiles outnumber the fighters there (owner, 2026-12-22): armed ships
+  flying, and the pilots of carriers and stations with a fighter to launch in, within 20 km of where a hostile
+  was last seen. Only to a system where its side owns a ship, station or gate.
+- **How many.** As many as they are short, up to doctrine's `reinforce_fighters` (0 by default; Babylon 5 in the
+  Sandbox: 2). Pilots its own patrols still want stay. A pilot killed
+  leaves its place to another. With too few to go round, `UtilityScorer` puts the
+  system that is shorter, and whose sighting is fresher, first.
+- **The order.** One REINFORCE posting per system, for the carrier's air group. A pilot keeps that one claim
+  for the whole trip, so its slot stays taken. Players may take it.
+  - The hunt over, the posting is called off, commander or not. A new commander takes over the last one's.
+  - Once taken it stands until the threat is gone, even if they are no longer outnumbered.
+- **Getting there.** `reinforce.tres` runs travel.tres itself as a subtree, with the system to help as the
+  destination.
+- **The hunt** (`HuntSystem`). It flies to where the hostile seen last was, then to six points 10 km round
+  about. Found within `intercept_range`, the fight tree takes over. A place searched in vain is no threat any
+  more; then the next one.
+- **Coming home.** TRAVEL and DOCK, as a hyperspace patrol (`HyperspacePatrol.send_home`): when its hunt ends,
+  when it is too damaged to fight (another may take its place), or when the commander sees no threat left. A player is only told to dock.
+- Tests: `test_reinforce.gd`.
