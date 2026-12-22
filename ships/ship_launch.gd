@@ -151,8 +151,10 @@ static func helm_console(ship: Ship) -> Console:
 ## What [param carrier] launches for [param passenger]: {"hangar":
 ## ShipStorage, "record": ObjectRecord} for a kept ship: the one with ID
 ## [param craft_id], or for 0 the oldest they may take (more time for the
-## others to be repaired, #48); {} for a new launch_ship_id from a carrier
-## with no hangar; or {"why": String} when nothing can launch: no such ship
+## others to be repaired, #48); {"hangar": ShipStorage} for a new
+## launch_ship_id from that hangar in an arena with none left they may take
+## (RespawnRules.unlimited_craft: past its room, at once); {} for a new
+## launch_ship_id from a carrier with no hangar; or {"why": String} when nothing can launch: no such ship
 ## aboard, none at all (an empty hangar launches nothing: its losses are
 ## replaced, HangarUpkeep), or one they may not take (AccessRules). The
 ## no-hangar launch checks no access, as before.
@@ -173,6 +175,9 @@ static func pick_craft(carrier: Ship, passenger: Character, craft_id := 0) -> Di
 			refused = why
 	if craft_id != 0:
 		return {"why": "no such ship aboard"}
+	var fresh := _arena_hangar(carrier)
+	if fresh:
+		return {"hangar": fresh}  # An arena: a new one, at once (unlimited_craft); access unchecked.
 	if refused:
 		return {"why": "no ship you may take (%s)" % refused}
 	return {"why": "no craft in the hangar"}
@@ -198,7 +203,7 @@ static func min_rank_for(content_id: StringName) -> int:
 ## first, as plain rows for their client's picker (HangarCapability):
 ## {id, content_id, condition (hull, 0 to 1), hangar (the one it launches
 ## from, as players read it: ShipStorage.display_name)}. A carrier with no
-## hangar has one row of ID 0: "a new one".
+## hangar, or an arena's with none they may take, has one row of ID 0: "a new one".
 ## Stocked ships are numbered from [param ids] first, so each has an ID to pick.
 static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[Dictionary]:
 	ShipStorage.number_stored([carrier] as Array[SpaceObject], ids)
@@ -209,9 +214,21 @@ static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[D
 			if craft_refusal(hangar, record, who) == "":
 				out.append({"id": record.object_id, "content_id": String(record.content_id),
 						"condition": condition_of(record), "hangar": hangar.display_name()})
-	if hangars.is_empty():
+	if hangars.is_empty() or (out.is_empty() and _arena_hangar(carrier) != null):
 		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0, "hangar": ""})
 	return out
+
+
+## The hangar of [param carrier] an arena launches a new launch_ship_id from
+## (RespawnRules.unlimited_craft): the first that takes it; null outside an
+## arena, or when none does.
+static func _arena_hangar(carrier: Ship) -> ShipStorage:
+	if not RespawnRules.unlimited_for(carrier):
+		return null
+	for hangar in ShipStorage.all_of(carrier):
+		if hangar.takes_id(carrier.launch_ship_id):
+			return hangar
+	return null
 
 
 ## The stored ship of [param carrier] that [param who] (an NPC pilot: its

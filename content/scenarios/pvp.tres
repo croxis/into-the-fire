@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://c4ytnxgaketv7" path="res://scenario/scenario.gd" id="3_sol30"]
 [ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
+[ext_resource type="Script" uid="uid://blm1pydegg0u" path="res://spawning/respawn_rules.gd" id="7_respawn"]
 
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
@@ -47,7 +48,6 @@ crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource
 wings = PackedStringArray("Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing")
 invulnerable = true
 rails_body = &"babylon_5"
-operating_funds = 100000
 
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")
@@ -57,6 +57,10 @@ system = &"b5:ran"
 rotation_degrees = Vector3(0, 180, 0)
 faction = "Babylon 5"
 rails_body = &"jump_gate"
+
+[sub_resource type="Resource" id="Resource_respawn"]
+script = ExtResource("7_respawn")
+unlimited_craft = true
 
 [resource]
 script = ExtResource("3_sol30")
@@ -68,3 +72,4 @@ ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResourc
 arena_systems = Array[StringName]([&"b5:ran"])
 any_console_systems = Array[StringName]([&"b5:ran"])
 players_pick_wing = true
+respawn = SubResource("Resource_respawn")

@@ -59,8 +59,8 @@ func run_zone(zone: Node, seconds: float) -> void:
 	if not zone.has_method(&"get_objects"):
 		return
 	for object: SpaceObject in zone.get_objects():
-		if object.is_queued_for_deletion():
-			continue
+		if object.is_queued_for_deletion() or RespawnRules.unlimited_for(object):
+			continue  # An arena's craft are free.
 		for hangar in ShipStorage.all_of(object):
 			run(hangar, seconds)
 

@@ -188,6 +188,8 @@ func store(ship: Ship) -> bool:
 	record.crew.clear()
 	record.motion = null  # A launch places it.
 	record.system = &""
+	if RespawnRules.unlimited_for(ship):
+		record.health = null  # An arena mends it at once: its next pilot gets it whole.
 	for home in homes_of(ship):
 		home._based_out.erase(ship.ship_id)  # Kept here now, its home's space is free.
 	_based_out.erase(ship.ship_id)
@@ -265,8 +267,9 @@ func _on_based_lost(object: SpaceObject, ship_id: int) -> void:
 func replaced_as(object: SpaceObject) -> ShipOwnership:
 	var ship := object as Ship
 	var carrier := SpaceObject.owning(self)
-	if ship == null or carrier == null or carrier.ship_id == 0 or not takes(ship):
-		return null
+	if ship == null or carrier == null or carrier.ship_id == 0 or not takes(ship) \
+			or RespawnRules.unlimited_for(carrier):
+		return null  # An arena launches a new one instead.
 	var o := ShipOwnership.resolve(ship.ownership, ship.faction_id)
 	if o.is_private() or o.home_id != carrier.ship_id:
 		return null

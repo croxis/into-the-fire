@@ -260,3 +260,82 @@ func test_a_private_ship_is_repaired_at_its_owners_cost() -> void:
 	_minutes(1)
 	assert_gt(record.health.hull, 40, "its owner pays")
 	assert_lt(wallet.balance, 10_000)
+
+
+# Arena modes (PvE, PvP; owner 2026-12-21: "instant and infinite respawns"):
+# RespawnRules.unlimited_craft. A pilot launches at once every time: no
+# queue, no wait, no charge, no hangar limit.
+
+func _arena() -> void:
+	galaxy.spawns.rules = RespawnRules.new()
+	galaxy.spawns.rules.unlimited_craft = true
+
+
+func test_an_arena_hangar_launches_at_once_every_time() -> void:
+	_arena()
+	var carrier := _carrier(1, 1)
+	var first := _launch(carrier)
+	assert_not_null(first, "its stored ship")
+	for i in 2:  # The Hyperion's other two bays (a fourth at once would wait for a bay, as anywhere).
+		assert_not_null(_launch(carrier), "a new one past the hangar's room, at once")
+	assert_eq(_hangar(carrier).replacements().size(), 0)
+
+
+func test_an_arena_loss_is_not_queued_or_charged() -> void:
+	_arena()
+	var carrier := _carrier(4, 1)
+	_pay_in(carrier, 100_000)
+	_launch(carrier).destroy()
+	assert_eq(_hangar(carrier).replacements().size(), 0, "no replacement to wait for")
+	var record := _damaged(carrier, 40, 5.0)
+	assert_null(record.health, "an arena mends a docked ship at once")
+	_minutes(15)
+	assert_eq(_fund(carrier).balance, 100_000, "nothing charged")
+	assert_not_null(_launch(carrier), "and the next launch goes at once")
+
+
+func test_an_arena_pilot_whose_fighter_started_flying_relaunches_at_once() -> void:
+	# A scenario's fighter, never launched from a hangar: its pilot respawns
+	# aboard and launches again, though the hangar is empty and it was never based.
+	_arena()
+	var carrier := _carrier(1, 0)
+	var fighter: Ship = Content.instantiate(STARFURY)
+	fighter.ship_id = galaxy.ids.next_ship()
+	system.add_ship(fighter)
+	fighter.faction_id = aircrew.faction_id
+	var pilot_id := galaxy.ids.next_pilot()
+	fighter.spawn_crew(Character.pilot_data("Alpha", aircrew.faction_id, 0, pilot_id))
+	fighter.place(Transform3D(Basis(), Vector3(0, 0, 3000)))
+	fighter.destroy()
+	var back: Character = null
+	for c in carrier.get_crew():
+		if c.pilot_id == pilot_id and not c.is_queued_for_deletion():
+			back = c
+	assert_not_null(back, "respawned aboard at once")
+	if back == null:
+		return
+	assert_eq(ShipLaunch.launch(carrier, back, galaxy.ids), "", "launches at once")
+
+
+func test_pve_and_pvp_are_arenas_and_the_sandbox_is_not() -> void:
+	for id: StringName in [&"b5:pve", &"b5:pvp"]:
+		var scenario := load(Content.path_of(id)) as Scenario
+		assert_true(scenario.respawn != null and scenario.respawn.unlimited_craft, "%s: unlimited craft" % id)
+		for entry in scenario.ships:
+			assert_eq(entry.operating_funds, 0, "%s: no fund to keep" % id)
+	for id: StringName in [&"b5:sandbox", &"b5:testbox"]:
+		var scenario := load(Content.path_of(id)) as Scenario
+		assert_false(scenario.respawn != null and scenario.respawn.unlimited_craft, "%s: hangars count" % id)
+
+
+func test_an_arena_ship_docks_and_is_whole_again() -> void:
+	_arena()
+	var carrier := _carrier(4, 1)
+	var fighter := _launch(carrier)
+	var id := fighter.ship_id
+	fighter.health = 40
+	assert_true(DockingPolicy.bring_aboard(carrier, fighter))
+	await wait_physics_frames(1)
+	var again := _launch(carrier)
+	assert_eq(again.ship_id, id, "the same ship")
+	assert_eq(again.health, again.max_health, "mended at once")

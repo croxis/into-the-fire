@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
 [ext_resource type="Script" uid="uid://yueheaxdxll" path="res://waves/wave_rules.gd" id="6_waves"]
+[ext_resource type="Script" uid="uid://blm1pydegg0u" path="res://spawning/respawn_rules.gd" id="7_respawn"]
 
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
@@ -111,7 +112,6 @@ faction = "Babylon 5"
 loses_game = true
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_deckb5"), SubResource("Resource_pilot1"), SubResource("Resource_pilot2"), SubResource("Resource_pilot3"), SubResource("Resource_pilot4"), SubResource("Resource_pilot5"), SubResource("Resource_pilot6"), SubResource("Resource_pilot7"), SubResource("Resource_pilot8")])
 rails_body = &"babylon_5"
-operating_funds = 100000
 
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")
@@ -126,6 +126,10 @@ rails_body = &"jump_gate"
 script = ExtResource("6_waves")
 fighters_per_wave = 2
 
+[sub_resource type="Resource" id="Resource_respawn"]
+script = ExtResource("7_respawn")
+unlimited_craft = true
+
 [resource]
 script = ExtResource("3_sol30")
 title = "PvE"
@@ -134,4 +138,5 @@ factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubReso
 systems = Array[StringName]([&"b5:ran"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1")])
 players_pick_wing = true
+respawn = SubResource("Resource_respawn")
 waves = SubResource("Resource_waves")
