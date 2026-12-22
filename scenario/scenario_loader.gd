@@ -83,6 +83,9 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 					errors.append("ship '%s': its market has '%s', which is not a good" % [label, id])
 				elif goods[id] < 0:
 					errors.append("ship '%s': its market has %d of '%s'" % [label, goods[id], id])
+		for id in ship.production_recipes:
+			if not content.has(id) or content.get_kind(id) != &"recipe":
+				errors.append("ship '%s': it makes '%s', which is not a recipe" % [label, id])
 		if not content.has(ship.content_id):
 			errors.append("ship '%s': unknown content '%s'" % [label, ship.content_id])
 		elif kind not in PLACEABLE_KINDS:

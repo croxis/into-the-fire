@@ -110,6 +110,11 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 		else:
 			Log.log(["Records: ", object.name, " has no hold for its saved cargo ", record.cargo.units],
 					Log.MessageType.WARNING)
+	var modules := object.get_components(Production)
+	for cycle in record.production:
+		if cycle.place < modules.size():
+			(modules[cycle.place] as Production).restore(
+					{"recipe": cycle.recipe, "running": cycle.running, "elapsed": cycle.elapsed})
 	if ship == null:
 		return object
 	for wing in record.wings if air_groups else PackedStringArray():
@@ -233,6 +238,17 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 	if hold and not hold.contents().is_empty():
 		r.cargo = ObjectRecord.Cargo.new()
 		r.cargo.units = hold.contents()
+	var modules := object.get_components(Production)
+	for i in modules.size():
+		var p := modules[i] as Production
+		if p.recipe_id == &"":
+			continue
+		var cycle := ObjectRecord.Cycle.new()
+		cycle.place = i
+		cycle.recipe = p.recipe_id
+		cycle.running = p.running
+		cycle.elapsed = p.elapsed
+		r.production.append(cycle)
 	var hangars := ShipStorage.all_of(object)
 	if not hangars.is_empty():
 		r.hangars = ObjectRecord.Hangars.new()

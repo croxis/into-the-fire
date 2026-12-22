@@ -53,6 +53,9 @@ var hangars: Hangars
 ## Who owns it, who flies it, where it is based (hangars #46); null: its
 ## faction's, nobody assigned, no home (ShipOwnership.resolve).
 var ownership: ShipOwnership
+## Its production modules' cycles (Production.progress), those with a recipe.
+## Empty: none known (an older save): each starts afresh.
+var production: Array[Cycle] = []
 
 
 ## Whether a save keeps it as destroyed (a tombstone) once it is gone: a
@@ -99,6 +102,16 @@ class Drive:
 ## wants and has none of. The goods it wants, and how many, are the scenario's.
 class Cargo:
 	var units: Dictionary[StringName, int] = {}
+
+
+## One Production module's cycle: its place among the object's Production
+## components, the recipe it ran, and how far into a cycle it is (running: the
+## inputs are taken).
+class Cycle:
+	var place := 0
+	var recipe: StringName
+	var running := false
+	var elapsed := 0.0
 
 
 ## Where a ship kept in a hangar is: its carrier's ID, the hangar's node name

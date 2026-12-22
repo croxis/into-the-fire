@@ -43,6 +43,12 @@ const OWNER_TABLES := [
 			+ " PRIMARY KEY (object_id, pilot_id))",
 ]
 
+## Production (economy slice 4, #32, format 10): each module's place among its
+## object's Production components, its recipe and its cycle under way. No row:
+## a cycle starts afresh.
+const PRODUCTION_TABLE := "CREATE TABLE IF NOT EXISTS object_production (object_id BIGINT, place BIGINT,"\
+		+ " recipe TEXT, running BIGINT, elapsed DOUBLE PRECISION, PRIMARY KEY (object_id, place))"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -65,7 +71,7 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-] + HANGAR_TABLES + OWNER_TABLES
+] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE]
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -84,12 +90,13 @@ const COLUMNS := {
 	"object_hangar_out": ["object_id", "hangar", "ship_id"],
 	"object_owner": ["object_id", "owner_faction_id", "owner_pilot_id", "assigned_pilot_id", "home_id"],
 	"object_access": ["object_id", "pilot_id"],
+	"object_production": ["object_id", "place", "recipe", "running", "elapsed"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
 		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
-		"object_owner", "object_access"]
+		"object_owner", "object_access", "object_production"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -346,6 +353,15 @@ static func load_from(store: SaveStore) -> ObjectSave:
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r and r.ownership:
 			r.ownership.allowed.append(int(row.pilot_id))
+	for row in _rows(store, "object_production", "object_id, place"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			var cycle := ObjectRecord.Cycle.new()
+			cycle.place = int(row.place)
+			cycle.recipe = StringName(row.recipe)
+			cycle.running = bool(row.running)
+			cycle.elapsed = float(row.elapsed)
+			r.production.append(cycle)
 	# What it holds now, in the form a save compares with. Tombstones aren't
 	# remembered: never touched again.
 	for r in loaded.records:
@@ -436,4 +452,7 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 		allowed.sort()  # In one order, so an unchanged list compares equal.
 		if not allowed.is_empty():
 			out["object_access"] = allowed.map(func(pilot: int) -> Array: return [id, pilot])
+	if not r.production.is_empty():
+		out["object_production"] = r.production.map(func(c: ObjectRecord.Cycle) -> Array:
+			return [id, c.place, String(c.recipe), int(c.running), c.elapsed])
 	return out

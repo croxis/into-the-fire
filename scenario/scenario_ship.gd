@@ -48,3 +48,6 @@ extends Resource
 @export var market_stock: Dictionary[StringName, int] = {}
 ## Credits in its operating fund in a new world: what it buys with.
 @export var operating_funds := 0
+## The recipes its Production modules run (content IDs, kind "recipe"), in the
+## order of those modules in its scene; a module past the end is idle.
+@export var production_recipes: Array[StringName] = []

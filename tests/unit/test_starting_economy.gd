@@ -112,6 +112,13 @@ func test_a_scenario_with_a_broken_market_is_refused() -> void:
 	assert_string_contains(errors, "spending")
 
 
+func test_a_scenario_whose_station_makes_a_non_recipe_is_refused() -> void:
+	scenario.ships[0].production_recipes = [&"b5:make_foodstuffs", &"b5:water"]
+	var errors := ScenarioLoader.validate(scenario, Content.registry)
+	assert_eq(errors.size(), 1)
+	assert_string_contains("; ".join(errors), "'b5:water', which is not a recipe")
+
+
 func test_the_games_scenarios_are_sound() -> void:
 	for id in [&"b5:sandbox", &"b5:testbox"]:
 		var s := load(Content.path_of(id)) as Scenario

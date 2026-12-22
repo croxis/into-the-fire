@@ -3,7 +3,7 @@ extends Resource
 ## One production cycle, X4 style (owner, 2026-12-19): takes inputs, and after
 ## cycle_seconds gives outputs. Content (kind "recipe", e.g.
 ## b5:make_foodstuffs), reached through ContentRegistry.recipe. Goods are named
-## by content ID, with whole units. Nothing runs recipes yet (slice 4, #32).
+## by content ID, with whole units. Production runs them (slice 4, #32).
 
 @export var display_name := ""
 ## Good content ID -> units taken per cycle. May be empty (a raw source).

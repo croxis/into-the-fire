@@ -24,14 +24,26 @@ starts a fresh one on a restart, because the new world's factions reuse the old 
   back by `seq`) to a callback, later: saved rows are read from the world's database on its writer thread,
   unsaved ones added from memory. `Ledger.entries()` is only what the save doesn't have yet. A world never
   saved keeps it all in memory.
-- **Tick-driven entry points**: `run_period` (stipends, floors, tax, fresh allowances) and `add_service`
-  (online time). The economy tick (slice 4, once a minute, server only) will call them; nothing does yet,
-  and tests call them by hand.
+- **`EconomyTick`** (`Galaxy.economy_tick`, slice 4, #32): server only, apart from netfox ticks and physics.
+  Game time is netfox's tick, so it stops with `EmptyPause`, carries on across saves and catches nothing up
+  (a jump runs each zone once at most); no state to save. Each zone (by name, i of n) runs once a minute at
+  offset i x period / n: its stations' `Production`, then `zone_ticked(zone, seconds)`, the hook for the rest
+  of a zone's economy (hangar replacements and repairs, #48). The world's run, at offset 0: `add_service`
+  for connected players each minute, `run_period` (stipends, floors, tax, fresh allowances) every
+  `minutes_per_budget` (60, a placeholder). Not while a world is built, loaded or taken down
+  (`Galaxy.has_world`). Tests drive it with `advance_to(tick)`.
+- **`Production`** (slice 4): a scene component on a station (`ea_trade_station.tscn` has one) running a
+  recipe X4 style: a cycle starts only with every input in the hold and room for the outputs once the inputs
+  are out, takes the inputs then, gives the outputs after `cycle_seconds`; a hold filled meanwhile keeps the
+  finished cycle waiting (`HOLD_FULL`). Leftover time runs the next cycle. The scenario picks recipes
+  (`ScenarioShip.production_recipes`, in module order; `WorldBuilder._set_up_economy`). Progress is saved
+  (format 10, `object_production`): the inputs are gone, so restarting a cycle would lose them; a recipe
+  changed since the save starts afresh. Market offers follow the hold, sent only on change.
 - **Goods and recipes** (slice 2) are content: `Good` (volume per unit in m^3; base, min, max price for X4
   linear pricing, whole credits, min 1) and `Recipe` (inputs and outputs by good ID in whole units, cycle
   time in game seconds), `.tres` files in `content/goods/` and `content/recipes/`, listed under `[good]` and
   `[recipe]` in the manifest. Read them with `Content.registry.good(id)` / `.recipe(id)`; IDs are shared by
-  every kind, so recipes are `make_*`. Prices and recipe amounts are placeholders. Nothing runs recipes yet.
+  every kind, so recipes are `make_*`. Prices and recipe amounts are placeholders.
 - **`CargoHold`** (slice 2): a `SpaceObjectComponent` on ships and stations, one pool of `capacity_m3` shared
   by every good, whole units, `add` puts in as many as fit and returns how many. It has no owner: the cargo
   is its object's owner's. Server only: clients see a ship's through `Purse`, a station's through `Market`; on a connected client `add`, `remove` and

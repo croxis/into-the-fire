@@ -155,6 +155,12 @@ func restore(saved: Dictionary[StringName, int]) -> void:
 					object.name if object else name, " kept in the save"], Log.MessageType.WARNING)
 
 
+## Cubic metres one unit of [param good_id] takes; 0 (with an error) for an ID
+## that is not a good.
+func unit_volume(good_id: StringName) -> float:
+	return _volume_of(good_id)
+
+
 func _volume_of(good_id: StringName) -> float:
 	if _volumes.has(good_id):
 		return _volumes[good_id]

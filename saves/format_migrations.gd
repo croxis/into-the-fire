@@ -54,6 +54,10 @@ static func steps() -> Array:
 		{to = 9, name = "ship ownership", statements = func(store: SaveStore) -> Array:
 			return ObjectSave.OWNER_TABLES.map(func(sql: String) -> Array: return [sql]) \
 					if store.has_table("objects") else []},
+		# Production cycles (economy slice 4, #32). Empty: a station with no
+		# row starts its cycle afresh, as that game had none under way.
+		{to = 10, name = "production", statements = func(store: SaveStore) -> Array:
+			return [[ObjectSave.PRODUCTION_TABLE]] if store.has_table("objects") else []},
 	]
 
 

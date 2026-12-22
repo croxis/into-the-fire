@@ -222,6 +222,7 @@ rails_body = &"io_station"
 market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 200})
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
 operating_funds = 20000
+production_recipes = Array[StringName]([&"b5:make_foodstuffs"])
 
 [sub_resource type="Resource" id="Resource_freighter"]
 script = ExtResource("4_jdg3x")
