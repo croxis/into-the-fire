@@ -37,6 +37,10 @@ const DEFAULT_SAVE_DIR := "user://saves"
 ## DEFAULT_SAVE_DIR without it; the test modes save only when given it.
 ## Empty: no saves, except the menu's.
 var save_dir := ""
+## --no-save: nothing is saved or continued, whatever else is given, for
+## playtests that aren't about saves: every world starts new and is gone at the
+## end. The menu can't continue saved worlds then.
+var no_save := false
 ## --world=NAME: the world's save, NAME.sqlite in save_dir; letters, digits,
 ## _ and - only. Players see --game, not this. A world hosted from the menu is
 ## named after its game (WorldList.name_for).
@@ -193,6 +197,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 		options.save_dir = flags["save-dir"]
 	elif options.mode == Mode.DEDICATED:
 		options.save_dir = DEFAULT_SAVE_DIR
+	options.no_save = flags.has("no-save")
 	if flags.has("world"):
 		var w: String = flags["world"]
 		if WorldList.valid_name(w):
@@ -238,14 +243,14 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "save-dir", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days"]:
 			options.unknown.append("--" + key)
 	return options
 
 
 ## The world's save file (save_dir/world.sqlite), or "" when it isn't saved.
 func save_path() -> String:
-	return save_dir.path_join(world + ".sqlite") if save_dir else ""
+	return save_dir.path_join(world + ".sqlite") if save_dir and not no_save else ""
 
 
 ## The folder of world saves: the menu's list, and where a bare --dump-save name is.

@@ -336,3 +336,18 @@ func test_trade_flag_for_the_join_smoke() -> void:
 	var options := LaunchOptions.parse(PackedStringArray(["--testplayer", "--faction=Babylon 5", "--launch", "--trade"]))
 	assert_true(options.trade)
 	assert_false("--trade" in options.unknown)
+
+
+func test_no_save_keeps_the_world_out_of_the_save_folder() -> void:
+	assert_false(LaunchOptions.parse(PackedStringArray(["--server"])).no_save)
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--no-save"]))
+	assert_true(o.no_save)
+	assert_eq(o.save_path(), "")
+	assert_true(o.unknown.is_empty())
+	assert_true(LaunchOptions.parse(PackedStringArray(["--no-save"])).no_save, "the menu too")
+
+
+func test_no_save_wins_over_the_flags_that_say_where() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--testserver", "--no-save", "--save-dir=/tmp/s", "--world=a"]))
+	assert_eq(o.save_path(), "")
+	assert_eq(o.worlds_dir(), "/tmp/s", "a dump, which only reads, still looks there")

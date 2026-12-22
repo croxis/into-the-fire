@@ -168,3 +168,16 @@ func test_new_game_opens_on_a_free_name_and_says_what_is_not_saved() -> void:
 		assert_eq(menu._unsaved_note.visible, types.get_item_metadata(i) in [&"b5:pve", &"b5:pvp"],
 				str(types.get_item_metadata(i)))
 	menu.free()
+
+
+func test_new_game_says_when_no_world_is_saved() -> void:
+	# --no-save: whatever the game type.
+	var menu: Control = load("res://ui/main_menu/main_menu.tscn").instantiate()
+	menu._fill_game_types()
+	menu._add_load_page()
+	menu.no_save = true
+	assert_true(menu._unsaved_note.visible)
+	assert_string_contains(menu._unsaved_note.text, "--no-save")
+	menu.no_save = false
+	assert_eq(menu._unsaved_note.visible, not Galaxy.scenario_saved(menu.chosen_scenario()))
+	menu.free()

@@ -15,7 +15,12 @@ signal set_ssaa(status: bool)
 var _keybindings_screen: Control
 ## Saved worlds (#43): entry gives it the save folder and hears its Continue.
 var load_page: LoadGamePage
-## Under New Game's form: that the chosen Game Type isn't kept in saves.
+## --no-save: New Game's form says that no world is saved. Set by entry.
+var no_save := false:
+	set(value):
+		no_save = value
+		_show_unsaved_note()
+## Under New Game's form: that the world won't be kept in saves.
 var _unsaved_note := Label.new()
 const NEW_PAGE := "HBoxContainer/VBoxContainerOption/VBoxContainerNew"
 const GAME_NAME := NEW_PAGE + "/GridContainer/LineEditGameName"
@@ -143,8 +148,11 @@ func _add_load_page() -> void:
 
 
 func _show_unsaved_note() -> void:
-	_unsaved_note.text = "" if Galaxy.scenario_saved(chosen_scenario()) \
-			else "This game type starts fresh every time: it isn't saved."
+	if no_save:
+		_unsaved_note.text = "Started with --no-save: this world won't be saved."
+	else:
+		_unsaved_note.text = "" if Galaxy.scenario_saved(chosen_scenario()) \
+				else "This game type starts fresh every time: it isn't saved."
 	_unsaved_note.visible = _unsaved_note.text != ""
 
 

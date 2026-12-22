@@ -84,6 +84,7 @@ func _add_main_menu() -> void:
 	main_menu.join_game.connect($network._on_main_menu_join_game)
 	main_menu.new_game.connect(_on_main_menu_new_game)
 	main_menu.load_page.dir = options.worlds_dir()
+	main_menu.no_save = options.no_save
 	main_menu.load_page.continue_game.connect(_on_continue_game)
 	main_menu.set_msaa.connect($DisplayManager._on_main_menu_set_msaa)
 	main_menu.set_resolution.connect($DisplayManager.set_resolution)
@@ -540,12 +541,12 @@ func _on_network_connection_succeeded():
 
 
 ## New Game: hosts a new world. One whose scenario is kept in saves gets a save
-## named after the game, never over another (#43).
+## named after the game, never over another (#43); none with --no-save.
 func _on_main_menu_new_game(game_name, player_name, port, server_password, player_password,
 		scenario_id := Galaxy.DEFAULT_SCENARIO):
 	if _in_a_game():
 		return
-	var saved := Galaxy.scenario_saved(scenario_id)
+	var saved := Galaxy.scenario_saved(scenario_id) and not options.no_save
 	var problem := WorldList.new_name_problem(options.worlds_dir(), game_name) if saved else ""
 	if problem:
 		_tell(problem)
@@ -571,6 +572,9 @@ func _on_main_menu_new_game(game_name, player_name, port, server_password, playe
 func _on_continue_game(world: String, player_name: String, port: int, server_password: String,
 		player_password: String) -> void:
 	if _in_a_game():
+		return
+	if options.no_save:  # Playing it would write to it.
+		_tell("The game was started with --no-save: saved worlds can't be continued.")
 		return
 	var path := _world_path(world)
 	if not FileAccess.file_exists(path):
