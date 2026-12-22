@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://ci77ypagpsdbl" path="res://ui/hud/vortex_cue.gd" id="3_vortex"]
 [ext_resource type="Script" uid="uid://bdfydjyjnpysq" path="res://ui/hud/beam_cue.gd" id="4_beam"]
 [ext_resource type="Script" path="res://ui/hud/forward_marker.gd" id="5_forward"]
+[ext_resource type="Script" path="res://ui/hud/gate_approach.gd" id="6_gate"]
 
 [node name="TargetingHud" type="Control"]
 layout_mode = 3
@@ -39,3 +40,8 @@ script = ExtResource("4_beam")
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("5_forward")
+
+[node name="GateApproach" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("6_gate")

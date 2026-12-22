@@ -36,7 +36,7 @@ func test_the_scenario_scale_is_30_km_a_light_year() -> void:
 
 
 func test_ran_and_sol_are_315_km_apart() -> void:
-	galaxy.scenario_id = &"b5:testbox"
+	galaxy.scenario_id = &"b5:sandbox"
 	assert_true(galaxy.start_new_world())
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
@@ -83,5 +83,5 @@ func test_the_exit_into_hyperspace_faces_the_nearest_beacon() -> void:
 		drive.server_tick(drive.vortex_tick())
 		var exit := drive.exit_point()
 		var to_next: Vector3 = pair[1].hyperspace_point - exit.global_position
-		assert_lt(rad_to_deg(exit.global_basis.z.angle_to(to_next)), 0.1, pair[0].title())
+		assert_lt(rad_to_deg(exit.global_basis.z.angle_to(to_next)), 0.2, pair[0].title())  # 200 m beside the beam.
 		assert_almost_eq(exit.global_basis.determinant(), 1.0, 1e-6)

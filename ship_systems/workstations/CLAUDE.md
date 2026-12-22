@@ -32,7 +32,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **HUD list** (`ui/hud/console_panel.gd`, in `HudLayer`): the ship's consoles, who sits there (from
   characters' replicated seats) and Take/Leave, greyed with `refusal`'s reason. Aboard capitals,
   stations and multi-seat craft only.
-- **Targeting HUD** (contact brackets, lead indicator): `Console.targeting_hud_scene`, else the ship's
+- **Targeting HUD** (contact brackets, lead indicator, the way in to a targeted jump gate: `GateApproach`): `Console.targeting_hud_scene`, else the ship's
   `Ship.targeting_hud_scene`, whose default `ui/hud/targeting_hud.tscn` is set in `ships/Ship.tscn`. Shown by
   `HudLayer.update_targeting`; a replacement reads the selected ship from `Galaxy.hud.targets`. Marks are drawn
   on a `HudSurface` (the game window) or a `GlassSurface` (a cockpit window's mesh, via its SubViewport and UVs).

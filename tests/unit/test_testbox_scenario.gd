@@ -2,7 +2,7 @@ extends GutTest
 ## Testbox (`b5:testbox`, owner 2026-12-06): the scenario used most for testing,
 ## players may pick it too. Three zones, Ran, hyperspace and Sol (the Sun,
 ## Jupiter and Io; Sol's gate orbits Io), and a ship can jump Ran -> hyperspace
-## -> Sol and back: each is at its star's place in hyperspace, 315 km apart
+## -> Sol and back: each is at its star's place in hyperspace, 105 km apart
 ## (test_star_distances.gd, test_hyperspace_routes.gd).
 
 const ZONES: Array[StringName] = [&"b5:ran", &"b5:hyperspace", &"b5:sol_system"]
@@ -86,7 +86,7 @@ func test_ran_and_sol_have_places_in_hyperspace() -> void:
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
 	assert_true(ran.has_hyperspace_point())
 	assert_true(sol.has_hyperspace_point())
-	assert_almost_eq(ran.hyperspace_point.distance_to(sol.hyperspace_point), 315000.0, 500.0)
+	assert_almost_eq(ran.hyperspace_point.distance_to(sol.hyperspace_point), 105000.0, 200.0)
 	assert_false(galaxy.zones.hyperspace().has_hyperspace_point(), "hyperspace itself has none")
 
 

@@ -63,6 +63,7 @@ func use_glass(ship: Ship, console: Console) -> void:
 	_on_glass.get_node("LeadIndicator").surface = surface
 	_on_glass.get_node("VortexCue").surface = surface
 	_on_glass.get_node("BeamCue").surface = surface
+	_on_glass.get_node("GateApproach").surface = surface
 	_on_glass.get_node("ForwardMarker").surface = surface
 	_viewport.add_child(_on_glass)
 

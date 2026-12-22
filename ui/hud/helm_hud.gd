@@ -2,7 +2,8 @@ class_name HelmHud
 extends Control
 ## Client: what a player at a capital ship's helm sees (Console.hud_scene of
 ## console_helm.tscn): velocity on three axes, and whether autobreak and
-## autospin are on, bottom right, with the way into a dock it is cleared for
+## autospin are on, and in hyperspace how well it receives the tachyon beam
+## (BeamSense; owner, 2026-12-22), bottom right, with the way into a dock it is cleared for
 ## (DockingGuide) above them. A fighter shows these in its cockpit. Reads
 ## the helm's replicated settings, so it shows what the server flies by.
 
@@ -13,6 +14,7 @@ var _helm: HelmCapability
 
 @onready var _velocity: VelocityBars = $Velocity
 @onready var _guide: DockingGuide = $DockingGuide
+@onready var _tachyon: Label = $Assist/Tachyon
 @onready var _autobreak: Label = $Assist/Autobreak
 @onready var _autospin: Label = $Assist/Autospin
 
@@ -37,6 +39,12 @@ func update() -> void:
 		return
 	_velocity.show_ship(ship)
 	_guide.show_ship(ship)
+	var system := ship.get_current_system()
+	var galaxy := Galaxy.find_for(system) if system else null
+	_tachyon.visible = galaxy != null and galaxy.zones.hyperspace() == system
+	if _tachyon.visible:
+		_tachyon.text = "Tachyon: %d%%" % roundi(ship.beam.strength * 100.0)
+		_tachyon.modulate = BeamCue.color_for(ship.beam.strength)  # As the circle ahead.
 	_autobreak.visible = _helm.autobreak_works()  # Not in hyperspace.
 	_show(_autobreak, "Autobreak", _helm.autobreak)
 	_show(_autospin, "Autospin", _helm.autospin)

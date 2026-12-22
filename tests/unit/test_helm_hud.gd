@@ -85,3 +85,24 @@ func test_leaving_the_helm_takes_it_away() -> void:
 	_shown()
 	hud.hide_console(console)
 	assert_null(hud.console_hud)
+
+
+func test_in_hyperspace_it_shows_the_tachyon_signal() -> void:
+	# Owner, 2026-12-22: as in the Starfury's cockpit. A cargo shuttle's virtual
+	# helm uses this HUD too.
+	var shown := _shown()
+	shown.update()
+	assert_false(shown.get_node("Assist/Tachyon").visible, "nothing to receive in a star system")
+	var hyperspace := Content.instantiate(&"b5:hyperspace") as System
+	galaxy.zones.add_system(hyperspace)
+	var shuttle: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	shuttle.ship_id = galaxy.ids.next_ship()
+	hyperspace.add_ship(shuttle)
+	var seat: Console = shuttle.find_children("*", "Console", true, false)[0]
+	hud.show_console(seat, seat.hud_scene)
+	shown = hud.console_hud as HelmHud
+	assert_not_null(shown, "the virtual helm's HUD")
+	shuttle.beam.receive(0.734, Vector3.UP)
+	shown.update()
+	assert_true(shown.get_node("Assist/Tachyon").visible)
+	assert_eq(shown.get_node("Assist/Tachyon").text, "Tachyon: 73%")

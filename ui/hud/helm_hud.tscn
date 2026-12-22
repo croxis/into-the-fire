@@ -33,6 +33,12 @@ grow_vertical = 0
 mouse_filter = 2
 alignment = 2
 
+[node name="Tachyon" type="Label" parent="Assist"]
+visible = false
+layout_mode = 2
+text = "Tachyon: 0%"
+horizontal_alignment = 2
+
 [node name="Autobreak" type="Label" parent="Assist"]
 layout_mode = 2
 text = "Autobreak: Off"
