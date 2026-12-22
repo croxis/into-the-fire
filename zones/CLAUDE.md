@@ -2,15 +2,13 @@
 
 Loaded when working in `zones/`. Project-wide rules are in the top-level `CLAUDE.md`.
 
-## Known issue: Jolt job pool warning
+## Jolt job pool (fixed in 4.8-itf.1)
 
-"Jolt Physics job system exceeded the maximum number of jobs" appears once after a long stall (loading):
-netfox then runs several ticks in one frame, and the stepping patch's `space_step` (used by `ZoneStepper`)
-doesn't free Jolt's finished jobs (`JoltJobSystem::post_step`); only the engine's own step does. Jolt waits and
-recovers, so it is left as is until a new symptom appears. Known symptom: `test_ship_flight.gd` and `test_rewind.gd`
-run on their own fail on this warning (the full suite passes); the AI pilot's long test flights hit it in
-the full suite, so they excuse exactly this warning (`Ticks.excuse_jolt_job_pool`; remove with the fix). The fix belongs in godot-custom's stepping patch (`patches/`): wrap the call in
-`JoltPhysicsServer3D::space_step` with `job_system->pre_step()` / `job_system->post_step()`, as `step()` does.
+Burst ticks (netfox catching up after a stall) used to exhaust Jolt's job pool ("exceeded the maximum number
+of jobs") because `space_step` never freed finished jobs. godot-custom's stepping patch now wraps
+`JoltPhysicsServer3D::space_step` in `job_system->pre_step()` / `post_step()` as `step()` does, so the
+warning, the test excuse (`Ticks.excuse_jolt_job_pool`) and the "fails when run alone" caveat are gone. If the
+warning returns, a test fails on it again: don't excuse it, look at the patch.
 
 Zone model decision: `docs/adr/0007-zones-per-physics-world.md`.
 

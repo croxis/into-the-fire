@@ -29,7 +29,7 @@ Most folders have their own `CLAUDE.md`, loaded when you work there. Topics with
   they keep rules, owner decisions and traps. `tests/unit/test_claude_md_budget.gd` fails past 10 KB in any of
   them: move detail, don't raise it.
 
-## Engine: custom Godot 4.7.2 build (required)
+## Engine: custom Godot 4.8 build (required)
 
 Stock Godot will not open this project correctly. The build has:
 
@@ -37,9 +37,9 @@ Stock Godot will not open this project correctly. The build has:
 - LimboAI as an engine module (BT/HSM classes: `LimboHSM`, `BTPlayer`, `BTAction`, ...).
 - Physics stepping patch, godot PR 76462 (`PhysicsServer3D.space_step`), for per-zone manual stepping.
 
-Jolt physics, zero gravity and damping. Speed cap raised to 10 km/s, spin cap 1350°/s
+Jolt physics, zero gravity and damping. Speed cap raised to 20 km/s, spin cap 1350°/s
 (`physics/jolt_physics_3d/limits/*`). Zone spaces are inactive and stepped by `ZoneStepper`; a space created
-outside a zone is still stepped by the engine. Decision: `docs/adr/0001-custom-engine.md`.
+outside a zone is stepped by the engine (`docs/adr/0001-custom-engine.md`).
 
 Engine changes live in the godot-custom repo (usually `../godot-custom`), not here; releases and the CI
 image: `documentation/engine.md`.
@@ -125,7 +125,6 @@ Tests need the custom engine binary (`GODOT` below). Details and CI jobs: `docum
   ```
 - Write a failing test first when fixing a bug. No game state in statics; tests make their own (e.g. a fresh
   `FactionRegistry` in `before_each`).
-- `test_ship_flight.gd` run on its own fails on a known Jolt warning (`zones/CLAUDE.md`); the full suite passes.
 
 ## godot-ai MCP
 
@@ -136,3 +135,5 @@ connection; `game_eval` and game screenshots need the project running.
 
 - Issue tracker: GitLab (`glab`), gitlab.com/croxis/itf. See `docs/agents/issue-tracker.md`.
 - Domain docs: single-context (`GLOSSARY.md` + `docs/adr/`, created lazily). See `docs/agents/domain.md`.
+- Code review stage: the `reviewer` agent, not the `code-review` skill that `tdd` names.
+- Fact lookups for skills: the `researcher` agent.
