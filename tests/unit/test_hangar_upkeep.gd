@@ -262,6 +262,18 @@ func test_a_private_ship_is_repaired_at_its_owners_cost() -> void:
 	assert_lt(wallet.balance, 10_000)
 
 
+func test_a_players_ship_is_repaired_from_the_players_wallet_whoever_they_are_now() -> void:
+	var carrier := _carrier(4, 1)
+	var record := _damaged(carrier, 40, 5.0)
+	record.ownership = ShipOwnership.new()
+	record.ownership.owner_player_id = 7  # Away, or between lives: no character now.
+	var wallet := _ledger().account(Account.Owner.PLAYER, 7)
+	assert_true(_ledger().mint(wallet, 10_000, "test"))
+	_minutes(1)
+	assert_gt(record.health.hull, 40, "the player's wallet pays")
+	assert_lt(wallet.balance, 10_000)
+
+
 # Arena modes (PvE, PvP; owner 2026-12-21: "instant and infinite respawns"):
 # RespawnRules.unlimited_craft. A pilot launches at once every time: no
 # queue, no wait, no charge, no hangar limit.

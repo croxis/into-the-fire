@@ -13,7 +13,9 @@ extends VBoxContainer
 ## for the view on boarding and every few seconds.
 
 signal access_requested(ship: Ship, access: int, min_rank: int)
-signal crew_requested(ship: Ship, pilot_id: int, on: bool)
+## [param id] is a pilot ID, or a player ID when [param player] (taking an away
+## player off the list).
+signal crew_requested(ship: Ship, id: int, on: bool, player: bool)
 signal captain_requested(ship: Ship, pilot_id: int)
 
 const MODES := ["Anyone in the faction", "Rank or higher", "Crew list only"]
@@ -43,8 +45,8 @@ func _ready() -> void:
 	_galaxy = Galaxy.find_for(self)
 	access_requested.connect(func(ship: Ship, access: int, min_rank: int) -> void:
 			ship.request_set_access.rpc_id(1, access, min_rank))
-	crew_requested.connect(func(ship: Ship, pilot_id: int, on: bool) -> void:
-			ship.request_crew_list.rpc_id(1, pilot_id, on))
+	crew_requested.connect(func(ship: Ship, id: int, on: bool, player: bool) -> void:
+			ship.request_crew_list.rpc_id(1, id, on, player))
 	captain_requested.connect(func(ship: Ship, pilot_id: int) -> void:
 			ship.request_make_captain.rpc_id(1, pilot_id))
 	set_process(_galaxy != null and DisplayServer.get_name() != "headless")
@@ -118,21 +120,29 @@ static func is_leader(view: Dictionary, me: Character) -> bool:
 ## {pilot_id, name, on_list, aboard}, then those on the crew list who aren't
 ## aboard.
 static func people_of(ship: Ship, me: Character, view: Dictionary) -> Array[Dictionary]:
-	var listed := {}
-	for entry: Dictionary in view.get("crew", []):
-		listed[int(entry.pilot_id)] = entry.name
+	var listed: Array = view.get("crew", []).duplicate()
 	var out: Array[Dictionary] = []
 	var side := ship.faction.top_faction if ship and ship.faction else null
 	for c in ship.get_crew() if ship else []:
 		if (c == me and is_captain(view, me)) or c.is_queued_for_deletion() or c.faction == null or c.faction.top_faction != side:
 			continue
-		out.append({"pilot_id": c.pilot_id, "name": String(c.name), "on_list": listed.has(c.pilot_id),
-				"aboard": true})
-		listed.erase(c.pilot_id)
-	for pilot_id: int in listed:
-		out.append({"pilot_id": pilot_id, "name": "%s (away)" % listed[pilot_id], "on_list": true,
-				"aboard": false})
+		var entry := _entry_of(listed, c)
+		listed.erase(entry)
+		out.append({"pilot_id": c.pilot_id, "player_id": c.get_player_id(), "name": String(c.name),
+				"on_list": not entry.is_empty(), "aboard": true})
+	for entry: Dictionary in listed:
+		out.append({"pilot_id": int(entry.pilot_id), "player_id": int(entry.get("player_id", 0)),
+				"name": "%s (away)" % entry.name, "on_list": true, "aboard": false})
 	return out
+
+
+## [param c]'s entry in the view's crew list (a player by player ID), or {}.
+static func _entry_of(listed: Array, c: Character) -> Dictionary:
+	for entry: Dictionary in listed:
+		var player_id := int(entry.get("player_id", 0))
+		if (player_id != 0 and player_id == c.get_player_id()) or (player_id == 0 and int(entry.pilot_id) == c.pilot_id):
+			return entry
+	return {}
 
 
 func _mode_row(ship: Ship, view: Dictionary) -> Control:
@@ -163,12 +173,17 @@ func _person_row(ship: Ship, p: Dictionary, captain_here: bool) -> Control:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var pilot_id: int = p.pilot_id
+	var player_id: int = p.get("player_id", 0)
 	if captain_here:
 		var on := CheckBox.new()
 		on.text = "Crew"
 		on.mouse_filter = Control.MOUSE_FILTER_STOP
 		on.button_pressed = p.on_list
-		on.toggled.connect(func(pressed: bool) -> void: crew_requested.emit(ship, pilot_id, pressed))
+		on.toggled.connect(func(pressed: bool) -> void:
+			if pressed or player_id == 0:
+				crew_requested.emit(ship, pilot_id, pressed, false)  # On: whoever is aboard now.
+			else:
+				crew_requested.emit(ship, player_id, false, true))  # A player comes off by player ID.
 		row.add_child(on)
 	if p.aboard:  # A captain must be aboard.
 		var make := Button.new()

@@ -69,6 +69,26 @@ static func steps() -> Array:
 		# (found when asked) and anyone of the side, as every ship was then.
 		{to = 13, name = "captains", statements = func(store: SaveStore) -> Array:
 			return [[ObjectSave.CAPTAIN_TABLE]] if store.has_table("objects") else []},
+		# Players own ships, and are let in, by player ID (owner 2026-12-22): a
+		# player's character's pilot ID becomes their player ID, by the journal
+		# (each player's character now); a pilot ID no player has now stays (an
+		# NPC's, or a life already gone). Moved, not copied.
+		{to = 14, name = "player owners", statements = func(store: SaveStore) -> Array:
+			if not store.has_table("object_owner"):
+				return []
+			var out: Array = ObjectSave.PLAYER_OWNER_TABLES.map(func(sql: String) -> Array: return [sql])
+			if store.has_table("player_characters"):
+				out.append_array([
+					["INSERT INTO object_owner_player (object_id, player_id) SELECT o.object_id, p.player_id"
+							+ " FROM object_owner o JOIN player_characters p ON p.pilot_id = o.owner_pilot_id"
+							+ " WHERE o.owner_pilot_id != 0"],
+					["UPDATE object_owner SET owner_pilot_id = 0 WHERE owner_pilot_id IN"
+							+ " (SELECT pilot_id FROM player_characters)"],
+					["INSERT INTO object_access_players (object_id, player_id) SELECT a.object_id, p.player_id"
+							+ " FROM object_access a JOIN player_characters p ON p.pilot_id = a.pilot_id"],
+					["DELETE FROM object_access WHERE pilot_id IN (SELECT pilot_id FROM player_characters)"],
+				])
+			return out},
 	]
 
 

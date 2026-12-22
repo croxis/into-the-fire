@@ -12,7 +12,7 @@ extends RefCounted
 ##   never in an arena (unlimited craft: nothing to buy).
 ## - Buying: a player aboard, not hostile to the station's side, pays the
 ##   station's operating fund from their wallet (the ship becomes theirs,
-##   ShipOwnership.for_pilot) or their faction's budget (the faction's,
+##   ShipOwnership.for_owner: a player's in every life) or their faction's budget (the faction's,
 ##   assigned to the buyer: Economy.may_spend first, so a spend needing the leader's approval is
 ##   refused rather than left waiting). The best-kept ship of that type goes,
 ##   and stays in its hangar.
@@ -103,7 +103,7 @@ static func buy(station: Ship, who: Character, content_id: StringName, for_facti
 	else:
 		if not economy.ledger.transfer(economy.wallet_of(who), fund, price, reason):
 			return "not enough money"
-		record.ownership = ShipOwnership.for_pilot(who.pilot_id)
+		record.ownership = ShipOwnership.for_owner(who)
 	Log.log([who.name, " bought a ", content_id, " at ", station.name, " for ", price,
 			" (faction)" if for_faction else ""], Log.MessageType.INFO)
 	return ""
@@ -142,8 +142,7 @@ static func _record(station: Ship, record_id: int) -> ObjectRecord:
 
 
 static func _theirs(record: ObjectRecord, who: Character) -> bool:
-	return record.ownership != null and record.ownership.is_private() \
-			and record.ownership.owner_pilot_id == who.pilot_id
+	return record.ownership != null and record.ownership.owned_by(who)
 
 
 static func _sells(station: Ship) -> bool:

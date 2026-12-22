@@ -64,7 +64,7 @@ func test_the_captain_gets_the_mode_and_the_people_aboard() -> void:
 	ShipCaptain.set_crew(ship, me, bob.pilot_id, true)
 	ship.access_view = ShipCaptain.view(ship)
 	assert_eq(AccessPanel.people_of(ship, me, ship.access_view),
-			[{"pilot_id": bob.pilot_id, "name": "Bob", "on_list": true, "aboard": true}], "the side, but me")
+			[{"pilot_id": bob.pilot_id, "player_id": 0, "name": "Bob", "on_list": true, "aboard": true}], "the side, but me")
 	panel.refresh(me)
 	assert_eq(panel.find_children("*", "OptionButton", true, false).size(), 2, "mode and rank")
 	var boxes := panel.find_children("*", "CheckBox", true, false)
@@ -73,7 +73,7 @@ func test_the_captain_gets_the_mode_and_the_people_aboard() -> void:
 
 	watch_signals(panel)
 	(boxes[0] as CheckBox).button_pressed = false
-	assert_signal_emitted_with_parameters(panel, "crew_requested", [ship, bob.pilot_id, false])
+	assert_signal_emitted_with_parameters(panel, "crew_requested", [ship, bob.pilot_id, false, false])
 	var make: Button = panel.find_children("*", "Button", true, false).filter(
 			func(b: Button) -> bool: return b.text == "Make captain")[0]
 	make.pressed.emit()
@@ -89,7 +89,21 @@ func test_someone_on_the_list_but_away_shows_but_cannot_be_captain() -> void:
 	ship.ownership.allowed = PackedInt64Array([999])
 	ship.access_view = ShipCaptain.view(ship)
 	var people := AccessPanel.people_of(ship, me, ship.access_view)
-	assert_eq(people, [{"pilot_id": 999, "name": "pilot 999 (away)", "on_list": true, "aboard": false}])
+	assert_eq(people, [{"pilot_id": 999, "player_id": 0, "name": "pilot 999 (away)", "on_list": true, "aboard": false}])
+
+
+func test_an_away_player_comes_off_the_list_by_player_id() -> void:
+	var me := _crew("Ann", 4)
+	ShipCaptain.captain_of(ship)
+	ship.ownership.allowed_players = PackedInt64Array([77])
+	ship.access_view = ShipCaptain.view(ship)
+	var people := AccessPanel.people_of(ship, me, ship.access_view)
+	assert_eq(people, [{"pilot_id": 0, "player_id": 77, "name": "player 77 (away)", "on_list": true,
+			"aboard": false}])
+	panel.refresh(me)
+	watch_signals(panel)
+	(panel.find_children("*", "CheckBox", true, false)[0] as CheckBox).button_pressed = false
+	assert_signal_emitted_with_parameters(panel, "crew_requested", [ship, 77, false, true])
 
 
 func test_the_leader_may_only_name_a_captain() -> void:

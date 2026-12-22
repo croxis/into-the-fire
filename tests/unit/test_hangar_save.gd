@@ -347,6 +347,55 @@ func test_a_save_from_before_captains_loads_with_faction_access() -> void:
 	assert_eq(Array(o.allowed), [12], "the owner rows as they were")
 
 
+## Owner 2026-12-22: a player's own ship, and the players let fly a ship, are
+## kept by player ID, which outlives each life (format 14).
+func test_a_players_ship_and_the_players_let_in_survive_a_save() -> void:
+	var world := _world()
+	var ivanova := _spawn_ivanova(world)
+	var kept: ObjectRecord = _cobra(world).stored()[2]
+	kept.ownership = ShipOwnership.for_owner(ivanova)
+	kept.ownership.allowed_players = PackedInt64Array([9])
+	_save_at(world, 1000)
+	var kept_id := kept.object_id
+	_stop(world)
+	var again: ObjectRecord = _cobra(_continue()).stored()[2]
+	assert_eq(again.object_id, kept_id)
+	assert_eq(again.ownership.owner_player_id, PLAYER_ID)
+	assert_eq(again.ownership.owner_pilot_id, 0)
+	assert_eq(Array(again.ownership.allowed_players), [9])
+
+
+func test_a_save_from_before_player_owners_gives_a_players_ships_to_the_player() -> void:
+	var world := _world()
+	var ivanova := _spawn_ivanova(world)
+	var mine: ObjectRecord = _cobra(world).stored()[2]
+	mine.ownership = ShipOwnership.for_owner(ivanova)
+	mine.ownership.allowed_players = PackedInt64Array([PLAYER_ID])
+	var npcs: ObjectRecord = _cobra(world).stored()[3]
+	npcs.ownership = ShipOwnership.for_pilot(4242)  # No player's.
+	npcs.ownership.allowed = PackedInt64Array([4243])
+	_save_at(world, 1000)
+	var pilot := ivanova.pilot_id
+	_stop(world)
+	# As format 13 kept them: by the character's pilot ID.
+	assert_eq(store.transaction([
+		["UPDATE object_owner SET owner_pilot_id = ? WHERE object_id = ?", [pilot, mine.object_id]],
+		["INSERT INTO object_access (object_id, pilot_id) VALUES (?, ?)", [mine.object_id, pilot]],
+		["DROP TABLE object_owner_player"], ["DROP TABLE object_access_players"],
+		store.version_statement(13)]), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	var cobra := _cobra(_continue())
+	var o := cobra.stored()[2].ownership
+	assert_eq(o.owner_player_id, PLAYER_ID, "the player who was that character")
+	assert_eq(o.owner_pilot_id, 0)
+	assert_eq(Array(o.allowed_players), [PLAYER_ID])
+	assert_eq(Array(o.allowed), [], "moved, not copied")
+	var n := cobra.stored()[3].ownership
+	assert_eq(n.owner_pilot_id, 4242, "an NPC's stays its character's")
+	assert_eq(Array(n.allowed), [4243])
+
+
 func _main(galaxy: Galaxy) -> ShipStorage:
 	return _b5(galaxy).get_node("MainHangar") as ShipStorage
 

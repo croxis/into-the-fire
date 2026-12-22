@@ -177,7 +177,7 @@ func test_a_hostile_trader_is_refused() -> void:
 	var raiders := galaxy.factions.create("Raiders", true)
 	raiders.relations[ea.faction_id] = -10
 	var raider := _player("Raider", 6, raiders)
-	_record().ownership = ShipOwnership.for_pilot(raider.pilot_id)  # Theirs, so access isn't the refusal.
+	_record().ownership = ShipOwnership.for_owner(raider)  # Theirs, so access isn't the refusal.
 	assert_eq(_sell(5, WATER, shuttle_id, raider), "hostile ships don't trade here")
 	assert_eq(_cargo(), {WATER: 40})
 
@@ -279,5 +279,5 @@ func test_the_purse_lists_no_holds_to_a_hostile_player() -> void:
 	var raiders := galaxy.factions.create("Raiders", true)
 	raiders.relations[ea.faction_id] = -10
 	var raider := _player("Raider", 6, raiders)
-	_record().ownership = ShipOwnership.for_pilot(raider.pilot_id)
+	_record().ownership = ShipOwnership.for_owner(raider)
 	assert_eq(galaxy.purse.purse_of(raider).holds, [], "they couldn't trade with it")

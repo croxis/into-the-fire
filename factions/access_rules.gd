@@ -5,8 +5,9 @@ extends RefCounted
 ## picker and NPC pilots ask it, and a captain's access (economy slice 7, #35)
 ## builds on it by filling ShipOwnership.assigned_pilot_id and allowed.
 ##
-## - A private ship (ShipOwnership.is_private): its owner, and the pilots they
-##   allow (my proposal, shown to the owner with the question, not objected to).
+## - A private ship (ShipOwnership.is_private): its owner (a player in any
+##   life, ShipOwnership.owned_by), and those they allow (my proposal, shown
+##   to the owner with the question, not objected to).
 ## - A faction ship: only characters of its side (the same top-level faction,
 ##   as consoles: Console.refusal). Assigned: its pilot only, whatever their
 ##   rank. Unassigned: those it allows, or anyone of at least the rank asked
@@ -22,7 +23,7 @@ static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> 
 	if who == null or who.is_queued_for_deletion():
 		return "nobody"
 	if ownership.is_private():
-		if who.pilot_id == ownership.owner_pilot_id or who.pilot_id in ownership.allowed:
+		if ownership.owned_by(who) or ownership.allows(who):
 			return ""
 		return "not yours"
 	var registry := who.factions
@@ -33,7 +34,7 @@ static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> 
 			return "not your side's"
 	if ownership.assigned_pilot_id != 0:
 		return "" if who.pilot_id == ownership.assigned_pilot_id else "assigned to another pilot"
-	if who.pilot_id in ownership.allowed:
+	if ownership.allows(who):
 		return ""
 	if min_rank <= 0:
 		return ""  # Any rank: a rank name off the owner's ladder (rank_on -1) is no bar.

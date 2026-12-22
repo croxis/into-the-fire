@@ -20,7 +20,8 @@ restart, because the new world's factions reuse the old faction IDs.
 
 ## The pieces
 
-- **`Account`**: `PLAYER` (by player ID, so a wallet outlives characters), `CHARACTER` (an NPC's pilot ID),
+- **`Account`**: `PLAYER` (by player ID, so a wallet outlives characters, as do a player's own ships and
+  crew-list places: `ShipOwnership.owner_player_id`, owner 2026-12-22), `CHARACTER` (an NPC's pilot ID),
   `FACTION`, `STATION` (operating and build funds), `ESCROW` (an objective's reward, `objectives/CLAUDE.md`).
 - **`Economy`**: the rules for faction money. Only members spend a treasury; money moves along the faction tree
   only by stipend (down) and tax (up). Allowances and service are keyed by wallet, so a respawn doesn't reset
@@ -59,8 +60,6 @@ Prices, recipe amounts, planet numbers, `SUPPLY_HOURS` and `minutes_per_budget` 
 - Whoever flies a ship may sell its cargo into their own wallet: ships have owners now (`ShipOwnership`, #46),
   but `Market.trade` doesn't check them at the helm.
 - No cap on a member's waiting requests.
-- A private ship (`owner_pilot_id`) and a captain's crew list are keyed by pilot ID: a player who dies and
-  respawns loses both (#35).
 - Leadership: a leader who leaves sets `leader_id` to 0, stranding waiting requests; and `Faction.leader_id` is a
   pilot ID, which a player who dies and spawns afresh loses.
 - `Faction.add_member` moves a character without `leave_faction` (no severance, service left behind).

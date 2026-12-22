@@ -1144,12 +1144,13 @@ func request_set_access(access: int, min_rank: int) -> void:
 		_access_change(func(c: Character) -> String: return ShipCaptain.set_access(self, c, access, min_rank))
 
 
-## The captain asks to put [param pilot_id] on the crew list ([param on]) or
-## take them off.
+## The captain asks to put [param id] (a pilot ID) on the crew list
+## ([param on]) or take them off; [param player]: [param id] is a player ID
+## (ShipCaptain.set_crew).
 @rpc("any_peer", "call_local", "reliable")
-func request_crew_list(pilot_id: int, on: bool) -> void:
+func request_crew_list(id: int, on: bool, player := false) -> void:
 	if multiplayer.is_server():
-		_access_change(func(c: Character) -> String: return ShipCaptain.set_crew(self, c, pilot_id, on))
+		_access_change(func(c: Character) -> String: return ShipCaptain.set_crew(self, c, id, on, player))
 
 
 ## The captain, or the faction's leader, asks to make [param pilot_id] captain.

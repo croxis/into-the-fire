@@ -36,9 +36,11 @@ static func captain_of(ship: Ship) -> Character:
 	if not has_captain(ship):
 		return null
 	var o := ship.ownership
+	var zones := _zones(ship)
+	if o and o.owner_player_id != 0:
+		return zones.player_character(o.owner_player_id) if zones else null  # Its owner, in this life.
 	var named := 0 if o == null else (o.owner_pilot_id if o.is_private() else o.captain_pilot_id)
 	if named != 0:
-		var zones := _zones(ship)
 		var c := zones.character_by_pilot_id(named) if zones else null
 		if c and (o.is_private() or _of_side(ship, c)):
 			return c
@@ -65,7 +67,7 @@ static func access_refusal(ship: Ship, who: Character) -> String:
 	var o := ship.ownership
 	if o == null or o.is_private() or not who.is_player() or not has_captain(ship):
 		return ""
-	if who.pilot_id == o.captain_pilot_id or who.pilot_id in o.allowed:
+	if who.pilot_id == o.captain_pilot_id or o.allows(who):
 		return ""
 	match o.access:
 		ShipOwnership.Access.RANK:
@@ -94,25 +96,37 @@ static func set_access(ship: Ship, by: Character, access: int, min_rank: int) ->
 	return ""
 
 
-## Server: [param by] puts the character with [param pilot_id] on [param ship]'s
-## crew list ([param on]) or takes them off. Only someone of its side aboard
-## goes on; anyone comes off. Why not, or "".
-static func set_crew(ship: Ship, by: Character, pilot_id: int, on: bool) -> String:
+## Server: [param by] puts the character with [param id] (a pilot ID) on
+## [param ship]'s crew list ([param on]) or takes them off: an NPC by pilot ID,
+## a player by player ID (so a player stays on it in their next life; owner
+## 2026-12-22). Only someone of its side aboard goes on; anyone comes off, by
+## the ID the view gave: [param player] says [param id] is a player ID (a
+## player maybe not alive now). Why not, or "".
+static func set_crew(ship: Ship, by: Character, id: int, on: bool, player := false) -> String:
 	if captain_of(ship) != by or by == null:
 		return "not the captain"
 	var o := _own(ship)
 	if not on:
-		var i := o.allowed.find(pilot_id)
+		var zones := _zones(ship)
+		var c := zones.character_by_pilot_id(id) if zones and not player else null
+		if c and c.is_player():
+			id = c.get_player_id()  # A player alive now, named by this life.
+			player = true
+		var list := o.allowed_players if player else o.allowed
+		var i := list.find(id)
 		if i >= 0:
-			o.allowed.remove_at(i)
+			list.remove_at(i)
+		if player:
+			o.allowed_players = list
+		else:
+			o.allowed = list
 		return ""
-	var c := _aboard(ship, pilot_id)
+	var c := _aboard(ship, id)
 	if c == null:
 		return "not aboard"
 	if not _of_side(ship, c):
 		return "not of this ship's side"
-	if pilot_id not in o.allowed:
-		o.allowed.append(pilot_id)
+	o.allow(c)
 	return ""
 
 
@@ -132,7 +146,9 @@ static func set_captain(ship: Ship, by: Character, pilot_id: int) -> String:
 
 
 ## What a client aboard [param ship] is shown (server): {captain_pilot_id,
-## captain_name, access, min_rank, crew ([{pilot_id, name}] in list order),
+## captain_name, access, min_rank, crew ([{pilot_id, player_id, name}] in list
+## order: NPCs, then players; a player's pilot_id is their life now, 0 when
+## they have none),
 ## leaders (pilot IDs who may name a captain)}.
 static func view(ship: Ship) -> Dictionary:
 	var captain := captain_of(ship)
@@ -141,7 +157,11 @@ static func view(ship: Ship) -> Dictionary:
 	var crew := []
 	for pilot_id in o.allowed:
 		var c := zones.character_by_pilot_id(pilot_id) if zones else null
-		crew.append({"pilot_id": pilot_id, "name": String(c.name) if c else "pilot %d" % pilot_id})
+		crew.append({"pilot_id": pilot_id, "player_id": 0, "name": String(c.name) if c else "pilot %d" % pilot_id})
+	for player_id in o.allowed_players:
+		var c := zones.player_character(player_id) if zones else null
+		crew.append({"pilot_id": c.pilot_id if c else 0, "player_id": player_id,
+				"name": String(c.name) if c else _player_name(ship, player_id)})
 	var leaders := []
 	var f := _owner_faction(ship)
 	while f:
@@ -166,9 +186,21 @@ static func apply_view(ship: Ship, view: Dictionary) -> void:
 	o.access = int(view.get("access", ShipOwnership.Access.FACTION)) as ShipOwnership.Access
 	o.access_min_rank = int(view.get("min_rank", 0))
 	var allowed := PackedInt64Array()
+	var players := PackedInt64Array()
 	for entry: Dictionary in view.get("crew", []):
-		allowed.append(int(entry.pilot_id))
+		if int(entry.get("player_id", 0)) != 0:
+			players.append(int(entry.player_id))
+		else:
+			allowed.append(int(entry.pilot_id))
 	o.allowed = allowed
+	o.allowed_players = players
+
+
+## Player [param player_id]'s name, from the players this world knows (its
+## records: online or not).
+static func _player_name(ship: Ship, player_id: int) -> String:
+	var login: Dictionary = ship.galaxy.state.players.login_of(player_id) if ship.galaxy else {}
+	return String(login.get("name", "player %d" % player_id))
 
 
 ## [param ship]'s ownership, made (its faction's) if it had none.

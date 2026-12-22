@@ -72,7 +72,7 @@ func _owned_by(station: Ship, pilot_id: int) -> Array[ObjectRecord]:
 	var out: Array[ObjectRecord] = []
 	for hangar in ShipStorage.all_of(station):
 		for r in hangar.stored():
-			if r.ownership and r.ownership.owner_pilot_id == pilot_id:
+			if r.ownership and r.ownership.owned_by(galaxy.zones.character_by_pilot_id(pilot_id)):
 				out.append(r)
 	return out
 
@@ -110,6 +110,7 @@ func test_buying_from_the_wallet_makes_the_ship_yours() -> void:
 	var mine := _owned_by(b5, ann.pilot_id)
 	assert_eq(mine.size(), 1)
 	assert_true(mine[0].ownership.is_private())
+	assert_eq(mine[0].ownership.owner_player_id, PLAYER_ID, "hers as a player: kept after a respawn")
 	assert_eq(mine[0].content_id, SHUTTLE)
 	assert_eq(_count(b5, SHUTTLE), 6, "still in the hangar, now hers")
 	assert_eq(ShipSales.offers(b5)[0].available, 2)
@@ -329,6 +330,7 @@ func test_another_players_ship_is_not_yours_to_sell() -> void:
 	var ann := _player(b5)
 	var theirs: ObjectRecord = ShipStorage.all_of(b5)[0].stored()[0]
 	ShipStorage.number_stored([b5] as Array[SpaceObject], galaxy.ids)
-	theirs.ownership = ShipOwnership.for_pilot(ann.pilot_id + 100)
+	theirs.ownership = ShipOwnership.new()
+	theirs.ownership.owner_player_id = PLAYER_ID + 100
 	assert_eq(ShipSales.sell(b5, ann, theirs.object_id), "not yours")
-	assert_eq(theirs.ownership.owner_pilot_id, ann.pilot_id + 100, "still theirs")
+	assert_eq(theirs.ownership.owner_player_id, PLAYER_ID + 100, "still theirs")

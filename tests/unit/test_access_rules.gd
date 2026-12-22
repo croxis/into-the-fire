@@ -86,3 +86,47 @@ func test_ownership_resolves_from_a_faction_when_unset() -> void:
 func test_a_child_faction_with_its_own_ladder_takes_a_ship_that_asks_for_no_rank() -> void:
 	aircrew.ranks = PackedStringArray(["Flight Officer"])  # Not a rank name on EA's ladder.
 	assert_eq(AccessRules.refusal(_who(aircrew, 0), _faction_ship(ea)), "", "rank 0: no bar")
+
+
+## A player's character: player [param player_id], a pilot ID of its own (a
+## new one for each life).
+func _player(faction: Faction, player_id: int) -> Character:
+	var c := _who(faction)
+	c._player_pilot_id = player_id
+	return c
+
+
+func test_a_players_private_ship_stays_theirs_after_they_respawn() -> void:
+	# Owner 2026-12-22: a player who dies and respawns keeps the ships they own
+	# (a destroyed ship is gone; one in a hangar is still theirs).
+	var first_life := _player(raiders, 7)
+	var ship := ShipOwnership.for_owner(first_life)
+	assert_eq(ship.owner_player_id, 7, "owned by the player")
+	assert_eq(ship.owner_pilot_id, 0, "not by one life of theirs")
+	assert_true(ship.is_private())
+	var next_life := _player(raiders, 7)
+	assert_eq(AccessRules.refusal(next_life, ship, 3), "", "theirs in their next life")
+	assert_true(ship.owned_by(next_life))
+	assert_eq(AccessRules.refusal(_player(raiders, 8), ship), "not yours", "another player's")
+	var npc := _who(raiders)
+	npc.pilot_id = 7  # A pilot ID equal to the player ID: still not theirs.
+	assert_eq(AccessRules.refusal(npc, ship), "not yours")
+
+
+func test_an_npc_owner_is_its_character() -> void:
+	var npc := _who(raiders)
+	var ship := ShipOwnership.for_owner(npc)
+	assert_eq(ship.owner_pilot_id, npc.pilot_id)
+	assert_eq(ship.owner_player_id, 0)
+	assert_eq(AccessRules.refusal(npc, ship), "")
+
+
+func test_a_player_let_fly_a_ship_is_let_in_every_life() -> void:
+	var owner := _player(raiders, 7)
+	var ship := ShipOwnership.for_owner(owner)
+	ship.allow(_player(ea, 9))
+	assert_eq(Array(ship.allowed_players), [9])
+	assert_eq(AccessRules.refusal(_player(ea, 9), ship, 3), "", "the friend's next life too")
+	var faction_ship := _faction_ship(ea)
+	faction_ship.allow(_player(aircrew, 9))
+	assert_eq(AccessRules.refusal(_player(aircrew, 9), faction_ship, 3), "", "on a faction ship too")

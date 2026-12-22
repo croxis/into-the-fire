@@ -138,6 +138,8 @@ func _repair_one(record: ObjectRecord, step: float, payer: Account, ledger: Ledg
 ## faction ship with no home, or an account never opened (no money in it).
 func payer_for(ownership: ShipOwnership) -> Account:
 	var ledger := _ledger()
+	if ownership.owner_player_id != 0:
+		return _open(ledger, Account.Owner.PLAYER, ownership.owner_player_id)  # Their wallet, in any life.
 	if ownership.is_private():
 		var c := find_pilot.call(ownership.owner_pilot_id) as Character
 		if c and c.is_player():

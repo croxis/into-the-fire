@@ -28,8 +28,9 @@ extends RefCounted
 ## 11: hangar replacements on their way (ObjectSave.REPLACING_TABLE, #48).
 ## 12: objectives' rewards and goods contracts (REWARDS_TABLE, #34).
 ## 13: ships' captains and access (ObjectSave.CAPTAIN_TABLE, #35).
+## 14: players' ships and the players let in, by player ID (PLAYER_OWNER_TABLES).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 13
+const FORMAT_VERSION := 14
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

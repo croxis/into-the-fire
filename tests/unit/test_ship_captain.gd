@@ -140,6 +140,28 @@ func test_crew_list_only_refuses_players_not_on_it() -> void:
 	assert_eq(helm.refusal(other), "not on the crew list", "taken off again")
 
 
+func test_a_player_on_the_crew_list_stays_on_it_in_their_next_life() -> void:
+	# Owner 2026-12-22: kept by player ID, which outlives each character.
+	var captain := _player("Ann", COMMANDER)
+	var bob := _player("Bob", LIEUTENANT)
+	assert_eq(ShipCaptain.set_access(ship, captain, ShipOwnership.Access.CREW_LIST, 0), "")
+	assert_eq(ShipCaptain.set_crew(ship, captain, bob.pilot_id, true), "")
+	assert_eq(Array(ship.ownership.allowed_players), [bob.get_player_id()])
+	var player_id := bob.get_player_id()
+	bob.free()  # Bob dies...
+	var again := ship.spawn_crew(Character.pilot_data("Bob", ea.faction_id, multiplayer.get_unique_id(),
+			galaxy.ids.next_pilot(), player_id, LIEUTENANT))  # ...and comes back aboard.
+	assert_eq(helm.refusal(again), "", "still on the crew list")
+	var view := ShipCaptain.view(ship)
+	assert_eq(view.crew, [{"pilot_id": again.pilot_id, "player_id": player_id, "name": "Bob"}])
+	ship.ownership = null  # As a client has it before a view.
+	ShipCaptain.apply_view(ship, view)
+	assert_eq(helm.refusal(again), "", "a client shown the view agrees")
+	ShipCaptain.apply_view(ship, ShipCaptain.view(ship))
+	assert_eq(ShipCaptain.set_crew(ship, captain, player_id, false, true), "", "off by player ID")
+	assert_eq(Array(ship.ownership.allowed_players), [])
+
+
 func test_npc_crew_are_never_locked_out() -> void:
 	var captain := _player("Ann", COMMANDER)
 	var gunner := _npc("Gunner", CREWMAN)
@@ -182,7 +204,7 @@ func test_only_the_captain_sets_access() -> void:
 	assert_eq(ShipCaptain.set_access(ship, other, ShipOwnership.Access.CREW_LIST, 0), "not the captain")
 	assert_eq(ship.ownership.access, ShipOwnership.Access.FACTION, "unchanged")
 	assert_eq(ShipCaptain.set_crew(ship, other, other.pilot_id, true), "not the captain")
-	assert_false(other.pilot_id in ship.ownership.allowed)
+	assert_false(other.get_player_id() in ship.ownership.allowed_players)
 
 
 func test_bad_settings_are_refused() -> void:
@@ -232,7 +254,7 @@ func test_the_view_carries_the_captain_and_access() -> void:
 	assert_eq(view.captain_name, "Ann")
 	assert_eq(view.access, ShipOwnership.Access.RANK)
 	assert_eq(view.min_rank, LIEUTENANT)
-	assert_eq(view.crew, [{"pilot_id": other.pilot_id, "name": "Bob"}])
+	assert_eq(view.crew, [{"pilot_id": other.pilot_id, "player_id": other.get_player_id(), "name": "Bob"}])
 	assert_eq(view.leaders, [])
 
 

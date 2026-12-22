@@ -56,6 +56,15 @@ const OWNER_TABLES := [
 const CAPTAIN_TABLE := "CREATE TABLE IF NOT EXISTS object_captain (object_id BIGINT PRIMARY KEY,"\
 		+ " captain_pilot_id BIGINT, access BIGINT, access_min_rank BIGINT)"
 
+## Players' ships and the players let in, by player ID (owner 2026-12-22,
+## format 14), which outlives each life: object_owner and object_access keep
+## NPCs by pilot ID. No row: none.
+const PLAYER_OWNER_TABLES := [
+	"CREATE TABLE IF NOT EXISTS object_owner_player (object_id BIGINT PRIMARY KEY, player_id BIGINT)",
+	"CREATE TABLE IF NOT EXISTS object_access_players (object_id BIGINT, player_id BIGINT,"
+			+ " PRIMARY KEY (object_id, player_id))",
+]
+
 ## Production (economy slice 4, #32, format 10): each module's place among its
 ## object's Production components, its recipe and its cycle under way. No row:
 ## a cycle starts afresh.
@@ -84,7 +93,7 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE]
+] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE] + PLAYER_OWNER_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -104,6 +113,8 @@ const COLUMNS := {
 	"object_owner": ["object_id", "owner_faction_id", "owner_pilot_id", "assigned_pilot_id", "home_id"],
 	"object_access": ["object_id", "pilot_id"],
 	"object_captain": ["object_id", "captain_pilot_id", "access", "access_min_rank"],
+	"object_owner_player": ["object_id", "player_id"],
+	"object_access_players": ["object_id", "player_id"],
 	"object_production": ["object_id", "place", "recipe", "running", "elapsed"],
 	"object_hangar_replacing": ["object_id", "hangar", "place", "content_id", "faction_id", "paid", "elapsed"],
 }
@@ -111,7 +122,8 @@ const COLUMNS := {
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
 		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
-		"object_owner", "object_access", "object_production", "object_hangar_replacing", "object_captain"]
+		"object_owner", "object_access", "object_production", "object_hangar_replacing", "object_captain",
+		"object_owner_player", "object_access_players"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -378,6 +390,14 @@ static func load_from(store: SaveStore) -> ObjectSave:
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r and r.ownership:
 			r.ownership.allowed.append(int(row.pilot_id))
+	for row in _rows(store, "object_owner_player", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r and r.ownership:
+			r.ownership.owner_player_id = int(row.player_id)
+	for row in _rows(store, "object_access_players", "object_id, player_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r and r.ownership:
+			r.ownership.allowed_players.append(int(row.player_id))
 	for row in _rows(store, "object_captain", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r and r.ownership:
@@ -492,6 +512,12 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 		allowed.sort()  # In one order, so an unchanged list compares equal.
 		if not allowed.is_empty():
 			out["object_access"] = allowed.map(func(pilot: int) -> Array: return [id, pilot])
+		if o.owner_player_id != 0:
+			out["object_owner_player"] = [[id, o.owner_player_id]]
+		var players := Array(o.allowed_players)
+		players.sort()
+		if not players.is_empty():
+			out["object_access_players"] = players.map(func(player: int) -> Array: return [id, player])
 		if o.captain_pilot_id != 0 or o.access != ShipOwnership.Access.FACTION or o.access_min_rank != 0:
 			out["object_captain"] = [[id, o.captain_pilot_id, o.access, o.access_min_rank]]
 	if not r.production.is_empty():
