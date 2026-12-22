@@ -49,6 +49,19 @@ func test_no_system_named_means_the_first_with_spawn_points() -> void:
 	assert_eq(SpawnService.resolve_spawn_point(points, "epsilon", "Hyperion"), [], "not offered there")
 
 
+func test_a_spawn_point_named_without_a_system_is_found_in_any_system() -> void:
+	# --spawn-at names a ship but no system: look in every system, not the first.
+	var points := {"epsilon": ["Babylon 5"], "sol": ["Hyperion", "Io Station"]}
+	assert_eq(SpawnService.resolve_spawn_point(points, "", "Io Station"), ["sol", "Io Station"])
+	assert_eq(SpawnService.resolve_spawn_point(points, "", "Nowhere"), [], "offered nowhere")
+
+
+func test_a_spawn_point_name_in_two_systems_takes_the_first_system() -> void:
+	# Points are in Zones order (spawn_points), the scenario's order: stable.
+	var points := {"epsilon": ["Shuttle"], "sol": ["Shuttle"]}
+	assert_eq(SpawnService.resolve_spawn_point(points, "", "Shuttle"), ["epsilon", "Shuttle"])
+
+
 func test_a_destroyed_ships_crew_respawn_on_the_nearest_carrier() -> void:
 	var carrier := _ship(&"b5:hyperion", b5, 1000)
 	carrier.is_capital = true

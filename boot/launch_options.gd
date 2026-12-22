@@ -75,7 +75,8 @@ var faction := ""
 ## server puts them in the smallest.
 var wing := ""
 ## --spawn-at=NAME: with --faction, the spawn point (a ship with launch bays,
-## e.g. "EASS Hyperion") to spawn at; empty means the first one offered.
+## e.g. "EASS Hyperion") to spawn at, in any star system (the first system
+## offering it); empty means the first one offered.
 var spawn_at := ""
 ## --name=NAME: the name a test player logs in as (two at once need two names:
 ## the server refuses a second login by one name).

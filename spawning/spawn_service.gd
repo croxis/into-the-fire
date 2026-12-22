@@ -74,13 +74,18 @@ static func check_spawn_point(points: Dictionary, system_name: String, spawner_n
 
 
 ## [system name, ship name] for a pick among [param points], or [] when it is
-## refused. No system named means the first system with any; no ship named, the
-## first ship there.
+## refused. No system named means the first system offering [param spawner_name]
+## (any spawn point if none is named): points are in Zones order (spawn_points),
+## so a name found in two systems always resolves to the same one. No ship
+## named, the first ship there.
 static func resolve_spawn_point(points: Dictionary, system_name: String, spawner_name: String) -> Array:
 	if system_name.is_empty():
-		if points.is_empty():
+		for system: String in points:
+			if not spawner_name or spawner_name in points[system]:
+				system_name = system
+				break
+		if system_name.is_empty():
 			return []
-		system_name = points.keys()[0]
 	if check_spawn_point(points, system_name, spawner_name):
 		return []
 	return [system_name, spawner_name if spawner_name else points[system_name][0]]
