@@ -122,6 +122,7 @@ Hangars: `ShipStorage` (#44; not `HangarCapability`), detail in its doc comment;
 `ship_systems/ship_storage.tscn` (owner). A docked small ship's record is kept there and its node freed;
 `ShipLaunch.launch` builds it again from the hangar's `launch_points` (B5 main bay: `BayLaunch`), else `Spawner`.
 Saves: `saves/CLAUDE.md`. Ownership (#46): `Ship.ownership` (`ShipOwnership`); who may take a ship: `AccessRules`.
+Captain, console access (#35): `ShipCaptain`.
 
 ## Health
 

@@ -135,7 +135,7 @@ func test_a_lost_ship_keeps_its_space_for_its_replacement() -> void:
 	assert_ne(DockingPolicy.request_refusal(carrier, _fighter()), "", "kept for the replacement")
 
 
-func test_a_ship_that_changes_zone_keeps_its_space_until_lost() -> void:
+func test_a_ship_that_changes_zone_keeps_its_space_and_is_replaced() -> void:
 	var carrier := _carrier(1)
 	var own := _fighter()
 	var pilot_id: int = own.get_crew()[0].pilot_id
@@ -149,7 +149,10 @@ func test_a_ship_that_changes_zone_keeps_its_space_until_lost() -> void:
 	await wait_physics_frames(1)
 	assert_ne(DockingPolicy.request_refusal(carrier, _fighter()), "", "its space is still kept")
 	moved.destroy()
-	assert_eq(DockingPolicy.request_refusal(carrier, _fighter()), "", "lost there: room again")
+	# It keeps its home through the jump (#35), so losing it there is losing a
+	# ship based here: its replacement takes the space (#48), as at home.
+	assert_eq(_hangar(carrier).replacements().size(), 1, "lost there: a replacement on its way")
+	assert_ne(DockingPolicy.request_refusal(carrier, _fighter()), "", "the space waits for it")
 
 
 func test_a_ship_kept_in_another_hangar_frees_its_space_at_home() -> void:

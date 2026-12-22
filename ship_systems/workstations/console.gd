@@ -6,7 +6,8 @@ class_name Console
 ##
 ## Seats: [member seats] characters at once (0: any number, a ready room).
 ## Access: a character must be aboard this console's ship, on its side, and
-## hold at least [member min_rank] in its faction's ladder (refusal); a ready
+## hold at least [member min_rank] in its faction's ladder, and allowed by its
+## captain (ShipCaptain.access_refusal, players only) (refusal); a ready
 ## room (a HangarCapability) also seats visitors not hostile to its side. A player
 ## who qualifies takes a full console from an NPC (take): the NPC steps aside.
 ## Players never displace players. NPC crew fill empty consoles by
@@ -128,6 +129,12 @@ func refusal(character: Character) -> String:
 		if mine and get_capability(HangarCapability) and not Hostility.hostile(side, mine):
 			return ""
 		return "not this ship's side"
+	# Its captain's access (economy slice 7a, #35): crew list, rank, or anyone
+	# of the side. Not for the ready room, which anyone may wait in to launch.
+	if get_capability(HangarCapability) == null:
+		var barred := ShipCaptain.access_refusal(here, character)
+		if barred:
+			return barred
 	# min_rank is on the ship's ladder: its faction's, or the character's own
 	# when the ship has none (no faction).
 	var ladder := side.get_ranks() if side else PackedStringArray()

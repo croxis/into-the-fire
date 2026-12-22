@@ -311,6 +311,42 @@ func test_a_save_from_before_ownership_loads_with_none() -> void:
 	assert_eq(_cobra(galaxy).stored().size(), 27)
 
 
+## Economy slice 7a (#35): a ship's captain, its access and its crew list are
+## saved; a save from before them loads with none (anyone of the side, as then).
+func test_captain_and_access_survive_a_save_and_reload() -> void:
+	var world := _world()
+	var b5 := _b5(world)
+	b5.ownership = ShipOwnership.for_faction(b5.faction_id)
+	b5.ownership.captain_pilot_id = 31
+	b5.ownership.access = ShipOwnership.Access.RANK
+	b5.ownership.access_min_rank = 2
+	b5.ownership.allowed = PackedInt64Array([12])
+	_save_at(world, 1000)
+	_stop(world)
+
+	var o := _b5(_continue()).ownership
+	assert_eq(o.captain_pilot_id, 31)
+	assert_eq(o.access, ShipOwnership.Access.RANK)
+	assert_eq(o.access_min_rank, 2)
+	assert_eq(Array(o.allowed), [12])
+
+
+func test_a_save_from_before_captains_loads_with_faction_access() -> void:
+	var world := _world()
+	var b5 := _b5(world)
+	b5.ownership = ShipOwnership.for_faction(b5.faction_id)
+	b5.ownership.allowed = PackedInt64Array([12])
+	_save_at(world, 1000)
+	_stop(world)
+	assert_eq(store.transaction([["DROP TABLE object_captain"], store.version_statement(12)]), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	var o := _b5(_continue()).ownership
+	assert_eq(o.captain_pilot_id, 0, "none yet: found when asked")
+	assert_eq(o.access, ShipOwnership.Access.FACTION)
+	assert_eq(Array(o.allowed), [12], "the owner rows as they were")
+
+
 func _main(galaxy: Galaxy) -> ShipStorage:
 	return _b5(galaxy).get_node("MainHangar") as ShipStorage
 

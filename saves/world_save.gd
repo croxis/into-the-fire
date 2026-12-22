@@ -27,8 +27,9 @@ extends RefCounted
 ## 10: production cycles under way (ObjectSave.PRODUCTION_TABLE, #32).
 ## 11: hangar replacements on their way (ObjectSave.REPLACING_TABLE, #48).
 ## 12: objectives' rewards and goods contracts (REWARDS_TABLE, #34).
+## 13: ships' captains and access (ObjectSave.CAPTAIN_TABLE, #35).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 12
+const FORMAT_VERSION := 13
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

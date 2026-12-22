@@ -189,3 +189,18 @@ func test_its_cargo_moves_with_it() -> void:
 	assert_eq(moved.cargo.target(&"b5:foodstuffs"), 5)
 	assert_eq(moved.cargo.contents(), {&"b5:water": 7, &"gone:spice": 40, &"b5:foodstuffs": 0}
 			as Dictionary[StringName, int], "with what a save kept of a removed mod's")
+
+
+## Economy slice 7a (#35): its owner, captain, access and crew list go with it.
+func test_its_ownership_and_captain_move_with_it() -> void:
+	var ship := _fighter()
+	ship.ownership = ShipOwnership.for_faction(3, 11)
+	ship.ownership.captain_pilot_id = 7
+	ship.ownership.access = ShipOwnership.Access.CREW_LIST
+	ship.ownership.allowed = PackedInt64Array([7, 8])
+	var moved := _move(ship)
+	assert_eq(moved.ownership.owner_faction_id, 3)
+	assert_eq(moved.ownership.home_id, 11)
+	assert_eq(moved.ownership.captain_pilot_id, 7)
+	assert_eq(moved.ownership.access, ShipOwnership.Access.CREW_LIST)
+	assert_eq(Array(moved.ownership.allowed), [7, 8])

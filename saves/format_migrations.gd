@@ -65,6 +65,10 @@ static func steps() -> Array:
 		# Objectives' rewards (economy slice 6, #34). Empty: none had one.
 		{to = 12, name = "objective rewards", statements = func(_store: SaveStore) -> Array:
 			return [[WorldSave.REWARDS_TABLE]]},
+		# Captains and access (economy slice 7a, #35). Empty: no captain yet
+		# (found when asked) and anyone of the side, as every ship was then.
+		{to = 13, name = "captains", statements = func(store: SaveStore) -> Array:
+			return [[ObjectSave.CAPTAIN_TABLE]] if store.has_table("objects") else []},
 	]
 
 

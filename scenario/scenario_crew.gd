@@ -13,3 +13,6 @@ extends Resource
 ## Console to sit at, relative to the ship (e.g. Consoles/StationCommand).
 ## Empty leaves the character as a passenger.
 @export var console: NodePath
+## The ship's captain (economy slice 7a, #35): sets who may use its consoles
+## (ShipCaptain). At most one per ship; none: the highest rank aboard.
+@export var captain := false

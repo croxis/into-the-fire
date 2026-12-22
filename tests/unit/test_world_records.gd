@@ -108,6 +108,34 @@ func test_a_scenario_becomes_records_without_nodes() -> void:
 	assert_eq(ids.next_pilot(), 3)
 
 
+## Economy slice 7a (#35): a scenario names a ship's captain among its crew.
+func test_a_scenario_names_a_ships_captain() -> void:
+	var s := _scenario()
+	var e := _entry("Alpha 1")
+	var garibaldi := _crew("Garibaldi")
+	garibaldi.captain = true
+	e.crew.assign([_crew("Ivanova", "Commander"), garibaldi])
+	var plain := _entry("Alpha 2")
+	s.ships.assign([e, plain])
+	var records := ScenarioLoader.to_records(s, content, ScenarioLoader.build_factions(s), WorldIds.new())
+	var ship: ObjectRecord = records[0]
+	assert_eq(ship.ownership.captain_pilot_id, ship.crew[1].pilot_id, "Garibaldi, not the higher rank")
+	assert_eq(ship.ownership.owner_faction_id, ship.faction_id)
+	assert_null(records[1].ownership, "none named: found when asked")
+
+
+func test_two_captains_aboard_are_an_error() -> void:
+	var s := _scenario()
+	var e := _entry("Alpha 1")
+	var a := _crew("Ivanova")
+	a.captain = true
+	var b := _crew("Garibaldi")
+	b.captain = true
+	e.crew.assign([a, b])
+	s.ships.assign([e])
+	assert_has(ScenarioLoader.validate(s, content), "ship 'Alpha 1': more than one captain")
+
+
 func test_a_start_near_a_body_becomes_a_place_and_velocity() -> void:
 	# Babylon 5 orbits Epsilon III; a free ship beside it starts moving with it.
 	var ephemeris := Ephemeris.new(load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem)

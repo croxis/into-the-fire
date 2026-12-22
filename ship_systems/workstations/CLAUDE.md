@@ -14,6 +14,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `min_rank` (a ready room also seats visitors not hostile to its side, Q6). Ranks: `Faction.ranks` ladders (lowest first, child factions inherit), `Character.rank` an index into
   its faction's; `min_rank` is on the ship faction's ladder, and a child faction with its own ladder is measured by
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
+  Captain's access (economy 7a, #35; `ShipCaptain`, `ships/CLAUDE.md`): players only, not the ready room.
   Play-testing: in a system with `players_use_any_console` (a scenario's `any_console_systems`) players may take any
   console aboard, rank and side aside.
 - **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated

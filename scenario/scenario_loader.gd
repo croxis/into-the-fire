@@ -130,6 +130,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("ship '%s': on rails and near a body at once" % label)
 		if ship.faction and not names.has(ship.faction):
 			errors.append("ship '%s': unknown faction '%s'" % [label, ship.faction])
+		if ship.crew.filter(func(c: ScenarioCrew) -> bool: return c.captain).size() > 1:
+			errors.append("ship '%s': more than one captain" % label)
 		for crew in ship.crew:
 			if crew.faction and not names.has(crew.faction):
 				errors.append("crew '%s' on '%s': unknown faction '%s'" % [crew.name, label, crew.faction])
@@ -265,6 +267,9 @@ static func to_records(scenario: Scenario, content: ContentRegistry, registry: F
 			if crew.wing:
 				crew_rec.wing_carrier_id = record.object_id  # Its wing is in this ship's air group.
 			record.crew.append(crew_rec)
+			if crew.captain:
+				record.ownership = ShipOwnership.for_faction(record.faction_id)
+				record.ownership.captain_pilot_id = crew_rec.pilot_id
 		records.append(record)
 	return records
 

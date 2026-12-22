@@ -20,8 +20,22 @@ var assigned_pilot_id := 0
 ## The object ID of its home base (the carrier or station it is based at); 0:
 ## none. A launch from a hangar sets it if it has none.
 var home_id := 0
-## Pilot IDs its owner (or, #35, its captain) lets fly it.
+## Pilot IDs its owner lets fly it; on a ship with a captain (economy slice
+## 7a, #35) also its crew list: who may use its consoles under CREW_LIST, and
+## at any rank under RANK.
 var allowed := PackedInt64Array()
+
+## Who of the ship's side may use its consoles (economy slice 7a, #35; owner
+## 2026-12-22), set by its captain (ShipCaptain): anyone in the faction (as
+## before), members of access_min_rank or higher, or the crew list only.
+enum Access { FACTION, RANK, CREW_LIST }
+
+## The captain's pilot ID; 0: none yet (ShipCaptain.captain_of finds one).
+var captain_pilot_id := 0
+## Who may use its consoles (Access).
+var access := Access.FACTION
+## Under RANK, the lowest rank let in, on the owning faction's ladder.
+var access_min_rank := 0
 
 
 ## A faction ship of [param faction_id], based at [param home_id].
@@ -57,4 +71,7 @@ func copy() -> ShipOwnership:
 	o.assigned_pilot_id = assigned_pilot_id
 	o.home_id = home_id
 	o.allowed = allowed.duplicate()
+	o.captain_pilot_id = captain_pilot_id
+	o.access = access
+	o.access_min_rank = access_min_rank
 	return o

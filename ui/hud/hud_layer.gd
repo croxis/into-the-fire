@@ -51,6 +51,7 @@ func _init() -> void:
 	layer = 1  # Below the join menu (Galaxy's CanvasLayer is 2).
 	add_child(ObjectivesPanel.new())  # The player's objectives: accept, drop.
 	add_child(ConsolePanel.new())  # The consoles aboard: take, leave.
+	add_child(AccessPanel.new())  # Who is captain; who may use the consoles.
 	add_child(targets)
 	add_child(PriorityIndicator.new())  # The captain's priority target, shipwide.
 	var comms := CommsMenu.new()  # C: talk to the target (request docking).
