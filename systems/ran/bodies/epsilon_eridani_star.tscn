@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bl7ixeoh6cb4d"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_star"]
 shading_mode = 0
@@ -9,5 +9,5 @@ material = SubResource("StandardMaterial3D_star")
 radial_segments = 32
 rings = 16
 
-[node name="epsilon eridani" type="MeshInstance3D"]
+[node name="epsilon eridani" type="MeshInstance3D" unique_id=154087176]
 mesh = SubResource("SphereMesh_star")

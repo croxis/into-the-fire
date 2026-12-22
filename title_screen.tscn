@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://fog63swldmub"]
 
-[ext_resource type="Script" path="res://systems/nebula.gd" id="nebscript_ts"]
+[ext_resource type="Script" uid="uid://dykwngs3moblb" path="res://systems/nebula.gd" id="nebscript_ts"]
 [ext_resource type="Resource" path="res://systems/nebulae/epsilon_nebula.tres" id="neb_ts"]
 [ext_resource type="Texture2D" uid="uid://roinmacqp2u" path="res://systems/ran/panorama_image.png" id="pano_ts"]
 [ext_resource type="Script" uid="uid://byqhx4358bnfk" path="res://title_screen.gd" id="1_v3ado"]

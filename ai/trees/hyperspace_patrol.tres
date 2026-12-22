@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="1_ride"]
 [ext_resource type="Script" uid="uid://c1ya3m8mec62c" path="res://ai/tasks/travel/in_hyperspace.gd" id="2_hyper"]
-[ext_resource type="Script" path="res://ai/tasks/hyperspace_patrol/circuit_finished.gd" id="3_finished"]
-[ext_resource type="Script" path="res://ai/tasks/hyperspace_patrol/send_patrol_home.gd" id="3_home"]
-[ext_resource type="Script" path="res://ai/tasks/hyperspace_patrol/fly_leg.gd" id="3_leg"]
+[ext_resource type="Script" uid="uid://dx53bxy3fqfo7" path="res://ai/tasks/hyperspace_patrol/circuit_finished.gd" id="3_finished"]
+[ext_resource type="Script" uid="uid://bqogsbeybvifw" path="res://ai/tasks/hyperspace_patrol/send_patrol_home.gd" id="3_home"]
+[ext_resource type="Script" uid="uid://cww7ue32y7t8p" path="res://ai/tasks/hyperspace_patrol/fly_leg.gd" id="3_leg"]
 [ext_resource type="Script" uid="uid://xtx58m8ixbgy" path="res://ai/tasks/travel/fly_to_gate_approach.gd" id="4_approach"]
 [ext_resource type="Script" uid="uid://ckujwwgid1ik3" path="res://ai/tasks/travel/request_jump.gd" id="5_request"]
 [ext_resource type="Script" uid="uid://bfoyes2epfa63" path="res://ai/tasks/travel/await_vortex.gd" id="6_await"]

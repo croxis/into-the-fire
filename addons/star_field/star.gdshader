@@ -23,7 +23,7 @@ const float e = 2.7182818284590452353602;
 
 
 float log10( in float n ) {
-    return log2(n) / log2(10.0);
+	return log2(n) / log2(10.0);
 }
 
 float circle(vec2 position, float radius, float feather)
@@ -35,20 +35,20 @@ float circle(vec2 position, float radius, float feather)
 void vertex() {
 	UV=UV*uv1_scale.xy+uv1_offset.xy;
 
-    // Calculate distance to camera, in parsecs
+	// Calculate distance to camera, in parsecs
 	vec3 view_vertex = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float distance_parsecs = distance(view_vertex, vec3(0.0, 0.0, 0.0));
 
-    // Calculate magnitude
-    // https://github.com/tlareywi/Infinitarium/blob/master/Renderers/Vulkan/starsDefault.vert.glsl
-    apparent_magnitude = INSTANCE_CUSTOM.x - 5.0 * ( 1.0 - log10(distance_parsecs));
+	// Calculate magnitude
+	// https://github.com/tlareywi/Infinitarium/blob/master/Renderers/Vulkan/starsDefault.vert.glsl
+	apparent_magnitude = INSTANCE_CUSTOM.x - 5.0 * ( 1.0 - log10(distance_parsecs));
 
 
-    //https://astronomy.stackexchange.com/questions/33145/rendering-stars-in-3d-space-absmag-to-opengl-scale-values
+	//https://astronomy.stackexchange.com/questions/33145/rendering-stars-in-3d-space-absmag-to-opengl-scale-values
 	// So, that is for individual pixel brightness, not the "size", boo
-    // Luminocity has been pre-calculated. It is in INSTANCE_CUSTOM.y
-    //https://github.com/paulhoux/Cinder-Samples/blob/master/Stars/assets/shaders/stars.vert
-    //https://www.researchgate.net/publication/287031803_Single-pass_Rendering_of_Day_and_Night_Sky_Phenomena
+	// Luminocity has been pre-calculated. It is in INSTANCE_CUSTOM.y
+	//https://github.com/paulhoux/Cinder-Samples/blob/master/Stars/assets/shaders/stars.vert
+	//https://www.researchgate.net/publication/287031803_Single-pass_Rendering_of_Day_and_Night_Sky_Phenomena
 
 	//2022.7.29: Consider this as an option: https://astronomy.stackexchange.com/questions/36406/best-way-to-simulate-star-sizes-to-scale-in-celestial-sphere?rq=1
 
@@ -78,20 +78,20 @@ void vertex() {
 
 
 void fragment() {
-    // TODO: mag_limit-1 fade the alpha
-    if (apparent_magnitude > star_mag_limit) {
-        discard;
-    }
+	// TODO: mag_limit-1 fade the alpha
+	if (apparent_magnitude > star_mag_limit) {
+		discard;
+	}
 	ALBEDO = COLOR.rgb;
 
-    float dist = length(POINT_COORD - vec2(0.5, 0.5));
-    if (dist > 0.5f){
+	float dist = length(POINT_COORD - vec2(0.5, 0.5));
+	if (dist > 0.5f){
 		discard;
 	} else if (dist > 0.3f){
-        ALPHA = -10.0 * dist + 5.0;
-    } else {
-        //ALPHA = 0.1;
-    }
+		ALPHA = -10.0 * dist + 5.0;
+	} else {
+		//ALPHA = 0.1;
+	}
 
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
