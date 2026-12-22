@@ -42,6 +42,14 @@ const FORGET_FROM := 64
 ## nodes took 66 us of a 74 us load (2026-12-07). A body added under a ship
 ## later isn't seen; one freed makes its ship's list be found again.
 var _bodies: Dictionary[int, Array] = {}
+## The queries and results [method _sweep] reuses (Godot 4.8's _into queries fill result objects instead of
+## allocating a dictionary or array per call), and a sphere shape per bolt radius, each a server-side shape.
+var _ray := PhysicsRayQueryParameters3D.new()
+var _ray_result := PhysicsIntersectRayResult3D.new()
+var _sphere_query := PhysicsShapeQueryParameters3D.new()
+var _cast_result := PhysicsCastMotionResult3D.new()
+var _rest_result := PhysicsGetRestInfoResult3D.new()
+var _spheres: Dictionary[float, SphereShape3D] = {}
 
 
 func _init() -> void:
@@ -69,8 +77,35 @@ func fraction(ship: Ship, a: Vector3, b: Vector3, radius: float, tick: int) -> f
 		_load(ship, tick)
 		_loaded_id = ship.get_instance_id()
 		_loaded_tick = tick
-	var hit := ShotField._sweep(_state, a, b, radius, [])
-	return hit.fraction if not hit.is_empty() else INF
+	return _sweep(a, b, radius)
+
+
+## How far along [param a] to [param b] (0 to 1) a bolt of [param radius] first touches the loaded hull,
+## INF when it doesn't. Radius 0 is a ray; otherwise a sphere swept along the way (cast_motion finds how
+## far it gets, get_rest_info whether it touched something there).
+func _sweep(a: Vector3, b: Vector3, radius: float) -> float:
+	if radius <= 0.0:
+		_ray.from = a
+		_ray.to = b
+		if not _state.intersect_ray_into(_ray, _ray_result):
+			return INF
+		return a.distance_to(_ray_result.position) / maxf(a.distance_to(b), 1e-9)
+	var sphere := _spheres.get(radius) as SphereShape3D
+	if sphere == null:
+		if _spheres.size() > 64:  # Radii grow with a bolt's age: forget old ones.
+			_spheres.clear()
+		sphere = SphereShape3D.new()
+		sphere.radius = radius
+		_spheres[radius] = sphere
+	_sphere_query.shape = sphere
+	_sphere_query.transform = Transform3D(Basis(), a)
+	_sphere_query.motion = b - a
+	if not _state.cast_motion_into(_sphere_query, _cast_result):
+		return INF  # Nothing in the way.
+	var reach := _cast_result.unsafe_fraction
+	_sphere_query.transform.origin = a + (b - a) * reach
+	_sphere_query.motion = Vector3.ZERO
+	return reach if _state.get_rest_info_into(_sphere_query, _rest_result) else INF
 
 
 ## Puts [param ship]'s probe body in the space, its parts where they are at

@@ -386,40 +386,6 @@ func _with_its_body(then: Transform3D, then_tick: int, now_tick: int) -> Transfo
 	return then
 
 
-## The first body a bolt of [param radius] touches going from [param a] to
-## [param b], skipping [param exclude]: {collider, rid, position, fraction
-## (0 to 1 along the way)}, or empty. Radius 0 is a ray; otherwise a sphere
-## swept along the way (cast_motion finds how far it gets, get_rest_info what
-## it touched there).
-static func _sweep(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, radius: float,
-		exclude: Array[RID]) -> Dictionary:
-	if radius <= 0.0:
-		var ray := PhysicsRayQueryParameters3D.create(a, b)
-		ray.exclude = exclude
-		var hit := space.intersect_ray(ray)
-		if hit.is_empty():
-			return {}
-		return {collider = hit.collider, rid = hit.rid, position = hit.position,
-				fraction = a.distance_to(hit.position) / maxf(a.distance_to(b), 1e-9)}
-	var sphere := SphereShape3D.new()
-	sphere.radius = radius
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = sphere
-	query.transform = Transform3D(Basis(), a)
-	query.motion = b - a
-	query.exclude = exclude
-	var reach := space.cast_motion(query)
-	if reach.size() < 2 or reach[0] >= 1.0:
-		return {}  # [1, 1]: nothing in the way.
-	query.transform.origin = a + (b - a) * reach[1]
-	query.motion = Vector3.ZERO
-	var info := space.get_rest_info(query)
-	if info.is_empty():
-		return {}
-	return {collider = instance_from_id(info.collider_id), rid = info.rid, position = info.point,
-			fraction = reach[1]}
-
-
 static func _ship_of(node: Object) -> Ship:
 	var n := node as Node
 	while n and not n is Ship:
