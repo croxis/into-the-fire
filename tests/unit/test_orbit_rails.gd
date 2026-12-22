@@ -279,6 +279,5 @@ func test_a_fighter_bumping_b5_on_rails_leaves_at_about_its_own_speed() -> void:
 	for tick in range(1, 121):
 		await Ticks.run(1, tick)
 		fastest = maxf(fastest, (fighter.linear_velocity - b5.motion_velocity()).length())
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_lt(fighter.global_position.distance_to(b5.global_position), 650.0, "it reached the hull")
 	assert_lt(fastest, 110.0, "no faster than its own 100 m/s relative to B5 (was 232; 1,353 seen)")

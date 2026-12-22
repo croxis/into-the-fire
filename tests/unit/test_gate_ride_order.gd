@@ -65,5 +65,4 @@ func test_a_ship_older_than_the_vortex_rides_into_hyperspace() -> void:
 				arrived = ship
 		if arrived:
 			break
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_not_null(arrived, "it reached hyperspace, not lost at the end of its ride")

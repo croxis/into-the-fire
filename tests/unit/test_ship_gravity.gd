@@ -35,7 +35,6 @@ func test_a_coasting_ship_beside_babylon_5_keeps_up_with_it() -> void:
 	# while B5 curved away, 7.7 m in 10 s and 280 m in a minute.
 	var fighter := _fighter_beside_b5(0)
 	await Ticks.run(600, 0, 4)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_almost_eq(fighter.global_position - _b5(600), Vector3(0, 500, 0), Vector3.ONE * 0.5,
 			"still 500 m above B5 after 10 s")
 
@@ -69,7 +68,6 @@ func test_the_pilots_replay_falls_as_the_server_flies() -> void:
 	start.transform = fighter.global_transform
 	start.linear_velocity = fighter.linear_velocity
 	await Ticks.run(120, 1, 4)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	var replayed := fighter.reconciler.prediction.reconcile(start, 0, 120, fighter.flight, Ticks.DT,
 			fighter.replay_thrust, fighter.outside_force)
 	assert_almost_eq(replayed.transform.origin, fighter.global_position, Vector3.ONE * 0.01)

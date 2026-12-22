@@ -126,7 +126,6 @@ func test_a_bay_rests_after_a_ship_leaves_it() -> void:
 	assert_false(hyperion.deck.may_launch_from(bay), "resting")
 	hyperion.deck.update(210 + DeckControl.COOLDOWN_TICKS)
 	assert_true(hyperion.deck.may_launch_from(bay), "free once the cooldown is over")
-	Ticks.excuse_jolt_job_pool(get_errors())
 
 
 func test_launches_skip_a_bay_held_for_docking() -> void:
@@ -174,7 +173,6 @@ func test_a_clearance_holds_while_its_ship_is_in_the_bay() -> void:
 	await Ticks.run(2, 1)
 	hyperion.deck.update(DeckControl.CLEARANCE_TICKS + 100)
 	assert_eq(hyperion.deck.cleared_lane(fighter), lane)
-	Ticks.excuse_jolt_job_pool(get_errors())
 
 
 func test_a_released_clearance_goes_to_the_next() -> void:

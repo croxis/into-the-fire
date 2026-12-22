@@ -115,7 +115,6 @@ func test_flying_in_slowly_docks() -> void:
 	await Ticks.run(20)
 	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(), "docked")
 	assert_has(_crew_names(carrier), "Alpha 1")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_flying_in_fast_does_not_until_it_slows() -> void:
@@ -130,4 +129,3 @@ func test_flying_in_fast_does_not_until_it_slows() -> void:
 	await Ticks.run(20)
 	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(),
 			"docked once slow, while still inside")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.

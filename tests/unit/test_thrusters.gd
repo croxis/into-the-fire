@@ -61,7 +61,6 @@ func test_forward_thrust_leaves_a_ship_straight() -> void:
 		var helm := console.get_capability(HelmCapability)
 		helm.throttle = Vector3(0, 0, -1)
 		await Ticks.run(120)
-		Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 		assert_gt(ship.linear_velocity.length(), 10.0, "%s really burned" % id)
 		assert_lt(ship.angular_velocity.length(), 1e-5, "%s turned on forward thrust alone" % id)
 
@@ -97,7 +96,6 @@ func test_autobreak_stops_the_starfury_without_turning_it() -> void:
 			helm.throttle = Vector3.ZERO  # The pilot's hands are off, as Character sets each tick.
 			await Ticks.run(1, i)
 			most_spin = maxf(most_spin, ship.angular_velocity.length())
-		Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 		assert_lt(ship.linear_velocity.length(), velocity.length() * 0.5, "really braked from %s" % velocity)
 		assert_lt(most_spin, 1e-4, "spin (rad/s) while braking from %s" % velocity)
 		ship.free()

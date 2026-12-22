@@ -245,7 +245,6 @@ func test_an_npc_fires_its_guns_the_players_way_and_hits() -> void:
 	await Ticks.run(90, 1000, 3)
 	assert_signal_emitted(gun, "fired", "through WeaponsCapability.trigger")
 	assert_lt(enemy.health, before, "the server's ShotField decided a hit")
-	Ticks.excuse_jolt_job_pool(get_errors())
 
 
 func test_a_covert_faction_is_fought_only_once_detected() -> void:
@@ -343,7 +342,6 @@ func test_an_npc_closes_on_a_crossing_target_and_hits_it() -> void:
 	me.ai_pilot.engage(enemy)
 	var before := enemy.health
 	await Ticks.run(1200, 1000, 4)  # 20 s.
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_gt(get_signal_emit_count(gun, "fired"), 0, "it got its guns on")
 	# Without the line of sight's turn fed forward its aim trailed by 2.5 degrees
 	# (40 m at 1 km) and it never fired.

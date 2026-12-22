@@ -57,7 +57,6 @@ func test_a_ship_flies_into_a_moving_gates_vortex_and_reaches_hyperspace() -> vo
 				arrived = ship
 		if arrived:
 			break
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_not_null(arrived, "it reached hyperspace whole (ship %d)" % id)
 	if arrived:
 		assert_not_null(arrived.ride, "riding out of the blue pair")
@@ -78,7 +77,6 @@ func test_the_approach_cue_reads_speed_relative_to_the_moving_vortex() -> void:
 			and tick < 900:
 		await Ticks.run(10, tick, 10)
 		tick += 10
-	Ticks.excuse_jolt_job_pool(get_errors())
 	var point := drive.jump_point()
 	if point == null:
 		fail_test("no vortex")

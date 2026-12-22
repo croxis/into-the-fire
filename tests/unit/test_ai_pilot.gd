@@ -63,7 +63,6 @@ func test_flies_to_a_point_and_holds_there() -> void:
 	assert_lt(_speed(pilot), 3.0, "and stopped")
 	await Ticks.run(300, 0, FAST)
 	assert_lt(ship.global_position.distance_to(target), AiPilot.HOLD_RADIUS * 2.0, "holds there")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_follows_a_route_in_order() -> void:
@@ -82,7 +81,6 @@ func test_follows_a_route_in_order() -> void:
 	await Ticks.run(600, 0, FAST)
 	assert_lt(pilot.current_ship.global_position.distance_to(route[2]), AiPilot.HOLD_RADIUS * 2.0,
 			"and it holds at the end of a route that doesn't loop")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_a_looping_route_goes_round_again() -> void:
@@ -100,7 +98,6 @@ func test_a_looping_route_goes_round_again() -> void:
 			break
 	assert_eq(laps, 1, "back to the first waypoint")
 	assert_false(pilot.ai_pilot.is_done(), "a loop is never done")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_route_points_can_follow_a_moving_anchor() -> void:
@@ -150,7 +147,6 @@ func test_docks_at_a_carrier() -> void:
 	assert_true(_docked(fighter), "it flew in and docked")
 	assert_eq(carrier.get_crew().filter(func(c: Character) -> bool: return c.name == &"Alpha 1").size(), 1,
 			"its pilot is aboard the carrier")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_docks_at_a_moving_carrier() -> void:
@@ -168,7 +164,6 @@ func test_docks_at_a_moving_carrier() -> void:
 		if _docked(fighter):
 			break
 	assert_true(_docked(fighter), "docked while the carrier moved")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_holding_near_a_moving_anchor_moves_with_it() -> void:
@@ -182,7 +177,6 @@ func test_holding_near_a_moving_anchor_moves_with_it() -> void:
 	assert_lt(relative.length(), 3.0, "keeping station with it")
 	assert_lt(pilot.current_ship.global_position.distance_to(pilot.ai_pilot.current_target()),
 			AiPilot.HOLD_RADIUS * 2.0)
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_the_approach_is_on_the_pilots_side_of_the_bay() -> void:

@@ -222,6 +222,5 @@ func test_each_ship_is_rewound_once_a_tick_for_all_shots() -> void:
 		shot.rewind_ticks = 12
 		system.shots.add(shot)
 	system.shots.step(16)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_eq(system.shots._rewound.size(), 3, "one rewound pose a ship, not one a shot")
 

@@ -27,7 +27,6 @@ func _run_until_wave(director: WaveDirector, wave: int, first: int, limit := 900
 	while director.wave < wave and tick < first + limit:
 		await Ticks.run(10, tick, 10)
 		tick += 10
-	Ticks.excuse_jolt_job_pool(get_errors())
 	return tick
 
 
@@ -73,7 +72,6 @@ func test_each_raider_is_ordered_to_attack_babylon_5() -> void:
 		assert_eq(order.params.get("contact_ship_id"), b5.ship_id, "Babylon 5")
 		assert_lt((order.params.get("position") as Vector3).distance_to(b5.global_position), 2500.0,
 				"where it is (re-aimed as it orbits)")
-	Ticks.excuse_jolt_job_pool(get_errors())
 
 
 func test_raiders_close_on_babylon_5() -> void:
@@ -85,7 +83,6 @@ func test_raiders_close_on_babylon_5() -> void:
 	var raider: Ship = director.enemies()[0]
 	var start := raider.global_position.distance_to(b5.global_position)
 	await Ticks.run(1200, tick, 10)  # 20 s.
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_true(is_instance_valid(raider), "still flying")
 	if is_instance_valid(raider):
 		var now := raider.global_position.distance_to(b5.global_position)
@@ -103,5 +100,4 @@ func test_a_dead_pilots_order_is_cancelled() -> void:
 	var order: Objective = galaxy.state.objectives.assigned_to(_pilot_of(raider).pilot_id)[0]
 	raider.destroy()
 	await Ticks.run(WaveDirector.COUNT_EVERY, tick, 10)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_eq(order.state, Objective.State.CANCELLED)

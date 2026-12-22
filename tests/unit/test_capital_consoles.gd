@@ -93,4 +93,3 @@ func test_the_helm_asks_its_system_for_thrust_each_tick() -> void:
 	await Ticks.run(1, 1000)
 	assert_eq(engines.asked.size(), 1, "once a tick")
 	assert_eq(engines.asked[0][0], Vector3(0, 0, -1), "ahead full, as set at the helm")
-	Ticks.excuse_jolt_job_pool(get_errors())

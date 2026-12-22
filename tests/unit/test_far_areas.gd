@@ -140,7 +140,6 @@ func test_far_out_flying_slowly_into_a_hyperions_bay_docks() -> void:
 	fighter.linear_velocity = Vector3(0, 0, 2.0)
 	await Ticks.run(20)
 	assert_true(_aboard(hyperion, pilot), "docked: its pilot is aboard")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 # Babylon 5 on its rails, 2.26 km/s, its bay on the turning section ----------
@@ -162,7 +161,6 @@ func test_beside_b5_on_rails_a_fighter_moving_with_it_docks() -> void:
 	fighter.linear_velocity = b5.motion_velocity()
 	await Ticks.run(20, 1)
 	assert_true(_aboard(b5, pilot), "docked while both move at 2.26 km/s")
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_beside_b5_on_rails_a_fighter_keeping_station_is_inside_the_bay() -> void:
@@ -174,7 +172,6 @@ func test_beside_b5_on_rails_a_fighter_keeping_station_is_inside_the_bay() -> vo
 	await Ticks.run(10, 1)
 	assert_true(bay.overlaps_body(fighter), "still inside after 10 ticks (B5 moved 376 m)")
 	assert_true(b5.deck._occupied(bay))
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.
 
 
 func test_beside_b5_on_rails_a_fighter_60_m_off_the_bay_is_not_inside() -> void:
@@ -190,4 +187,3 @@ func test_beside_b5_on_rails_a_fighter_60_m_off_the_bay_is_not_inside() -> void:
 		assert_false(bay.overlaps_body(fighter), "60 m off along axis %d" % axis)
 		assert_does_not_have(bay.get_overlapping_bodies(), fighter, "axis %d" % axis)
 		fighter.free()
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known issue, zones/CLAUDE.md.

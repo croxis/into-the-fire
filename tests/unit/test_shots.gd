@@ -159,13 +159,11 @@ func test_far_from_the_origin_a_slanting_shot_still_hits() -> void:
 func test_far_from_the_origin_a_rewound_slanting_shot_still_hits() -> void:
 	var target := _starfury(FAR)
 	await Ticks.run(10, 1)
-	Ticks.excuse_jolt_job_pool(get_errors())  # Known; zones/CLAUDE.md.
 	var health := target.health
 	var shot := Shot.new(FAR + Vector3(-0.1, -300, 0), Vector3(1, 3000, 0), 10, 20.0)
 	shot.rewind_ticks = 5
 	system.shots.add(shot)
 	await Ticks.run(10, 11)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_lt(target.health, health, "hit")
 
 

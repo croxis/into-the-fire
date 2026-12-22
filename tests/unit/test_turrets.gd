@@ -167,7 +167,6 @@ func test_an_npc_gunner_aims_at_a_hostile_fires_and_hits() -> void:
 	watch_signals(gun)
 	var before := enemy.health
 	await Ticks.run(600, 1000, 4)  # 10 s.
-	Ticks.excuse_jolt_job_pool(get_errors())
 	assert_gt(get_signal_emit_count(gun, "fired"), 0, "it got its guns on and fired")
 	assert_true(not is_instance_valid(enemy) or enemy.health < before, "and hit")
 

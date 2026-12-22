@@ -24,14 +24,3 @@ static func run(count: int, first_tick := 0, per_frame := 1) -> void:
 		NetworkTime.after_tick.emit(DT, first_tick + i)
 		if (i + 1) % per_frame == 0 or i == count - 1:
 			await tree.physics_frame
-
-
-## Marks the known Jolt job pool warning (zones/CLAUDE.md) handled among
-## [param errors] (GutTest.get_errors()), and nothing else. Long flights run by
-## hand fill the pool, since the stepping patch's space_step doesn't free
-## finished jobs; Jolt waits and goes on. Remove once godot-custom's patch
-## frees them.
-static func excuse_jolt_job_pool(errors: Array) -> void:
-	for e in errors:
-		if str(e.code).contains("Jolt Physics job system exceeded the maximum number of jobs"):
-			e.handled = true

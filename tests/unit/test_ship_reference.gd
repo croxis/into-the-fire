@@ -73,7 +73,6 @@ func test_autobreak_stops_it_beside_babylon_5_not_in_the_system() -> void:
 	var fighter := _fighter(_beside_b5(500.0, 0), _b5_velocity(0) + Vector3(20, 0, 0))
 	_pilot_braking(fighter)
 	await Ticks.run(600, 0, 4)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	var relative := fighter.linear_velocity - _b5_velocity(600)
 	assert_lt(relative.length(), 0.5, "stopped relative to B5")
 	assert_gt(fighter.linear_velocity.length(), 2000.0, "still going round with it")
@@ -120,7 +119,6 @@ func test_the_pilots_replay_brakes_as_the_server_does() -> void:
 	start.linear_velocity = fighter.linear_velocity
 	start.angular_velocity = fighter.angular_velocity
 	await Ticks.run(120, 1, 4)
-	Ticks.excuse_jolt_job_pool(get_errors())
 	var replayed := fighter.reconciler.prediction.reconcile(start, 0, 120, fighter.flight, Ticks.DT,
 			fighter.replay_thrust, fighter.outside_force)
 	assert_almost_eq(replayed.transform.origin, fighter.global_position, Vector3.ONE * 0.05)
