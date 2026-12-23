@@ -56,12 +56,16 @@ static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilot
 	return order
 
 
-## Up to [param most] NPC pilots [param home] can send: those its patrols don't
-## need (CommanderReinforce.spare_pilots: they come first), then, only with
-## [param off_patrol], those flying its patrol.
+## Up to [param most] NPC pilots [param home] can send: those its patrols and
+## reinforcements don't need (they come first), then, only with [param off_patrol],
+## those flying its patrol.
 static func pilots_for(galaxy: Galaxy, home: Ship, most: int, off_patrol: bool) -> Array[Character]:
 	var board := galaxy.state.objectives
-	var out := CommanderReinforce.spare_pilots(board, home)
+	var promised := 0  # To reinforcements nobody has taken yet; spare_pilots leaves those to its caller.
+	for o in board.all():
+		if o.type == Objective.Type.REINFORCE and o.params.get("anchor_ship_id") == home.ship_id:
+			promised += o.open_slots()
+	var out := CommanderReinforce.spare_pilots(board, home).slice(promised)
 	if off_patrol:
 		for o in board.all():
 			if o.type != Objective.Type.PATROL or o.params.get("anchor_ship_id") != home.ship_id:

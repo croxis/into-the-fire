@@ -11,6 +11,9 @@ class_name FactionDoctrine
 ## The most fighters a commander sends to help another of its side's systems
 ## whose own are outnumbered (CommanderReinforce); 0 sends none.
 @export var reinforce_fighters: int = 0
+## The most fighters a station's commander sends with each of its cargo shuttles
+## while its side remembers hostiles in the system (CommanderEscort); 0 sends none.
+@export var escort_fighters: int = 0
 ## Extra fighters wanted per unit of threat (ThreatAssessment).
 @export var fighters_per_threat: int = 0
 ## How far from their ship a commander's patrol flies, and fighters within it

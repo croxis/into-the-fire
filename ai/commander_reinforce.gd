@@ -156,26 +156,43 @@ static func defenders(side: Faction, system: System, sent: Dictionary) -> int:
 ## The NPC pilots of [param carrier]'s air group aboard it, no more than it has
 ## fighters for (its cargo shuttles' pilots are in its air group too).
 static func pilots_aboard(carrier: Ship) -> Array[Character]:
+	return _wing_aboard(carrier).slice(0, _fighters_in(carrier))
+
+
+static func _wing_aboard(carrier: Ship) -> Array[Character]:
 	var out: Array[Character] = []
 	for c in carrier.get_crew():
 		if not c.is_player() and not c.is_queued_for_deletion() and c.on_duty \
 				and c.wing_carrier_id == carrier.ship_id:
 			out.append(c)
+	return out
+
+
+## The fighters in [param carrier]'s hangars; without a hangar it launches new ones.
+static func _fighters_in(carrier: Ship) -> int:
 	var hangars := ShipStorage.all_of(carrier)
 	if hangars.is_empty():
-		return out  # It launches new ones.
+		return 1_000_000
 	var fighters := 0
 	for hangar in hangars:
 		fighters += hangar.stored().filter(func(r: ObjectRecord) -> bool:
 				return r.content_id == carrier.launch_ship_id).size()
-	return out.slice(0, fighters)
+	return fighters
 
 
 ## The pilots [param anchor] can send away: aboard, with no orders, past those
-## its own patrols still have room for.
+## its own patrols still have room for, and no more than the fighters that aren't
+## spoken for by those waiting to launch (without one, a pilot takes a shuttle).
 static func spare_pilots(board: ObjectiveBoard, anchor: Ship) -> Array[Character]:
-	var idle: Array[Character] = pilots_aboard(anchor).filter(func(c: Character) -> bool:
-			return board.claimed_by(c.pilot_id).is_empty() and board.assigned_to(c.pilot_id).is_empty())
+	var idle: Array[Character] = []
+	var fighters := _fighters_in(anchor)
+	for c in _wing_aboard(anchor):
+		var orders := board.claimed_by(c.pilot_id) + board.assigned_to(c.pilot_id)
+		if orders.is_empty():
+			idle.append(c)
+		elif not orders.any(func(o: Objective) -> bool: return o.type == Objective.Type.CARGO_RUN):
+			fighters -= 1
+	idle = idle.slice(0, maxi(fighters, 0))
 	var wanted := 0
 	for type in [Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL]:
 		for o in board.all():

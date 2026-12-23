@@ -1,7 +1,7 @@
 class_name EscortCommands
 extends RefCounted
-## Debug console command (LimboConsole, the ` key) that has a ship escorted, until
-## commanders send escorts themselves (#70). The server decides, so it works only
+## Debug console command (LimboConsole, the ` key) that has a ship escorted, for
+## testing: station commanders send escorts themselves (CommanderEscort). The server decides, so it works only
 ## where the world is hosted (as CargoCommands).
 
 const FIGHTERS := 2

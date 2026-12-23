@@ -7,6 +7,8 @@ extends RefCounted
 ## launch's answer when every launch bay is busy: a player then waits for one
 ## (DeckControl.queue_launch).
 const NO_FREE_BAY := "no free launch bay"
+## choose_craft: no stored ship an NPC pilot may fly its orders in. No ship has this ID.
+const NO_FIGHTER := -1
 
 
 ## [param sender] asked [param carrier] to launch them, in the stored ship
@@ -236,12 +238,19 @@ static func _arena_hangar(carrier: Ship) -> ShipStorage:
 
 ## The stored ship of [param carrier] that [param who] (an NPC pilot: its
 ## LimboAI task asks, LaunchForObjective) takes: the oldest it may, by the
-## rules a player's pick is checked by; 0 when none (a carrier without a kept
-## ship launches a new one; else launch refuses).
+## rules a player's pick is checked by, but never a cargo ship: a Starfury that has
+## flown docks behind the shuttles in the list. 0 where a new one is launched (no
+## hangar, or an arena's with none left), NO_FIGHTER when there is none.
 static func choose_craft(carrier: Ship, who: Character) -> int:
-	var picked := pick_craft(carrier, who)
-	var record := picked.get("record") as ObjectRecord
-	return record.object_id if record else 0
+	var hangars := ShipStorage.all_of(carrier)
+	for hangar in hangars:
+		for record in hangar.stored():
+			if craft_refusal(hangar, record, who) != "" or StoredHold.is_cargo_ship(record):
+				continue
+			if record.object_id == 0:
+				record.object_id = carrier.galaxy.ids.next_ship()  # Stocked, never flown: 0 would launch any.
+			return record.object_id
+	return 0 if hangars.is_empty() or _arena_hangar(carrier) else NO_FIGHTER
 
 
 ## [param record]'s hull, 0 to 1 of its type's max_health (1: never hurt).

@@ -61,8 +61,9 @@ decisions, slices, failures and traps: `documentation/npc_cargo_runs.md`.
 
 ## Escorts
 
-Fighters beside a ship until it is home (#67, #68): `EscortDuty` holds the rules, `trees/escort.tres` flies. Host
-command `npc_escort`. They fight only within 5 km of it. Nobody replaces one that drops out (owner, 2026-12-23). Steps and traps:
+Fighters beside a ship until it is home (#67, #68): `EscortDuty` holds the rules, `trees/escort.tres` flies. Commanders
+send them with cargo shuttles while hostiles are remembered (`CommanderEscort`, #70); host command `npc_escort`.
+They fight only within 5 km of it. Nobody replaces one that drops out (owner, 2026-12-23). Steps and traps:
 `documentation/npc_escorts.md`.
 
 ## Fighting

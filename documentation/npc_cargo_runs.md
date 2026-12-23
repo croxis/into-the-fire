@@ -11,7 +11,7 @@ Not built yet:
 - slice 4: a long-distance autopilot;
 - slice 5: running from threats;
 - slice 6: freighters, which dock as capital ships;
-- slice 7: escorts (`npc_escorts.md`; a commander sends none yet).
+- slice 7: escorts (`npc_escorts.md`; within one system so far).
 
 ## Who sends them
 

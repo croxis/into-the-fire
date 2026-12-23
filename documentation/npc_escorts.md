@@ -1,15 +1,32 @@
 # NPC escorts
 
 How a station's fighters keep beside a ship until it is home. The owner decided the design on 2026-12-23 (GitLab
-#67 has every decision). Steps 1 and 2, within one star system, are built. The code is in `ai/` (`escort_duty.gd`,
+#67 has every decision). Steps 1, 2 and 4, within one star system, are built. The code is in `ai/` (`escort_duty.gd`,
 `tasks/escort/`, `trees/escort.tres`), and everything runs on the server.
 
 Not built yet:
 
 - step 3 (#69): through a gate and hyperspace in formation;
-- step 4 (#70): station commanders send escorts with cargo shuttles;
 - step 5 (#71): a player asks for an escort by comms;
 - ferrying fighters to another station (#72), parked.
+
+## Who sends them
+
+A station's commander looks once a second (`CommanderEscort`, called by `CargoDesk`). Each of the station's own cargo
+shuttles gets an escort when all of this holds:
+
+- its side remembers a hostile in the system (`ThreatMemory`: for 20 minutes after it was last seen, within 100 km of the
+  system's gate);
+- the shuttle is out flying and not on its way home, and had no escort yet on this run;
+- a pilot and a fighter are free. Patrols and reinforcements come first, and fighters promised to pilots waiting to
+  launch don't count. With none free the shuttle goes alone, unless one comes free while it is outward bound.
+
+Doctrine's `escort_fighters` is the most that go with one shuttle: 2 for the Jovian Colonies and Babylon 5 in the Testbox
+and the Sandbox, 0 unless set. In both scenarios a Jovian station has 5 fighter pilots and 5 Starfuries, so two are free
+with its patrol of 3 out (owner, 2026-12-23); a world saved before that has 3 of each. Nobody flies cargo in the
+Sandbox before #63 slice 4, nor from Babylon 5 before slice 3, so only the Testbox's Jovian stations send escorts yet.
+
+A player commanding the station gets the same, once a minute, unless they stop its cargo runs.
 
 ## Trying one
 
@@ -72,10 +89,7 @@ one that is fighting. More than 8 km out it doesn't stop: they catch up. Only NP
 - A pilot whose faction has no doctrine, nor any above it, fights nobody and never retreats. Earthforce had none in the
   Testbox until 2026-12-23, so its patrols there never fired.
 
-## For step 4
+- An NPC pilot with orders never launches in a cargo ship (`ShipLaunch.choose_craft`): a Starfury that has flown docks
+  behind the shuttles in the hangar's list. With no fighter left the pilot waits aboard.
 
-Patrols come first, and doctrine keeps 3 fighters on patrol. So each of the four Jovian stations has 5 fighter pilots
-and 5 Starfuries, in the Testbox and the Sandbox (owner, 2026-12-23): two are free to escort. A world saved before that
-still has 3 of each.
-
-Tests: `test_escort.gd`, `test_escort_flight.gd` (long flights), `test_escort_save.gd`.
+Tests: `test_commander_escort.gd`, `test_escort.gd`, `test_escort_flight.gd` (long flights), `test_escort_save.gd`.

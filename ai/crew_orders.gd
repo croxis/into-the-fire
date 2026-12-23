@@ -195,6 +195,8 @@ static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 
 		craft_id = held[0].params.craft_id
 		if craft_id == 0:
 			return "no shuttle picked"  # 0 would launch any ship it may take.
+	elif craft_id == ShipLaunch.NO_FIGHTER:
+		return "no fighter left"  # It waits for one to dock, or to be replaced.
 	var carrier := character.current_ship
 	var console := character.current_console
 	if carrier == null or (console != null and console.get_capability(HangarCapability) == null):

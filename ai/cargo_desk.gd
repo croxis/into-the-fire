@@ -49,6 +49,14 @@ func think(galaxy: Galaxy) -> Objective:
 	return null if stopped else CommanderCargo.send_one(galaxy, who.pilot_id, object as Ship)
 
 
+## Server: its commander sends fighters with the shuttles that need them
+## (CommanderEscort). Not once a player has stopped the runs. The orders posted.
+func send_escorts(galaxy: Galaxy) -> Array[Objective]:
+	if stopped or commander() == null:
+		return []
+	return CommanderEscort.send(galaxy, object as Ship)
+
+
 ## Server, once a minute in each zone: the stations a player commands. An NPC's
 ## tree does this for the rest.
 static func run_zone(galaxy: Galaxy, zone: Node) -> void:
@@ -57,6 +65,8 @@ static func run_zone(galaxy: Galaxy, zone: Node) -> void:
 		var desk := ship.get_component(CargoDesk) as CargoDesk if not ship.is_queued_for_deletion() else null
 		var who := desk.commander() if desk else null
 		if who and who.is_player():
+			ThreatAssessment.observe(ship, ThreatAssessment.now())  # As an NPC's tree does.
+			desk.send_escorts(galaxy)
 			while desk.think(galaxy):
 				pass  # Ends at the fleet's limit.
 

@@ -72,6 +72,12 @@ static func capacity_of(record: ObjectRecord) -> float:
 	return float(Content.registry.scene_property(record.content_id, &"capacity_m3", 0.0, ^"CargoHold"))
 
 
+## Whether [param record] is a ship to carry goods in: a hold a trader would use.
+static func is_cargo_ship(record: ObjectRecord) -> bool:
+	var capacity := capacity_of(record)
+	return capacity < 0.0 or capacity >= MIN_LISTED_M3
+
+
 ## Rows for [param character]'s trade screen (sent to their client alone, by
 ## Purse): each stored ship at the station they are aboard that they may trade
 ## with, {id, content_id, hangar, cargo (good ID -> units), capacity}, oldest
