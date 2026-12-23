@@ -58,6 +58,12 @@ A station's pilot trades with one of its own shuttles (#63, slice 1): `CargoRun`
 order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies. Nobody picks runs yet: host
 command `npc_cargo`. Slices, failures and traps: `documentation/npc_cargo_runs.md`.
 
+## Escorts
+
+Fighters beside a ship until it is home (#67, step 1): `EscortDuty` holds the rules, `trees/escort.tres` flies. Host
+command `npc_escort`. Nobody replaces one that drops out (owner, 2026-12-23). Steps and traps:
+`documentation/npc_escorts.md`.
+
 ## Fighting
 
 `Engagement` picks the target, `trees/fight.tres` says why a pilot isn't fighting, `AiPilot.engage` aims.
@@ -74,7 +80,7 @@ command `npc_cargo`. Slices, failures and traps: `documentation/npc_cargo_runs.m
 ## AI pilot
 
 `AiPilot` (`Character.ai_pilot`, `InputSource.AI`) is an NPC's helm input: `fly_to`, `follow`, `halt`, `dock`,
-`keep_station`, `hold_off`, `engage`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
+`keep_station`, `hold_off`, `engage`, `escort`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
 
 - `_read_input` skips NPCs, which carry the server's peer ID.
 - Measure a ship's accelerations from its engines (`accelerations`): rated thruster forces don't add up, as many

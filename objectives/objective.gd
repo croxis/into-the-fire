@@ -9,7 +9,7 @@ extends RefCounted
 ## 50 food here, fly this route) are the same record; what differs is the type
 ## and whether any NPC has behaviour for it. NPCs carry out PATROL, INTERCEPT,
 ## DOCK (CrewOrders), TRAVEL (NpcTravel), HYPERSPACE_PATROL (HyperspacePatrol) and
-## REINFORCE (CommanderReinforce) and CARGO_RUN (CargoRun) so far.
+## REINFORCE (CommanderReinforce), CARGO_RUN (CargoRun) and ESCORT (EscortDuty) so far.
 
 enum Type {
 	CAPTURE,
@@ -33,6 +33,7 @@ enum Type {
 	HYPERSPACE_PATROL,
 	REINFORCE,
 	CARGO_RUN,
+	ESCORT,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -73,7 +74,10 @@ var claims: Array[int] = []
 ## CARGO_RUN (assigned): a station's own shuttle carries "units" of "good" from
 ## station "from_id" to "to_id", one of them its home "anchor_ship_id", in
 ## "system", within "buy_limit" and "sell_floor"; and how far it is: "step",
-## "craft_id", "sold", "spent", "earned" (CargoRun.assign).
+## "craft_id", "craft_type", "due", "sold", "spent", "earned" (CargoRun.assign).
+## ESCORT (a posting its pilots claim as it is made) has "charge_id" (the ship to
+## stay beside), "anchor_ship_id" (their home, and where it ends), "system" and "places"
+## (its pilots' IDs, by place in the formation); EscortDuty.
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

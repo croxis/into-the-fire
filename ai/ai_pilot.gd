@@ -97,6 +97,15 @@ const VORTEX_LOOKAHEAD := 3.0
 const BEAM_SPEED_SHARE := 0.9
 const BEAM_GAIN := 200.0
 
+## Escorting (escort; owner, 2026-12-23: about 200 m off, further from a big ship):
+## the room between hulls, m; how close it passes on the way to its place; the
+## formation's fastest swing (rad/s: 16 m/s at 200 m) when the leader turns; and the
+## leader's speed under which its way no longer says where the formation faces.
+const FORMATION_GAP := 200.0
+const FORMATION_PASS := 100.0
+const FORMATION_SWING := 0.08
+const FORMATION_SLOW := 10.0
+
 ## The waypoint being flown to (follow).
 var waypoint_index := 0
 
@@ -116,6 +125,8 @@ var _beam_to := Vector3.INF  # Following a beam: the beacon's place (finite whil
 var _beam_short := 0.0  # Following a beam: how far short of the beacon it stops.
 var _keeping := false  # Keeping station at its one point (keep_station).
 var _halting := false  # Braking to a stop (halt), then holding there.
+var _leader: WeakRef = null  # Escorting: the ship it keeps its place beside (escort).
+var _place := 0  # Escorting: which place (formation_offset).
 
 
 ## Fly to [param point] (system space) and hold there.
@@ -297,6 +308,28 @@ func thread_vortex(point: SpaceObject) -> void:
 	_active = point != null
 
 
+## Keep place [param place] (formation_offset) beside [param leader], a ship under
+## way: to it at up to CRUISE_SPEED faster than the leader, round the leader if it is
+## in between, then along with it, nose the way it goes. The leader gone (or in another
+## system), it only stops. Steering only: when to be there is the trees'.
+func escort(leader: Ship, place: int) -> void:
+	follow([], false)
+	_leader = weakref(leader)
+	_place = place
+	_active = true
+
+
+## The ship it is escorting (escort), or null.
+func escorting() -> Ship:
+	var l: Ship = _leader.get_ref() if _leader else null
+	return l if l and l.is_inside_tree() and not l.is_queued_for_deletion() else null
+
+
+## Its place beside the ship it escorts.
+func escort_place() -> int:
+	return _place
+
+
 ## The jump point it is threading (thread_vortex), or null.
 func threading() -> SpaceObject:
 	var p: SpaceObject = _vortex.get_ref() if _vortex else null
@@ -312,6 +345,7 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_beam_to = Vector3.INF
 	_halting = false
 	_keeping = false
+	_leader = null
 	_route = route.duplicate()
 	_loop = loop
 	_final_speed = 0.0
@@ -331,6 +365,7 @@ func stop() -> void:
 	_beam_to = Vector3.INF
 	_halting = false
 	_keeping = false
+	_leader = null
 	_route.clear()
 
 
@@ -453,6 +488,8 @@ func steer(ship: Ship) -> Array[Vector3]:
 		return _steer_threading(ship, point)
 	if _beam_to.is_finite():
 		return _steer_beam(ship)
+	if _leader:
+		return _steer_formation(ship)
 	if _halting:
 		var change := ship.reference_velocity() - ship.linear_velocity
 		if change.length() < SETTLE_SPEED:
@@ -575,6 +612,91 @@ func _hold_after_vortex(ship: Ship) -> void:
 		follow(route, false, maker)
 	else:
 		fly_to(ship.global_position)
+
+
+## Where [param ship]'s place beside its leader is now (escort), system space.
+func formation_place(ship: Ship) -> Vector3:
+	var leader := escorting()
+	if leader == null:
+		return ship.global_position
+	return leader.global_position + formation_frame(leader) \
+			* formation_offset(_place, leader.visual_radius() + ship.visual_radius())
+
+
+## Escorting (escort): the leader's velocity, and toward its place on top.
+func _steer_formation(ship: Ship) -> Array[Vector3]:
+	var a := accelerations(ship)
+	var to_local := ship.global_basis.orthonormalized().transposed()
+	var leader := escorting()
+	if leader == null or System.find_for(leader) != System.find_for(ship):
+		var stopping := ship.reference_velocity() - ship.linear_velocity
+		return [_throttle(to_local * stopping, a), _turn(ship, to_local, stopping, Vector3.ZERO)]
+	var place := formation_place(ship)
+	var detour := _detour(ship, place)
+	if detour.is_finite():
+		return _steer_round(ship, detour)
+	var from := ship.global_position - leader.global_position
+	var to := place - leader.global_position
+	var by := way_past(from, to, leader.visual_radius() + ship.visual_radius() + FORMATION_PASS)
+	var distance := from.distance_to(by) + by.distance_to(to)
+	var reverse: float = a.reverse if a.reverse >= a.forward * HelmCapability.FLIP_SHARE \
+			else a.forward * FLIP_BRAKE_SHARE
+	var wanted := leader.motion_velocity() \
+			+ (by - from).normalized() * _closing_speed(distance, reverse * BRAKE_MARGIN)
+	var change := wanted - ship.linear_velocity
+	# In place: nose the way the leader goes, corrections on its jets.
+	var settled := distance < SETTLE_DISTANCE and change.length() < SETTLE_SPEED * 4.0
+	var aim := -formation_frame(leader).z if settled else change
+	return [_throttle(to_local * change, a, HOLD_RESPONSE if settled else RESPONSE), _turn(ship, to_local, aim, aim)]
+
+
+## Place [param place] of a formation, from its leader, in the formation's frame
+## (leader's way -Z): 0 to one side and slightly behind, 1 to the other, then a row
+## further out, and so on. [param radii]: the leader's and the escort's size together, m.
+static func formation_offset(place: int, radii: float) -> Vector3:
+	var side := 1.0 if place % 2 == 0 else -1.0
+	@warning_ignore("integer_division")
+	var row := 1 + place / 2
+	return Vector3(side, 0.0, 0.25).normalized() * (FORMATION_GAP + radii) * row
+
+
+## Which way [param leader]'s formation faces: the way it flies, not its nose (which
+## it turns about to brake), level with the system, swinging round no faster than
+## FORMATION_SWING; as it was when it (nearly) stops. Kept on the leader, one for all
+## its escorts, or two that joined at different times could want the same side.
+static func formation_frame(leader: Ship) -> Basis:
+	var tick := NetworkTime.tick
+	var kept: Dictionary = leader.get_meta(&"formation", {})
+	if kept.get("tick", -1) == tick:
+		return kept.basis
+	var way := leader.motion_velocity() - leader.reference_velocity()
+	var basis: Basis = kept.get("basis", Basis())
+	var moving := way.length() > FORMATION_SLOW
+	if moving or kept.is_empty():
+		var ahead := way.normalized() if moving else -leader.global_basis.orthonormalized().z
+		var wanted := Basis.looking_at(ahead, Vector3.UP if absf(ahead.y) < 0.95 else Vector3.BACK)
+		if kept.is_empty():
+			basis = wanted
+		else:
+			var angle := basis.get_rotation_quaternion().angle_to(wanted.get_rotation_quaternion())
+			var step := FORMATION_SWING * clampi(tick - int(kept.tick), 0, 60) * NetworkTime.ticktime
+			basis = basis.slerp(wanted, minf(1.0, step / angle)) if angle > 0.0001 else wanted
+	leader.set_meta(&"formation", {"tick": tick, "basis": basis.orthonormalized()})
+	return basis
+
+
+## Where to head from [param from] to get to [param to] without passing within
+## [param clear] of the origin (the leader; all relative to it): [param to] itself, or a
+## point out to the side the way there passes on.
+static func way_past(from: Vector3, to: Vector3, clear: float) -> Vector3:
+	var nearest := Geometry3D.get_closest_point_to_segment(Vector3.ZERO, from, to)
+	if nearest.length() >= clear or nearest.is_equal_approx(from):
+		return to  # Clear, or it only gets further from here.
+	var side := nearest
+	if side.length() < 1.0:  # Dead ahead: any side.
+		var along := (to - from).normalized()
+		side = along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT)
+	return side.normalized() * clear * 1.5
 
 
 ## Following a beam (follow_beam): the velocity beam_wanted gives, then thrust

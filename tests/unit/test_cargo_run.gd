@@ -131,8 +131,9 @@ func _water_everywhere() -> int:
 
 # The order --------------------------------------------------------------------
 
-func test_a_cargo_run_is_a_new_type_at_the_end() -> void:
-	assert_eq(Objective.Type.CARGO_RUN, Objective.Type.size() - 1, "types are saved and sent as numbers")
+func test_order_types_keep_their_numbers() -> void:
+	assert_eq(Objective.Type.CARGO_RUN, 20, "types are saved and sent as numbers")
+	assert_eq(Objective.Type.ESCORT, 21, "new ones go at the end")
 
 
 func test_an_impossible_run_is_refused() -> void:

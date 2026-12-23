@@ -1,0 +1,44 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://c7esc0rtduty1"]
+
+[ext_resource type="Script" uid="uid://dmjgruaif53qq" path="res://ai/tasks/escort/escort_is_over.gd" id="1_over"]
+[ext_resource type="Script" uid="uid://b1b838g1y6ocq" path="res://ai/tasks/escort/send_escort_home.gd" id="2_home"]
+[ext_resource type="Script" uid="uid://dtnvfxjon64hv" path="res://ai/tasks/crew/is_retreating.gd" id="3_retreat"]
+[ext_resource type="Script" uid="uid://b020hvc661c2u" path="res://ai/tasks/escort/wait_for_charge.gd" id="4_wait"]
+[ext_resource type="Script" uid="uid://08100xuj2qgq" path="res://ai/tasks/escort/keep_formation.gd" id="5_keep"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_escort"]
+
+[sub_resource type="BTCondition" id="BTCondition_over"]
+script = ExtResource("1_over")
+
+[sub_resource type="BTAction" id="BTAction_all_home"]
+script = ExtResource("2_home")
+everyone = true
+
+[sub_resource type="BTSequence" id="BTSequence_over"]
+custom_name = "The charge is home or gone: everyone home"
+children = [SubResource("BTCondition_over"), SubResource("BTAction_all_home")]
+
+[sub_resource type="BTCondition" id="BTCondition_retreat"]
+script = ExtResource("3_retreat")
+
+[sub_resource type="BTAction" id="BTAction_leave"]
+script = ExtResource("2_home")
+
+[sub_resource type="BTSequence" id="BTSequence_retreat"]
+custom_name = "Too damaged: home alone"
+children = [SubResource("BTCondition_retreat"), SubResource("BTAction_leave")]
+
+[sub_resource type="BTAction" id="BTAction_wait"]
+script = ExtResource("4_wait")
+
+[sub_resource type="BTAction" id="BTAction_keep"]
+script = ExtResource("5_keep")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_escort"]
+custom_name = "Home when it is over, wait while the charge is at a station, else keep beside it"
+children = [SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_wait"), SubResource("BTAction_keep")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_escort")
+root_task = SubResource("BTDynamicSelector_escort")

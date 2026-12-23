@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://08w6iu1jkv04" path="res://ai/tasks/crew/fly_patrol_route.gd" id="3_patrol"]
 [ext_resource type="BehaviorTree" uid="uid://c3sq5fyfemse" path="res://ai/trees/dock.tres" id="8_dock_tree"]
 [ext_resource type="BehaviorTree" uid="uid://ddoivprbcko2" path="res://ai/trees/cargo_run.tres" id="9_cargo_tree"]
+[ext_resource type="BehaviorTree" uid="uid://c7esc0rtduty1" path="res://ai/trees/escort.tres" id="10_escort_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_fly"]
 
@@ -57,9 +58,23 @@ subtree = ExtResource("9_cargo_tree")
 custom_name = "Cargo run: to its next station"
 children = [SubResource("BTCondition_cargo"), SubResource("BTSubtree_cargo")]
 
+[sub_resource type="BTCondition" id="BTCondition_escort"]
+script = ExtResource("1_held")
+type = 21
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_escort"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_escort"]
+blackboard_plan = SubResource("BlackboardPlan_escort")
+subtree = ExtResource("10_escort_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_escort"]
+custom_name = "Escort: beside its charge"
+children = [SubResource("BTCondition_escort"), SubResource("BTSubtree_escort")]
+
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_fly"]
 custom_name = "Fly the order it holds"
-children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol"), SubResource("BTDynamicSequence_cargo")]
+children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol"), SubResource("BTDynamicSequence_cargo"), SubResource("BTDynamicSequence_escort")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_fly")

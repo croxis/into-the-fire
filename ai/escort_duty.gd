@@ -1,0 +1,204 @@
+class_name EscortDuty
+extends RefCounted
+## Server: an ESCORT order's rules (#67; owner, 2026-12-23), without nodes of its
+## own (the escort tree's tasks call this). Fighters of a carrier's or station's air
+## group keep beside a ship, the charge, until it is home.
+##
+## The order names the charge by its ship ID: docking and launching make a new node
+## of it (ShipStorage), so it is looked up each time. In one system for now: a charge
+## that leaves by a gate counts as lost (step 3, #69).
+##
+## Near a station the charge docks, launches and waits its turn, and a place beside
+## it could be inside the hull. So its escorts hold off that station's bay instead
+## (waits_at), from when it comes within CargoRun.NEAR of it until it is that far out.
+##
+## Its pilots are picked as it is posted and claim it at once. One that drops out
+## (shot down, or too damaged) is not replaced (owner): the slot goes with it.
+
+## Whose way in it holds beside: past the spots ships waiting to dock take first.
+const HOLD_SLOTS_FROM := AiPilot.HOLD_RING_SHIPS
+
+
+## Orders [param pilots], of [param home]'s air group, to escort [param charge];
+## they are taken off their patrol. Null when none of them could take it.
+static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilots: Array[Character]) -> Objective:
+	var system := System.find_for(home)
+	if pilots.is_empty() or system == null or System.find_for(charge) != system:
+		return null
+	var board := galaxy.state.objectives
+	var order := board.post(Objective.Type.ESCORT, issuer_id, home.faction_id, pilots.size(), {
+		"anchor_ship_id": home.ship_id,
+		"charge_id": charge.ship_id,
+		"system": String(system.name),
+		"places": pilots.map(func(c: Character) -> int: return c.pilot_id),  # Whose is which (place_of).
+	}, "Escort %s until it is back at %s" % [charge.name, home.name])
+	for pilot in pilots:
+		board.release_all(pilot.pilot_id)
+		var why := board.claim(order.id, pilot.pilot_id, pilot.faction, galaxy.factions, pilot.wing_carrier_id)
+		if why:
+			Log.log([pilot.name, " could not claim ", order, ": ", why], Log.MessageType.WARNING)
+	_close_open_slots(board, order)
+	if order.is_closed():
+		return null
+	Log.log([home.name, " sends ", order.claims.size(), " to escort ", charge.name], Log.MessageType.INFO)
+	return order
+
+
+## Up to [param most] NPC pilots [param home] can send: those its patrols don't
+## need (CommanderReinforce.spare_pilots: they come first), then, only with
+## [param off_patrol], those flying its patrol.
+static func pilots_for(galaxy: Galaxy, home: Ship, most: int, off_patrol: bool) -> Array[Character]:
+	var board := galaxy.state.objectives
+	var out := CommanderReinforce.spare_pilots(board, home)
+	if off_patrol:
+		for o in board.all():
+			if o.type != Objective.Type.PATROL or o.params.get("anchor_ship_id") != home.ship_id:
+				continue
+			for id in o.claims:
+				var pilot := galaxy.zones.character_by_pilot_id(id)
+				if pilot and not pilot.is_player() and Engagement.is_fighter(pilot) \
+						and System.find_for(pilot.current_ship) == System.find_for(home):
+					out.append(pilot)
+	return out.slice(0, most)
+
+
+## The ESCORT order [param character] holds, or null.
+static func held_by(character: Character, galaxy: Galaxy) -> Objective:
+	var held := CrewOrders.held_claim(character, galaxy) if character and galaxy else null
+	return held if held and held.type == Objective.Type.ESCORT else null
+
+
+## The escort order for the ship with [param ship_id], or null.
+static func order_for(galaxy: Galaxy, ship_id: int) -> Objective:
+	for o in galaxy.state.objectives.all():
+		if o.type == Objective.Type.ESCORT and o.params.get("charge_id") == ship_id:
+			return o
+	return null
+
+
+# The charge --------------------------------------------------------------------
+
+## [param order]'s charge, out in the order's system; null when it is in a hangar,
+## or gone.
+static func charge_of(galaxy: Galaxy, order: Objective) -> Ship:
+	return CrewOrders.ship_by_id(galaxy, order.params.get("system", ""), order.params.get("charge_id", 0))
+
+
+## The station (or carrier) [param order]'s charge is docked at, or null.
+static func docked_at(galaxy: Galaxy, order: Objective) -> Ship:
+	var charge := charge_of(galaxy, order)
+	if charge:
+		return charge.docking.station() if charge.is_docked() else null
+	var system := galaxy.zones.get_system(order.params.get("system", ""))
+	for carrier in system.get_ships() if system else ([] as Array[Ship]):
+		if carrier.is_queued_for_deletion():
+			continue
+		for hangar in ShipStorage.all_of(carrier):
+			for record in hangar.stored():
+				if record.object_id == order.params.get("charge_id", 0):
+					return carrier
+	return null
+
+
+## Whether [param order] is over: its charge is home, or gone; or the home is gone.
+static func is_over(galaxy: Galaxy, order: Objective) -> bool:
+	var home := _home_of(galaxy, order)
+	if home == null:
+		return true
+	var at := docked_at(galaxy, order)
+	return at == home or (at == null and charge_of(galaxy, order) == null)
+
+
+## The station or carrier [param order]'s escorts wait outside, or null: where the
+## charge is docked, or the space station (its home too) whose way in it is near.
+## A carrier it only passes doesn't count.
+static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
+	var at := docked_at(galaxy, order)
+	var charge := charge_of(galaxy, order)
+	if at or charge == null:
+		return at
+	for station in System.find_for(charge).get_ships():
+		if station == charge or not station.is_station or not station.accepts_docking \
+				or station.is_queued_for_deletion() or Hostility.hostile(charge.faction, station.faction):
+			continue
+		# The cheap test first: finding a bay's way in searches the station's scene.
+		if charge.global_position.distance_to(station.global_position) \
+				<= station.visual_radius() + AiPilot.DOCK_APPROACH + CargoRun.NEAR and CargoRun.is_near(charge, station):
+			return station
+	return null
+
+
+## Which place in the formation (AiPilot.formation_offset) is [param pilot_id]'s, for
+## good: one left alone doesn't cross to the other side.
+static func place_of(order: Objective, pilot_id: int) -> int:
+	return maxi(0, (order.params.get("places", []) as Array).find(pilot_id))
+
+
+## The spot [param pilot_id] holds at outside a station (AiPilot.hold_off): in the
+## second ring, two escorts' pilots side by side only by chance.
+static func hold_spot(order: Objective, pilot_id: int) -> int:
+	return HOLD_SLOTS_FROM + (order.id * 2 + place_of(order, pilot_id)) % AiPilot.HOLD_RING_SHIPS
+
+
+# Its end -----------------------------------------------------------------------
+
+## [param order] is over (is_over): its pilots go home. COMPLETED when the charge
+## got home.
+static func finish(galaxy: Galaxy, order: Objective) -> void:
+	var home := _home_of(galaxy, order)
+	var got_home := home != null and docked_at(galaxy, order) == home
+	Log.log([order, " is over: its ", "charge is home" if got_home else "charge is gone" if home else "home is gone"],
+			Log.MessageType.INFO)
+	for id: int in order.claims.duplicate():
+		_send_home(galaxy, order, id)
+	if got_home:
+		galaxy.state.objectives.complete(order.id)
+	else:
+		galaxy.state.objectives.cancel(order.id)
+
+
+## Pilot [param pilot_id] leaves [param order] for good: home, if out flying.
+## Nobody takes the place (owner). The last one out ends it.
+static func drop(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
+	_send_home(galaxy, order, pilot_id)
+	_close_open_slots(galaxy.state.objectives, order)
+
+
+## Pilot [param pilot_id]'s ship was destroyed (SpawnService): off any escort. Kept,
+## the pilot would launch for it again from wherever they respawn.
+static func lost(galaxy: Galaxy, pilot_id: int) -> void:
+	for order in galaxy.state.objectives.claimed_by(pilot_id):
+		if order.type == Objective.Type.ESCORT:
+			galaxy.state.objectives.release(order.id, pilot_id)
+			_close_open_slots(galaxy.state.objectives, order)
+
+
+## [param pilot_id] lets go of [param order] and goes home; with that gone, to the
+## nearest carrier of its side here, or it would keep an order to dock at nothing.
+## Still aboard, it no longer waits to launch.
+static func _send_home(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
+	var pilot := galaxy.zones.character_by_pilot_id(pilot_id)
+	var ship := pilot.current_ship if pilot else null
+	var out := ship != null and not ship.is_station and not ship.is_capital
+	if ship and not out:
+		ship.deck.cancel_launch(pilot)
+	if _home_of(galaxy, order) != null or not out:
+		HyperspacePatrol.send_home(galaxy, order, pilot_id)
+		return
+	galaxy.state.objectives.release(order.id, pilot_id)
+	var system := System.find_for(ship)
+	var carrier := system.nearest_carrier_for(pilot, ship) if system else null
+	if carrier:
+		galaxy.state.objectives.assign(Objective.Type.DOCK, order.issuer_id, pilot_id, order.faction_id,
+				{"carrier_id": carrier.ship_id, "system": String(system.name)}, "Dock at " + carrier.name)
+
+
+static func _close_open_slots(board: ObjectiveBoard, order: Objective) -> void:
+	if order.claims.is_empty():
+		board.cancel(order.id)
+	else:
+		board.set_slots(order.id, order.claims.size())
+
+
+static func _home_of(galaxy: Galaxy, order: Objective) -> Ship:
+	return CrewOrders.ship_by_id(galaxy, order.params.get("system", ""), order.params.get("anchor_ship_id", 0))

@@ -9,7 +9,7 @@ How NPC pilots go from one star system to another, and patrol hyperspace. The co
 4. the whole trip;
 5. hyperspace patrol;
 6. reinforcing another system;
-7. escort and ferry (not built).
+7. escort and ferry: `npc_escorts.md`.
 
 Everything here runs on the server.
 
