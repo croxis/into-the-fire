@@ -5,17 +5,15 @@ extends RefCounted
 ## hand input to helms in before_tick, ships fly in on_tick, ZoneStepper steps
 ## zone physics in after_tick. NetworkTime itself isn't running in tests.
 ##
-## A physics frame passes after each tick, as in the game: the engine's own
-## physics step is what frees Jolt's finished jobs (the stepping patch's
-## space_step doesn't), so many ticks in a row would fill Jolt's job pool.
+## A physics frame passes after each tick, as in the game. It also gives the
+## engine's worker threads time to finish with Jolt's jobs (zones/CLAUDE.md).
 
 const DT := 1.0 / 60.0
 
 
 ##
 ## [param per_frame] ticks between physics frames: more makes long flights
-## quicker to test (as when a game frame runs several ticks); keep it small,
-## since Jolt's jobs are only freed by the engine's own step.
+## quicker to test (as when a game frame runs several ticks).
 static func run(count: int, first_tick := 0, per_frame := 1) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	for i in count:

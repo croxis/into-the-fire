@@ -2,13 +2,12 @@
 
 Loaded when working in `zones/`. Project-wide rules are in the top-level `CLAUDE.md`.
 
-## Jolt job pool (fixed in 4.8-itf.1)
+## Jolt job pool (fixed in 4.8-itf.8)
 
-Burst ticks (netfox catching up after a stall) used to exhaust Jolt's job pool ("exceeded the maximum number
-of jobs") because `space_step` never freed finished jobs. godot-custom's stepping patch now wraps
-`JoltPhysicsServer3D::space_step` in `job_system->pre_step()` / `post_step()` as `step()` does, so the
-warning, the test excuse (`Ticks.excuse_jolt_job_pool`) and the "fails when run alone" caveat are gone. If the
-warning returns, a test fails on it again: don't excuse it, look at the patch.
+"Jolt Physics job system exceeded the maximum number of jobs" had two causes, both fixed in godot-custom:
+`space_step` never freed finished jobs (patch 0001), and on a loaded machine the worker threads fell behind when
+many steps ran in a row, so finished jobs filled the pool (patch 0004: a step first waits for them). On an engine
+older than itf.8 a test can still fail on this warning alone under load; it is harmless. Don't excuse it in tests.
 
 Zone model decision: `docs/adr/0007-zones-per-physics-world.md`.
 
