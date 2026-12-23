@@ -50,8 +50,10 @@ func _ready():
 		# Starts once someone is in a world (Galaxy.ready_to_spawn); the title screen keeps its own track.
 		var music := MusicPlayer.new()
 		music.name = "Music"
+		music.galaxy = $Galaxy  # Follows the local player into and out of hyperspace.
 		add_child(music)
 		$Galaxy.ready_to_spawn.connect(music.start)
+		$Galaxy.world_left.connect(music.reset)
 	if options.has_ui():
 		_add_main_menu()
 		if not options.faction:
