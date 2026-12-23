@@ -29,8 +29,9 @@ extends RefCounted
 ## 12: objectives' rewards and goods contracts (REWARDS_TABLE, #34).
 ## 13: ships' captains and access (ObjectSave.CAPTAIN_TABLE, #35).
 ## 14: players' ships and the players let in, by player ID (PLAYER_OWNER_TABLES).
+## 16: when recurring ships come next (ARRIVALS_TABLE, #60).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 15
+const FORMAT_VERSION := 16
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -44,6 +45,11 @@ const PLAYERS_TABLE := "CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KE
 ## is in its escrow account (EconomySave).
 const REWARDS_TABLE := "CREATE TABLE IF NOT EXISTS objective_rewards (objective_id BIGINT PRIMARY KEY,"\
 		+ " reward BIGINT, payer_account_id BIGINT, units BIGINT, delivered BIGINT, open_to_outsiders BIGINT)"
+
+## The countdowns of the scenario's recurring ships (WorldState.arrivals): the
+## game time left, so another tickrate doesn't matter, and how many have come.
+const ARRIVALS_TABLE := "CREATE TABLE IF NOT EXISTS arrivals (name TEXT PRIMARY KEY,"\
+		+ " seconds_left DOUBLE PRECISION, made BIGINT)"
 
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
@@ -75,6 +81,7 @@ const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS air_group_pilots (carrier_id BIGINT, wing TEXT, place BIGINT, pilot_id BIGINT,"
 			+ " PRIMARY KEY (carrier_id, wing, place))",
 	REWARDS_TABLE,
+	ARRIVALS_TABLE,
 	MIGRATIONS_TABLE,
 	PlayerJournal.TABLE,
 ]
@@ -83,7 +90,7 @@ const SCHEMA := [
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
 		"objective_rewards",
-		"air_group_wings", "air_group_pilots", "migrations"]
+		"air_group_wings", "air_group_pilots", "arrivals", "migrations"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -158,6 +165,10 @@ static func load_from(store: SaveStore) -> Saved:
 			"players": store.query("SELECT name, player_id, salt, hash FROM players ORDER BY player_id")})
 	saved.objectives = _load_objectives(store)
 	saved.air_groups = _load_air_groups(store)
+	if store.has_table("arrivals"):  # Format 16 and later.
+		for row in store.query("SELECT name, seconds_left, made FROM arrivals ORDER BY name"):
+			saved.arrivals[String(row.name)] = ArrivalClock.new(WorldClock.at_rate(saved.tick, saved.tickrate)
+					+ roundi(float(row.seconds_left) * NetworkTime.tickrate), int(row.made))
 	saved.objects = ObjectSave.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
@@ -217,6 +228,10 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 	for migration: StringName in state.migrations:
 		out.append(["INSERT INTO migrations (name, place) VALUES (?, ?)", [String(migration), place]])
 		place += 1
+	for arrival: String in state.arrivals:
+		out.append(["INSERT INTO arrivals (name, seconds_left, made) VALUES (?, ?, ?)",
+				[arrival, float(state.arrivals[arrival].next_tick - tick) / NetworkTime.tickrate,
+				state.arrivals[arrival].made]])
 	out.append_array(EconomySave.statements(state.economy))
 	if objects == null:
 		objects = ObjectSave.new()
@@ -414,6 +429,8 @@ class Saved:
 	var players: PlayerRecords
 	var objectives: Array[Objective] = []
 	var air_groups: AirGroups
+	## When its recurring ships come next (WorldState.arrivals), in this game's ticks.
+	var arrivals: Dictionary[String, ArrivalClock] = {}
 	## Its objects (records) and what their tables hold; null for a format 1
 	## save, which kept none.
 	var objects: ObjectSave
@@ -438,6 +455,7 @@ class Saved:
 		galaxy.ids = ids  # Hands the counter to the objective board too.
 		galaxy.state.migrations = migrations
 		galaxy.state.economy = economy
+		galaxy.state.arrivals = arrivals
 		if with_object_records:
 			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
 			galaxy.state.air_groups = air_groups

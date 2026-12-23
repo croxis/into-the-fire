@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
 [ext_resource type="Script" uid="uid://c4pf4fe1jjubp" path="res://economy/body_economy.gd" id="6_body"]
+[ext_resource type="Script" uid="uid://bm14iloxxycq0" path="res://scenario/scenario_arrival.gd" id="7_arrival"]
 
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
@@ -566,6 +567,11 @@ hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth A
 operating_funds = 20000
 keep_in_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 12, &"b5:ea_shuttle_cargo": 2})
 
+[sub_resource type="Resource" id="Resource_raiderarrival"]
+script = ExtResource("7_arrival")
+name = "Raider carrier"
+ship = SubResource("Resource_raidercarrier")
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
@@ -573,6 +579,7 @@ starting_money = 1000
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier")])
+arrivals = Array[ExtResource("7_arrival")]([SubResource("Resource_raiderarrival")])
 bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5")])
 any_console_systems = Array[StringName]([&"b5:ran"])
 undercover_starts = Dictionary[String, StringName]({"Raiders": &"b5:raider_fighter"})

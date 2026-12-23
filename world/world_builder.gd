@@ -148,7 +148,6 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
 	_set_up_economy(placed)
-	_set_up_sales(placed)
 	for character in back:
 		# One who joined after the save has no wallet in it; anyone else keeps theirs.
 		_galaxy.spawns.open_wallet(character.get_player_id())
@@ -161,6 +160,11 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		director.setup(_galaxy, _scenario.waves.duplicate(), NetworkTime.tick)
 		_galaxy.waves = director
 		_galaxy.add_child(director)
+	if not _scenario.arrivals.is_empty():
+		var arrivals := ShipArrivals.new()
+		arrivals.setup(_galaxy, _scenario, NetworkTime.tick)  # Keeps its ships' scenes, as above.
+		_galaxy.arrivals = arrivals
+		_galaxy.add_child(arrivals)
 	_scenes = null  # Placed ships (and the wave director) hold their own references now.
 	built.emit()
 
@@ -176,55 +180,78 @@ func _turn_as_scenario(records: Array[ObjectRecord]) -> void:
 			r.rails.turn = Quaternion.from_euler(_scenario.ships[i].rotation_degrees * PI / 180.0)
 
 
-## Puts each scenario entry's hangar_stock into its object's hangars (each ship
-## into the first that takes its type and has room),
-## unless [param saved_hangars] (object ID -> true) says a save already knew
-## its hangars. Stocked ships have no ID until saved or flown, as a scene's own
-## stock (ShipStorage.number_stored).
+## Stocks the hangars of the scenario's ships, unless [param saved_hangars]
+## (object ID -> true) says a save already knew them.
 func _stock_hangars(placed: Array[SpaceObject], saved_hangars: Dictionary) -> void:
 	for i in _scenario.ships.size():
-		var entry := _scenario.ships[i]
-		if entry.hangar_stock.is_empty() or saved_hangars.has(i + 1):
+		if saved_hangars.has(i + 1):
 			continue
 		for object in placed:
-			if object.ship_id != i + 1 or ResourceUID.ensure_path(object.scene_file_path) \
-					!= ResourceUID.ensure_path(Content.path_of(entry.content_id)):
-				continue
-			var hangars := ShipStorage.all_of(object)
-			if hangars.is_empty():
-				Log.log([object.name, " has no hangar for its stock"], Log.MessageType.WARNING)
-				continue
-			for id in entry.hangar_stock:
-				for n in entry.hangar_stock[id]:
-					var into: ShipStorage = null
-					for h in hangars:
-						if h.takes_id(id) and h.spaces_used() < h.capacity:
-							into = h
-							break
-					if into == null:
-						Log.log([object.name, "'s hangars are full: ", id, " left out"], Log.MessageType.WARNING)
-						break
-					var record := ObjectRecord.new()
-					record.kind = &"ship"
-					record.content_id = id
-					var cover := _galaxy.factions.find_by_name(entry.hangar_covers.get(id, ""))
-					if cover:
-						record.transponder = ObjectRecord.Cover.new()
-						record.transponder.faction_id = cover.faction_id
-					into.put(record)
+			if object.ship_id == i + 1 and _has_scene_of(object, _scenario.ships[i]):
+				_stock(_galaxy, _scenario.ships[i], object)
 
 
-## Each station's minimum stock it won't sell (ScenarioShip.keep_in_stock,
-## ShipSales), from the scenario on every boot, as its market targets are.
-func _set_up_sales(placed: Array[SpaceObject]) -> void:
-	for i in _scenario.ships.size():
-		var entry := _scenario.ships[i]
-		if entry.keep_in_stock.is_empty():
-			continue
-		for object in placed:
-			if object.ship_id == i + 1 and object is Ship and ResourceUID.ensure_path(object.scene_file_path) \
-					== ResourceUID.ensure_path(Content.path_of(entry.content_id)):
-				(object as Ship).keep_in_stock = entry.keep_in_stock.duplicate()
+## Puts [param entry]'s hangar_stock into [param object]'s hangars (each ship
+## into the first that takes its type and has room). Stocked ships have no ID
+## until saved or flown, as a scene's own stock (ShipStorage.number_stored).
+static func _stock(galaxy: Galaxy, entry: ScenarioShip, object: SpaceObject) -> void:
+	if entry.hangar_stock.is_empty():
+		return
+	var hangars := ShipStorage.all_of(object)
+	if hangars.is_empty():
+		Log.log([object.name, " has no hangar for its stock"], Log.MessageType.WARNING)
+		return
+	for id in entry.hangar_stock:
+		for n in entry.hangar_stock[id]:
+			var into: ShipStorage = null
+			for h in hangars:
+				if h.takes_id(id) and h.spaces_used() < h.capacity:
+					into = h
+					break
+			if into == null:
+				Log.log([object.name, "'s hangars are full: ", id, " left out"], Log.MessageType.WARNING)
+				break
+			var record := ObjectRecord.new()
+			record.kind = &"ship"
+			record.content_id = id
+			var cover := galaxy.factions.find_by_name(entry.hangar_covers.get(id, ""))
+			if cover:
+				record.transponder = ObjectRecord.Cover.new()
+				record.transponder.faction_id = cover.faction_id
+			into.put(record)
+
+
+## Server: builds one more ship of [param scenario] into [param galaxy]'s world
+## in play (ShipArrivals), from [param entry] as its own ships were: crew,
+## hangar stock, funds, supplies. Named [param ship_name], at rest at
+## [param at] in the entry's system. Null (logged) when it can't be built.
+static func place_arrival(galaxy: Galaxy, scenario: Scenario, entry: ScenarioShip, ship_name: String,
+		at: Vector3, tick: int) -> Ship:
+	var system := galaxy.zones.system_for_content(entry.system)
+	if system == null:
+		Log.log(["No system ", entry.system, " for ", ship_name], Log.MessageType.ERROR)
+		return null
+	var record := ScenarioLoader.entry_record(entry, Content.registry, galaxy.factions, galaxy.ids, {}, tick)
+	record.name = ship_name
+	record.motion.position = at
+	var ship := WorldSpawner.spawn(record, system, Content.registry, galaxy.factions,
+			galaxy.multiplayer.get_unique_id(), galaxy.state.air_groups) as Ship
+	if ship == null:
+		return null
+	_stock(galaxy, entry, ship)
+	_set_up_entry(galaxy, scenario, entry, ship)
+	galaxy.life_support.provision(ship)
+	return ship
+
+
+## Whether [param object] is one of [param entry]'s kind, whichever of them it
+## is: the same scene, in the same faction.
+static func is_like(object: SpaceObject, entry: ScenarioShip) -> bool:
+	return object.faction != null and object.faction.resource_name == entry.faction and _has_scene_of(object, entry)
+
+
+static func _has_scene_of(object: SpaceObject, entry: ScenarioShip) -> bool:
+	return ResourceUID.ensure_path(object.scene_file_path) == ResourceUID.ensure_path(Content.path_of(entry.content_id))
 
 
 ## The scenario's money and markets. Accounts open with starting money once, so a
@@ -244,46 +271,58 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 		if entry.spend_min_rank >= 0:
 			economy.set_spending_rules(faction, entry.spend_min_rank, entry.spend_allowance,
 					entry.spend_approval_over)
-	for i in _scenario.ships.size():
-		var entry := _scenario.ships[i]
-		if entry.market_targets.is_empty() and entry.operating_funds == 0 and entry.production_recipes.is_empty() \
-				and entry.economy_body == &"":
+	for object in placed:
+		# to_records hands out IDs in the scenario's order from 1, and saves keep them.
+		# Its scene too: the scenario may have been edited since the save.
+		var i := object.ship_id - 1
+		if i >= 0 and i < _scenario.ships.size() and _has_scene_of(object, _scenario.ships[i]):
+			_set_up_entry(_galaxy, _scenario, _scenario.ships[i], object)
 			continue
-		for object in placed:
-			# to_records hands out IDs in the scenario's order from 1, and saves keep them.
-			# Its scene too: the scenario may have been edited since the save.
-			if object.ship_id != i + 1 or ResourceUID.ensure_path(object.scene_file_path) \
-					!= ResourceUID.ensure_path(Content.path_of(entry.content_id)):
-				continue
-			economy.ledger.open_with(Account.Owner.STATION, object.ship_id, entry.operating_funds,
-					Account.FUND_OPERATING)
-			var market := object.get_component(Market) as Market
-			if market == null and entry.economy_body != &"":
-				Log.log([object.name, " trades for ", entry.economy_body, " but has no market"], Log.MessageType.WARNING)
-			if market:
-				market.open(entry.market_targets, entry.market_stock)
-				var body := _body_economy(entry.economy_body)
-				if body:
-					body = body.with_people(object.civilian_population)
-					market.planet = PlanetMarket.new(body, market, economy.ledger, market.fund())
-					market.planet.open()
-			# After the records: a saved cycle of the same recipe carries on.
-			var modules := object.get_components(Production)
-			for m in modules.size():
-				(modules[m] as Production).set_recipe(
-						entry.production_recipes[m] if m < entry.production_recipes.size() else &"")
-			if entry.production_recipes.size() > modules.size():
-				Log.log([object.name, " has ", modules.size(), " production modules for ",
-						entry.production_recipes.size(), " recipes"], Log.MessageType.WARNING)
+		for arrival in _scenario.arrivals:  # One that came in play, back from a save (ShipArrivals).
+			if is_like(object, arrival.ship):
+				_set_up_entry(_galaxy, _scenario, arrival.ship, object)
+				break
 	for object in placed:
 		_galaxy.life_support.provision(object)  # After the scenario's own stock and targets.
 
 
-## The scenario's economy of body [param id], or null (none, or empty id).
-func _body_economy(id: StringName) -> BodyEconomy:
+## What [param entry] of [param scenario] says of [param object]'s trade, on
+## every boot: its fund (opened once), market, recipes, and the stock it won't
+## sell (ScenarioShip.keep_in_stock, ShipSales).
+static func _set_up_entry(galaxy: Galaxy, scenario: Scenario, entry: ScenarioShip, object: SpaceObject) -> void:
+	var economy := galaxy.state.economy
+	if object is Ship:
+		(object as Ship).keep_in_stock = entry.keep_in_stock.duplicate()
+	if entry.market_targets.is_empty() and entry.operating_funds == 0 and entry.production_recipes.is_empty() \
+			and entry.economy_body == &"":
+		return
+	economy.ledger.open_with(Account.Owner.STATION, object.ship_id, entry.operating_funds,
+			Account.FUND_OPERATING)
+	var market := object.get_component(Market) as Market
+	if market == null and entry.economy_body != &"":
+		Log.log([object.name, " trades for ", entry.economy_body, " but has no market"], Log.MessageType.WARNING)
+	if market:
+		market.open(entry.market_targets, entry.market_stock)
+		var body := _body_economy(scenario, entry.economy_body)
+		if body:
+			body = body.with_people(object.civilian_population)
+			market.planet = PlanetMarket.new(body, market, economy.ledger, market.fund())
+			market.planet.open()
+	# After the records: a saved cycle of the same recipe carries on.
+	var modules := object.get_components(Production)
+	for m in modules.size():
+		(modules[m] as Production).set_recipe(
+				entry.production_recipes[m] if m < entry.production_recipes.size() else &"")
+	if entry.production_recipes.size() > modules.size():
+		Log.log([object.name, " has ", modules.size(), " production modules for ",
+				entry.production_recipes.size(), " recipes"], Log.MessageType.WARNING)
+
+
+## [param scenario]'s economy of body [param id], or null (none, or empty id).
+static func _body_economy(scenario: Scenario, id: StringName) -> BodyEconomy:
 	if id == &"":
 		return null
-	for body in _scenario.bodies:
+	for body in scenario.bodies:
 		if body.body_id == id:
 			return body
 	return null

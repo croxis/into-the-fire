@@ -65,6 +65,20 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
 - Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room and turrets none. PvE's Raiders have no rank
   ladder, and a side with none has no rank bar (`Console.refusal`): its wave crews still sit.
 
+## A new carrier every hour (#60; owner, 2026-12-22)
+
+Sandbox only (`Scenario.arrivals`, `world/CLAUDE.md`): Raiders always come back, until more organic systems exist.
+`tests/unit/test_ship_arrivals.gd`.
+
+- No limit (owner). `ScenarioArrival.limit` sets one; it counts every carrier the Raiders have, the first included.
+- Each is the first one again: the same scenario entry, so stock, crew, hacked shuttles and 20,000 cr of new money
+  (owner). Numbered "Raider Carrier 2" and on; a number is never reused.
+- 3.3 km off a beam, where `KeepOffBeacons` leaves it be. Its helmsman holds within 60 m in full currents (105 m/s
+  measured), of the 374 m to where its sensor loses the beam.
+- Server cost: 24 carriers take 5 ms a tick of the 16.7 there are, 48 take 8 (2026-12-22).
+- Raiders shot down come back to the nearest carrier in that system; players otherwise to the one their fighter was
+  based at, else the oldest with room (`SpawnService`).
+
 ## Playing a Raider (#59; owner, 2026-12-22)
 
 Sandbox only; PvE's Raiders stay closed to players. `tests/unit/test_raider_joining.gd`.

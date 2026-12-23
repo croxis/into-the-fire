@@ -98,7 +98,8 @@ func statements(galaxy: Galaxy, tick: int) -> Array:
 ## and send a pilot whose craft the save lacks (launched after it) back aboard
 ## their home. A dock is undone when the craft was saved with cargo: whatever
 ## became of the cargo since, its price is back in the save's wallets, so the
-## craft keeps it and its pilot is at its helm again. Oldest first, so the
+## craft keeps it and its pilot is at its helm again. So is a dock into a
+## carrier the save lacks. Oldest first, so the
 ## latest row about a ship wins. The save's
 ## ID counters are raised past every ID the journal holds, so nobody's pilot
 ## ID (or a ship's) is handed out again.
@@ -117,6 +118,9 @@ static func replay(saved: WorldSave.Saved) -> void:
 			func(e: Entry) -> bool: return e.tick >= saved.tick and e.event != &"save")
 	later.sort_custom(func(a: Entry, b: Entry) -> bool: return a.tick < b.tick)
 	for e: Entry in later:
+		if e.event == STOW and by_id.has(e.left_ship_id) and not by_id.has(e.ship_id):
+			_undo_dock(e)  # Into a carrier that came after the save (ShipArrivals), so isn't rebuilt.
+			continue
 		if e.event == STOW and e.left_ship_id and by_id.has(e.left_ship_id):
 			# Docked into a hangar (#45): the ship lives on there, as the save had it
 			# (its cargo too, so nothing to undo), in the carrier it is aboard now.
@@ -132,9 +136,7 @@ static func replay(saved: WorldSave.Saved) -> void:
 				craft.crew.clear()
 		elif e.left_ship_id and by_id.has(e.left_ship_id):
 			if _has_cargo(by_id[e.left_ship_id]):
-				e.ship_id = e.left_ship_id
-				e.seat = NodePath()
-				e.at_helm = true
+				_undo_dock(e)
 				continue
 			saved.objects.drop(e.left_ship_id)
 			by_id.erase(e.left_ship_id)
@@ -148,6 +150,14 @@ static func replay(saved: WorldSave.Saved) -> void:
 		if e.motion and r.rails == null:
 			r.system = e.system
 			r.motion = e.motion
+
+
+## [param e]'s pilot is back at the helm of the craft they docked, which is
+## where the save had it.
+static func _undo_dock(e: Entry) -> void:
+	e.ship_id = e.left_ship_id
+	e.seat = NodePath()
+	e.at_helm = true
 
 
 static func _has_cargo(r: ObjectRecord) -> bool:

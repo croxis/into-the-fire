@@ -91,7 +91,33 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 
 	var traded_at := {}  # Body ID -> the station trading for it: one, or its flows count twice.
 	var leaders := {}  # Faction name -> the crew member leading it: one at most.
-	for ship in scenario.ships:
+	var entries: Array[ScenarioShip] = scenario.ships.duplicate()
+	var arrivals := {}
+	for arrival in scenario.arrivals:
+		var label := "arrival '%s'" % arrival.name
+		if arrival.name.is_empty():
+			errors.append("an arrival has no name")
+		elif arrivals.has(arrival.name):
+			errors.append("%s is listed twice" % label)
+		arrivals[arrival.name] = true
+		if arrival.every_seconds <= 0.0:
+			errors.append("%s: comes every %d seconds" % [label, arrival.every_seconds])
+		if arrival.limit < 0:
+			errors.append("%s: its limit is below 0" % label)
+		if arrival.beam_distance < 0.0:
+			errors.append("%s: its distance from a beam is below 0" % label)
+		if arrival.ship == null:
+			errors.append("%s has no ship" % label)
+			continue
+		if arrival.ship.system != Zones.HYPERSPACE:
+			errors.append("%s: comes to '%s', not hyperspace, where the beams are" % [label, arrival.ship.system])
+		if arrival.ship.near_body != &"" or arrival.ship.rails_body != &"":
+			errors.append("%s: near a body or on rails, but it comes off a beam" % label)
+		if arrival.ship.crew.any(func(c: ScenarioCrew) -> bool: return c.leader):
+			errors.append("%s: brings its faction's leader, every time" % label)
+		if arrival.ship not in entries:
+			entries.append(arrival.ship)  # Checked below as the scenario's own ships are.
+	for ship in entries:
 		var label := ship.ship_name if ship.ship_name else String(ship.content_id)
 		if ship.economy_body != &"" and not bodies.has(ship.economy_body):
 			errors.append("ship '%s': trades for body '%s', which has no economy in the scenario" % [
@@ -192,6 +218,8 @@ static func scene_paths(scenario: Scenario, content: ContentRegistry) -> PackedS
 	ids.append_array(scenario.systems)
 	for ship in scenario.ships:
 		ids.append(ship.content_id)
+	for arrival in scenario.arrivals:
+		ids.append(arrival.ship.content_id)
 	if scenario.waves:
 		ids.append_array([scenario.waves.fighter_id, scenario.waves.carrier_id])
 	for id in ids:
@@ -253,46 +281,53 @@ static func to_records(scenario: Scenario, content: ContentRegistry, registry: F
 		ids: WorldIds, ephemerides := {}, tick: float = NetworkTime.tick) -> Array[ObjectRecord]:
 	var records: Array[ObjectRecord] = []
 	for entry in scenario.ships:
-		var record := ObjectRecord.new()
-		# Every entry takes its IDs, built or not: one whose system fails to load
-		# (WorldSpawner leaves it out) leaves a gap, never a shift.
-		record.object_id = ids.next_ship()
-		record.kind = content.get_kind(entry.content_id)
-		record.content_id = entry.content_id
-		record.name = entry.ship_name
-		record.system = entry.system
-		var faction := registry.find_by_name(entry.faction)
-		record.faction_id = faction.faction_id if faction else FactionRegistry.NO_FACTION
-		record.invulnerable = entry.invulnerable
-		record.survives_zero_hull = entry.loses_game
-		record.excluded_from_picture = entry.excluded_from_picture
-		record.wings = entry.wings.duplicate()
-		record.motion = ObjectRecord.Motion.new()
-		record.motion.position = entry.position
-		record.motion.basis = Basis.from_euler(entry.rotation_degrees * PI / 180.0)
-		if entry.rails_body != &"":
-			record.rails = ObjectRecord.Rails.new()
-			record.rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
-			record.rails.offset = entry.rails_offset
-		# A system that isn't here (it failed to load) is built without its ships.
-		var near := _near_body(entry, ephemerides[entry.system], tick) if ephemerides.has(entry.system) else {}
-		if not near.is_empty():
-			record.motion.position = near.position + entry.position
-			record.motion.linear_velocity = near.velocity
-		for crew in entry.crew:
-			var crew_rec := crew_record(crew, faction, registry, ids)
-			if crew.wing:
-				crew_rec.wing_carrier_id = record.object_id  # Its wing is in this ship's air group.
-			record.crew.append(crew_rec)
-			if crew.leader:
-				var led := registry.get_by_id(crew_rec.faction_id)
-				if led:
-					led.leader_id = crew_rec.pilot_id  # Members and leaders are pilot IDs (Economy).
-			if crew.captain:
-				record.ownership = ShipOwnership.for_faction(record.faction_id)
-				record.ownership.captain_pilot_id = crew_rec.pilot_id
-		records.append(record)
+		records.append(entry_record(entry, content, registry, ids, ephemerides, tick))
 	return records
+
+
+## One [param entry] of a scenario as a record, with new IDs (see to_records);
+## also for a ship made in play (WorldBuilder.place_arrival).
+static func entry_record(entry: ScenarioShip, content: ContentRegistry, registry: FactionRegistry,
+		ids: WorldIds, ephemerides := {}, tick: float = NetworkTime.tick) -> ObjectRecord:
+	var record := ObjectRecord.new()
+	# Every entry takes its IDs, built or not: one whose system fails to load
+	# (WorldSpawner leaves it out) leaves a gap, never a shift.
+	record.object_id = ids.next_ship()
+	record.kind = content.get_kind(entry.content_id)
+	record.content_id = entry.content_id
+	record.name = entry.ship_name
+	record.system = entry.system
+	var faction := registry.find_by_name(entry.faction)
+	record.faction_id = faction.faction_id if faction else FactionRegistry.NO_FACTION
+	record.invulnerable = entry.invulnerable
+	record.survives_zero_hull = entry.loses_game
+	record.excluded_from_picture = entry.excluded_from_picture
+	record.wings = entry.wings.duplicate()
+	record.motion = ObjectRecord.Motion.new()
+	record.motion.position = entry.position
+	record.motion.basis = Basis.from_euler(entry.rotation_degrees * PI / 180.0)
+	if entry.rails_body != &"":
+		record.rails = ObjectRecord.Rails.new()
+		record.rails.body_id = entry.rails_body  # Placed on its body as it enters the system.
+		record.rails.offset = entry.rails_offset
+	# A system that isn't here (it failed to load) is built without its ships.
+	var near := _near_body(entry, ephemerides[entry.system], tick) if ephemerides.has(entry.system) else {}
+	if not near.is_empty():
+		record.motion.position = near.position + entry.position
+		record.motion.linear_velocity = near.velocity
+	for crew in entry.crew:
+		var crew_rec := crew_record(crew, faction, registry, ids)
+		if crew.wing:
+			crew_rec.wing_carrier_id = record.object_id  # Its wing is in this ship's air group.
+		record.crew.append(crew_rec)
+		if crew.leader:
+			var led := registry.get_by_id(crew_rec.faction_id)
+			if led:
+				led.leader_id = crew_rec.pilot_id  # Members and leaders are pilot IDs (Economy).
+		if crew.captain:
+			record.ownership = ShipOwnership.for_faction(record.faction_id)
+			record.ownership.captain_pilot_id = crew_rec.pilot_id
+	return record
 
 
 ## [param crew] as a record, with a new pilot ID from [param ids]: in its own

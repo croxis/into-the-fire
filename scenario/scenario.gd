@@ -22,6 +22,9 @@ extends Resource
 ## Content IDs of the systems to load, e.g. b5:ran.
 @export var systems: Array[StringName] = []
 @export var ships: Array[ScenarioShip] = []
+## Ships that keep coming as the world runs, each on its own countdown
+## (Galaxy.arrivals; #60, the Sandbox's Raider carriers). Empty for none.
+@export var arrivals: Array[ScenarioArrival] = []
 ## Planets' and moons' economies, one per body ID (economy slice 5): their
 ## population and resource tags. A station trades for one by its
 ## ScenarioShip.economy_body.

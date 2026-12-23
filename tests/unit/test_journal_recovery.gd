@@ -165,6 +165,35 @@ func test_a_dock_after_the_save_leaves_no_empty_fighter() -> void:
 	assert_null(_ship(galaxy, fighter_id), "the fighter she docked is gone, though the save held it")
 
 
+func test_a_dock_into_a_carrier_the_save_lacks_keeps_the_fighter() -> void:
+	# A Raider carrier that arrived since the save (#60) is not rebuilt, so a
+	# fighter kept in its hangar would be in no ship at all.
+	var world := _world()
+	var raiders := world.factions.find_by_name("Raiders")
+	var carrier := _raider_carriers(world)[0] as Ship
+	world.spawns.enter_world(carrier, "Ivanova", raiders, 0, PLAYER_ID)
+	assert_eq(ShipLaunch.launch(carrier, world.zones.player_character(PLAYER_ID), world.ids), "")
+	var fighter := world.zones.player_character(PLAYER_ID).current_ship
+	var fighter_id := fighter.ship_id
+	_save_at(world, 1000)
+	NetworkTime._tick = 1100
+	world.state.arrivals["Raider carrier"].next_tick = 1100
+	world.arrivals.server_tick(1100)
+	assert_eq(_raider_carriers(world).size(), 2)
+	fighter.is_spawning = false
+	assert_true(DockingPolicy.bring_aboard(_raider_carriers(world)[1], fighter), "docked in the new one")
+	_crash(world)
+	var galaxy := _continue()
+	assert_eq(_raider_carriers(galaxy).size(), 1, "the new carrier was never saved")
+	assert_not_null(_ship(galaxy, fighter_id), "the fighter flies on, as the save had it")
+	assert_eq(galaxy.zones.player_character(PLAYER_ID).current_ship.ship_id, fighter_id, "with its pilot")
+
+
+func _raider_carriers(galaxy: Galaxy) -> Array:
+	return galaxy.zones.hyperspace().get_ships().filter(func(s: Ship) -> bool:
+			return s.is_capital and s.faction and s.faction.resource_name == "Raiders")
+
+
 func test_a_death_after_the_save_leaves_no_character() -> void:
 	var world := _world()
 	_spawn_ivanova(world)

@@ -61,7 +61,8 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   turret, fires only with a gunner): the capability's system is a `Turret` (any ship's), which also
   becomes its Weapons' system; the console views through the turret's `camera` (`view_camera`). Each tick
   (`Ship._rollback_tick`) an NPC gunner, on the server, picks the nearest hostile in its picture within
-  `RANGE` (4 km) the turret can reach, aims at the lead point and fires through its input record
+  `RANGE` (4 km) the turret can reach (once a second, or at once when its target dies; never each tick: 24 idle
+  Raider carriers' gunners took 17 ms of it), aims at the lead point and fires through its input record
   (`Character._apply_input` takes a helm or a turret); a player's rotation controls turn it, on the
   server and their own client.
 - **Turret netcode**: angles ride in the ship's snapshots (`Ship.encode_turret_angles`, u16 each; blended

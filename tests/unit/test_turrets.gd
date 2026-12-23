@@ -171,6 +171,49 @@ func test_an_npc_gunner_aims_at_a_hostile_fires_and_hits() -> void:
 	assert_true(not is_instance_valid(enemy) or enemy.health < before, "and hit")
 
 
+func test_an_idle_gunner_looks_once_a_second_not_every_tick() -> void:
+	# Looking goes through every ship its side sees: 24 Raider carriers' idle
+	# gunners took 17 ms of each tick (#60).
+	var cap := _turret()
+	var gunner := hyperion.spawn_crew(Character.pilot_data("Gunner", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	(cap.get_parent() as Console).take(gunner)
+	var tick := 1000
+	for i in 2 * TurretCapability.THINK_TICKS:  # Nobody about; past its shorter first wait.
+		cap._rollback_tick(Ticks.DT, tick, true)
+		tick += 1
+	var looked_at := []
+	for round_no in 2:
+		var enemy := _ship(&"b5:aurora_starfury", narn, _in_front_of(cap.turret(), Vector3(400, 200, 2000)))
+		hyperion.detected_ships.assign([enemy])
+		while cap.target() == null and tick < 2000:
+			cap._rollback_tick(Ticks.DT, tick, true)
+			tick += 1
+		looked_at.append(tick - 1)
+		assert_eq(cap.target(), enemy)
+		if round_no == 0:
+			# Its target gone, it looks for another at once, then waits again.
+			enemy.free()
+			hyperion.detected_ships.clear()
+			cap._rollback_tick(Ticks.DT, tick, true)
+			tick += 1
+	assert_eq(looked_at[1] - looked_at[0], TurretCapability.THINK_TICKS + 1)
+
+
+func test_a_gunner_whose_target_dies_takes_the_next_at_once() -> void:
+	var cap := _turret()
+	var gunner := hyperion.spawn_crew(Character.pilot_data("Gunner", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	(cap.get_parent() as Console).take(gunner)
+	var near := _ship(&"b5:aurora_starfury", narn, _in_front_of(cap.turret(), Vector3(400, 200, 2000)))
+	var far := _ship(&"b5:aurora_starfury", narn, _in_front_of(cap.turret(), Vector3(-400, 200, 2500)))
+	hyperion.detected_ships.assign([near, far])
+	cap._rollback_tick(Ticks.DT, 1000, true)
+	assert_eq(cap.target(), near, "just seated, it looks at once")
+	hyperion.detected_ships.assign([far])
+	near.free()
+	cap._rollback_tick(Ticks.DT, 1001, true)
+	assert_eq(cap.target(), far)
+
+
 func test_npc_gunners_leave_friends_and_neutrals_alone() -> void:
 	var cap := _turret()
 	var gunner := hyperion.spawn_crew(Character.pilot_data("Gunner", ea.faction_id, 0, galaxy.ids.next_pilot()))

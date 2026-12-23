@@ -61,6 +61,7 @@ machines; nothing on the server path may depend on rendering.
   `content/babylon5.cfg`.
 - `network/network.gd`: ENet host/join and the custom auth handshake.
 - `Galaxy.gd`: the root of one world, with its data in `Galaxy.state` (`world/WorldState`, what saves keep).
+  `Galaxy.arrivals`: ships that keep coming (`world/CLAUDE.md`).
   `world/WorldBuilder` builds it from a scenario or a save (`world/CLAUDE.md`, `saves/CLAUDE.md`); IDs come from
   `world_ids.gd`, never statics.
 - `economy/`: money, goods, trade (its `CLAUDE.md`).

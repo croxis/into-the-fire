@@ -18,13 +18,17 @@ extends ConsoleCapability
 ## to fire (metres at the target's range). Placeholders for the owner's tuning.
 const RANGE := 4000.0
 const FIRE_MISS := 20.0
-## An NPC gunner looks for a target this often (ticks).
+## An NPC gunner looks for a target this often (ticks), with one or without; at
+## once when it sits down or loses the one it had. Each look goes through every
+## ship its side sees, so gunners also look on ticks of their own (_look_wait).
 const THINK_TICKS := 60
 
 ## A player gunner's rates this tick: x traverse, y elevation, -1..1.
 var input_turn := Vector2.ZERO
 
 var _target: WeakRef = null
+## The tick an NPC gunner looks for a target next; -1: at once.
+var _next_look := -1
 var _npc_fire := false
 
 
@@ -72,6 +76,7 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 	if c == null:  # Nobody gunning (left, killed): snapshots draw it again.
 		t.predicted_here = false
 		_inputs.clear()
+		_next_look = -1
 		return
 	_bind_weapons()
 	var serving := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
@@ -84,7 +89,9 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 		return
 	if not serving:
 		return  # NPC gunners think on the server only.
-	if tick % THINK_TICKS == 0 or target() == null:
+	var lost := _target != null and target() == null
+	if lost or tick >= _next_look or tick < _next_look - THINK_TICKS:  # The last: the clock went back.
+		_next_look = tick + _look_wait()
 		var chosen := pick_target(c, t)
 		_target = weakref(chosen) if chosen else null
 	var enemy := target()
@@ -106,6 +113,13 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 	var miss := to_lead.length() * sin(axis.angle_to(to_lead))
 	_npc_fire = miss <= FIRE_MISS and AiPilot.line_clear(ship as Ship, enemy, axis, to_lead.length(),
 			t.gun_axis_origin())
+
+
+## Ticks from this look to the next: THINK_TICKS, but the first wait is shorter,
+## by a different amount for each turret. A loaded world seats every gunner on
+## the same tick, and they would all look together from then on.
+func _look_wait() -> int:
+	return THINK_TICKS if _next_look >= 0 else 1 + get_instance_id() % THINK_TICKS
 
 
 ## The ship [param c] (at [param t]) should fire on: the nearest ship hostile

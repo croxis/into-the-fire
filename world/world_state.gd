@@ -40,6 +40,9 @@ var migrations: Array[StringName] = []
 ## Server: the world's money: accounts, transfers, faction spending rules.
 ## Not sent to clients yet.
 var economy := Economy.new()
+## Server: when the scenario's recurring ships come next (ShipArrivals), by
+## ScenarioArrival.name.
+var arrivals: Dictionary[String, ArrivalClock] = {}
 ## Server: the character with a pilot ID, or null: func(pilot_id) -> Character.
 ## Galaxy's search of its zones; not set, no pilot is found.
 var find_pilot: Callable

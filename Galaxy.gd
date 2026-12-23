@@ -83,6 +83,9 @@ signal interest_refreshed()
 
 ## Server: sends the scenario's enemy waves (PvE), or null when it has none.
 var waves: WaveDirector
+## Server: brings the scenario's recurring ships (the Sandbox's Raider
+## carriers), or null when it has none.
+var arrivals: ShipArrivals
 
 ## Tells joining clients about the world (factions); they wait for it.
 var replicator := WorldReplicator.new(self)
@@ -370,10 +373,7 @@ func _rebuild(peers: PackedInt32Array) -> void:
 func end_world() -> void:
 	_ending = true
 	var left := _left_count
-	if waves:
-		var director := waves
-		remove_child(director)  # Its _exit_tree clears waves.
-		director.queue_free()
+	_stop_directors()
 	for system in zones.systems():
 		for object in system.get_objects():
 			object.leave()  # No destroyed signal: nobody respawns.
@@ -381,6 +381,14 @@ func end_world() -> void:
 		await get_tree().process_frame
 	if left == _left_count:  # Else leave_world cleared it, and a new world may be here.
 		_clear_world()
+
+
+## Nothing more comes to this world: its waves and arrivals stop.
+func _stop_directors() -> void:
+	for director: Node in [waves, arrivals]:
+		if director:
+			remove_child(director)  # Its _exit_tree clears waves, or arrivals.
+			director.queue_free()
 
 
 ## Leaves this world for the main menu, offline already (network.leave, or
@@ -402,10 +410,7 @@ func leave_world() -> void:
 	if _send_pending.is_valid() and world_built.is_connected(_send_pending):
 		world_built.disconnect(_send_pending)  # A restart's old clients.
 	_send_pending = Callable()
-	if waves:
-		var director := waves
-		remove_child(director)
-		director.queue_free()
+	_stop_directors()
 	_clear_world()
 	for player in $Players.get_children():
 		$Players.remove_child(player)
@@ -439,6 +444,7 @@ func _clear_world() -> void:
 	patrol_shifts.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
+	state.arrivals = {}  # Counted from the new world's start.
 	state.economy = Economy.new()  # Its factions went too; new ones reuse their IDs.
 	active_galaxy = false
 	_ending = false

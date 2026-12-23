@@ -97,6 +97,10 @@ static func steps() -> Array:
 				if store.has_table(table) and not store.has_column(table, "cover_faction_id"):
 					out.append(["ALTER TABLE %s ADD COLUMN cover_faction_id BIGINT DEFAULT 0" % table])
 			return out},
+		# Recurring ships' countdowns (#60). Empty: that game had none, so the
+		# first comes a whole interval after the world goes on.
+		{to = 16, name = "arrivals", statements = func(_store: SaveStore) -> Array:
+			return [[WorldSave.ARRIVALS_TABLE]]},
 	]
 
 

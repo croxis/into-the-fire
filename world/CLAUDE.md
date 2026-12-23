@@ -26,6 +26,11 @@ A world's ships, stations and gates pass through plain records on their way to n
 - Saving and loading world records, game time, autosave (#38) and objects (#39, `ObjectSave`):
   `saves/CLAUDE.md`. A docked small ship has no node (its crew are the carrier's); its record is in its carrier's hangar
   (`ShipStorage`), saved as a stowed record (#45).
+- Ships that keep coming (#60): `ShipArrivals` (`Galaxy.arrivals`, made when `Scenario.arrivals` has any) decides when
+  and where, `WorldBuilder.place_arrival` builds the ship from a `ScenarioShip` as at the start. Its countdown
+  (`WorldState.arrivals`) is saved as game time left; a save without one starts a whole interval. What a scenario
+  reapplies on every boot (`keep_in_stock`, market targets) finds an arrived ship by its scene and faction
+  (`is_like`), as it has no place in `Scenario.ships`.
 - No tick may be skipped on the server: stations on rails are placed by the tick, ships only by being stepped,
   so a skipped tick parts them (46 m at Babylon 5). `EmptyPause`, `FreezeGuard` (the machine froze) and
   `WorldBuilder` (a save's scenes loading) see to it; anything new that sets or jumps the clock must too.
