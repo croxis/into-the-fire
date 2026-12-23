@@ -64,6 +64,7 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
   leave. Its helmsman holds it there against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
 - Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room and turrets none. PvE's Raiders have no rank
   ladder, and a side with none has no rank bar (`Console.refusal`): its wave crews still sit.
+- Below half its hull it dumps cargo, as cargo ships do (#62): `documentation/dumped_cargo.md`.
 
 ## A new carrier every hour (#60; owner, 2026-12-22)
 

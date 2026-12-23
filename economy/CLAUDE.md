@@ -43,6 +43,7 @@ restart, because the new world's factions reuse the old faction IDs.
   `ships/space_object.tscn` that every object scene inherits, sized by its `capacity_m3` (owner 2026-12-22; set it
   there, never add a second one): 0 is no hold, -1 infinite. The cargo is its object's owner's. Clients see
   a ship's through `Purse`, a station's through `Market`. A target is a wish, not a cap.
+  Damaged cargo ships dump theirs (#62): `documentation/dumped_cargo.md`.
 - **`Market`** (#31): a station's trade in the goods its hold has a target for, each unit priced at the stock it
   moves. A trader is at the helm of a ship docked there, or aboard with a stored ship they may use
   (`StoredHold`, #49). Docking fees go to the operating fund. It sells none of a good it has a goods contract

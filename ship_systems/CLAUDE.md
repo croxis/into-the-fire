@@ -1,7 +1,7 @@
 # ship_systems/
 
 Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`. Consoles: `workstations/`;
-weapons: `weapons/`.
+weapons: `weapons/`. Dumped cargo (`cargo/`, #62): `documentation/dumped_cargo.md`.
 
 ## Jump drives and jump points (owner, 2026-12-03)
 

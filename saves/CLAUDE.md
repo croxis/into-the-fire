@@ -23,7 +23,8 @@ keeps the rules, the owner's decisions and the traps.
 
 - `WorldSave` (#38): a world's own records. `ObjectSave` (#39): objects, one table per component; it writes only
   changed rows. No row or no table means a null component: the scene's defaults. Destroyed stations and
-  gates stay as tombstones, a gone ship's rows go (owner).
+  gates stay as tombstones, a gone ship's rows go (owner), and so do
+  dumped cargo's (#62, `documentation/dumped_cargo.md`).
 - `Galaxy.continue_world` (from entry's `_start_world`): records restored, objects built with their IDs, then
   the counters raised (`WorldIds.raise_to`). The save's factions replace the scenario's. A format 1 save has
   no objects: they, their objectives, air groups, members and leaders come from the scenario.
