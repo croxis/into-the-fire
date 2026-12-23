@@ -101,6 +101,9 @@ static func steps() -> Array:
 		# first comes a whole interval after the world goes on.
 		{to = 16, name = "arrivals", statements = func(_store: SaveStore) -> Array:
 			return [[WorldSave.ARRIVALS_TABLE]]},
+		# Dumped cargo (#62). Empty: that game had none.
+		{to = 17, name = "dumped cargo", statements = func(store: SaveStore) -> Array:
+			return [[ObjectSave.ADRIFT_TABLE]] if store.has_table("objects") else []},
 	]
 
 

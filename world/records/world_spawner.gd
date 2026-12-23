@@ -89,6 +89,10 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 			object.transponder.blown = record.transponder.blown
 		else:
 			push_error("Records: %s has no Transponder to fit" % record.content_id)
+	if record.adrift:
+		var dumped := object.get_component(DumpedCargo) as DumpedCargo
+		if dumped:
+			dumped.expires_tick = record.adrift.expires_tick
 	var ship := object as Ship
 	if ship == null:  # An object that isn't a ship: a jump gate.
 		system.add_object(object)
@@ -245,6 +249,10 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 		r.transponder = ObjectRecord.Cover.new()
 		r.transponder.faction_id = object.transponder.cover_faction_id
 		r.transponder.blown = object.transponder.blown
+	var dumped := object.get_component(DumpedCargo) as DumpedCargo
+	if dumped:
+		r.adrift = ObjectRecord.Adrift.new()
+		r.adrift.expires_tick = dumped.expires_tick
 	var hold := object.get_component(CargoHold) as CargoHold
 	if hold and not hold.contents().is_empty():
 		r.cargo = ObjectRecord.Cargo.new()

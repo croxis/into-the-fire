@@ -55,15 +55,18 @@ var hangars: Hangars
 var ownership: ShipOwnership
 ## Its hacked transponder (#61); null: none fitted.
 var transponder: Cover
+## Dumped cargo's time left (DumpedCargo, #62); null: not dumped cargo, or none known.
+var adrift: Adrift
 ## Its production modules' cycles (Production.progress), those with a recipe.
 ## Empty: none known (an older save): each starts afresh.
 var production: Array[Cycle] = []
 
 
 ## Whether a save keeps it as destroyed (a tombstone) once it is gone: a
-## station or a gate, not a ship, whose rows are dropped (owner, 2026-12-19).
+## station or a gate, not a ship, whose rows are dropped (owner, 2026-12-19),
+## nor dumped cargo, which comes and goes.
 func lasting() -> bool:
-	return kind != &"ship" or is_station
+	return adrift == null and (kind != &"ship" or is_station)
 
 
 ## Where it is and how it moves, in its system's frame.
@@ -110,6 +113,11 @@ class Cargo:
 class Cover:
 	var faction_id := FactionRegistry.NO_FACTION
 	var blown := false
+
+
+## Dumped cargo (DumpedCargo): the game tick it is gone.
+class Adrift:
+	var expires_tick := 0
 
 
 ## One Production module's cycle: its place among the object's Production

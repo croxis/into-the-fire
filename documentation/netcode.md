@@ -205,6 +205,8 @@ How a ship appears and disappears on a client:
   - `Market.request_trade` (docked trade: the sender must be at the helm of a ship held at that station's
     dock and not hostile to it; the good, amount and total are checked against stock, hold and money,
     and a trade happens whole or not at all).
+  - `DumpedCargo.request_pickup` (dumped cargo: no arguments; the server must have told the sender's client of that
+    container, and the ship is the one the sender flies: near it, slow beside it, with room).
   - `InputsSync`: the pilot's client is its authority, so the server accepts what it syncs into the
     character's `Inputs`, and never acts on it: a remote player flies only from their input channel.
   - Godot accepts no RPCs from a peer before its login completes.

@@ -77,6 +77,11 @@ const PRODUCTION_TABLE := "CREATE TABLE IF NOT EXISTS object_production (object_
 const TRANSPONDER_TABLE := "CREATE TABLE IF NOT EXISTS object_transponder (object_id BIGINT PRIMARY KEY,"\
 		+ " cover_faction_id BIGINT, blown BIGINT)"
 
+## Dumped cargo (#62, format 17): the game tick each container is gone. Its goods
+## are in object_cargo, its place in object_rails or object_motion.
+const ADRIFT_TABLE := "CREATE TABLE IF NOT EXISTS object_adrift (object_id BIGINT PRIMARY KEY,"\
+		+ " expires_tick BIGINT)"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -99,7 +104,8 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE, TRANSPONDER_TABLE] + PLAYER_OWNER_TABLES
+] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE, TRANSPONDER_TABLE,
+		ADRIFT_TABLE] + PLAYER_OWNER_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -125,13 +131,15 @@ const COLUMNS := {
 	"object_hangar_replacing": ["object_id", "hangar", "place", "content_id", "faction_id", "paid", "elapsed",
 			"cover_faction_id"],
 	"object_transponder": ["object_id", "cover_faction_id", "blown"],
+	"object_adrift": ["object_id", "expires_tick"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
 		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
 		"object_owner", "object_access", "object_production", "object_hangar_replacing", "object_captain",
-		"object_owner_player", "object_access_players", "object_transponder"]
+		"object_owner_player", "object_access_players", "object_transponder",
+		"object_adrift"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -244,7 +252,8 @@ func note_built(objects: Array[SpaceObject], stowed: Array[ObjectRecord] = []) -
 	var built := {}
 	for object in objects:
 		built[object.ship_id] = true
-		_lasting[object.ship_id] = not (object is Ship) or (object as Ship).is_station
+		_lasting[object.ship_id] = object.get_component(DumpedCargo) == null \
+				and (not (object is Ship) or (object as Ship).is_station)
 	for record in stowed:
 		built[record.object_id] = true
 		_lasting[record.object_id] = false
@@ -393,6 +402,11 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			r.transponder = ObjectRecord.Cover.new()
 			r.transponder.faction_id = int(row.cover_faction_id)
 			r.transponder.blown = bool(row.blown)
+	for row in _rows(store, "object_adrift", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.adrift = ObjectRecord.Adrift.new()
+			r.adrift.expires_tick = int(row.expires_tick)
 	for row in _rows(store, "object_owner", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -522,6 +536,8 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 			out["object_hangar_replacing"] = replacing
 	if r.transponder:
 		out["object_transponder"] = [[id, r.transponder.faction_id, int(r.transponder.blown)]]
+	if r.adrift:
+		out["object_adrift"] = [[id, r.adrift.expires_tick]]
 	if r.ownership:
 		var o := r.ownership
 		out["object_owner"] = [[id, o.owner_faction_id, o.owner_pilot_id, o.assigned_pilot_id, o.home_id]]

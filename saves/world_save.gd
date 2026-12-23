@@ -30,8 +30,9 @@ extends RefCounted
 ## 13: ships' captains and access (ObjectSave.CAPTAIN_TABLE, #35).
 ## 14: players' ships and the players let in, by player ID (PLAYER_OWNER_TABLES).
 ## 16: when recurring ships come next (ARRIVALS_TABLE, #60).
+## 17: when dumped cargo is gone (ObjectSave.ADRIFT_TABLE, #62).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 16
+const FORMAT_VERSION := 17
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

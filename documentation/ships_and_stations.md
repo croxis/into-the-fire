@@ -142,6 +142,8 @@ A capital ship whose port is within 5 m of a dock's face when its world is built
 (place it with `near_body`, its port on the dock's: "EAS Tradewind" at Io). Don't park a ship loose beside a
 station near Io: it drifts away.
 
+A ship that drops cargo when damaged has a `CargoDump`: [dumped_cargo.md](dumped_cargo.md).
+
 ## 9. Orbits and patrols
 
 - A station that orbits something needs a `Node3D` with `ships/orbit_rails.gd` (`OrbitRails`). Leave `body_id`

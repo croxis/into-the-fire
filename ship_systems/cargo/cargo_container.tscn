@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://cmiwyauejurys"]
+
+[ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
+[ext_resource type="Script" uid="uid://dhg46k202j7ka" path="res://ship_systems/cargo/dumped_cargo.gd" id="2_dumped"]
+[ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="3_rails"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_cargo"]
+properties/0/path = NodePath(".:transform")
+properties/0/spawn = true
+properties/0/replication_mode = 0
+properties/1/path = NodePath(".:ship_id")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:faction_id")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:component_state")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_size"]
+size = Vector3(8, 8, 20)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hull"]
+albedo_color = Color(0.45, 0.4, 0.3, 1)
+metallic = 0.6
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_band"]
+albedo_color = Color(0.9, 0.55, 0.1, 1)
+emission_enabled = true
+emission = Color(0.9, 0.5, 0.1, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_hull"]
+material = SubResource("StandardMaterial3D_hull")
+size = Vector3(8, 8, 20)
+
+[sub_resource type="BoxMesh" id="BoxMesh_band"]
+material = SubResource("StandardMaterial3D_band")
+size = Vector3(8.4, 8.4, 1)
+
+[node name="CargoContainer" instance=ExtResource("1_space_object")]
+editor_description = "Cargo adrift (#62). On no collision layer: a ship can't be pushed by what it drops. Its shape only gives sensors its size."
+collision_layer = 0
+collision_mask = 0
+freeze = true
+takes_fire = false
+em_output_base = 4.0
+
+[node name="CargoHold" parent="." index="0"]
+capacity_m3 = -1.0
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_cargo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_size")
+
+[node name="Hull" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_hull")
+
+[node name="BandFore" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+mesh = SubResource("BoxMesh_band")
+
+[node name="BandAft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+mesh = SubResource("BoxMesh_band")
+
+[node name="DumpedCargo" type="Node3D" parent="."]
+script = ExtResource("2_dumped")
+
+[node name="OrbitRails" type="Node3D" parent="."]
+script = ExtResource("3_rails")

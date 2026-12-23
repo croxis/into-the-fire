@@ -219,6 +219,7 @@ const CAPACITIES := {
 	&"b5:jump_gate": 0.0,
 	&"b5:jump_point": 0.0,
 	&"b5:nav_beacon": 0.0,
+	&"b5:cargo_container": -1.0,
 }
 
 

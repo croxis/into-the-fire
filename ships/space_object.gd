@@ -12,6 +12,8 @@ class_name SpaceObject
 signal destroyed(object: SpaceObject)
 ## Server: its hull reached 0 and it was kept (survives_zero_hull). Once.
 signal hull_lost(object: SpaceObject)
+## Its hull went from [param from] to [param to], in the world; before destroyed.
+signal hull_changed(from: int, to: int)
 
 ## Unique in its world (Galaxy.ids). Still called ship_id: renamed when the
 ## places that use it take any SpaceObject.
@@ -129,9 +131,12 @@ var health := max_health:
 		var gone := new_health <= 0.0 and not _destroyed and is_inside_tree() \
 				and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server())
 		var kept := gone and survives_zero_hull
+		var before := health
 		health = 0 if kept else new_health  # Kept at 0, never below.
 		_health_set = true
 		_health_changed()
+		if is_inside_tree() and health != before:
+			hull_changed.emit(before, health)
 		if kept:
 			if not _hull_lost:
 				_hull_lost = true

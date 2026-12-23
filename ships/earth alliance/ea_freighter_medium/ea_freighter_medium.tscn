@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_helm"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_bridge"]
 [ext_resource type="Script" uid="uid://6gti6ergmlbu" path="res://ships/capital_docking.gd" id="6_docking"]
+[ext_resource type="Resource" path="res://ship_systems/sensors/ea_shuttle_sensor.tres" id="7_sensor"]
+[ext_resource type="Script" uid="uid://c7aocb1hkuvw7" path="res://ship_systems/cargo/cargo_dump.gd" id="cargo_dump"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_xktxi"]
 radius = 18.151926
@@ -28,6 +30,8 @@ ship_class = "Freighter"
 is_capital = true
 has_spawn_points = true
 accepts_docking = false
+sensor = ExtResource("7_sensor")
+max_health = 500
 
 [node name="CargoHold" parent="." index="0" unique_id=1061981619]
 capacity_m3 = 240000.0
@@ -154,3 +158,6 @@ far = 50000.0
 [node name="CapitalDocking" type="Node3D" parent="." index="21" unique_id=731904563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -164.6)
 script = ExtResource("6_docking")
+
+[node name="CargoDump" type="Node3D" parent="."]
+script = ExtResource("cargo_dump")

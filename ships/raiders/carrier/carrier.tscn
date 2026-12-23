@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://ships/raiders/carrier/raider_turret.tscn" id="12_turret"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="13_gunner"]
 [ext_resource type="PackedScene" path="res://ships/raiders/carrier/fighter_racks.tscn" id="14_racks"]
+[ext_resource type="Script" uid="uid://c7aocb1hkuvw7" path="res://ship_systems/cargo/cargo_dump.gd" id="cargo_dump"]
 
 [sub_resource type="Resource" id="Resource_sensor"]
 script = ExtResource("6_sensor")
@@ -519,6 +520,9 @@ shape = SubResource("ConvexPolygonShape3D_Rack")
 [node name="CollisionRack21" type="CollisionShape3D" parent="."]
 transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 78.981517, -45.6, -79.5)
 shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CargoDump" type="Node3D" parent="."]
+script = ExtResource("cargo_dump")
 
 [editable path="ra_carrier"]
 [editable path="Consoles/Bridge"]

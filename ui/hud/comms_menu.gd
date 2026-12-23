@@ -6,13 +6,15 @@ extends VBoxContainer
 ## station or capital ship theirs is docked with, Go aboard and (the pilot)
 ## Request departure; a jump
 ## gate, Request jump (JumpGateControl; it opens itself if the server agrees);
+## dumped cargo, Pick up (the pilot; DumpedCargo);
 ## anyone else, nothing to say. Pick an option by clicking it or its number key;
 ## C again closes it. Requests go to the server (Ship.request_docking,
 ## cancel_docking), which checks them; the answer comes back as the ship's
 ## dock_status (DockStatusLabel shows it).
 
 ## Emitted when an option is picked: its action ("request_docking",
-## "cancel_docking", "request_departure", "request_crossing") and the target it
+## "cancel_docking", "request_departure", "request_crossing", "request_jump",
+## "pick_up_cargo") and the target it
 ## is for.
 signal option_chosen(action: String, target: SpaceObject)
 
@@ -109,6 +111,11 @@ func _send(action: String, target: SpaceObject) -> void:
 		if gate:
 			gate.request_jump.rpc_id(1)
 		return
+	if action == "pick_up_cargo":
+		var dumped: DumpedCargo = target.get_component(DumpedCargo)
+		if dumped:
+			dumped.request_pickup.rpc_id(1)
+		return
 	var ship := target as Ship
 	if ship == null:
 		return
@@ -152,6 +159,9 @@ static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]
 			out.append({"text": "Jump point open", "action": ""})
 		else:
 			out.append({"text": "Request jump", "action": "request_jump"})
+	var dumped: DumpedCargo = target.get_component(DumpedCargo) if target and own else null
+	if dumped and DockingPolicy.piloted_by(me) == own:
+		out.append({"text": "Pick up %s" % DumpedCargo.describe(dumped.goods_seen()), "action": "pick_up_cargo"})
 	if out.is_empty():
 		out.append({"text": "Nothing to say", "action": ""})
 	return out

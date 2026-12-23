@@ -103,19 +103,24 @@ static func leaves_ghost(object: SpaceObject) -> bool:
 
 ## Server: what a client is told about [param ship] when its side loses contact
 ## (N5c), as last seen at server tick [param tick]. Stations, and objects that
-## aren't ships, are immobile: their ghosts don't drift or fade. "body" is the
+## aren't ships, are immobile: their ghosts don't drift or fade. Dumped cargo's
+## fades where it was: it comes and goes, so a lasting one would never clear. "body" is the
 ## body it moved with (ContactLog.ghost_position): the one its rails ride, else
 ## a ship's reference body, else none (the zone's frame). Named here, not chosen
 ## by the client: a railed object's linear_velocity reads zero.
 static func contact_data(ship: SpaceObject, tick: int) -> Dictionary:
 	var system := System.find_for(ship)
+	var velocity := (ship as Ship).motion_velocity() if ship is Ship else ship.linear_velocity
+	var dumped := ship.get_component(DumpedCargo) != null
+	if dumped:
+		velocity = OrbitRails.velocity_of(ship, tick)  # On rails its own reads zero.
 	return {
 		"body": _moves_with(ship),
 		"name": String(ship.name), "faction_id": ship.shown_faction_id,
 		"system": String(system.name) if system else "",
 		"transform": ship.global_transform,
-		"velocity": (ship as Ship).motion_velocity() if ship is Ship else ship.linear_velocity,
-		"immobile": not ship is Ship or (ship as Ship).is_station, "tick": tick,
+		"velocity": velocity,
+		"immobile": not dumped and (not ship is Ship or (ship as Ship).is_station), "tick": tick,
 	}
 
 

@@ -32,6 +32,8 @@ func _uid_in_file(path: String) -> String:
 		var import := ConfigFile.new()
 		import.load(path + ".import")
 		return import.get_value("remap", "uid", "")
+	if path.get_extension() == "gd":  # A script's is in a file beside it (a content migration).
+		return FileAccess.get_file_as_string(path + ".uid").strip_edges()
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return ""

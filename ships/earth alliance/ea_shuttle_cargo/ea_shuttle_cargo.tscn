@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://d051d4v3tuwr8" path="res://ships/earth alliance/ea_shuttle_cargo/ea_shuttle.glb" id="2_d2wbe"]
 [ext_resource type="Resource" path="res://ship_systems/sensors/ea_shuttle_sensor.tres" id="2_q8cd4"]
 [ext_resource type="Script" path="res://ship_systems/transponder/transponder.gd" id="7_transponder"]
+[ext_resource type="Script" uid="uid://c7aocb1hkuvw7" path="res://ship_systems/cargo/cargo_dump.gd" id="cargo_dump"]
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_dqn6s"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_4nrnv"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/virtual_cockpit.tscn" id="6_cockpit"]
@@ -20,6 +21,7 @@ inertia = Vector3(165000000, 187000000, 48700000)
 camera_path = NodePath("VirtualCockpit/Eye")
 ship_class = "EA Shuttle"
 sensor = ExtResource("2_q8cd4")
+max_health = 200
 
 [node name="CargoHold" parent="." index="0" unique_id=1061981619]
 capacity_m3 = 1000.0
@@ -117,3 +119,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 45)
 
 [node name="Transponder" type="Node3D" parent="."]
 script = ExtResource("7_transponder")
+
+[node name="CargoDump" type="Node3D" parent="."]
+script = ExtResource("cargo_dump")

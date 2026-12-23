@@ -198,7 +198,7 @@ func test_a_respawned_pilot_takes_a_stored_ship_and_the_base_pays_the_replacemen
 	assert_eq(_fund(carrier).balance, 100_000 - _price())
 
 
-## A stored Starfury of [param carrier] with its hull at [param hull] of 100 and
+## A stored Starfury of [param carrier] with its hull at [param hull] of 200 and
 ## its first system at [param system] points.
 func _damaged(carrier: Ship, hull: int, system_points: float) -> ObjectRecord:
 	var fighter := _launch(carrier)
@@ -223,11 +223,11 @@ func test_a_damaged_stored_ship_is_repaired_over_time_and_paid_for() -> void:
 	var record := _damaged(carrier, 40, 5.0)
 	_minutes(1)
 	assert_gt(record.health.hull, 40, "mending")
-	assert_lt(record.health.hull, 100, "not at once")
+	assert_lt(record.health.hull, 200, "not at once")
 	var after_one := _fund(carrier).balance
 	assert_lt(after_one, 100_000, "paid for")
 	_minutes(20)
-	assert_eq(record.health.hull, 100, "full hull")
+	assert_eq(record.health.hull, 200, "full hull")
 	assert_eq(record.health.system_points, _full_points(), "every system at full points")
 	var spent := 100_000 - _fund(carrier).balance
 	assert_gt(spent, 0)
