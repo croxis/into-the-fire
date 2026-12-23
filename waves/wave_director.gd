@@ -246,6 +246,7 @@ func _make_wave(point: SpaceObject, tick: int) -> int:
 			broadest = maxf(broadest, carrier.visual_radius() + absf(offset.x))
 			_crew(carrier, "Raider Captain", false, "Consoles/Bridge")
 			_crew(carrier, "Raider Deck Officer", false, "Consoles/DeckControl")
+			_crew_turrets(carrier, "Raider Gunner %d-%d" % [wave, i + 1])
 			for p in rules.pilots_per_carrier:
 				_crew(carrier, "Raider Pilot %d-%d-%d" % [wave, i + 1, p + 1], true, "")
 	for i in fighters:
@@ -309,6 +310,16 @@ func _crew(ship: Ship, crew_name: String, pilot: bool, console: String) -> void:
 			multiplayer.get_unique_id())
 	if pilot and made:
 		_pilots[made.pilot_id] = true
+
+
+## Seats an NPC gunner at each of [param ship]'s turrets (owner, 2026-12-22): a
+## turret fires only with one, and its pilots are all sent to attack.
+func _crew_turrets(ship: Ship, crew_name: String) -> void:
+	var made := 0
+	for console in CrewConsoles.consoles_of(ship):
+		if console.get_capability(TurretCapability):
+			made += 1
+			_crew(ship, "%s-%d" % [crew_name, made], false, String(ship.get_path_to(console)))
 
 
 func _ticks(seconds: float) -> int:

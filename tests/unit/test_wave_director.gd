@@ -152,7 +152,14 @@ func test_a_carrier_wave_brings_a_crewed_carrier() -> void:
 	assert_eq(carrier.faction, galaxy.factions.find_by_name("Raiders"))
 	assert_not_null(carrier.get_node("Consoles/Bridge").occupant, "a captain, who launches fighters")
 	assert_not_null(carrier.get_node("Consoles/DeckControl").occupant)
-	assert_eq(carrier.get_crew().size(), 2 + director.rules.pilots_per_carrier, "pilots to launch")
+	var turrets := CrewConsoles.consoles_of(carrier).filter(
+			func(c: Console) -> bool: return c.get_capability(TurretCapability) != null)
+	assert_eq(turrets.size(), 4)
+	for turret: Console in turrets:
+		assert_not_null(turret.occupant, "a gunner at %s" % turret.name)
+		if turret.occupant:
+			assert_false(director.is_own_pilot(turret.occupant), "who stays, not sent to attack")
+	assert_eq(carrier.get_crew().size(), 2 + turrets.size() + director.rules.pilots_per_carrier, "pilots to launch")
 	var pilots := carrier.get_crew().filter(func(c: Character) -> bool: return director.is_own_pilot(c))
 	assert_eq(pilots.size(), director.rules.pilots_per_carrier,
 			"its passengers are the director's pilots; captain and deck officer aren't")

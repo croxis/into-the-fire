@@ -10,8 +10,9 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   (`carrier_from_wave`, `carrier_every`) with `pilots_per_carrier` passengers to launch. Timing: first wave
   `first_wave_seconds` after the world starts; the next `break_seconds` (60) after the last enemy is gone or
   `max_wave_seconds` (300) after the wave came, whichever is first. Placeholders: the owner tunes them.
-  PvE sets `fighters_per_wave` 2 (2026-12-13): unattended, eight NPC defenders lost in waves 7 to 9 (30 to 44 min, four
-  games); with 1 they held past wave 10. Its ~1 s stalls beside B5 with a carrier about were HullProbe
+  PvE's `fighters_per_wave` is 1 (owner, 2026-12-22; it was 2). At 2, eight NPC defenders alone lost in waves 7 to 9
+  against the old stand-in carrier, and in waves 4 to 6 (four games) against today's with its gunners: every Raider
+  lost respawns aboard a living carrier, so one that lives longer feeds the attack. At 1 it is not playtested. Its ~1 s stalls beside B5 with a carrier about were HullProbe
   rebuilding the carrier's hull (d9fae8e); two later games reached wave 10 with none.
 - `WaveDirector` (server; `Galaxy.waves`, a child of Galaxy made by `WorldBuilder` with a copy of the rules,
   holding its hulls' scenes so an arrival reads no files). Runs in `after_tick` (`server_tick`, called by
@@ -27,7 +28,7 @@ Enemy waves for PvE (owner, 2026-12-07; `documentation/scenarios.md`).
   ride and placed, all before the fog refresh that shows them (their crew's spawn), so the ride goes with
   the spawn. Crew through `ScenarioLoader.spawn_crew`: a fighter's pilot at `Consoles/Cockpit`, a
   carrier's captain at `Consoles/Bridge` (its commander launches by the Raiders' doctrine), deck control,
-  and passengers. `enemies()`: every ship under `rules.faction`, launched fighters included,
+  a gunner at each turret (`_crew_turrets`; owner, 2026-12-22), and passengers. `enemies()`: every ship under `rules.faction`, launched fighters included,
   counted every `COUNT_EVERY` ticks. Fighters ride out on a ring round the axis, `SPACING` apart and clear of
   any carrier. It clears `Galaxy.waves` when it leaves the tree (a restart makes a new one).
 - Attack (sub-slice c, owner 2026-12-06): every `COUNT_EVERY` ticks `order_attack` assigns each of its own

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ships/earth alliance/hyperion/hyperionturret_mount.tscn" id="1_mount"]
+[ext_resource type="Script" uid="uid://b5vp2w2xcirir" path="res://ship_systems/weapons/Gun.gd" id="2_n8u55"]
+
+[node name="Raider Turret" instance=ExtResource("1_mount")]
+min_elevation_deg = -10.0
+
+[node name="Gun" type="Node3D" parent="Body/Head/Guns" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6886128714752235, 13.06098475046971, 30.90257370787888)
+script = ExtResource("2_n8u55")
+damage = 10.0
+cooldown = 1.0
+speed = 1000.0
+bolt_radius = 0.5
+growth = 0.3
+
+[node name="Gun2" type="Node3D" parent="Body/Head/Guns" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4026166252646224, 13.06098475046971, 30.90257370787888)
+script = ExtResource("2_n8u55")
+damage = 10.0
+cooldown = 1.0
+speed = 1000.0
+bolt_radius = 0.5
+growth = 0.3

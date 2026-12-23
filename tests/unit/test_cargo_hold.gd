@@ -206,14 +206,12 @@ func test_a_bare_object_gets_an_empty_hold() -> void:
 
 
 ## The capacity of each type's hold, live and stored in a hangar (StoredHold reads
-## it from the scene file). The stand-in carrier sets none itself: it inherits the
-## Hyperion's, which inherits Ship.tscn, which inherits space_object.tscn.
+## it from the scene file), whether set in its scene or inherited (0, no hold).
 const CAPACITIES := {
 	&"b5:aurora_starfury": 0.5,
 	&"b5:ea_shuttle_cargo": 1000.0,
 	&"b5:hyperion": 5000.0,
 	&"b5:raider_carrier": 1000000.0,
-	&"b5:raider_carrier_stand_in": 5000.0,
 	&"b5:ea_freighter_medium": 240000.0,
 	&"b5:ea_trade_station": 5000000.0,
 	&"b5:babylon_5": 10000000.0,

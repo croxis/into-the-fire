@@ -2,9 +2,7 @@
 
 Loaded when working here. Ships in general: `ships/CLAUDE.md`.
 
-`raider_carrier.tscn` (`b5:raider_carrier_stand_in`) is a tinted Hyperion (`HullTint`), still flown by PvE's
-waves because it has guns (#57); `raider_fighter.tscn` here is the old tinted-Starfury stand-in, no longer in the
-manifest.
+`raider_fighter.tscn` here is the old tinted-Starfury stand-in, no longer in the manifest.
 
 ## Raider fighter (`raider_figher/raider_fighter.tscn`, `b5:raider_fighter`)
 
@@ -38,9 +36,9 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
 
 ## Raider carrier (`carrier/carrier.tscn`, `b5:raider_carrier`)
 
-The owner's model; flight, consoles and bay 2026-12-22. `tests/unit/test_raider_carrier.gd`.
+The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_raider_carrier.gd`.
 
-- 700,000 t: about 6.6 million m³ of hull at the EA freighter's 107 kg/m³ (a placeholder). Centre of mass and
+- 700,000 t: about 6.6 million m³ of hull at the EA freighter's 107 kg/m³ (owner). Centre of mass and
   inertia are set, from the same solids: z = 80, because the cargo pods outweigh the nose; y is the main engine's
   own height, so it pushes straight with no gyroscope. Move the engine and the centre's y goes with it.
 - Main engine 0.75 g (owner). Jets 0.1 g sideways and up or down, 100 m before and behind the centre of mass in
@@ -49,8 +47,12 @@ The owner's model; flight, consoles and bay 2026-12-22. `tests/unit/test_raider_
 - `ra_carrier`'s surface 2 (the bay walls) has its own opaque material in the scene. The model's is alpha-blended,
   but its texture's alpha is an X3 mask (34 of 255 all over), so the bay was see-through.
 - The bay is open in the collision: four boxes round it and one for the bridge, the drum's cylinder stops at its back wall (z = -55.5).
-  The rings and racks have no collision yet.
-- `ShipStorage`: 30 spaces (a placeholder), empty in the scene. The Sandbox stocks 24 Raider fighters and two EA cargo
+  The rings are boxes in a circle, the struts capsules, and the 21 racks share one wedge: open space between them.
+- Four light turrets (owner: fighters are its main weapon), top and bottom of both cargo pods, a console each:
+  `raider_turret.tscn`, the Hyperion's turret model at half size (scaled where it is placed) with two guns, 80
+  damage a second in all. They dip 10 degrees: at 0, no turret reaches a target level with the ship. Shots pass
+  through its own rings (a ship's shots never hit it). A turret needs a gunner: the waves and the Sandbox seat NPCs.
+- `ShipStorage`: 30 spaces (owner, as is its 1,000,000 m³ hold), empty in the scene. The Sandbox stocks 24 Raider fighters and two EA cargo
   shuttles (owner, 2026-12-22), hacked to pass for Earth Alliance ones (`ScenarioShip.hangar_covers`).
 - The Sandbox's waits in hyperspace, 12 km from Sol's beacon and 3.3 km off the beam to Ran. Keep it within 15 km of
   the beacon: no current there, and a ship that starts inside doesn't open the gate (`BeaconRoute`).

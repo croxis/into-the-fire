@@ -1,6 +1,6 @@
 extends GutTest
 ## HullProbe keeps a probe body per ship: building one from its shapes is what
-## costs (the Raider carrier's 84 took 0.95 ms; moving them 9 us), and with one
+## costs (the Hyperion's 84, then PvE's Raider carrier, took 0.95 ms; moving them 9 us), and with one
 ## body for every ship, shots and sight lines near Babylon 5 and a carrier at
 ## once rebuilt it on almost every question. The server fell to 1 to 9 fps in
 ## such fights (PvE, 2026-12-14).
@@ -19,7 +19,7 @@ func before_each() -> void:
 	stepper.add_zone(system)
 	b5 = Content.instantiate(&"b5:babylon_5")
 	system.add_ship(b5)
-	carrier = Content.instantiate(&"b5:raider_carrier_stand_in")
+	carrier = Content.instantiate(&"b5:hyperion")
 	system.add_ship(carrier)
 	carrier.place(Transform3D(Basis(), Vector3(0, 0, 20000)))
 

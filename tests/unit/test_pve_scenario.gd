@@ -2,8 +2,8 @@ extends GutTest
 ## PvE (`b5:pve`, owner 2026-12-06): Ran only, Babylon 5 by Epsilon III and its
 ## gate, its air group's four wings (players among them) defending B5 against
 ## waves of Raiders that come out of the gate. B5 can be hurt (the game is lost when its hull reaches 0).
-## Raider fighters fly their own model (test_raider_fighter.gd); carriers are
-## tinted Hyperions.
+## Raider fighters fly their own model (test_raider_fighter.gd), carriers
+## theirs (test_raider_carrier.gd).
 
 const WINGS := ["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]
 
@@ -129,7 +129,7 @@ func test_raider_fighter_is_the_raider_model() -> void:
 	assert_not_null(fighter.get_node_or_null("ra_fighter2"), "its own hull, not a stand-in")
 
 
-func test_raider_carrier_is_a_tinted_hyperion_launching_raider_fighters() -> void:
+func test_waves_bring_the_raider_carrier_launching_raider_fighters() -> void:
 	var rules := (load(Content.path_of(&"b5:pve")) as Scenario).waves
 	var carrier := autofree(Content.instantiate(rules.carrier_id)) as Ship
 	assert_not_null(carrier)
@@ -137,11 +137,11 @@ func test_raider_carrier_is_a_tinted_hyperion_launching_raider_fighters() -> voi
 		return
 	assert_true(carrier.is_capital)
 	assert_eq(carrier.launch_ship_id, &"b5:raider_fighter")
-	assert_not_null(carrier.get_node_or_null("HullTint"))
+	assert_not_null(carrier.get_node_or_null("ra_carrier"), "the owner's model, not a tinted Hyperion")
 
 
-## Eight NPC defenders alone lose the station (in waves 7 to 9, 30 to 44 minutes,
-## when tuned 2026-12-13; with one more Raider a wave they held it): it needs players.
-func test_each_wave_brings_two_more_raiders() -> void:
+## Fewer Raiders than the two more a wave of 2026-12-13 (owner, 2026-12-22): the
+## carrier with gunners cost eight NPC defenders the station in waves 4 to 6.
+func test_each_wave_brings_one_more_raider() -> void:
 	var rules := (load(Content.path_of(&"b5:pve")) as Scenario).waves
-	assert_eq([rules.fighters_in(1), rules.fighters_in(2), rules.fighters_in(8)], [4, 6, 18])
+	assert_eq([rules.fighters_in(1), rules.fighters_in(2), rules.fighters_in(8)], [3, 4, 10])

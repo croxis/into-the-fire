@@ -140,6 +140,42 @@ func test_nothing_solid_blocks_the_bay() -> void:
 	assert_false(space.intersect_ray(ray).is_empty(), "but the hull round it is solid")
 
 
+## Where a shot from [param a] to [param b] (the carrier's frame) meets its hull,
+## asked as shots are (HullProbe); INF for a miss.
+func _met(probe: HullProbe, a: Vector3, b: Vector3) -> float:
+	return probe.fraction(carrier, a, b, 0.0, 1)
+
+
+## [param r] metres from its axis, [param degrees] round it from starboard to the top.
+func _round(r: float, degrees: float, z: float) -> Vector3:
+	return Vector3(r * cos(deg_to_rad(degrees)), r * sin(deg_to_rad(degrees)), z)
+
+
+func test_its_rings_struts_and_racks_are_solid() -> void:
+	var probe := HullProbe.new()
+	for i in 24:
+		var at := i * 15.0 + 7.5  # Between racks and struts.
+		assert_ne(_met(probe, _round(127, at, 40), _round(127, at, -130)), INF, "outer ring at %s" % at)
+		assert_ne(_met(probe, _round(94, at, 40), _round(94, at, -130)), INF, "inner ring at %s" % at)
+	for i in 6:
+		assert_ne(_met(probe, _round(110, i * 60.0, 40), _round(110, i * 60.0, -130)), INF, "strut %d" % i)
+	# Racks: twelve on the outer ring, six on the inner one, three behind the nose.
+	for i in 12:
+		assert_ne(_met(probe, _round(190, i * 30.0, 5), _round(150, i * 30.0, 5)), INF, "outer rack %d" % i)
+	for i in 6:
+		assert_ne(_met(probe, _round(150, 30 + i * 60.0, -38), _round(120, 30 + i * 60.0, -38)), INF, "middle rack %d" % i)
+	for at in [90.0, 210.0, 330.0]:
+		assert_ne(_met(probe, _round(110, at, -70), _round(80, at, -70)), INF, "front rack at %s" % at)
+
+
+func test_there_is_open_space_between_its_rings() -> void:
+	var probe := HullProbe.new()
+	for i in 6:
+		for r in [80.0, 110.0, 150.0]:
+			var at := 15 + i * 60.0
+			assert_eq(_met(probe, _round(r, at, 40), _round(r, at, -130)), INF, "%d m out at %s" % [r, at])
+
+
 func test_it_launches_a_raider_fighter_from_its_bay() -> void:
 	var room := _console("ReadyRoom")
 	assert_not_null(room)
@@ -182,6 +218,61 @@ func test_a_fighter_flying_slowly_into_the_bay_docks() -> void:
 	assert_eq(kept.map(func(r: ObjectRecord) -> StringName: return r.content_id), [FIGHTER], "kept in its hangar")
 
 
+## Guns (owner, 2026-12-22): four light turrets, on the top and bottom of both
+## cargo pods, half a Hyperion turret in size with two guns each.
+func test_it_has_four_light_turrets_with_a_console_each() -> void:
+	var turrets: Array[Turret] = []
+	for i in 4:
+		var console := _console("Turret%d" % (i + 1))
+		assert_not_null(console, "Turret%d" % (i + 1))
+		if console == null:
+			return
+		assert_eq(console.take(_aboard()), "", "a Raider with no rank may gun")
+		var turret := (console.get_capability(TurretCapability) as TurretCapability).turret()
+		assert_not_null(turret)
+		assert_does_not_have(turrets, turret, "one console a turret")
+		turrets.append(turret)
+	var damage := 0.0
+	for gun: Gun in carrier.gun_list():
+		damage += gun.damage / gun.cooldown
+		assert_eq(gun.speed, 1000.0)
+	assert_eq(carrier.gun_list().size(), 8)
+	assert_almost_eq(damage, 80.0, 0.001, "damage a second in all, a Raider fighter's")
+	for turret in turrets:
+		var at := carrier.to_local(turret.global_position)
+		var up := carrier.global_basis.inverse() * turret.global_basis.y.normalized()
+		assert_almost_eq(up, Vector3(0, signf(at.y), 0), Vector3.ONE * 0.001, "away from its pod")
+		assert_almost_eq(turret.gun_axis(), -carrier.global_basis.z, Vector3.ONE * 0.001, "rests facing the nose")
+
+
+func test_a_turret_covers_every_side() -> void:
+	for way in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT,
+			Vector3(0, 1, 1), Vector3(0, -1, 1), Vector3(1, 1, 0), Vector3(-1, -1, 0)]:
+		var point := carrier.to_global(way.normalized() * 2000.0)
+		var reached := carrier.find_children("*", "", true, false).any(
+				func(n: Node) -> bool: return n is Turret and n.can_reach(point))
+		assert_true(reached, "%s" % way)
+
+
+func test_an_npc_gunner_shoots_an_enemy_fighter() -> void:
+	var narn := galaxy.factions.create("Narn Regime")
+	narn.relations[raiders.faction_id] = -10
+	raiders.relations[narn.faction_id] = -10
+	var enemy: Ship = Content.instantiate(&"b5:aurora_starfury")
+	enemy.ship_id = galaxy.ids.next_ship()
+	system.add_ship(enemy)
+	enemy.faction_id = narn.faction_id
+	enemy.place(Transform3D(Basis(), Vector3(300, 700, -1200)))
+	if _console("Turret1") == null:
+		fail_test("no turret")
+		return
+	assert_eq(_console("Turret1").take(_aboard()), "")
+	system.ship_scanner_check()
+	watch_signals(system.shots)
+	await Ticks.run(480, 0, 4)
+	assert_signal_emitted(system.shots, "hit", "aimed and hit")
+
+
 ## The Sandbox's carrier (owner, 2026-12-22): 24 Raider fighters and two EA cargo
 ## shuttles, hidden in hyperspace off the beam from Sol to Ran.
 func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
@@ -207,6 +298,9 @@ func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
 				assert_eq(r.transponder.faction_id, galaxy.factions.find_by_name("Earth Alliance").faction_id)
 		else:
 			assert_null(r.transponder)
+	for i in 4:
+		var console := ship.get_node_or_null("Consoles/Turret%d" % (i + 1)) as Console
+		assert_true(console != null and console.occupant != null, "a gunner at turret %d" % (i + 1))
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system").hyperspace_point
 	var ran := galaxy.zones.system_for_content(&"b5:ran").hyperspace_point
 	var beam := (ran - sol).normalized()

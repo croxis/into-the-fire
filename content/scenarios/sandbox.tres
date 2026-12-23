@@ -524,6 +524,26 @@ script = ExtResource("5_tgw0d")
 name = "Raider Deck Officer"
 console = NodePath("Consoles/DeckControl")
 
+[sub_resource type="Resource" id="Resource_raidergunner1"]
+script = ExtResource("5_tgw0d")
+name = "Raider Gunner 1"
+console = NodePath("Consoles/Turret1")
+
+[sub_resource type="Resource" id="Resource_raidergunner2"]
+script = ExtResource("5_tgw0d")
+name = "Raider Gunner 2"
+console = NodePath("Consoles/Turret2")
+
+[sub_resource type="Resource" id="Resource_raidergunner3"]
+script = ExtResource("5_tgw0d")
+name = "Raider Gunner 3"
+console = NodePath("Consoles/Turret3")
+
+[sub_resource type="Resource" id="Resource_raidergunner4"]
+script = ExtResource("5_tgw0d")
+name = "Raider Gunner 4"
+console = NodePath("Consoles/Turret4")
+
 [sub_resource type="Resource" id="Resource_raidercarrier"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:raider_carrier"
@@ -531,7 +551,7 @@ ship_name = "Raider Carrier"
 system = &"b5:hyperspace"
 position = Vector3(9729, 7506, -1974)
 faction = "Raiders"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4")])
 hangar_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
 hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth Alliance"})
 

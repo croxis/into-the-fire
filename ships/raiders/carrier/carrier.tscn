@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="9_deck"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="10_ready"]
 [ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/ship_storage.tscn" id="11_hangar"]
+[ext_resource type="PackedScene" path="res://ships/raiders/carrier/raider_turret.tscn" id="12_turret"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="13_gunner"]
 
 [sub_resource type="Resource" id="Resource_sensor"]
 script = ExtResource("6_sensor")
@@ -58,6 +60,19 @@ height = 198.15198
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_nptho"]
 height = 79.0
 radius = 53.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_RingOuter"]
+size = Vector3(15.4, 53.706339, 18.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_RingInner"]
+size = Vector3(12.7, 53.750608, 18.6)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_Strut"]
+radius = 4.7
+height = 128.727658
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_Rack"]
+points = PackedVector3Array(-36.5, -4, -4, -36.5, -4, 4, -36.5, 4, -4, -36.5, 4, 4, -7.6, -18.3, -6.2, -7.6, -18.3, 14.8, -7.6, 18.3, -6.2, -7.6, 18.3, 14.8, 0, -18.3, -6.2, 0, -18.3, 14.8, 0, 18.3, -6.2, 0, 18.3, 14.8)
 
 [node name="Raider Carrier" unique_id=2038804726 instance=ExtResource("1_c2wkg")]
 mass = 700000000.0
@@ -164,6 +179,18 @@ max_force = 28960263.3
 steers = false
 color = Color(1, 0.1649391, 0.3150317, 1)
 
+[node name="TurretStarboardTop" parent="Guns" instance=ExtResource("12_turret")]
+transform = Transform3D(-0.5, 0, 0, 0, 0.5, 0, 0, 0, -0.5, 99.2, 76, 158)
+
+[node name="TurretPortTop" parent="Guns" instance=ExtResource("12_turret")]
+transform = Transform3D(-0.5, 0, 0, 0, 0.5, 0, 0, 0, -0.5, -99.2, 76, 158)
+
+[node name="TurretStarboardBottom" parent="Guns" instance=ExtResource("12_turret")]
+transform = Transform3D(0.5, 0, 0, 0, -0.5, 0, 0, 0, -0.5, 99.2, -76, 158)
+
+[node name="TurretPortBottom" parent="Guns" instance=ExtResource("12_turret")]
+transform = Transform3D(0.5, 0, 0, 0, -0.5, 0, 0, 0, -0.5, -99.2, -76, 158)
+
 [node name="Spawner" parent="." index="7" unique_id=316759190]
 script = ExtResource("5_spawner")
 
@@ -193,6 +220,26 @@ other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 min_rank = 0
 
 [node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" instance=ExtResource("10_ready")]
+
+[node name="Turret1" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="4" instance=ExtResource("13_gunner")]
+
+[node name="Turret" parent="Consoles/Turret1" index="0"]
+system_node_path = NodePath("../../../Guns/TurretStarboardTop")
+
+[node name="Turret2" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="5" instance=ExtResource("13_gunner")]
+
+[node name="Turret" parent="Consoles/Turret2" index="0"]
+system_node_path = NodePath("../../../Guns/TurretPortTop")
+
+[node name="Turret3" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="6" instance=ExtResource("13_gunner")]
+
+[node name="Turret" parent="Consoles/Turret3" index="0"]
+system_node_path = NodePath("../../../Guns/TurretStarboardBottom")
+
+[node name="Turret4" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="7" instance=ExtResource("13_gunner")]
+
+[node name="Turret" parent="Consoles/Turret4" index="0"]
+system_node_path = NodePath("../../../Guns/TurretPortBottom")
 
 [node name="Camera3DBridge" type="Camera3D" parent="." index="12" unique_id=806558229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30.7, -130)
@@ -247,5 +294,229 @@ shape = SubResource("BoxShape3D_bridge")
 [node name="ShipStorage" parent="." index="24" instance=ExtResource("11_hangar")]
 capacity = 30
 
+[node name="CollisionRingOuter1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 127.3, 0, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter2" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.92388, -0.382683, 0, 0.382683, 0.92388, 0, 0, 0, 1, 117.609864, 48.715601, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter3" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 90.014693, 90.014693, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter4" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.382683, -0.92388, 0, 0.92388, 0.382683, 0, 0, 0, 1, 48.715601, 117.609864, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter5" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 127.3, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter6" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.382683, -0.92388, 0, 0.92388, -0.382683, 0, 0, 0, 1, -48.715601, 117.609864, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter7" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.707107, -0.707107, 0, 0.707107, -0.707107, 0, 0, 0, 1, -90.014693, 90.014693, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter8" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.92388, -0.382683, 0, 0.382683, -0.92388, 0, 0, 0, 1, -117.609864, 48.715601, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter9" type="CollisionShape3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -127.3, 0, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter10" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.92388, 0.382683, 0, -0.382683, -0.92388, 0, 0, 0, 1, -117.609864, -48.715601, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter11" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.707107, 0.707107, 0, -0.707107, -0.707107, 0, 0, 0, 1, -90.014693, -90.014693, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter12" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.382683, 0.92388, 0, -0.92388, -0.382683, 0, 0, 0, 1, -48.715601, -117.609864, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter13" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -127.3, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter14" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.382683, 0.92388, 0, -0.92388, 0.382683, 0, 0, 0, 1, 48.715601, -117.609864, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter15" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 0, 0, 1, 90.014693, -90.014693, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingOuter16" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.92388, 0.382683, 0, -0.382683, 0.92388, 0, 0, 0, 1, 117.609864, -48.715601, -3.05)
+shape = SubResource("BoxShape3D_RingOuter")
+
+[node name="CollisionRingInner1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.95, 0, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner2" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 81.363087, 46.975, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner3" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.5, -0.866025, 0, 0.866025, 0.5, 0, 0, 0, 1, 46.975, 81.363087, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner4" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 93.95, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner5" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.5, -0.866025, 0, 0.866025, -0.5, 0, 0, 0, 1, -46.975, 81.363087, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner6" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, -0.5, 0, 0.5, -0.866025, 0, 0, 0, 1, -81.363087, 46.975, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner7" type="CollisionShape3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -93.95, 0, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner8" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, 0.5, 0, -0.5, -0.866025, 0, 0, 0, 1, -81.363087, -46.975, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner9" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.5, 0.866025, 0, -0.866025, -0.5, 0, 0, 0, 1, -46.975, -81.363087, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner10" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -93.95, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner11" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.5, 0.866025, 0, -0.866025, 0.5, 0, 0, 0, 1, 46.975, -81.363087, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionRingInner12" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 81.363087, -46.975, -47)
+shape = SubResource("BoxShape3D_RingInner")
+
+[node name="CollisionStrut1" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, 0.68886, 0.724895, 1, 0, 0, 0, 0.724895, -0.68886, 89.8, 0, -48.25)
+shape = SubResource("CapsuleShape3D_Strut")
+
+[node name="CollisionStrut2" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, 0.34443, 0.362447, 0.5, 0.59657, 0.627777, 0, 0.724895, -0.68886, 44.9, 77.769081, -48.25)
+shape = SubResource("CapsuleShape3D_Strut")
+
+[node name="CollisionStrut3" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, -0.34443, -0.362447, -0.5, 0.59657, 0.627777, 0, 0.724895, -0.68886, -44.9, 77.769081, -48.25)
+shape = SubResource("CapsuleShape3D_Strut")
+
+[node name="CollisionStrut4" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -0.68886, -0.724895, -1, 0, 0, 0, 0.724895, -0.68886, -89.8, 0, -48.25)
+shape = SubResource("CapsuleShape3D_Strut")
+
+[node name="CollisionStrut5" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, -0.34443, -0.362447, -0.5, -0.59657, -0.627777, 0, 0.724895, -0.68886, -44.9, -77.769081, -48.25)
+shape = SubResource("CapsuleShape3D_Strut")
+
+[node name="CollisionStrut6" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, 0.34443, 0.362447, 0.5, -0.59657, -0.627777, 0, 0.724895, -0.68886, 44.9, -77.769081, -48.25)
+shape = SubResource("CapsuleShape3D_Strut")
+
+[node name="CollisionRack1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 169.7, 0, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack2" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 146.964511, 84.85, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack3" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.5, -0.866025, 0, 0.866025, 0.5, 0, 0, 0, 1, 84.85, 146.964511, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack4" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 169.7, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack5" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.5, -0.866025, 0, 0.866025, -0.5, 0, 0, 0, 1, -84.85, 146.964511, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack6" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, -0.5, 0, 0.5, -0.866025, 0, 0, 0, 1, -146.964511, 84.85, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack7" type="CollisionShape3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -169.7, 0, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack8" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, 0.5, 0, -0.5, -0.866025, 0, 0, 0, 1, -146.964511, -84.85, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack9" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.5, 0.866025, 0, -0.866025, -0.5, 0, 0, 0, 1, -84.85, -146.964511, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack10" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -169.7, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack11" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.5, 0.866025, 0, -0.866025, 0.5, 0, 0, 0, 1, 84.85, -146.964511, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack12" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 146.964511, -84.85, -3)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack13" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 117.779455, 68, -47)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack14" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 136, -47)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack15" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, -0.5, 0, 0.5, -0.866025, 0, 0, 0, 1, -117.779455, 68, -47)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack16" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, 0.5, 0, -0.5, -0.866025, 0, 0, 0, 1, -117.779455, -68, -47)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack17" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -136, -47)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack18" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 117.779455, -68, -47)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack19" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 91.2, -79.5)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack20" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0.866025, 0.5, 0, -0.5, -0.866025, 0, 0, 0, 1, -78.981517, -45.6, -79.5)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
+[node name="CollisionRack21" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 78.981517, -45.6, -79.5)
+shape = SubResource("ConvexPolygonShape3D_Rack")
+
 [editable path="ra_carrier"]
 [editable path="Consoles/Bridge"]
+[editable path="Consoles/Turret1"]
+[editable path="Consoles/Turret2"]
+[editable path="Consoles/Turret3"]
+[editable path="Consoles/Turret4"]

@@ -14,7 +14,7 @@ extends Resource
 ## Its pilots are the WaveDirector's own, ordered by name (no air group).
 @export var faction := "Raiders"
 @export var fighter_id: StringName = &"b5:raider_fighter"
-@export var carrier_id: StringName = &"b5:raider_carrier_stand_in"
+@export var carrier_id: StringName = &"b5:raider_carrier"
 @export var base_fighters := 2
 @export var fighters_per_wave := 1
 @export var carrier_from_wave := 3
