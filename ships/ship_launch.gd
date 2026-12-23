@@ -125,6 +125,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 	if seen:
 		new_ship.tell_players(&"_receive_comms_reply", seen)
 	if carrier.galaxy:
+		EscortRequest.remind(carrier.galaxy, new_ship)
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
 	if pilot.is_player():
 		carrier.disable_capital_ui.rpc_id(pilot.multiplayer_id)

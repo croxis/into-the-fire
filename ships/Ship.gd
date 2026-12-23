@@ -92,6 +92,9 @@ var dock_status_usec := 0  # When it came.
 ## Client: the last comms answer that isn't about docking (_receive_comms_reply).
 var comms_reply := ""
 var comms_reply_usec := 0  # When it came.
+## Client: the station or carrier (its ship_id) whose fighters escort this ship at
+## its player's request (_receive_escort_status); 0 for none.
+var escort_from := 0
 
 ## The ship the captain has named as the priority target (its ship_id; 0 for
 ## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
@@ -1285,6 +1288,32 @@ func _receive_dock_status(status: Dictionary) -> void:
 func _receive_comms_reply(text: String) -> void:
 	comms_reply = text
 	comms_reply_usec = Time.get_ticks_usec()
+
+
+## A player asks this station or carrier, by comms, to escort the ship they pilot
+## (EscortRequest). Who asks comes from the connection. They hear back through
+## _receive_escort_status.
+@rpc("any_peer", "call_local", "reliable")
+func request_escort() -> void:
+	var asker := _sender_character() if multiplayer.is_server() else null
+	var ship := DockingPolicy.piloted_by(asker)
+	if ship:
+		EscortRequest.ask(galaxy, self, ship, asker)
+
+
+## A player sends the escort of the ship they pilot back here.
+@rpc("any_peer", "call_local", "reliable")
+func cancel_escort() -> void:
+	var ship := DockingPolicy.piloted_by(_sender_character()) if multiplayer.is_server() else null
+	if ship:
+		EscortRequest.dismiss(galaxy, self, ship)
+
+
+## Client: whose escort this ship has now, and a line about it (EscortRequest.tell).
+@rpc("authority", "call_remote", "reliable")
+func _receive_escort_status(status: Dictionary) -> void:
+	escort_from = status.from
+	_receive_comms_reply(status.text)
 
 
 ## Server: calls [param method] with [param arg] for every connected player

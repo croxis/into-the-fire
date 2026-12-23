@@ -19,6 +19,7 @@ extends RefCounted
 ## Engagement.nearest_hostile), so a fight can't draw them away from it. Once the
 ## order is over, one with a hostile to fight finishes that first, then goes home.
 
+const CHARGE_HOME := "charge is home"
 ## Whose way in it holds beside: past the spots ships waiting to dock take first.
 const HOLD_SLOTS_FROM := AiPilot.HOLD_RING_SHIPS
 ## How far from the charge (m) a hostile may be for its escorts to fight it (owner).
@@ -29,6 +30,9 @@ const CHARGE_WAIT_TICKS := 3600
 const GATHERED := 1000.0
 ## ...and only this near its home's way in (m): further on, they catch up.
 const GATHER_WITHIN := 8000.0
+## A ship whose player asked for its escort, left alone this long (10 minutes: docked
+## away from its escorts' home, or nobody connected aboard), has it no more.
+const IDLE_TICKS := 36_000
 
 
 ## Orders [param pilots], of [param home]'s air group, to escort [param charge];
@@ -49,7 +53,7 @@ static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilot
 		var why := board.claim(order.id, pilot.pilot_id, pilot.faction, galaxy.factions, pilot.wing_carrier_id)
 		if why:
 			Log.log([pilot.name, " could not claim ", order, ": ", why], Log.MessageType.WARNING)
-	_close_open_slots(board, order)
+	_close_open_slots(galaxy, order)
 	if order.is_closed():
 		return null
 	Log.log([home.name, " sends ", order.claims.size(), " to escort ", charge.name], Log.MessageType.INFO)
@@ -147,16 +151,42 @@ static func charge_waits(galaxy: Galaxy, charge: Ship) -> bool:
 	return false
 
 
-## Whether [param order] is over: its charge is home, or gone; or the home is gone.
+## Whether [param order] is over (_why_over).
 ## Once found so (finish), it stays so, even if the charge sets out again.
 static func is_over(galaxy: Galaxy, order: Objective) -> bool:
-	if order.params.has("ended"):
-		return true
+	return order.params.has("ended") or _why_over(galaxy, order) != ""
+
+
+## Why [param order] ends now, or "": its charge is home, gone, found to be hostile
+## (an asker's cover blown) or left alone by its player; or the home is gone.
+static func _why_over(galaxy: Galaxy, order: Objective) -> String:
 	var home := _home_of(galaxy, order)
 	if home == null:
-		return true
+		return "home is gone"
 	var at := docked_at(galaxy, order)
-	return at == home or (at == null and charge_of(galaxy, order) == null)
+	if at == home:
+		return CHARGE_HOME
+	var charge := charge_of(galaxy, order)
+	if at == null and charge == null:
+		return "charge is gone"
+	if charge and order.params.has("asker") and Hostility.hostile(home.faction, charge.faction_to(home.faction)):
+		return "charge is hostile"
+	return "charge is left alone" if _left_alone(galaxy, order, charge if at == null else null) else ""
+
+
+## Whether the ship a player asked [param order] for has been left alone for IDLE_TICKS.
+## [param flying]: that ship, null while it is docked. The order keeps since when (-1:
+## it isn't), so a save does too.
+static func _left_alone(galaxy: Galaxy, order: Objective, flying: Ship) -> bool:
+	if not order.params.has("asker"):
+		return false  # A shuttle's run goes on by itself.
+	var idle := flying == null or not flying.get_crew().any(
+			func(c: Character) -> bool: return c.is_player() and c.player_connected)
+	var since := int(order.params.get("idle_tick", -1))
+	if idle != (since >= 0):
+		since = NetworkTime.tick if idle else -1
+		galaxy.state.objectives.set_params(order.id, {"idle_tick": since})
+	return idle and NetworkTime.tick - since >= IDLE_TICKS
 
 
 ## The station or carrier [param order]'s escorts wait outside, or null: where the
@@ -198,23 +228,34 @@ static func hold_spot(order: Objective, pilot_id: int) -> int:
 static func finish(galaxy: Galaxy, order: Objective) -> void:
 	var board := galaxy.state.objectives
 	if not order.params.has("ended"):
-		var home := _home_of(galaxy, order)
-		var got_home := home != null and docked_at(galaxy, order) == home
-		var how := "charge is home" if got_home else "charge is gone" if home else "home is gone"
-		Log.log([order, " is over: its ", how], Log.MessageType.INFO)
-		board.set_params(order.id, {"ended": how, "got_home": got_home})
+		var how := _why_over(galaxy, order)
+		_end(galaxy, order, how, how == CHARGE_HOME, "Your escort goes home")
 	for id: int in order.claims.duplicate():
 		var pilot := galaxy.zones.character_by_pilot_id(id)
 		if pilot == null or pilot.is_player() or Engagement.pick_target(pilot) == null:
 			_send_home(galaxy, order, id)
-	_close_open_slots(board, order)
+	_close_open_slots(galaxy, order)
+
+
+## The player [param order]'s fighters escort sends them home (EscortRequest).
+static func dismiss(galaxy: Galaxy, order: Objective) -> void:
+	_end(galaxy, order, "charge needs it no more", true, "Your escort goes home")
+	finish(galaxy, order)
+
+
+## Marks [param order] ended, COMPLETED once its pilots are off it if it [param went_well],
+## and tells its charge's players, or who asked for it, [param text].
+static func _end(galaxy: Galaxy, order: Objective, how: String, went_well: bool, text: String) -> void:
+	Log.log([order, " is over: its ", how], Log.MessageType.INFO)
+	galaxy.state.objectives.set_params(order.id, {"ended": how, "got_home": went_well})
+	EscortRequest.tell_over(galaxy, order, text)
 
 
 ## Pilot [param pilot_id] leaves [param order] for good: home, if out flying.
 ## Nobody takes the place (owner). The last one out ends it.
 static func drop(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 	_send_home(galaxy, order, pilot_id)
-	_close_open_slots(galaxy.state.objectives, order)
+	_close_open_slots(galaxy, order)
 
 
 ## Pilot [param pilot_id]'s ship was destroyed (SpawnService): off any escort. Kept,
@@ -223,7 +264,7 @@ static func lost(galaxy: Galaxy, pilot_id: int) -> void:
 	for order in galaxy.state.objectives.claimed_by(pilot_id):
 		if order.type == Objective.Type.ESCORT:
 			galaxy.state.objectives.release(order.id, pilot_id)
-			_close_open_slots(galaxy.state.objectives, order)
+			_close_open_slots(galaxy, order)
 
 
 ## [param pilot_id] lets go of [param order] and goes home; with that gone, to the
@@ -247,10 +288,14 @@ static func _send_home(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 
 
 ## The places left by those who are gone go with them; with nobody left it is closed.
-static func _close_open_slots(board: ObjectiveBoard, order: Objective) -> void:
+static func _close_open_slots(galaxy: Galaxy, order: Objective) -> void:
+	var board := galaxy.state.objectives
 	if not order.claims.is_empty():
 		board.set_slots(order.id, order.claims.size())
-	elif order.params.get("got_home", false):
+		return
+	if order.params.has("asker") and not order.params.has("ended"):
+		_end(galaxy, order, "escorts are gone", false, "You have no escort left")
+	if order.params.get("got_home", false):
 		board.complete(order.id)
 	else:
 		board.cancel(order.id)

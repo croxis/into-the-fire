@@ -140,7 +140,7 @@ static func hold_at_docks(placed: Array[SpaceObject], tick: int) -> void:
 ## Whether [param ship], free, is placed as one docked at [param dock] would be.
 static func _was_at(ship: Ship, dock: CapitalDock) -> bool:
 	return ship.is_capital and ship.docking != null and not ship.is_docked() \
-			and _same_side(dock.station(), ship) and System.find_for(dock) == System.find_for(ship) \
+			and same_side(dock.station(), ship) and System.find_for(dock) == System.find_for(ship) \
 			and ship.docking.angle_to(dock) <= CapitalDocking.MAX_ANGLE_DEG \
 			and ship.docking.global_position.distance_to(dock.global_position) <= BUILT_AT_DOCK
 
@@ -208,13 +208,14 @@ static func side_refusal(carrier: Ship, ship: Ship) -> String:
 	# No side on either: only an unclaimed ship at an unclaimed carrier, as
 	# before (a pilot of no side couldn't sit in a side's ready room to leave).
 	if ship.is_capital or carrier.faction == null or ship.faction == null:
-		return "" if _same_side(carrier, ship) else "not on %s's side" % carrier.name
+		return "" if same_side(carrier, ship) else "not on %s's side" % carrier.name
 	if Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)):
 		return "hostile to %s" % carrier.name
 	return ""
 
 
-static func _same_side(carrier: Ship, ship: Ship) -> bool:
+## Whether [param ship] is, or passes for, a ship of [param carrier]'s side.
+static func same_side(carrier: Ship, ship: Ship) -> bool:
 	var a := carrier.faction
 	var b := ship.faction_to(a)
 	if a == null or b == null:

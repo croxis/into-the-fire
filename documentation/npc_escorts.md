@@ -1,13 +1,12 @@
 # NPC escorts
 
 How a station's fighters keep beside a ship until it is home. The owner decided the design on 2026-12-23 (GitLab
-#67 has every decision). Steps 1, 2 and 4, within one star system, are built. The code is in `ai/` (`escort_duty.gd`,
+#67 has every decision). Steps 1, 2, 4 and 5, within one star system, are built. The code is in `ai/` (`escort_duty.gd`,
 `tasks/escort/`, `trees/escort.tres`), and everything runs on the server.
 
 Not built yet:
 
 - step 3 (#69): through a gate and hyperspace in formation;
-- step 5 (#71): a player asks for an escort by comms;
 - ferrying fighters to another station (#72), parked.
 
 ## Who sends them
@@ -27,6 +26,24 @@ with its patrol of 3 out (owner, 2026-12-23); a world saved before that has 3 of
 Sandbox before #63 slice 4, nor from Babylon 5 before slice 3, so only the Testbox's Jovian stations send escorts yet.
 
 A player commanding the station gets the same, once a minute, unless they stop its cargo runs.
+
+## Asking for one
+
+A player at the helm targets a station or capital ship of their side (T), opens comms (C) and picks Request escort
+(`EscortRequest`, `Ship.request_escort`). The answer is a line on the HUD.
+
+- Free, and only for ships of its side (owner, 2026-12-23). No hostile need be remembered.
+- As with shuttles: doctrine's `escort_fighters` at most, and patrols and reinforcements come first.
+- Refused when the ship is more than 50 km away, in another system or docked, when nobody sits at the station's Command
+  console, when no fighter is free, and when the ship has an escort already.
+- A player who commands the station isn't asked: it is granted, and they are told.
+- Send escort home, in the same menu, ends it. So does docking at the station they came from, staying docked anywhere
+  else for 10 minutes, or flying that long with no player connected aboard (`IDLE_TICKS`), and being found hostile (a
+  blown cover).
+- One escort to a player: asking for another ship they fly sends the first home.
+
+The ship's players are told whose escort they have (`Ship.escort_from`) when they ask and each time it launches, so the
+menu knows which to offer. One who boards later isn't: asking again tells them.
 
 ## Trying one
 
@@ -51,6 +68,7 @@ pilots by place in the formation). `EscortDuty.post` picks the pilots and they c
 | The charge flies | Keep their places beside it (`KeepFormation`) |
 | It is docked, or within 3 km of a station's bay, its home's too | Hold off that station's bay (`WaitForCharge`) |
 | It docks at their home | They finish any fight, then dock too; the order is COMPLETED |
+| Its player sends them home | They finish any fight, then dock; the order is COMPLETED |
 | It is destroyed, or leaves the system | They finish any fight, then go home; the order is CANCELLED |
 | Their home is destroyed | The order is CANCELLED; they dock at the nearest carrier of their side |
 | One is shot down, or its hull is below the retreat line | It leaves the escort, and nobody takes its place |
@@ -92,4 +110,4 @@ one that is fighting. More than 8 km out it doesn't stop: they catch up. Only NP
 - An NPC pilot with orders never launches in a cargo ship (`ShipLaunch.choose_craft`): a Starfury that has flown docks
   behind the shuttles in the hangar's list. With no fighter left the pilot waits aboard.
 
-Tests: `test_commander_escort.gd`, `test_escort.gd`, `test_escort_flight.gd` (long flights), `test_escort_save.gd`.
+Tests: `test_commander_escort.gd`, `test_escort_request.gd`, `test_escort.gd`, `test_escort_flight.gd` (long flights), `test_escort_save.gd`.

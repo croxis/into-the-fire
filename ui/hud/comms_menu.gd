@@ -4,8 +4,8 @@ extends VBoxContainer
 ## player can say to their selected target (TargetSelector). For now: a carrier
 ## of their side, Request docking, or Cancel docking request once asked; the
 ## station or capital ship theirs is docked with, Go aboard and (the pilot)
-## Request departure; a jump
-## gate, Request jump (JumpGateControl; it opens itself if the server agrees);
+## Request departure; a station or capital ship of their side, Request escort or Send
+## escort home (the pilot; EscortRequest); a jump gate, Request jump (JumpGateControl; it opens itself if the server agrees);
 ## dumped cargo, Pick up (the pilot; DumpedCargo);
 ## anyone else, nothing to say. Pick an option by clicking it or its number key;
 ## C again closes it. Requests go to the server (Ship.request_docking,
@@ -14,7 +14,7 @@ extends VBoxContainer
 
 ## Emitted when an option is picked: its action ("request_docking",
 ## "cancel_docking", "request_departure", "request_crossing", "request_jump",
-## "pick_up_cargo") and the target it
+## "pick_up_cargo", "request_escort", "cancel_escort") and the target it
 ## is for.
 signal option_chosen(action: String, target: SpaceObject)
 
@@ -124,6 +124,10 @@ func _send(action: String, target: SpaceObject) -> void:
 			ship.request_docking.rpc_id(1)
 		"cancel_docking":
 			ship.cancel_docking.rpc_id(1)
+		"request_escort":
+			ship.request_escort.rpc_id(1)
+		"cancel_escort":
+			ship.cancel_escort.rpc_id(1)
 		"request_departure", "request_crossing":
 			var own := _speaker.current_ship if is_instance_valid(_speaker) else null
 			var docking := CapitalDocking.of_pair(own, ship)
@@ -152,6 +156,13 @@ static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]
 			out.append({"text": "Cancel docking request", "action": "cancel_docking"})
 		else:
 			out.append({"text": "Request docking", "action": "request_docking"})
+	if docking == null and target is Ship and own and own != target and DockingPolicy.piloted_by(me) == own:
+		var station := target as Ship
+		if own.escort_from == station.ship_id:
+			out.append({"text": "Send escort home", "action": "cancel_escort"})
+		elif (station.is_station or station.is_capital) and station.has_launch_bays() \
+				and station.faction and own.faction and DockingPolicy.same_side(station, own):
+			out.append({"text": "Request escort", "action": "request_escort"})
 	var gate: JumpGateControl = target.get_component(JumpGateControl) if target and own else null
 	if gate:
 		var drive: JumpDrive = target.get_component(JumpDrive)

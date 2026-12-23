@@ -198,6 +198,8 @@ How a ship appears and disappears on a client:
     `Console.take` checks side, rank and seats).
   - `Ship.request_docking` and `cancel_docking` (comms: for the ship the sender's character is aboard;
     `DockingPolicy.request_refusal` checks side, size and system, the deck queues or clears it).
+  - `Ship.request_escort` and `cancel_escort` (comms: no arguments; for the ship the sender flies.
+    `EscortRequest.refusal` checks its side, system and range, and that fighters are free).
   - `Ship.request_priority` (the captain's priority target: the sender must be aboard, seated at a
     console with a CommandCapability; the ID must be a ship this ship detects, or 0 to clear).
   - `DeckControlCapability.command` (the deck controller's buttons: only the player seated at that deck
