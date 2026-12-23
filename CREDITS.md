@@ -34,3 +34,5 @@ Four-pylon jumpgate by Yuri A. Parovin (freeware, non-commercial; credit Foundat
 Jupiter texture by https://www.solarsystemscope.com
 
 EA trading station, EA shuttle by B5X3 Mod https://www.moddb.com/mods/babylon-5-x3-mod
+
+Hyperspace Sound from I Found Her https://www.moddb.com/games/babylon-5-ive-found-her-danger-opportunity
