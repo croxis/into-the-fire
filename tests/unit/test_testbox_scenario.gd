@@ -120,6 +120,8 @@ func test_io_station_is_part_of_the_jovian_colonies_which_players_may_join() -> 
 	assert_not_null(earthforce, "Earthforce, for the moon stations' pilots")
 	if earthforce:
 		assert_eq(earthforce.parent_faction, factions.find_by_name("Earth Alliance"))
+		# Without one its pilots, on patrol or escorting, fight nobody and never retreat.
+		assert_not_null(earthforce.get_doctrine(), "its pilots fight")
 
 
 func test_a_jovian_colonies_player_may_start_at_io_or_a_moon_station() -> void:

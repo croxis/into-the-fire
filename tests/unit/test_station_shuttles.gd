@@ -3,8 +3,8 @@ extends GutTest
 ## 20-space hangar; each Jovian station starts with six cargo shuttles in it
 ## (three it keeps, three for sale: owner 2026-12-22, #35) and three pilots
 ## aboard to fly them (the commander will send them to buy and sell for the
-## station, a later slice); Io's starts with its patrol's three Starfuries and
-## six shuttles. A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
+## station, a later slice); Io's starts with its five
+## Starfuries and six shuttles. A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
 ## continued world has what it saved.
 
 const SHUTTLE := &"b5:ea_shuttle_cargo"
@@ -67,9 +67,9 @@ func test_each_jovian_station_starts_with_six_shuttles_and_three_pilots() -> voi
 			assert_eq(colonists.size(), 3, "%s: %s has a pilot for each" % [id, station_name])
 		var io := _station(galaxy, "Io Trade Station")
 		var io_kept := _kept(io)
-		assert_eq(io_kept.count(&"b5:aurora_starfury"), 3, "%s: Io's patrol fighters" % id)
+		assert_eq(io_kept.count(&"b5:aurora_starfury"), 5, "%s: Io's fighters" % id)
 		assert_eq(io_kept.count(SHUTTLE), 6, "%s: Io's shuttles" % id)
-		assert_eq(io_kept.size(), 9, "%s: nothing else at Io" % id)
+		assert_eq(io_kept.size(), 11, "%s: nothing else at Io" % id)
 		remove_child(galaxy)
 		galaxy.free()
 
@@ -88,24 +88,39 @@ func test_io_and_babylon_5_have_three_shuttle_pilots_each() -> void:
 		galaxy.free()
 
 
-func test_each_jovian_station_has_three_earthforce_starfuries_and_pilots() -> void:
-	# Owner, 2026-12-22: every station without Starfuries gets three, kept (not
-	# for sale), and three Earthforce pilots to fly its patrol. They are listed
+func test_each_moon_station_has_two_pilots_and_starfuries_more_than_its_patrol() -> void:
+	# Owner, 2026-12-23 (#70): patrols come first, so without them none is free to escort.
+	for id: StringName in [&"b5:testbox", &"b5:sandbox"]:
+		var galaxy := _world(id)
+		for station_name: String in JOVIAN + ["Io Trade Station"]:
+			var station := _station(galaxy, station_name)
+			var wing := "Io Wing" if station_name.begins_with("Io") else station_name.get_slice(" ", 0) + " Patrol"
+			var want := station.faction.get_doctrine().minimum_patrol_fighters + 2
+			assert_eq(galaxy.state.air_groups.pilots(station.ship_id, wing).size(), want, "%s: %s" % [id, wing])
+			assert_eq(_kept(station).count(&"b5:aurora_starfury"), want, "%s: %s" % [id, station_name])
+		remove_child(galaxy)
+		galaxy.free()
+
+
+func test_each_jovian_station_has_five_earthforce_starfuries_and_pilots() -> void:
+	# Owner, 2026-12-22: every station without Starfuries gets some, kept (not
+	# for sale), and as many Earthforce pilots: three for its patrol and, 2026-12-23, two
+	# to escort. They are listed
 	# before the shuttles, so a pilot launching for a patrol takes a Starfury.
 	for id: StringName in [&"b5:testbox", &"b5:sandbox"]:
 		var scenario := load(Content.path_of(id)) as Scenario
 		for entry in scenario.ships:
 			if entry.ship_name in JOVIAN:
-				assert_eq(entry.keep_in_stock.get(&"b5:aurora_starfury", 0), 3,
+				assert_eq(entry.keep_in_stock.get(&"b5:aurora_starfury", 0), 5,
 						"%s: %s keeps its Starfuries" % [id, entry.ship_name])
 		var galaxy := _world(id)
 		for station_name in JOVIAN:
 			var station := _station(galaxy, station_name)
-			assert_eq(_kept(station).count(&"b5:aurora_starfury"), 3, "%s: %s" % [id, station_name])
+			assert_eq(_kept(station).count(&"b5:aurora_starfury"), 5, "%s: %s" % [id, station_name])
 			var pilots := station.get_crew().filter(func(c: Character) -> bool:
 				return galaxy.state.air_groups.wing_of(c.pilot_id) != "" \
 						and c.faction.resource_name == "Earthforce")
-			assert_eq(pilots.size(), 3, "%s: %s's Earthforce pilots" % [id, station_name])
+			assert_eq(pilots.size(), 5, "%s: %s's Earthforce pilots" % [id, station_name])
 			if pilots.is_empty():
 				continue
 			assert_eq(pilots[0].wing_carrier_id, station.ship_id,
@@ -130,4 +145,4 @@ func test_a_continued_world_is_not_stocked_again() -> void:
 	assert_true(back.continue_world(WorldSave.load_from(store)))
 	var kept := _kept(_station(back, "Europa Trade Station"))
 	assert_eq(kept.count(SHUTTLE), 6, "the saved six shuttles, not twelve")
-	assert_eq(kept.size(), 9, "and its three Starfuries, not six")
+	assert_eq(kept.size(), 11, "and its five Starfuries, not ten")

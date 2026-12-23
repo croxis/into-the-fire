@@ -99,8 +99,8 @@ func test_the_sandbox_and_testbox_have_it_by_the_gate_at_io() -> void:
 		if found.is_empty():
 			continue
 		var entry: ScenarioShip = found[0]
-		assert_eq(entry.crew.filter(func(c: ScenarioCrew) -> bool: return c.wing != "").size(), 6,
-				"three fighter pilots, three for the shuttles (#63)")
+		assert_eq(entry.crew.filter(func(c: ScenarioCrew) -> bool: return c.wing != "").size(), 8,
+				"five fighter pilots, three for the shuttles (#63)")
 		assert_eq(entry.crew.filter(func(c: ScenarioCrew) -> bool: return not c.console.is_empty()).size(), 2)
 		var bodies := load("res://systems/sol/sol.tres") as CelestialSystem
 		var ephemeris := Ephemeris.new(bodies)
