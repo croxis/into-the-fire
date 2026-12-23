@@ -74,6 +74,20 @@ func test_each_jovian_station_starts_with_six_shuttles_and_three_pilots() -> voi
 		galaxy.free()
 
 
+func test_io_and_babylon_5_have_three_shuttle_pilots_each() -> void:
+	# Owner, 2026-12-23 (#63): for the shuttles they keep, besides their fighter pilots.
+	for id: StringName in [&"b5:testbox", &"b5:sandbox"]:
+		var galaxy := _world(id)
+		var b5 := galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5") as Ship
+		for place: Array in [[_station(galaxy, "Io Trade Station"), "Io Cargo Flight"], [b5, "B5 Cargo Flight"]]:
+			var pilots := galaxy.state.air_groups.pilots(place[0].ship_id, place[1])
+			assert_eq(pilots.size(), 3, "%s: %s" % [id, place[1]])
+			assert_eq(CommanderCargo.fleet_limit(place[0]), 3, "%s: %s" % [id, place[1]])
+			assert_not_null(place[0].get_component(CargoDesk))
+		remove_child(galaxy)
+		galaxy.free()
+
+
 func test_each_jovian_station_has_three_earthforce_starfuries_and_pilots() -> void:
 	# Owner, 2026-12-22: every station without Starfuries gets three, kept (not
 	# for sale), and three Earthforce pilots to fly its patrol. They are listed

@@ -341,7 +341,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 			break
 	var groups := world.state.air_groups
 	assert_eq(groups.wings(b5_ship.ship_id),
-			PackedStringArray(["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]))
+			PackedStringArray(["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing", "B5 Cargo Flight"]))
 	for fighter in fighters:
 		var pilot: Character = fighter.get_crew()[0]
 		# By ID: node names can't hold "." (Susan B. Anntonny's reads "Susan B_").
@@ -349,7 +349,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 				"%s is in Babylon 5's air group" % pilot.name)
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 7, "its other 4 pilots, the commander, Eekvonova and Lt Mara Okafor stay aboard")
+	assert_eq(staff.size(), 10, "its other 4 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor stay aboard")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:

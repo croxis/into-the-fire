@@ -532,7 +532,7 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 		if ship.content_id in [&"b5:ea_trade_station", &"b5:hyperion"]:
 			continue  # Their own wings: test_station_shuttles.gd, and the Hyperion's below.
 		for crew in ship.crew:
-			if crew.wing:
+			if crew.wing and crew.wing != "B5 Cargo Flight":  # Shuttle pilots: test_station_shuttles.gd.
 				assert_eq(ship.content_id, &"b5:babylon_5", "%s is aboard Babylon 5" % crew.name)
 				assert_eq(crew.faction, "", "%s is in the ship's faction" % crew.name)
 				wings.get_or_add(crew.wing, []).append(crew.name)

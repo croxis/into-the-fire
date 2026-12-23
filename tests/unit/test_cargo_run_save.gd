@@ -108,3 +108,45 @@ func test_a_run_goes_on_after_a_restart_aboard_and_in_flight() -> void:
 	assert_eq(_market(other).stock(FOOD), before + int(run.params.sold))
 	assert_gt(int(run.params.sold), 0)
 	assert_eq(_market(home).fund().balance, fund + int(run.params.earned))
+
+
+func test_a_station_sends_no_more_than_its_fleet_after_a_restart() -> void:
+	# The commander counts the orders, which are saved, and the shuttles away stay kept (slice 2).
+	var galaxy := _world()
+	var home := _station(galaxy, "Io")
+	home.cargo.set_target(&"b5:water", 100_000)
+	home.cargo.add(&"b5:water", 90_000)  # Work for all of them.
+	(_market(_station(galaxy, "Ganymede"))).hold.set_target(&"b5:water", 100_000)
+	galaxy.state.economy.ledger.mint(_market(_station(galaxy, "Ganymede")).fund(), 1_000_000, "test")
+	for o in CommanderCargo.runs_of(galaxy, home):
+		galaxy.state.objectives.cancel(o.id)
+	var ids: Array[int] = []
+	for i in 5:
+		var run := CommanderCargo.send_one(galaxy, 0, home)
+		if run:
+			ids.append(run.id)
+	assert_eq(ids.size(), 3)
+	var id := galaxy.state.objectives.get_objective(ids[0]).assignee_id
+	TakeOrders.claim(galaxy.zones.character_by_pilot_id(id), galaxy)
+	assert_true(_think(galaxy, id), "loaded")
+	assert_eq(CrewOrders.launch_for_orders(galaxy.zones.character_by_pilot_id(id), galaxy), "")
+	galaxy.zones.character_by_pilot_id(id).current_ship.is_spawning = false
+	assert_eq(CargoRun.away_from(home, &"b5:ea_shuttle_cargo"), 1)
+
+	galaxy = _restart(galaxy, 1000)
+	home = _station(galaxy, "Io")
+	assert_eq(CommanderCargo.runs_of(galaxy, home).size(), 3)
+	assert_eq(CommanderCargo.fleet_limit(home), 3, "from the scenario, at every boot")
+	assert_null(CommanderCargo.send_one(galaxy, 0, home))
+	assert_eq(CargoRun.away_from(home, &"b5:ea_shuttle_cargo"), 1)
+
+
+func test_an_order_from_before_craft_type_still_runs() -> void:
+	var galaxy := _world()
+	var home := _station(galaxy, "Ganymede")
+	var pilot := CargoRun.free_pilot(galaxy, home)
+	var run := CargoRun.assign(galaxy, 0, home, pilot, home, _station(galaxy, "Callisto"), FOOD, 50)
+	run.params.erase("craft_type")
+	assert_eq(CargoRun.away_from(home, &"b5:ea_shuttle_cargo"), 0)
+	TakeOrders.claim(pilot, galaxy)
+	assert_true(_think(galaxy, pilot.pilot_id))

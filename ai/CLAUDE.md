@@ -12,7 +12,7 @@ an AI pilot flies the helm.
 
 `roles/command.tres`, on the Command capability: whoever sits at a Command console as an NPC (Babylon 5's
 `StationCommand`). Once a second: `AssessThreat`, `EvaluateFighterNeed` (doctrine), `PostPatrolObjective`,
-`PostInterceptObjectives`, `PostHyperspacePatrol`, `PostReinforcements`. The logic is in classes without nodes (`ThreatAssessment`,
+`PostInterceptObjectives`, `PostHyperspacePatrol`, `PostReinforcements`, `SendCargoRuns` (every 10 s). The logic is in classes without nodes (`ThreatAssessment`,
 `CommanderPatrol`, `CommanderIntercept`, `CommanderReinforce`); the tasks are thin.
 
 - Only last known positions are used, never a contact's real one (fog of war).
@@ -54,9 +54,10 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 
 ## Cargo runs
 
-A station's pilot trades with one of its own shuttles (#63, slice 1): `CargoRun` holds the rules, the CARGO_RUN
-order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies. Nobody picks runs yet: host
-command `npc_cargo`. Slices, failures and traps: `documentation/npc_cargo_runs.md`.
+A station's pilot trades with one of its own shuttles (#63): `CargoRun` holds the rules, the CARGO_RUN
+order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies. `CommanderCargo` picks runs by
+profit an hour; `CargoDesk` (a station's component) also does under a player, with their off switch. Owner's
+decisions, slices, failures and traps: `documentation/npc_cargo_runs.md`.
 
 ## Escorts
 

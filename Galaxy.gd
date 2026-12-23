@@ -176,6 +176,9 @@ func _ready():
 	life_support.clock = func() -> float: return float(economy_tick.slot_tick) / NetworkTime.tickrate
 	economy_tick.zone_ticked.connect(life_support.run_zone)
 	economy_tick.zone_ticked.connect(hangar_upkeep.run_zone)
+	economy_tick.zone_ticked.connect(func(zone: Node, _seconds: float) -> void:
+			MarketMemory.observe(self, zone)
+			CargoDesk.run_zone(self, zone))
 	add_child(freeze_guard)
 	add_child(saver)
 	add_child(absent)

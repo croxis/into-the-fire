@@ -144,7 +144,8 @@ func test_babylon_5s_air_group_is_four_empty_wings_players_pick_from() -> void:
 	assert_not_null(b5)
 	if b5 == null:
 		return
-	assert_eq(galaxy.state.air_groups.wings(b5.ship_id), PackedStringArray(WINGS))
+	assert_eq(galaxy.state.air_groups.wings(b5.ship_id), PackedStringArray(WINGS + ["B5 Cargo Flight"]),
+			"and its shuttle pilots, who are NPCs (#63)")
 	for wing in WINGS:
 		assert_eq(galaxy.state.air_groups.pilots(b5.ship_id, wing), [] as Array[int], wing)
 

@@ -55,7 +55,9 @@ static func assign(galaxy: Galaxy, issuer_id: int, home: Ship, pilot: Character,
 		"buy_limit": int(limits.get("buy_limit", 0)),
 		"sell_floor": int(limits.get("sell_floor", 0)),
 		"step": Step.BUY,
-		"craft_id": 0,  # The shuttle's ship ID, once picked.
+		"craft_id": 0,  # The shuttle's ship ID, once picked, and its content ID.
+		"craft_type": "",
+		"due": int(limits.get("due", 0)),  # What it expects to pay or be paid (CommanderCargo).
 		"sold": 0,  # Units brought to `to`, and the fund's credits so far.
 		"spent": 0,
 		"earned": 0,
@@ -84,7 +86,30 @@ static func refusal(galaxy: Galaxy, home: Ship, pilot: Character, from: Ship, to
 		return "no pilot of the station's own aboard"
 	if _is_busy(pilot, galaxy):
 		return "%s has orders" % pilot.name
-	return "" if _pick_craft(galaxy, home, pilot, good_id) else "no shuttle free"
+	return "" if room_for(galaxy, home, pilot, good_id) > 0 else "no shuttle free"
+
+
+## The units of [param good_id] that fit in the shuttle [param pilot] would take
+## from [param home] (_pick_craft); 0 when none is free.
+static func room_for(galaxy: Galaxy, home: Ship, pilot: Character, good_id: StringName) -> int:
+	var record := _pick_craft(galaxy, home, pilot, good_id, true)
+	if record == null:
+		return 0
+	var cargo := StoredHold.hold_of(record)
+	var room := cargo.units_that_fit(good_id)
+	cargo.free()
+	return room
+
+
+## Of [param station]'s own ships of type [param content_id], how many are away on
+## a run: not in its hangars, but it keeps them (ShipSales).
+static func away_from(station: Ship, content_id: StringName) -> int:
+	var out := 0
+	for o in station.galaxy.state.objectives.all():
+		if o.type == Objective.Type.CARGO_RUN and o.params.anchor_ship_id == station.ship_id \
+				and StringName(o.params.get("craft_type", "")) == content_id and craft_in(station, o) == null:
+			out += 1
+	return out
 
 
 ## A pilot of [param home]'s air group aboard it with no orders, its own
@@ -225,9 +250,11 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 		if record:
 			if record.object_id == 0:
 				record.object_id = galaxy.ids.next_ship()
-			galaxy.state.objectives.set_params(run.id, {"craft_id": record.object_id})
+			galaxy.state.objectives.set_params(run.id, {"craft_id": record.object_id,
+					"craft_type": String(record.content_id)})
 	if record == null:
 		_end(galaxy, run, false, "no shuttle at " + at.name)
+		_bring_home(character, home)
 		return true
 	var next := destination(galaxy, run)
 	if next == null:
@@ -248,6 +275,19 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 				_market(home).move_own(record, run.params.good, _units_in(record, run), true)
 			_end(galaxy, run, int(run.params.sold) > 0, "")
 	return true
+
+
+## Server: [param character], left without a shuttle at another station, is back
+## aboard [param home]: a passenger on some flight nobody sees, or they could never
+## fly again. They stay where they are when home is gone or full.
+static func _bring_home(character: Character, home: Ship) -> void:
+	var at := character.current_ship
+	if home == null or at == home or not home.has_crew_room():
+		return
+	Log.log([character.name, " goes home from ", at.name, " as a passenger"], Log.MessageType.INFO)
+	home.spawn_crew(character.serialize())
+	at.get_node("Crew").remove_passenger(character)
+	character.queue_free()
 
 
 ## [param run]'s shuttle in one of [param station]'s hangars, or null.
@@ -312,12 +352,20 @@ static func _end(galaxy: Galaxy, run: Objective, done: bool, why: String) -> voi
 
 ## The stored ship of [param home]'s own that [param pilot] takes for a run:
 ## the one with the most room for [param good_id], the oldest on a tie; null for
-## none. Never a visitor's or a private one, nor one another run has.
-static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: StringName) -> ObjectRecord:
+## none. Never a visitor's or a private one, nor one another run has. With
+## [param spare], for a new order: also null when other pilots with orders, who
+## haven't taken theirs yet, need every one there is.
+static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: StringName,
+		spare := false) -> ObjectRecord:
 	var taken := {}
+	var waiting := 0
+	var free := 0
 	for o in galaxy.state.objectives.all():
 		if o.type == Objective.Type.CARGO_RUN:
 			taken[int(o.params.craft_id)] = true
+			if o.params.anchor_ship_id == home.ship_id and int(o.params.craft_id) == 0 \
+					and o.assignee_id != pilot.pilot_id:
+				waiting += 1
 	var best: ObjectRecord = null
 	var best_room := 0
 	for hangar in ShipStorage.all_of(home):
@@ -330,10 +378,11 @@ static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: S
 			var cargo := StoredHold.hold_of(record)
 			var room := cargo.units_that_fit(good_id)
 			cargo.free()
+			free += 1
 			if room > best_room:
 				best = record
 				best_room = room
-	return best
+	return null if spare and free <= waiting else best
 
 
 static func _units_in(record: ObjectRecord, run: Objective) -> int:

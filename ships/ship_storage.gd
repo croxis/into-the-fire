@@ -250,6 +250,27 @@ func launched(ship: Ship) -> void:
 	# Bound to the ID, never the ship: the signal fires as the ship is freed.
 	if not ship.destroyed.is_connected(_on_based_lost):
 		ship.destroyed.connect(_on_based_lost.bind(ship.ship_id))
+	var home := _home_of(ship)
+	if home and home != self and not home._based_out.has(ship.ship_id):
+		home.launched(ship)
+
+
+## The hangar at [param ship]'s home base that takes it, or null. A ship launched
+## from a station it was visiting (a shuttle on its way back from a cargo run,
+## #63) is its home's again: that gave its space up when it docked here (store),
+## and now keeps one, so it can come home, and is replaced if lost.
+func _home_of(ship: Ship) -> ShipStorage:
+	var here := SpaceObject.owning(self)
+	if here == null or here.galaxy == null or ship.ownership == null or ship.ownership.is_private() \
+			or ship.ownership.home_id in [0, here.ship_id]:
+		return null
+	for system in here.galaxy.zones.systems():
+		for other in system.get_ships():
+			if other.ship_id == ship.ownership.home_id and not other.is_queued_for_deletion():
+				for hangar in all_of(other):
+					if hangar.takes(ship):
+						return hangar
+	return null
 
 
 func _on_based_lost(object: SpaceObject, ship_id: int) -> void:

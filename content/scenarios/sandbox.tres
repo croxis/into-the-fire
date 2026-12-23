@@ -128,12 +128,30 @@ name = "Lt Mara Okafor"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
+[sub_resource type="Resource" id="Resource_b5shuttle1"]
+script = ExtResource("5_tgw0d")
+name = "Ens Petra Novak"
+rank = "Ensign"
+wing = "B5 Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_b5shuttle2"]
+script = ExtResource("5_tgw0d")
+name = "Ens Hassan Rahimi"
+rank = "Ensign"
+wing = "B5 Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_b5shuttle3"]
+script = ExtResource("5_tgw0d")
+name = "Ens Chloe Bennett"
+rank = "Ensign"
+wing = "B5 Cargo Flight"
+
 [sub_resource type="Resource" id="Resource_4jxjt"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:babylon_5"
 system = &"b5:ran"
 faction = "Babylon 5"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3")])
 rails_body = &"babylon_5"
 market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000})
 market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100})
@@ -254,6 +272,24 @@ name = "Lt Keiko Tanaka"
 rank = "Lieutenant"
 wing = "Io Wing"
 
+[sub_resource type="Resource" id="Resource_ioshuttle1"]
+script = ExtResource("5_tgw0d")
+name = "Ens Marta Kowalski"
+rank = "Ensign"
+wing = "Io Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_ioshuttle2"]
+script = ExtResource("5_tgw0d")
+name = "Ens Idris Okoye"
+rank = "Ensign"
+wing = "Io Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_ioshuttle3"]
+script = ExtResource("5_tgw0d")
+name = "Ens Sofia Lindqvist"
+rank = "Ensign"
+wing = "Io Cargo Flight"
+
 [sub_resource type="Resource" id="Resource_iostation"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:ea_trade_station"
@@ -261,7 +297,7 @@ ship_name = "Io Trade Station"
 system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 200, 0)
 faction = "Jovian Colonies"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3"), SubResource("Resource_ioshuttle1"), SubResource("Resource_ioshuttle2"), SubResource("Resource_ioshuttle3")])
 rails_body = &"io_station"
 market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 200})
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})

@@ -38,7 +38,8 @@ static func offers(station: Ship) -> Array[Dictionary]:
 	var ids := stock.keys()
 	ids.sort()
 	for id: StringName in ids:
-		var available: int = stock[id] - int(station.keep_in_stock.get(id, 0))
+		# Those away on cargo runs are kept ones, so the extra ones stay for sale (#63).
+		var available: int = stock[id] - maxi(int(station.keep_in_stock.get(id, 0)) - CargoRun.away_from(station, id), 0)
 		if available > 0:
 			out.append({"content_id": id, "available": available, "price": HangarUpkeep.replacement_price(id)})
 	return out

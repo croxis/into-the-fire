@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://cgj2uvfuw43du" path="res://ai/tasks/command/post_intercept_objectives.gd" id="4_intercept"]
 [ext_resource type="Script" uid="uid://d0evcc63ngduq" path="res://ai/tasks/command/post_hyperspace_patrol.gd" id="5_hs_patrol"]
 [ext_resource type="Script" uid="uid://bw1pgy1bjo6kv" path="res://ai/tasks/command/post_reinforcements.gd" id="6_reinforce"]
+[ext_resource type="Script" uid="uid://dn2xi8gvuqprh" path="res://ai/tasks/command/send_cargo_runs.gd" id="7_cargo"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_rl4ap"]
 
@@ -27,12 +28,15 @@ script = ExtResource("5_hs_patrol")
 [sub_resource type="BTAction" id="BTAction_reinforce"]
 script = ExtResource("6_reinforce")
 
+[sub_resource type="BTAction" id="BTAction_cargo"]
+script = ExtResource("7_cargo")
+
 [sub_resource type="BTWait" id="BTWait_think"]
 custom_name = "Think again in 1 s"
 
 [sub_resource type="BTSequence" id="BTSequence_ah7gn"]
 custom_name = "Maintain Patrol"
-children = [SubResource("BTAction_threat"), SubResource("BTAction_need"), SubResource("BTAction_post"), SubResource("BTAction_intercept"), SubResource("BTAction_hs_patrol"), SubResource("BTAction_reinforce"), SubResource("BTWait_think")]
+children = [SubResource("BTAction_threat"), SubResource("BTAction_need"), SubResource("BTAction_post"), SubResource("BTAction_intercept"), SubResource("BTAction_hs_patrol"), SubResource("BTAction_reinforce"), SubResource("BTAction_cargo"), SubResource("BTWait_think")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_rl4ap")

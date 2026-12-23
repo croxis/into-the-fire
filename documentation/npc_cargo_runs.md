@@ -1,19 +1,69 @@
 # NPC cargo runs
 
 How a space station's NPC pilots carry goods to and from other stations in the station's own shuttles. GitLab issue
-#63, planned in 7 slices; slice 1, one run within one star system, is built. The code is in `ai/` (`cargo_run.gd`,
-`tasks/cargo/`, `trees/cargo_run.tres`), and everything runs on the server.
+#63, planned in 7 slices. Built: slice 1, one run within one star system, and slice 2, commanders who choose the runs.
+The code is in `ai/` (`commander_cargo.gd`, `cargo_desk.gd`, `cargo_run.gd`, `tasks/cargo/`, `trees/cargo_run.tres`)
+and `economy/market_memory.gd`, and everything runs on the server.
 
 Not built yet:
 
-- slice 2: a commander picks runs by profit, and buys lost shuttles again;
 - slice 3: runs through hyperspace;
 - slice 4: a long-distance autopilot;
 - slice 5: running from threats;
 - slice 6: freighters, which dock as capital ships;
 - slice 7: escorts (`npc_escorts.md`; a commander sends none yet).
 
-## Trying one
+## Who sends them
+
+A station's commander, about every 10 seconds, sends one shuttle on the run that earns most an hour
+(`CommanderCargo`). In the Testbox the first leave as soon as the game starts: watch the server's log for "sends".
+
+- **Profit** is the price difference between the two stations, home's own price included, over the time out and back at
+  250 m/s. Under 500 credits nobody flies (`MIN_PROFIT`). Prices move while a shuttle flies, so each run carries a
+  limit: it never sells for less than the goods are worth at home, nor buys for more.
+- **How many**: no more out than the cargo ships the station keeps (`keep_in_stock`: 3). Counted from the orders, so it
+  holds after a save. Shuttles away count as kept, so the extra ones stay for sale.
+- **Goods on the way**, any of its side's, count as already gone and arrived, and what they will cost as already spent:
+  two shuttles don't fill one shortage, nor count on the same money.
+- **Only trips under 2 hours** (`MAX_TRIP`): in the Sandbox a moon would take weeks before slice 4. So nobody flies
+  cargo in the Sandbox yet, nor from Babylon 5, which has no other station in its system before slice 3.
+- **A lost shuttle** is bought again by its home at hull price (`HangarUpkeep`), once its fund can pay. That includes one
+  lost on the way back: home keeps a space for it again as soon as it launches there. One destroyed in the other
+  station's hangar, with that station, is not replaced.
+- **A pilot whose shuttle was taken** at the other station is home again at once, as a passenger nobody sees.
+
+Owner's decisions, 2026-12-23:
+
+| Question | Answer |
+| --- | --- |
+| Which pilots | Anyone free in the station's air group, patrol pilots too: the first order decides |
+| How much of its fund | All of it: no reserve, not even for a new shuttle |
+| What it knows | Its own side's markets as they are now (allies' too, once there is diplomacy); a neutral's as its side's sensors last saw it, as in X4 (`MarketMemory`; not saved) |
+| A player in command | Runs go on, with a switch at the Command console ("NPC cargo runs", `CargoDesk`) |
+
+The switch lasts while that player commands: the next NPC commander starts runs again. A save from before slice 2 has no
+shuttle pilots at Io and Babylon 5; Io's fighter pilots fly its cargo when no patrol wants them.
+
+Babylon 5's shuttle pilots have no cargo to fly yet, so they fly its patrols. In the Testbox, where it had no NPC
+pilots before, that puts three of its Starfuries out at the start. Players there also see "B5 Cargo Flight" among the
+wings to join.
+
+### What a day does to the stations
+
+Measured 2026-12-23: 24 hours of the Testbox's markets with the game's own code, each flight replaced by its duration.
+
+| Fund after 24 h | No shuttles | With shuttles |
+| --- | --- | --- |
+| Io | 55,630 | 96,219 |
+| Europa | 9 | 4 |
+| Ganymede | 27 | 42 |
+| Callisto | 32,188 | 1,572 |
+
+38 runs in all, 15 of them in the first 4 hours. Trade slows because the buyers are broke: a moon sells its goods to its
+station for as long as the station can pay (`PlanetMarket`), so Europa and Ganymede are nearly always broke within
+hours, shuttles or not, and seldom able to buy a lost shuttle again. Money piles up at Io.
+
+## Trying one by hand
 
 On the host's console (the ` key, with `--testserver`):
 
@@ -74,13 +124,11 @@ how it went.
   longer to line up for it.
 - Measure nearness to a station's bay, not its middle: at Babylon 5 they are 3.9 km apart.
 
-## For slice 2
+## For slice 3 (hyperspace)
 
-- `CargoRun.free_pilot` and `CargoRun.assign` are all a commander needs. `limits` (`buy_limit`, `sell_floor`, credits
-  a unit) protect a run from prices that move while it flies.
-- A station's own faction's pilots are listed first and take its patrols, so cargo runs may find only the others free,
-  and a patrol may find none. Decide who is kept for cargo.
-- A pilot can be left behind: at the other station when someone takes the shuttle there, or in space when home and
-  the other station are both gone. Nothing sends them home, and they can't be given another run.
-- A shuttle stored at another station gives up its place in its home hangar meanwhile. `HangarUpkeep` doesn't replace
-  one lost on the way back.
+- `CommanderCargo.best_run` looks only in the station's own system, and `CargoRun` finds its stations by one `system`
+  parameter. Both need a system for each end.
+- `trip_seconds` is a straight line at cruise speed. Through the gates it must count each leg, and `MAX_TRIP` decides
+  what is too far.
+- `MarketMemory` already knows an own-side market in any system.
+- A pilot left in space when home and the other station are both gone still has nowhere to go.
