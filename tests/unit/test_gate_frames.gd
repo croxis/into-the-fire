@@ -112,6 +112,20 @@ func test_sols_gate_has_a_100_km_frame_moving_round_io() -> void:
 	assert_almost_eq(relative.length(), 1151.0, 5.0, "what stopping relative to Io cost")
 
 
+## The trade stations ride Sol's gate 50-71 km off, so their 100 km frames reach
+## past the gate's. Out there a ship fell into Io's frame, 1.15 km/s off.
+func test_a_station_riding_sols_gate_keeps_its_frame_past_the_gates() -> void:
+	var sol := Ephemeris.new(load(Content.path_of(&"b5:sol")) as CelestialSystem)
+	var gate := sol.position_of(&"jump_gate", 0.0)
+	for id: StringName in [&"io_station", &"europa_station_at_gate", &"ganymede_station_at_gate",
+			&"callisto_station_at_gate"]:
+		var station := sol.position_of(id, 0.0)
+		var outward := (station - gate).normalized()
+		assert_eq(sol.reference_body_at(station + outward * 90.0 * KM, 0.0), id)
+		assert_eq(FrameShift.choose_body(sol, id, station + outward * 105.0 * KM, 0.0), id, "leaving, a little longer")
+		assert_eq(FrameShift.choose_body(sol, id, station + outward * 115.0 * KM, 0.0), &"io")
+
+
 func test_a_ship_out_of_sols_gate_is_stopped_relative_to_the_gate() -> void:
 	var sol := Ephemeris.new(load(Content.path_of(&"b5:sol")) as CelestialSystem)
 	var t := System.seconds_at(600.0)

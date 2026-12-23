@@ -144,7 +144,8 @@ func soi_body_at(position: Vector3, t: float) -> StringName:
 ## point, else the SOI body itself. Frames nest: a body riding one that has a
 ## frame (a gate beside a station) may have its own, and of all the frames
 ## holding the point the nearest body's wins (so beside the station it is the
-## station's, though the gate's frame reaches past it).
+## station's, though the gate's frame reaches past it). A riding body's frame
+## counts where it reaches past its parent's too (the stations by Sol's gate).
 func reference_body_at(position: Vector3, t: float) -> StringName:
 	var soi := soi_body_at(position, t)
 	if soi == &"":
@@ -156,13 +157,11 @@ func reference_body_at(position: Vector3, t: float) -> StringName:
 		var child: CelestialBody = open.pop_back()
 		if child.reference_radius_km <= 0.0:
 			continue
+		open.append_array(_children.get(child.id, []))  # Their frames may reach past this one's.
 		var distance := position.distance_to(position_of(child.id, t))
-		if distance >= child.reference_radius_km * 1000.0:
-			continue
-		if distance < nearest:
+		if distance < child.reference_radius_km * 1000.0 and distance < nearest:
 			found = child.id
 			nearest = distance
-		open.append_array(_children.get(child.id, []))  # Frames inside this one.
 	return found
 
 
