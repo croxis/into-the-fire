@@ -83,6 +83,7 @@ camera_path = NodePath("Camera3DBridge")
 ship_class = "Raider Carrier"
 is_capital = true
 has_spawn_points = true
+sells_ships = true
 launch_ship_id = &"b5:raider_fighter"
 sensor = SubResource("Resource_sensor")
 small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1")])
@@ -204,6 +205,7 @@ shape = SubResource("BoxShape3D_bay")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -500)
 
 [node name="Bridge" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" instance=ExtResource("7_bridge")]
+min_rank = 3
 priority = 10
 camera_path = NodePath("../../Camera3DBridge")
 other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
@@ -212,12 +214,13 @@ other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 ship = NodePath("../../..")
 
 [node name="Helm" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" instance=ExtResource("8_helm")]
+min_rank = 2
 priority = 8
 camera_path = NodePath("../../Camera3DBridge")
 other_cameras = Array[NodePath]([NodePath("../../Camera3DChase")])
 
 [node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" instance=ExtResource("9_deck")]
-min_rank = 0
+min_rank = 2
 
 [node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" instance=ExtResource("10_ready")]
 

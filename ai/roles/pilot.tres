@@ -10,6 +10,7 @@
 [ext_resource type="BehaviorTree" uid="uid://cnowm8vxnu6de" path="res://ai/trees/fight.tres" id="10_fight_tree"]
 [ext_resource type="Script" uid="uid://onna0jcy0mpf" path="res://ai/tasks/reinforce/has_reinforce_order.gd" id="11_reinforce"]
 [ext_resource type="BehaviorTree" uid="uid://c4reinf0rce1h" path="res://ai/trees/reinforce.tres" id="12_reinforce_tree"]
+[ext_resource type="Script" uid="uid://b0pg1cupkoqw7" path="res://ai/tasks/crew/keep_off_beacons.gd" id="13_keep_off"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -87,9 +88,12 @@ subtree = ExtResource("9_fly_tree")
 custom_name = "Fly orders (claim again every second, while flying)"
 children = [SubResource("BTDecorator_claim"), SubResource("BTSubtree_fly")]
 
+[sub_resource type="BTAction" id="BTAction_keep_off"]
+script = ExtResource("13_keep_off")
+
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
-custom_name = "Fight, else travel, else patrol hyperspace, else reinforce, else fly orders"
-children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_reinforce"), SubResource("BTDynamicSequence_orders")]
+custom_name = "Fight, else travel, else patrol hyperspace, else reinforce, else fly orders, else (a capital in hyperspace) keep station"
+children = [SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_reinforce"), SubResource("BTDynamicSequence_orders"), SubResource("BTAction_keep_off")]
 
 [sub_resource type="BTSequence" id="BTSequence_pilot"]
 custom_name = "Pilot"

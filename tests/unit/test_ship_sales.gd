@@ -322,6 +322,7 @@ func test_the_ready_room_hud_buys_the_offer_picked() -> void:
 func test_a_hostile_visitor_may_not_buy() -> void:
 	var b5 := _b5()
 	var raider := _player(b5, 10000, "Raiders")
+	raider.cover_faction_id = 0  # Known for a Raider: they start here under cover (UndercoverStart).
 	assert_eq(ShipSales.buy(b5, raider, SHUTTLE, false), "hostile")
 
 

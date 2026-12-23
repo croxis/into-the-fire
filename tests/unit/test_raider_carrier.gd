@@ -306,7 +306,9 @@ func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
 	var beam := (ran - sol).normalized()
 	var from_sol := ship.global_position - sol
 	assert_between((from_sol - beam * from_sol.dot(beam)).length(), 3000.0, 3674.0, "out of sight of the beam, but it feels it")
-	assert_eq(hyperspace.calm_at(ship.global_position), 0.0, "no current carries it off")
+	# Out of the 15 km the gate opens at, or its own ships could never open it (owner, 2026-12-22; test_keep_station.gd).
+	assert_almost_eq(from_sol.length(), 18_000.0, 50.0)
+	assert_not_null((ship.get_node("Consoles/Helm") as Console).occupant, "a helmsman holds it there")
 	var picked := ShipLaunch.pick_craft(ship, ship.spawn_crew(Character.pilot_data("Raider 2", ship.faction_id, 0, galaxy.ids.next_pilot())))
 	assert_not_null(picked.get("record"), "a Raider may take one: %s" % picked)
 	if picked.get("record"):

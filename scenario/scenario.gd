@@ -46,6 +46,10 @@ extends Resource
 ## 2026-12-16: Testbox).
 ## Off: the server puts them in the smallest (the Sandbox).
 @export var players_pick_wing := false
+## Factions whose players may also start under cover at another side's trade
+## stations (UndercoverStart), and the ship they are lent there: faction name ->
+## ship content ID (owner, 2026-12-22: the Sandbox's Raiders).
+@export var undercover_starts: Dictionary[String, StringName] = {}
 ## What happens to a destroyed ship's crew (SpawnService.rules); empty for
 ## the default, respawning aboard the nearest own-side carrier.
 @export var respawn: RespawnRules

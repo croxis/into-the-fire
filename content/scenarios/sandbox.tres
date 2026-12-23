@@ -50,7 +50,8 @@ spend_approval_over = 1000
 [sub_resource type="Resource" id="Resource_raid1"]
 script = ExtResource("1_aa56t")
 name = "Raiders"
-ranks = null
+accept_players = true
+ranks = PackedStringArray("Recruit", "Raider", "Lieutenant", "Captain")
 relations = Dictionary[String, int]({
 "Earth Alliance": -10
 })
@@ -516,13 +517,21 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3, &"b5:ea_s
 [sub_resource type="Resource" id="Resource_raidercaptain"]
 script = ExtResource("5_tgw0d")
 name = "Raider Captain"
+rank = "Captain"
 console = NodePath("Consoles/Bridge")
 captain = true
 
 [sub_resource type="Resource" id="Resource_raiderdeck"]
 script = ExtResource("5_tgw0d")
 name = "Raider Deck Officer"
+rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_raiderhelm"]
+script = ExtResource("5_tgw0d")
+name = "Raider Helmsman"
+rank = "Lieutenant"
+console = NodePath("Consoles/Helm")
 
 [sub_resource type="Resource" id="Resource_raidergunner1"]
 script = ExtResource("5_tgw0d")
@@ -549,11 +558,13 @@ script = ExtResource("4_jdg3x")
 content_id = &"b5:raider_carrier"
 ship_name = "Raider Carrier"
 system = &"b5:hyperspace"
-position = Vector3(9729, 7506, -1974)
+position = Vector3(13092, 12006, -2911)
 faction = "Raiders"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raiderhelm"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4")])
 hangar_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
 hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth Alliance"})
+operating_funds = 20000
+keep_in_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 12, &"b5:ea_shuttle_cargo": 2})
 
 [resource]
 script = ExtResource("3_sol30")
@@ -564,3 +575,4 @@ systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier")])
 bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5")])
 any_console_systems = Array[StringName]([&"b5:ran"])
+undercover_starts = Dictionary[String, StringName]({"Raiders": &"b5:raider_fighter"})

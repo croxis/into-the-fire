@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://6u6jlqx8yil3" path="res://ship_systems/workstations/helm.tscn" id="5_fl5p5"]
 [ext_resource type="Resource" path="res://ship_systems/sensors/starfury_sensor.tres" id="6_sensor"]
 [ext_resource type="AudioStream" uid="uid://bk2mc4i3b3wmq" path="res://sfx/starfurybolt.wav" id="7_bolt"]
+[ext_resource type="Script" path="res://ship_systems/transponder/transponder.gd" id="8_transponder"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_5ebqf"]
 size = Vector3(31.904497099929586, 3.1246263499015186, 15.40256683430016)
@@ -163,6 +164,9 @@ far = 30000.0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." index="12" unique_id=1018806218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13899999999557622, -2.959000000002561)
 shape = SubResource("BoxShape3D_5ebqf")
+
+[node name="Transponder" type="Node3D" parent="."]
+script = ExtResource("8_transponder")
 
 [editable path="Guns/Gun"]
 [editable path="Guns/Gun2"]

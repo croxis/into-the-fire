@@ -44,7 +44,10 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 - DOCK: `HasDockClearance` only looks; `HoldOffForClearance` asks once a second. Asking renews a clearance, and one
   never left to lapse would hold the bay for good. `DockOrder` gives it back however the order ends.
 - The pilot tree: Wait 1 s, then a dynamic selector: fight, else travel, else hyperspace patrol, else reinforce,
-  else claim and fly. So orders wait while it fights.
+  else claim and fly, else `KeepOffBeacons`. So orders wait while it fights.
+- `KeepOffBeacons` (owner, 2026-12-22): a capital's helmsman in hyperspace with nothing else to do keeps it where it
+  is, on its jets, and 18 km or more from any beacon (`AiPilot.keep_station`). Not `fly_to`: a big ship turns too
+  slowly and swung round its point for good. `System.beams` is never null: ask `Zones.hyperspace()` where it is.
 
 ## Fighting
 
@@ -62,7 +65,7 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 ## AI pilot
 
 `AiPilot` (`Character.ai_pilot`, `InputSource.AI`) is an NPC's helm input: `fly_to`, `follow`, `halt`, `dock`,
-`hold_off`, `engage`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
+`keep_station`, `hold_off`, `engage`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
 
 - `_read_input` skips NPCs, which carry the server's peer ID.
 - Measure a ship's accelerations from its engines (`accelerations`): rated thruster forces don't add up, as many

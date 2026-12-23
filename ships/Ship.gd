@@ -36,6 +36,9 @@ class_name Ship
 ## when nobody is assigned to it (hangars #46, AccessRules). Unconfirmed rule:
 ## 0, the lowest, unless a ship type asks for more (ShipLaunch.min_rank_for).
 @export var min_pilot_rank := 0
+## A ship, not a station, whose hangars sell its own stock to its own side as a
+## station's do to anyone (ShipSales; the Raider carrier, owner 2026-12-22).
+@export var sells_ships := false
 ## What a new one costs, in whole credits: what its home base pays to replace
 ## one lost (hangars #48, HangarUpkeep), and what a full repair is priced
 ## from. A placeholder until ship construction prices ships.
@@ -403,7 +406,7 @@ func _kind_label() -> String:
 ## so every client gets the character too; a plain add_child() would exist only
 ## on the server. Returns null if the ship is full.
 func spawn_crew(data: Dictionary) -> Character:
-	if $Crew.get_child_count() >= $Crew.max_crew:
+	if not has_crew_room():
 		Log.log(["No room for ", data.get("name"), " on ", name], Log.MessageType.WARNING)
 		return null
 	var pilot: Character = $CrewMultiplayerSpawner.spawn(data)
@@ -423,6 +426,11 @@ func spawn_crew(data: Dictionary) -> Character:
 		if (room == null or not room.occupy(pilot)) and reachable:
 			set_capital_ui.rpc_id(pilot.multiplayer_id)
 	return pilot
+
+
+## Whether one more person fits aboard.
+func has_crew_room() -> bool:
+	return $Crew.get_child_count() < $Crew.max_crew
 
 
 ## The console aboard that players arrive at and launch from (one with a

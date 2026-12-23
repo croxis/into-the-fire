@@ -54,9 +54,25 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
   through its own rings (a ship's shots never hit it). A turret needs a gunner: the waves and the Sandbox seat NPCs.
 - `ShipStorage`: 30 spaces (owner, as is its 1,000,000 m³ hold), empty in the scene. The Sandbox stocks 24 Raider fighters and two EA cargo
   shuttles (owner, 2026-12-22), hacked to pass for Earth Alliance ones (`ScenarioShip.hangar_covers`).
-- The Sandbox's waits in hyperspace, 12 km from Sol's beacon and 3.3 km off the beam to Ran. Keep it within 15 km of
-  the beacon: no current there, and a ship that starts inside doesn't open the gate (`BeaconRoute`).
-- Consoles need rank 0: Raiders have no rank ladder, so `console_deck.tscn`'s rank 3 locked everyone out.
+- The Sandbox's waits in hyperspace, 18 km from Sol's beacon and 3.3 km off the beam to Ran. Never within 15 km of
+  the beacon: a gate opens only for a ship that comes in from outside (`BeaconRoute`), so its own fighters could not
+  leave. Its helmsman holds it there against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
+- Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room and turrets none. PvE's Raiders have no rank
+  ladder, and a side with none has no rank bar (`Console.refusal`): its wave crews still sit.
+
+## Playing a Raider (#59; owner, 2026-12-22)
+
+Sandbox only; PvE's Raiders stay closed to players. `tests/unit/test_raider_joining.gd`.
+
+- Ranks: Recruit (new players), Raider, Lieutenant, Captain. Nothing promotes players yet, so only NPCs command.
+- Any Raider may take a hacked shuttle; its loss is real.
+- The carrier sells fighters to Raiders (`Ship.sells_ships`) and keeps 12 to lend; shuttles are not for sale. The
+  money goes to its fund (20,000 cr at first), which pays for replacements and repairs.
+- Shot down anywhere, they wake aboard their carrier at once (`documentation/factions.md`, Coming back).
+- They may start under cover at any station with a market, carrier or not (`UndercoverStart`): the station's faction
+  is their cover, and a lent fighter in its hangar is hacked to match. It stays the Raiders' and there is one per
+  player (not confirmed by the owner). Warships near the stations can still scan it (owner: keep the risk).
+- So every Raider fighter's scene has a `Transponder`, unfitted, as the shuttles do.
 
 ## Hacked transponder (`ship_systems/transponder/transponder.gd`, #61)
 

@@ -8,8 +8,10 @@ extends RefCounted
 ##   its faction, based there, assigned to nobody: ShipStorage.ownership_of),
 ##   above the minimum it keeps of each type (Ship.keep_in_stock, from the
 ##   scenario's ScenarioShip.keep_in_stock): whatever its hangars take. Price:
-##   the type's hull_price (HangarUpkeep.replacement_price). Stations only,
-##   never in an arena (unlimited craft: nothing to buy).
+##   the type's hull_price (HangarUpkeep.replacement_price). Stations, and
+##   ships that say so (Ship.sells_ships: the Raider carrier, which has no
+##   station; owner 2026-12-22), these to their own side only. Never in an
+##   arena (unlimited craft: nothing to buy).
 ## - Buying: a player aboard, not hostile to the station's side, pays the
 ##   station's operating fund from their wallet (the ship becomes theirs,
 ##   ShipOwnership.for_owner: a player's in every life) or their faction's budget (the faction's,
@@ -147,7 +149,7 @@ static func _theirs(record: ObjectRecord, who: Character) -> bool:
 
 
 static func _sells(station: Ship) -> bool:
-	return station != null and station.is_station and station.galaxy != null \
+	return station != null and (station.is_station or station.sells_ships) and station.galaxy != null \
 			and not RespawnRules.unlimited_for(station)
 
 
@@ -156,6 +158,9 @@ static func _refusal(station: Ship, who: Character) -> String:
 		return "no sales here"
 	if who == null or who.current_ship != station:
 		return "not aboard"
+	if not station.is_station and (who.faction == null or station.faction == null \
+			or who.faction.top_faction != station.faction.top_faction):
+		return "it sells to its own side only"
 	if Hostility.hostile(station.faction, who.faction_to(station.faction)):
 		return "hostile"
 	return ""

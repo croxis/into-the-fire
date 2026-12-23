@@ -27,6 +27,10 @@ const FLIP_BRAKE_SHARE := 0.5
 ## settles on a point instead of circling it (the braking curve alone is too
 ## fast for a pilot that must turn first).
 const APPROACH_RATE := 0.25
+## Keeping station (keep_station): it closes this share of the distance per
+## second, and takes this many seconds over a velocity difference.
+const STATION_RATE := 0.05
+const STATION_RESPONSE := 4.0
 ## Seconds to close a velocity difference at full thrust: smaller is snappier.
 const RESPONSE := 0.25
 ## Rotation: throttle per radian of heading error, and per rad/s of spin.
@@ -110,12 +114,29 @@ var _vortex_maker: WeakRef = null  # Threading: the gate (or ship) that opened i
 var _vortex_stage := Vector3.ZERO  # Threading: its STAGE point in the maker's anchor frame.
 var _beam_to := Vector3.INF  # Following a beam: the beacon's place (finite while following).
 var _beam_short := 0.0  # Following a beam: how far short of the beacon it stops.
+var _keeping := false  # Keeping station at its one point (keep_station).
 var _halting := false  # Braking to a stop (halt), then holding there.
 
 
 ## Fly to [param point] (system space) and hold there.
 func fly_to(point: Vector3) -> void:
 	follow([point], false)
+
+
+## Fly to [param point] (system space) and stay there without turning, no
+## faster than its weakest jets can stop it, against whatever carries it off
+## (hyperspace's currents): a big ship others dock with (KeepOffBeacons), whose
+## bay would swing about if its nose followed every correction. Slow over a
+## distance (4 km in some 4 minutes). fly_to can't: a carrier turns so slowly
+## that it swung round its point for good, a kilometre off at 90 m/s.
+func keep_station(point: Vector3) -> void:
+	follow([point], false)
+	_keeping = true
+
+
+## The point it keeps station at (keep_station), or Vector3.INF.
+func station() -> Vector3:
+	return _route[0] if _keeping and _active else Vector3.INF
 
 
 ## Come to a stop as quickly as it can (turned tail-first, braking on its main
@@ -273,6 +294,7 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_vortex_maker = null
 	_beam_to = Vector3.INF
 	_halting = false
+	_keeping = false
 	_route = route.duplicate()
 	_loop = loop
 	_final_speed = 0.0
@@ -291,6 +313,7 @@ func stop() -> void:
 	_vortex_maker = null
 	_beam_to = Vector3.INF
 	_halting = false
+	_keeping = false
 	_route.clear()
 
 
@@ -424,6 +447,8 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var last := waypoint_index == _route.size() - 1
 	var holding := last and not _loop
 	var to_target := target - ship.global_position
+	if _keeping:
+		return _steer_station(ship, to_target)
 	var distance := to_target.length()
 	# Next waypoint once this one is passed; a docking approach point only once
 	# slow there, ready for the way in.
@@ -480,6 +505,20 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var response := HOLD_RESPONSE if settling else RESPONSE
 	var aim := to_target if settling else change
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
+
+
+## Keeping station: the velocity that closes [param to_point]
+## without overshooting on its jets, and no turn but to stop turning.
+func _steer_station(ship: Ship, to_point: Vector3) -> Array[Vector3]:
+	var a := accelerations(ship)
+	var jets := minf(a.reverse, minf(a.lateral, a.vertical)) * BRAKE_MARGIN
+	var distance := to_point.length()
+	var speed := minf(sqrt(2.0 * jets * distance), distance * STATION_RATE)
+	var wanted := to_point / maxf(distance, 0.01) * speed + _anchor_velocity(ship)
+	var to_local := ship.global_basis.orthonormalized().transposed()
+	var damping := -ship.local_angular_velocity * (turn_gains(ship).damping as Vector3)
+	return [_throttle(to_local * (wanted - ship.linear_velocity), a, STATION_RESPONSE),
+			damping.clamp(-Vector3.ONE, Vector3.ONE)]
 
 
 ## Round the hull in its way (_detour): to the corner [param detour] without

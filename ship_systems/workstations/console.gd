@@ -117,9 +117,11 @@ func refusal(character: Character) -> String:
 	var here := ship()
 	if here == null or character.current_ship != here:
 		return "not aboard"
-	# Play-testing (System.players_use_any_console, set by a scenario): players may use any console aboard.
+	# Play-testing (System.players_use_any_console, set by a scenario): players
+	# may use any console aboard, but not an enemy there under a cover.
 	var where := System.find_for(here)
-	if where and where.players_use_any_console and character.is_player():
+	if where and where.players_use_any_console and character.is_player() \
+			and not Hostility.hostile(here.faction, character.faction):
 		return ""
 	var side := here.faction
 	var mine := character.faction
@@ -136,8 +138,11 @@ func refusal(character: Character) -> String:
 		if barred:
 			return barred
 	# min_rank is on the ship's ladder: its faction's, or the character's own
-	# when the ship has none (no faction).
+	# when the ship has none (no faction). A side with no ranks at all (PvE's
+	# Raiders) has nobody to tell apart: anyone of it may sit.
 	var ladder := side.get_ranks() if side else PackedStringArray()
+	if side and ladder.is_empty():
+		return ""
 	if rank_on(character, ladder) < min_rank:
 		var named := side if side else mine
 		var needed := named.rank_name(min_rank) if named else ""

@@ -10,6 +10,8 @@ signal request_faction(faction_name: String)
 
 func build_faction_menu(factions: FactionRegistry) -> void:
 	faction_tree.clear()
+	spawn_tree.clear()  # Shown before (the player died): what it offered may be gone.
+	$JoinFactionButton.disabled = true
 	faction_tree.set_column_title(0, "Factions")
 	var root = faction_tree.create_item()
 	root.set_text(0, "ROOT")
@@ -42,6 +44,10 @@ func show_spawn(faction_name: String, spawn_points: Dictionary, wings := {}) -> 
 	var root = spawn_tree.create_item()
 	spawn_tree.set_column_title(0, "test")
 	root.set_text(0, "ROOT")
+	if spawn_points.is_empty():
+		var nowhere = spawn_tree.create_item(root)
+		nowhere.set_text(0, "Nowhere to start now")
+		nowhere.set_selectable(0, false)
 	for system in spawn_points:
 		var system_child = spawn_tree.create_item(root)
 		system_child.set_text(0, system)

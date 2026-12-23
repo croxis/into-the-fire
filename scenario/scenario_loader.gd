@@ -53,6 +53,11 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				errors.append("faction '%s': relation with '%s' is %d, outside -10..10" % [
 						f.name, other, f.relations[other]])
 
+	for f: String in scenario.undercover_starts:
+		if not names.has(f):
+			errors.append("undercover starts for unknown faction '%s'" % f)
+		if content.get_kind(scenario.undercover_starts[f]) != &"ship":
+			errors.append("undercover starts: '%s' is not a ship" % scenario.undercover_starts[f])
 	if scenario.starting_money < 0:
 		errors.append("starting money is below 0")
 	for f in scenario.factions:

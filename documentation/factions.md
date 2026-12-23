@@ -175,6 +175,14 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   `serialize` carries into the new character of a launch, docking or respawn. `AirGroups` stays the
   record that decides; the copy is for the arena rule on clients.
 
+## Coming back
+
+A pilot whose ship is destroyed comes back at once (`SpawnService.on_ship_destroyed`, if the `RespawnRules` allow
+it): aboard their air group's carrier in that system, else the nearest carrier or station there on their side. NPCs
+stop at that. A player whom nothing there takes in comes back aboard their side's carrier in any system (owner,
+2026-12-22): their air group's, else the one their ship was based at, else the first with room. With none anywhere
+they are dead, and after 3 seconds get the join picker again (`SpawnService.died`).
+
 ## Passing for another faction
 
 A ship with a hacked transponder (`Transponder`, #61; the Sandbox Raiders' two cargo shuttles) is taken for its
@@ -186,6 +194,10 @@ The cover is blown for everyone when the ship is seen (by another side's sensors
 docking with or leaving one of its own side, hits another side's ship, or comes within about 500 m of a fighter's or
 warship's sensors. Stations can't tell. Docking unseen with its own side's carrier restores it.
 A shuttle sold to a station keeps its transponder, so whoever buys it can pass for the cover's faction too.
+
+Players of a faction the scenario lists (`Scenario.undercover_starts`; the Sandbox's Raiders, owner, 2026-12-22) may
+also start this way, at any other side's station with a market: they pass for its faction, and a ship lent by their
+own waits in its hangar with a transponder hacked to match (`UndercoverStart`).
 
 One tell is left: a side always knows where its own ships are, so an "Earth Alliance" shuttle that drops off
 Earth's sensors is not one of theirs.

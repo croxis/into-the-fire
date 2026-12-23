@@ -235,11 +235,21 @@ func spawn_points_for(faction: Faction) -> Array:
 func nearest_carrier_for(pilot: Character, destroyed: Ship) -> Ship:
 	if pilot.wing_carrier_id != 0:
 		for target in get_ships():
-			if target.ship_id == pilot.wing_carrier_id and target != destroyed \
-					and not target.is_queued_for_deletion() and target.has_launch_bays() \
-					and not Hostility.hostile(pilot.faction, target.faction):
+			if target.ship_id == pilot.wing_carrier_id and takes_back(target, pilot, destroyed):
 				return target
 	return nearest_carrier_on_side(pilot.faction, destroyed)
+
+
+## Server: whether [param target], here, may take in [param pilot], who lost
+## [param destroyed]: a carrier or station they can fly again from, of their
+## side, or their own air group's if it isn't hostile.
+static func takes_back(target: Ship, pilot: Character, destroyed: Ship) -> bool:
+	if target == destroyed or target.is_queued_for_deletion() or pilot.faction == null \
+			or not target.has_launch_bays():
+		return false
+	if pilot.wing_carrier_id != 0 and target.ship_id == pilot.wing_carrier_id:
+		return not Hostility.hostile(pilot.faction, target.faction)
+	return (target.is_capital or target.is_station) and _on_side(target, pilot.faction)
 
 
 ## Server: the nearest capital ship or station here on [param faction]'s side

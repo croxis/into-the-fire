@@ -12,6 +12,8 @@ signal spawn_points_received(faction_name: String, points: Dictionary, wings: Di
 ## The server put this machine's player back in their character (they never left
 ## the world), so they pick no spawn point.
 signal resumed()
+## This machine's player died and nowhere took them in: they pick a spawn again.
+signal died()
 
 ## Server: what happens to a destroyed ship's crew.
 var rules := RespawnRules.new()
@@ -20,6 +22,10 @@ var rules := RespawnRules.new()
 var players_pick_wing := false
 ## Server: credits a player's wallet opens with (Scenario.starting_money).
 var starting_money := 0
+## Server: who may start under cover, and in what (Scenario.undercover_starts).
+var undercover_starts: Dictionary[String, StringName] = {}
+## Server: how long after dying a player gets the picker, to see what happened.
+var pick_again_seconds := 3.0
 
 var _galaxy: Galaxy
 
@@ -102,13 +108,20 @@ static func find_player_character(systems: Node, player_id: int) -> Character:
 
 
 ## Server: where [param faction]'s players can spawn, as names a client can be
-## sent: {system name: [ship name, ...]} (System.spawn_points_for).
+## sent: {system name: [ship name, ...]} (System.spawn_points_for), their own
+## side's first, then those where they start under cover (UndercoverStart).
 func spawn_points(faction: Faction) -> Dictionary:
 	var points := {}
 	for system in _galaxy.zones.systems():
 		var here: Array = system.spawn_points_for(faction)
 		if not here.is_empty():
 			points[String(system.name)] = here
+	var craft := UndercoverStart.craft_for(_galaxy, faction)
+	if craft:
+		for system in _galaxy.zones.systems():
+			var stations := UndercoverStart.stations_in(system, faction, craft)
+			if not stations.is_empty():
+				points.get_or_add(String(system.name), []).append_array(stations)
 	return points
 
 
@@ -204,17 +217,30 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String, 
 ## as a new pilot named [param player_name] of [param faction], aboard
 ## [param spawn_ship], in [param wing] of its air group (checked: check_wing; empty,
 ## the smallest), and the journal keeps it (#41). Returns the character, or
-## null when the ship is full.
+## null when the ship is full. Aboard another side's station they start under
+## cover, where their faction does (UndercoverStart), and in no wing.
 func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: int, player_id: int,
 		wing := "") -> Character:
-	var player_pilot := spawn_ship.spawn_crew(
-			Character.pilot_data(player_name, faction.faction_id, peer, _galaxy.ids.next_pilot(), player_id))
+	if not spawn_ship.has_crew_room():
+		return null
+	var data := Character.pilot_data(player_name, faction.faction_id, peer, _galaxy.ids.next_pilot(), player_id)
+	var under_cover := UndercoverStart.craft_for(_galaxy, faction) != &"" \
+			and not UndercoverStart.own_side(spawn_ship, faction)
+	if under_cover:
+		data["cover_faction_id"] = spawn_ship.faction_id
+		# First: arriving seats them in the ready room, which lists their ships.
+		UndercoverStart.lend(spawn_ship, faction, data.pilot_id, player_id)
+	var player_pilot := spawn_ship.spawn_crew(data)
 	if player_pilot == null:
 		return null
 	faction.add_member(player_pilot)
 	open_wallet(player_id)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
-	join_air_group(spawn_ship, player_pilot, wing)
+	if under_cover:
+		ShipLaunch.tell(spawn_ship, player_pilot, "You pass for %s here. Your fighter is in the hangar"
+				% spawn_ship.faction.resource_name)
+	else:
+		join_air_group(spawn_ship, player_pilot, wing)
 	_galaxy.saver.note(player_pilot, &"spawn", spawn_ship)
 	return player_pilot
 
@@ -285,6 +311,7 @@ func _enter_system(system_name: String) -> void:
 ## [param peer] (a listen host's own: its world was continued): they take it over again, where it is, with its camera and HUD.
 func resume(character: Character, peer: int) -> void:
 	character.pilot_rejoined(peer)
+	UndercoverStart.lend_if_stranded(character)
 	_galaxy.fog.refresh()  # Their ship and its system spawn there before the RPCs below.
 	var system := System.find_for(character)
 	if character.current_ship:
@@ -320,15 +347,64 @@ func _resumed() -> void:
 func on_ship_destroyed(ship: Ship) -> void:
 	var system: System = ship.get_current_system()
 	for old_pilot: Character in ship.get_crew():
-		var carrier := system.nearest_carrier_for(old_pilot, ship) \
-				if system and rules.respawns(old_pilot) else null
-		#TODO: Generalize this to a multicrew craft
-		var respawned := carrier.spawn_crew(old_pilot.serialize()) if carrier else null
+		var respawned: Character = null
+		if rules.respawns(old_pilot):
+			#TODO: Generalize this to a multicrew craft
+			var carrier := system.nearest_carrier_for(old_pilot, ship) if system else null
+			respawned = carrier.spawn_crew(old_pilot.serialize()) if carrier else null
+			if respawned == null and old_pilot.is_player():
+				carrier = _carrier_elsewhere(old_pilot, ship, system)
+				if carrier:
+					respawned = _respawn_far(old_pilot, carrier)
 		if respawned == null:
 			_died(old_pilot)
 		else:
-			_galaxy.saver.note(respawned, &"spawn", carrier)
+			_galaxy.saver.note(respawned, &"spawn", respawned.current_ship)
 	_carrier_lost(ship, system)
+
+
+## Server: where a player whose ship [param lost] is gone comes back when the
+## nearest in [param here] doesn't take them (owner, 2026-12-22; players only: NPCs lost away
+## from home stay lost): their air group's carrier, else the one their ship was
+## based at, else the first with room on their side, here first. Or null.
+func _carrier_elsewhere(pilot: Character, lost: Ship, here: System) -> Ship:
+	var homes := [pilot.wing_carrier_id, lost.ownership.home_id if lost.ownership else 0]
+	var best: Ship = null
+	var best_rank := homes.size() + 1
+	var systems := _galaxy.zones.systems()
+	if here in systems:
+		systems.erase(here)
+		systems.push_front(here)
+	for system in systems:
+		for ship in system.get_ships():
+			if not System.takes_back(ship, pilot, lost) or not ship.has_crew_room():
+				continue
+			var home := homes.find(ship.ship_id) if ship.ship_id != 0 else -1
+			var rank := home if home >= 0 else homes.size()
+			if rank < best_rank:
+				best = ship
+				best_rank = rank
+	return best
+
+
+## Server: [param pilot] comes back aboard [param carrier], in another system.
+## Their client looks there first, as when entering a world: the carrier's
+## camera and HUD come with spawn_crew.
+func _respawn_far(pilot: Character, carrier: Ship) -> Character:
+	if _reachable(pilot):
+		_enter_system.rpc_id(pilot.multiplayer_id, String(carrier.get_current_system().name))
+	Log.log([pilot.name, " comes back aboard ", carrier.name, " in ", carrier.get_current_system().name],
+			Log.MessageType.INFO)
+	return carrier.spawn_crew(pilot.serialize())
+
+
+## Whether [param pilot] is a player connected now, so an RPC reaches them.
+func _reachable(pilot: Character) -> bool:
+	return pilot.is_player() and pilot.player_connected and _peer_here(pilot.multiplayer_id)
+
+
+func _peer_here(peer: int) -> bool:
+	return peer == multiplayer.get_unique_id() or peer in multiplayer.get_peers()
 
 
 ## Server: [param ship] is destroyed. If it carried an air group, the wings
@@ -354,3 +430,26 @@ func _carrier_lost(ship: Ship, system: System) -> void:
 func _died(pilot: Character) -> void:
 	_galaxy.state.air_groups.remove(pilot.pilot_id)
 	_galaxy.saver.note_death(pilot)
+	if _reachable(pilot):
+		_pick_again(pilot.multiplayer_id, pilot.get_player_id())
+
+
+## Server: a while from now, the dead player [param player_id] on [param peer]
+## picks a spawn, unless they left, are in the world again, or the game is over
+## (its end screen shows), by then. The
+## peer may be another player's by then, so it is checked against the ID.
+func _pick_again(peer: int, player_id: int) -> void:
+	await get_tree().create_timer(pick_again_seconds, false).timeout
+	if not is_inside_tree() or not _galaxy.has_world() or _galaxy.status.over or not _peer_here(peer) \
+			or _galaxy.zones.player_character(player_id):
+		return
+	var player: Player = _galaxy.get_node("Players").find_player_by_netid(peer)
+	if player == null or player.player_id != player_id:
+		return
+	_died_here.rpc_id(peer)
+
+
+## The server says our character is dead: pick a spawn again.
+@rpc("authority", "call_local", "reliable")
+func _died_here() -> void:
+	died.emit()

@@ -434,8 +434,7 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		var f := factions.find_by_name(faction_name)
 		assert_not_null(f, faction_name)
 		if f:
-			var joinable: bool = faction_name != "Raiders"
-			assert_eq(f.accept_players, joinable, "%s takes players: %s" % [faction_name, joinable])
+			assert_true(f.accept_players, "%s takes players" % faction_name)  # The Raiders too (#59, owner 2026-12-22).
 
 
 func test_sandbox_hyperion_guards_the_jovian_moons_for_earthforce() -> void:

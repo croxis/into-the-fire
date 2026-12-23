@@ -61,6 +61,7 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 	# A copy, as with doctrines: play never changes the scenario resource.
 	_galaxy.spawns.rules = scenario.respawn.duplicate() if scenario.respawn else RespawnRules.new()
 	_galaxy.spawns.players_pick_wing = scenario.players_pick_wing
+	_galaxy.spawns.undercover_starts = scenario.undercover_starts
 	# Every system and ship scene first, one a frame, so WorldSpawner later
 	# instantiates from the cache instead of reading all the files in one frame.
 	if Zones.HYPERSPACE in scenario.systems:

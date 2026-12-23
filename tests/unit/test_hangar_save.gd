@@ -558,3 +558,36 @@ func test_a_trade_after_the_last_save_is_lost_whole_in_a_crash() -> void:
 	var galaxy := _continue()
 	assert_eq(_kept(_main(galaxy), id).cargo.units[WATER], 25, "the water as saved")
 	assert_eq(_wallet_of_ivanova(galaxy), wallet, "the money as saved: neither half of the trade")
+
+
+## A fighter lent to a Raider who started under cover (#59, UndercoverStart).
+func test_a_lent_fighter_comes_back_theirs_and_hacked() -> void:
+	var first := _world()
+	var raiders := first.factions.find_by_name("Raiders")
+	var io := _named(first, "Io Trade Station")
+	var spy := first.spawns.enter_world(io, "Spy", raiders, 0, PLAYER_ID)
+	var pilot_id := spy.pilot_id
+	_save_at(first, 100)
+	_stop(first)
+	var second := _continue()
+	io = _named(second, "Io Trade Station")
+	var lent := ShipStorage.all_of(io)[0].stored().filter(func(r: ObjectRecord) -> bool:
+			return r.content_id == &"b5:raider_fighter")
+	assert_eq(lent.size(), 1)
+	if lent.size() != 1:
+		return
+	var o: ShipOwnership = lent[0].ownership
+	assert_eq(o.owner_faction_id, second.factions.find_by_name("Raiders").faction_id)
+	assert_eq(o.assigned_pilot_id, pilot_id)
+	assert_true(PLAYER_ID in o.allowed_players)
+	assert_not_null(lent[0].transponder)
+	if lent[0].transponder:
+		assert_eq(lent[0].transponder.faction_id, io.faction_id)
+
+
+func _named(galaxy: Galaxy, ship_name: String) -> Ship:
+	for system in galaxy.zones.systems():
+		for ship in system.get_ships():
+			if ship.name == ship_name:
+				return ship
+	return null
