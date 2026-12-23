@@ -70,6 +70,17 @@ func max_force_along(direction: Vector3) -> float:
 	return total
 
 
+## The torque (N m) its jets give about the ship's own axis [param i] (0 pitch,
+## 1 yaw, 2 roll), turning [param way] (1 or -1), at full throttle: the thrusters
+## request_thrust fires for that turn, as damaged as they are.
+func max_torque_about(i: int, way: float) -> float:
+	var total := 0.0
+	for thruster in thrusters:
+		if thruster.steers and thruster.max_torque_vector.normalized()[i] * way > 0.4:
+			total += thruster.max_torque_vector[i] * way * thruster.health
+	return total
+
+
 ## The way its main engines push (a unit axis of the ship's own frame): the one
 ## of the six with the most force behind it.
 func main_axis() -> Vector3:
