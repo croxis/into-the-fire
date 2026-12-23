@@ -71,7 +71,7 @@ Sandbox only; PvE's Raiders stay closed to players. `tests/unit/test_raider_join
 - Shot down anywhere, they wake aboard their carrier at once (`documentation/factions.md`, Coming back).
 - They may start under cover at any station with a market, carrier or not (`UndercoverStart`): the station's faction
   is their cover, and a lent fighter in its hangar is hacked to match. It stays the Raiders' and there is one per
-  player (not confirmed by the owner). Warships near the stations can still scan it (owner: keep the risk).
+  player (owner). Warships near the stations can still scan it (owner: keep the risk).
 - So every Raider fighter's scene has a `Transponder`, unfitted, as the shuttles do.
 
 ## Hacked transponder (`ship_systems/transponder/transponder.gd`, #61)
