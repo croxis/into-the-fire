@@ -40,6 +40,8 @@ A player at the helm targets a station or capital ship of their side (T), opens 
 - Send escort home, in the same menu, ends it. So does docking at the station they came from, staying docked anywhere
   else for 10 minutes, or flying that long with no player connected aboard (`IDLE_TICKS`), and being found hostile (a
   blown cover).
+- A disguised ship gets the escort of the side it poses as, as with docking, until its cover is blown (owner,
+  2026-12-23).
 - One escort to a player: asking for another ship they fly sends the first home.
 
 The ship's players are told whose escort they have (`Ship.escort_from`) when they ask and each time it launches, so the
