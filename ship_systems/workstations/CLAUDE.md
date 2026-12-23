@@ -23,6 +23,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **Leaving** (`vacate(character)`; no argument: everyone): stops its console trees (the `BTPlayer` is kept
   for the next seat; freeing it used to break re-seating) and sends its brain `leave_console`.
   `Crew.remove_passenger` vacates only that character.
+  An emptied helm goes neutral and holds its heading (`HelmCapability.let_go`).
 - **Requests**: `Ship.request_console(path)` and `Ship.request_leave_console()` are `any_peer` RPCs: the
   sender's character must be aboard that ship, the path relative and leading to a `Console` under its
   `Consoles` (`documentation/netcode.md`, Security). Tested in `test_console_access.gd`.

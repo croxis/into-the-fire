@@ -240,6 +240,17 @@ func bring_to_rest() -> void:
 		toggle_autospin()
 
 
+## Server: the last pilot left the seat (Console.vacate). The stick and throttle
+## go neutral, or the ship would fly on with their last input, and autospin
+## stops it turning. It coasts on as it was: braking would swing a capital ship
+## round (flip_and_burn), its crew may want that speed.
+func let_go() -> void:
+	throttle = Vector3.ZERO
+	input_rotation_throttle = Vector3.ZERO
+	if not autospin:
+		toggle_autospin()
+
+
 ## Switches autobreak over, unless it doesn't work here: the setting then waits,
 ## as it was, for a zone where it does.
 func toggle_autobreak() -> bool:

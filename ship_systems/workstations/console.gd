@@ -260,6 +260,9 @@ func vacate(character: Character = null) -> void:
 			bt_player.behavior_tree = null  # The player is kept for the next seat.
 		if c.hsm and c.hsm.is_active():
 			c.hsm.dispatch(&"leave_console")
+	var helm := get_capability(HelmCapability) as HelmCapability
+	if helm and occupants.is_empty():
+		helm.let_go()
 
 
 @rpc("call_local")

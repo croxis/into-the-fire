@@ -311,3 +311,36 @@ func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
 	assert_not_null(picked.get("record"), "a Raider may take one: %s" % picked)
 	if picked.get("record"):
 		assert_eq((picked.record as ObjectRecord).content_id, FIGHTER, "a fighter first")
+
+
+# Whoever left the helm with the stick over left it there: the empty ship spun
+# ever faster, and nobody could dock with it (playtest, 2026-12-22).
+func _turning_then_left() -> Console:
+	await wait_physics_frames(2)
+	var console := _console("Helm")
+	var helm := console.get_capability(HelmCapability) as HelmCapability
+	var pilot := _aboard()
+	assert_true(console.occupy(pilot))
+	helm.autospin = false
+	carrier.angular_velocity = Vector3(0, deg_to_rad(2.0), 0)
+	carrier.linear_velocity = Vector3(0, 0, -20)
+	helm.input_rotation_throttle = Vector3(0, 1, 0)
+	helm.throttle = Vector3(0, 0, -1)
+	console.vacate(pilot)
+	assert_eq(helm.input_rotation_throttle, Vector3.ZERO, "the stick is let go")
+	assert_eq(helm.throttle, Vector3.ZERO, "and the throttle")
+	return console
+
+
+func test_it_stops_turning_when_its_helm_is_left() -> void:
+	await _turning_then_left()
+	await Ticks.run(480, 0, 2)
+	assert_lt(rad_to_deg(carrier.angular_velocity.length()), 0.1, "still, 8 s later")
+	assert_almost_eq(carrier.linear_velocity.length(), 20.0, 0.5, "but it coasts on")
+
+
+func test_it_stops_turning_under_an_npc_with_nothing_to_do() -> void:
+	var console: Console = await _turning_then_left()
+	assert_true(console.occupy(_aboard()))
+	await Ticks.run(480, 0, 2)
+	assert_lt(rad_to_deg(carrier.angular_velocity.length()), 0.1)
