@@ -13,8 +13,9 @@ var main_menu: Control
 ## The faction and spawn picker; only with a UI, and not for a test player
 ## given --faction (it spawns without the menu).
 var join_flow: JoinFlow
-## Debug console commands for jump gates (host only).
-var jump_commands: JumpCommands
+## Debug console commands (host only). Kept here because the console's
+## Callables hold no reference: a command object nobody keeps is freed at once.
+var console_commands: Array[RefCounted] = []
 
 
 func _input(event):
@@ -23,6 +24,17 @@ func _input(event):
 	if Input.is_action_pressed("ui_debug"):
 		print_debug("Debug UI")
 		$MonitorOverlay.visible = not $MonitorOverlay.visible
+
+
+## Adds the debug console commands, once per run.
+func register_console_commands(galaxy: Galaxy) -> void:
+	console_commands = [
+		JumpCommands.new(galaxy),  # jump_open, jump_close, jump_exit.
+		TravelCommands.new(galaxy),  # npc_travel, for testing NPC travel.
+		WorldCommands.new(galaxy),  # game_over, for playtests.
+	]
+	for commands in console_commands:
+		commands.register()
 
 
 func _ready():
@@ -35,10 +47,7 @@ func _ready():
 		get_tree().quit(_dump_save(options.dump_path()))
 		return
 	$network.players = $Galaxy/Players
-	jump_commands = JumpCommands.new($Galaxy)
-	jump_commands.register()
-	TravelCommands.new($Galaxy).register()  # npc_travel, for testing NPC travel.
-	WorldCommands.new($Galaxy).register()  # game_over, for playtests.
+	register_console_commands($Galaxy)
 	if options.frame_log:
 		add_child(FrameProbe.new($Galaxy))
 	$Galaxy.scene_loader = $loading.load_scenes  # One a frame, with a progress bar.
