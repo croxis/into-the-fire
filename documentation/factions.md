@@ -185,6 +185,7 @@ docked at, but may use only its ready room, as any visitor, and their money and 
 The cover is blown for everyone when the ship is seen (by another side's sensors, which must see both ships)
 docking with or leaving one of its own side, hits another side's ship, or comes within about 500 m of a fighter's or
 warship's sensors. Stations can't tell. Docking unseen with its own side's carrier restores it.
+A shuttle sold to a station keeps its transponder, so whoever buys it can pass for the cover's faction too.
 
 One tell is left: a side always knows where its own ships are, so an "Earth Alliance" shuttle that drops off
 Earth's sensors is not one of theirs.

@@ -63,4 +63,7 @@ The owner's model; flight, consoles and bay 2026-12-22. `tests/unit/test_raider_
 - Every EA cargo shuttle's scene has the node, unfitted: a scene of its own would tell a client which are hacked.
 - Read within 500 m by sensors with `leak_sensitive` (fighters, warships; a placeholder). Stations have none
   (owner: docking queues would catch players through no fault of theirs); shuttles have their own suite without it.
-- Seen docking with a Raider ship blows the cover; only a docking nobody saw restores it.
+- Seen docking with a Raider ship blows the cover; only a docking nobody saw restores it (owner, 2026-12-22).
+- A lost fitted shuttle's replacement comes fitted too (owner, 2026-12-22, while carriers are free and unlimited).
+- Sold to a station it stays fitted, for its next owner (owner, 2026-12-22). Flown by the cover's own side it hides
+  nothing (`Transponder.cover`).

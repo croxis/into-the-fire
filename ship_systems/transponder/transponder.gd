@@ -45,9 +45,15 @@ var blown := false:
 		_changed()
 
 
-## The faction it passes for now, or 0: not fitted, or blown.
+## The faction it passes for now, or 0: not fitted, blown, or a cover of its own
+## side, which hides nothing (an Earth Alliance pilot bought what Raiders sold).
 func cover() -> int:
-	return NOBODY if blown else cover_faction_id
+	if blown or cover_faction_id == NOBODY:
+		return NOBODY
+	var registry := object.factions if object else null
+	if registry and _same_side(object.faction, registry.get_by_id(cover_faction_id)):
+		return NOBODY
+	return cover_faction_id
 
 
 ## Server: everyone knows it now, and its crew. [param why], for the crew.

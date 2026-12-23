@@ -247,14 +247,27 @@ func test_a_blown_shuttle_is_turned_away() -> void:
 	assert_ne(DockingPolicy.side_refusal(b5, shuttle), "")
 
 
-func test_a_ship_sold_with_one_loses_it() -> void:
+func test_a_ship_sold_with_one_keeps_it() -> void:
 	var pilot := _docked_at_b5()
 	var record := _record_in(b5)
 	record.ownership = ShipOwnership.for_owner(pilot)
 	galaxy.state.economy.ledger.mint(galaxy.state.economy.ledger.account(Account.Owner.STATION, b5.ship_id,
 			Account.FUND_OPERATING), 10_000_000, "test")
 	assert_eq(ShipSales.sell(b5, pilot, record.object_id), "")
-	assert_null(record.transponder)
+	assert_not_null(record.transponder, "still fitted (owner, 2026-12-22)")
+	if record.transponder:
+		assert_eq(record.transponder.faction_id, ea.faction_id)
+
+
+func test_a_cover_of_its_own_side_hides_nothing() -> void:
+	# An Earth Alliance pilot bought a shuttle that Raiders sold.
+	var shuttle := _ship(SHUTTLE, ea, Vector3(0, 50_000, 0))
+	shuttle.transponder.cover_faction_id = ea.faction_id
+	assert_eq(shuttle.transponder.cover(), Transponder.NOBODY)
+	assert_eq(_pilot(shuttle, ea, b5.ship_id).shown_wing, "Black", "its pilot's wing still shows")
+	var raider := _ship(&"b5:raider_fighter", raiders, shuttle.global_position + Vector3(100, 0, 0))
+	raider.sensor_check(shuttle)
+	assert_false(shuttle.transponder.blown, "no cover to blow")
 
 
 func test_goods_contracts_open_to_outsiders_take_a_cover() -> void:

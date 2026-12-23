@@ -19,7 +19,8 @@ extends RefCounted
 ## - Selling back: a player's own private ship kept at this station, for
 ##   SELL_BACK of its price times its condition (ShipLaunch.condition_of: its
 ##   hull), from the station's fund, whole or not at all. The station's stock
-##   again (its faction's, based there), for sale above the minimum.
+##   again (its faction's, based there), for sale above the minimum. A hacked
+##   transponder stays fitted, for its next owner (owner, 2026-12-22).
 
 const SELL_BACK := 0.75
 
@@ -126,7 +127,6 @@ static func sell(station: Ship, who: Character, record_id: int) -> String:
 	if not economy.ledger.transfer(fund, economy.wallet_of(who), price, "sold %s" % record.content_id):
 		return "the station can't pay"
 	record.ownership = ShipOwnership.for_faction(station.faction_id, station.ship_id)
-	record.transponder = null  # Its next owner gets an honest one.
 	Log.log([who.name, " sold ", record.content_id, " #", record_id, " to ", station.name, " for ", price],
 			Log.MessageType.INFO)
 	return ""
