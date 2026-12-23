@@ -35,3 +35,19 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
   blind: its NPC pilot never picks a target. A Helm with no `ship` has no flight assist and errors on launch.
 - No `TargetRecticles` (removed 2026-12-08): that old node from `cockpit.tscn` calls
   `is_player_pilot()`, which no longer exists, as soon as its console has a camera.
+
+## Raider carrier (`carrier/carrier.tscn`, not in the manifest yet: #57)
+
+The owner's model; flight, consoles and bay 2026-12-22. `tests/unit/test_raider_carrier.gd`.
+
+- 700,000 t: about 6.6 million m³ of hull at the EA freighter's 107 kg/m³ (a placeholder). Centre of mass and
+  inertia are set, from the same solids: z = 80, because the cargo pods outweigh the nose; y is the main engine's
+  own height, so it pushes straight with no gyroscope. Move the engine and the centre's y goes with it.
+- Main engine 0.75 g (owner). Jets 0.1 g sideways and up or down, 100 m before and behind the centre of mass in
+  equal strength, so slides don't turn it and turns don't push it: keep them equal and as far apart. The stern pods'
+  up/down jets roll it. Braking jets stay under `FLIP_SHARE`: it flips to brake above about 13 m/s.
+- `ra_carrier`'s surface 2 (the bay walls) has its own opaque material in the scene. The model's is alpha-blended,
+  but its texture's alpha is an X3 mask (34 of 255 all over), so the bay was see-through.
+- The bay is open in the collision: five boxes round it, the drum's cylinder stops at its back wall (z = -55.5).
+  The rings and racks have no collision yet.
+- Consoles need rank 0: Raiders have no rank ladder, so `console_deck.tscn`'s rank 3 locked everyone out.
