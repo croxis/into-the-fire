@@ -11,6 +11,9 @@ extends RefCounted
 ## waypoint as soon as the way there is clear. Hulls are tested as shots are, in
 ## their own frame (HullProbe), with a few rays side by side, so a way has room
 ## for the ship: a sphere that wide, swept past Babylon 5, took 38 ms a search.
+##
+## A rotating section is solid all the way round (_sweeps): the gaps between a
+## trade station's spokes are clear when a pilot looks, and closed as it gets there.
 
 ## Room a way leaves between its line and the hull (m).
 const CLEARANCE := 50.0
@@ -20,6 +23,7 @@ const CORNER_MARGIN := 200.0
 var _system: System
 var _probe := HullProbe.new()
 var _boxes := {}  # Ship instance id -> AABB of its hull, in its own frame.
+var _swept := {}  # Ship instance id -> its _sweeps.
 var _asked := 0  # Its hull is read again for each question: hulls turn.
 
 
@@ -73,6 +77,57 @@ func box_of(hull: Ship) -> AABB:
 				started = true
 		_boxes[id] = box
 	return _boxes[id]
+
+
+## The space [param hull]'s rotating sections turn through, a cylinder each:
+## {"to": from the hull's frame to the cylinder's (its axis Z, its middle the
+## origin), "radius", "height"}, with CLEARANCE round it. Found once: a section
+## turns about its own axis, so its cylinder stays where it is.
+func _sweeps(hull: Ship) -> Array:
+	var id := hull.get_instance_id()
+	if not _swept.has(id):
+		if _swept.size() > 64:  # Forget ships long gone.
+			_swept.clear()
+		var out := []
+		var to_hull := hull.global_transform.affine_inverse()
+		for section: RotatingSection in hull.find_children("*", "RotatingSection", true, false):
+			var to_section := section.global_transform.affine_inverse()
+			var box := AABB()
+			var started := false
+			for body: PhysicsBody3D in section.find_children("*", "PhysicsBody3D", true, false):
+				var part := (to_section * body.global_transform) * _extent(body)
+				box = box.merge(part) if started else part
+				started = true
+			if not started:
+				continue
+			# To its sides, not its box's corners: those reach past a ring by 40%.
+			var far := box.position.abs().max(box.end.abs())
+			var middle := Transform3D(Basis(), Vector3(0.0, 0.0, box.get_center().z))
+			out.append({"to": (to_hull * section.global_transform * middle).affine_inverse(),
+					"radius": maxf(far.x, far.y) + CLEARANCE, "height": box.size.z + 2.0 * CLEARANCE})
+		_swept[id] = out
+	return _swept[id]
+
+
+## How far along [param a] to [param b] (0 to 1, both in [param hull]'s frame)
+## the way enters what a rotating section turns through; INF when it doesn't.
+## Not counted when either end is in there: a ship between the spokes, or a
+## place close to Babylon 5's drum. Only the hull itself can say then.
+func _enters_sweep(hull: Ship, a: Vector3, b: Vector3) -> float:
+	var first := INF
+	for sweep: Dictionary in _sweeps(hull):
+		var from: Vector3 = sweep.to * a
+		var to: Vector3 = sweep.to * b
+		if _is_in(sweep, from) or _is_in(sweep, to):
+			continue
+		var touch := Geometry3D.segment_intersects_cylinder(from, to, sweep.height, sweep.radius)
+		if not touch.is_empty():
+			first = minf(first, from.distance_to(touch[0]) / maxf(from.distance_to(to), 1e-9))
+	return first
+
+
+static func _is_in(sweep: Dictionary, at: Vector3) -> bool:
+	return absf(at.z) <= sweep.height * 0.5 and Vector2(at.x, at.y).length() <= sweep.radius
 
 
 ## The box round [param body], in its own frame: that of the model it is the
@@ -136,11 +191,14 @@ func _clear(hull: Ship, a: Vector3, b: Vector3) -> bool:
 
 ## How far along [param a] to [param b] (0 to 1) [param hull] is first in the
 ## way, INF when it isn't: of the line, and unless [param line_only] of four
-## beside it, CLEARANCE off. One that starts or ends inside the hull, where
+## beside it, CLEARANCE off, and of what its rotating sections turn through. One that starts or ends inside the hull, where
 ## there is no such room at [param a] or [param b] itself, isn't counted.
 func _first_touch(hull: Ship, a: Vector3, b: Vector3, line_only: bool) -> float:
 	var first := _probe.fraction(hull, a, b, 0.0, _asked)
-	if line_only or first != INF:
+	if line_only:
+		return first
+	first = minf(first, _enters_sweep(hull, a, b))
+	if first != INF:
 		return first
 	var along := (b - a).normalized()
 	var side := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized() * CLEARANCE

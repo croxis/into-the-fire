@@ -91,6 +91,7 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
   sight's turn, not to zero. With fixed Starfury gains a Raider swung across its target and never fired. Never
   measure while frozen: the inertia reads as 1. Tests: `test_npc_aim.gd`.
 - Stations and capitals are flown round (`HullAvoidance`, `System.hull_avoidance`); small ships are not avoided.
+  All the space a `RotatingSection` sweeps is in the way of a flight, not of a shot.
 - Flight tests run 4 ticks per frame.
 
 ## Travel, hyperspace patrol, reinforcing

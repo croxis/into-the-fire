@@ -40,6 +40,14 @@ func _heading(ship: Ship, target: Vector3) -> Vector3:
 	return target if way.is_empty() else (way.hull as Ship).global_transform * (way.corner as Vector3)
 
 
+## A trade station with its bay to -Z, and what waits to dock there: 250 m beside its approach point.
+func _trade_station(at: Vector3) -> Ship:
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	system.add_station(station)
+	station.place(Transform3D(Basis(), at))
+	return station
+
+
 func test_a_clear_way_is_flown_straight() -> void:
 	await Ticks.run(1, 0)
 	var ship := _fighter(Vector3(6000, 0, 0))
@@ -148,4 +156,70 @@ func test_a_pilot_flies_round_the_station_without_touching_it() -> void:
 		tick += 60
 	gut.p("there after %d s" % (tick / 60.0))
 	assert_lt(ship.global_position.distance_to(front), 200.0, "it got there")
+	assert_eq(touched, [], "and touched nothing")
+
+
+## Its ring is mostly gaps, between four spokes: pilots flew through one from
+## behind, as it was clear when they looked, and the next spoke hit them (2026-12-23).
+func test_a_turning_ring_is_flown_round_whatever_its_angle() -> void:
+	var at := Vector3(30000, 0, 0)
+	var station := _trade_station(at)
+	await Ticks.run(1, 0)
+	var ship := _fighter(at + Vector3(-340, 60, 3000))
+	var pilot := AiPilot.new()
+	var through := []
+	for slot in 8:
+		pilot.hold_off(station, ship.global_position, slot)
+		for turn in 24:
+			(station.get_node("rotation") as Node3D).rotation.z = TAU * turn / 24.0
+			if system.hull_avoidance.way_round(ship, pilot.current_target()).is_empty():
+				through.append([slot, turn])
+	assert_eq(through, [], "never through the ring")
+	# In front of it, there is nothing in the way.
+	ship.place(Transform3D(Basis(), at + Vector3(-340, 60, -3000)))
+	assert_true(system.hull_avoidance.way_round(ship, pilot.current_target()).is_empty())
+
+
+## A bolt does pass between the spokes: a fight only needs the line.
+func test_a_fighter_may_shoot_through_a_turning_ring() -> void:
+	var at := Vector3(30000, 0, 0)
+	var station := _trade_station(at)
+	await Ticks.run(1, 0)
+	var ship := _fighter(at + Vector3(280, 0, 1500))
+	var clear := 0
+	for turn in 24:
+		(station.get_node("rotation") as Node3D).rotation.z = TAU * turn / 24.0
+		clear += int(system.hull_avoidance.way_round(ship, at + Vector3(280, 0, -1500), true).is_empty())
+	assert_between(clear, 12, 23, "at most angles, not when a spoke is there")
+
+
+func test_shuttles_reach_the_waiting_spot_behind_a_station_untouched() -> void:
+	var ships: Array[Ship] = []
+	var pilots: Array[Character] = []
+	var touched := []
+	for i in 6:  # Its ring at another angle for each.
+		var at := Vector3(30000 * (i + 1), 0, 0)
+		var station := _trade_station(at)
+		(station.get_node("rotation") as RotatingSection)._start_angle = TAU / 24.0 * i
+		await Ticks.run(1, i)
+		var ship: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+		system.add_ship(ship)
+		ship.place(Transform3D(Basis(), at + Vector3(-180, 37, 6300)))
+		ship.linear_velocity = Vector3(0, 0, -250)
+		var pilot: Character = ship.get_node("CrewMultiplayerSpawner").spawn(Character.pilot_data("Trader", 0, 1, 1))
+		(ship.find_children("ConsoleHelm", "", true, false)[0] as Console).occupy(pilot)
+		ship.contact_monitor = true
+		ship.max_contacts_reported = 4
+		ship.body_entered.connect(func(body: Node) -> void: touched.append([i, body.name]))
+		assert_true(pilot.ai_pilot.hold_off(station, ship.global_position))
+		ships.append(ship)
+		pilots.append(pilot)
+	var there := func(i: int) -> bool:
+		return ships[i].global_position.distance_to(pilots[i].ai_pilot.current_target()) < 100.0
+	var tick := 6
+	while tick < 60 * 180 and not range(6).all(there):
+		await Ticks.run(60, tick, 10)
+		tick += 60
+	gut.p("there after %d s" % (tick / 60.0))
+	assert_true(range(6).all(there), "they got there")
 	assert_eq(touched, [], "and touched nothing")
