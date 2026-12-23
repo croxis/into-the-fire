@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bda747cin0eep" path="res://ai/tasks/cargo/cargo_run_on_course.gd" id="1_course"]
 [ext_resource type="Script" uid="uid://bnu03c2mgs2ll" path="res://ai/tasks/cargo/fly_near_station.gd" id="2_near"]
 [ext_resource type="Script" uid="uid://bvq5i2u66ln5v" path="res://ai/tasks/cargo/leave_bay.gd" id="4_leave"]
+[ext_resource type="Script" uid="uid://c0wbm5uuj6wu5" path="res://ai/tasks/cargo/wait_for_escorts.gd" id="5_wait"]
 [ext_resource type="BehaviorTree" uid="uid://c3sq5fyfemse" path="res://ai/trees/dock.tres" id="3_dock"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_run"]
@@ -12,6 +13,9 @@ script = ExtResource("1_course")
 
 [sub_resource type="BTAction" id="BTAction_leave"]
 script = ExtResource("4_leave")
+
+[sub_resource type="BTAction" id="BTAction_wait"]
+script = ExtResource("5_wait")
 
 [sub_resource type="BTAction" id="BTAction_near"]
 script = ExtResource("2_near")
@@ -23,8 +27,8 @@ blackboard_plan = SubResource("BlackboardPlan_dock")
 subtree = ExtResource("3_dock")
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_go"]
-custom_name = "Clear of the bay it left, fly near, then ask to dock and go in"
-children = [SubResource("BTAction_leave"), SubResource("BTAction_near"), SubResource("BTSubtree_dock")]
+custom_name = "Clear of the bay it left, wait for any escorts, fly near, then ask to dock and go in"
+children = [SubResource("BTAction_leave"), SubResource("BTAction_wait"), SubResource("BTAction_near"), SubResource("BTSubtree_dock")]
 
 [sub_resource type="BTDynamicSequence" id="BTDynamicSequence_run"]
 custom_name = "To the station of its next step, or home if that is no use"

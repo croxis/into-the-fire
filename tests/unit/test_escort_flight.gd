@@ -1,6 +1,6 @@
 extends GutTest
-## Escorts, step 1 (#67): the long flights. Keeping places beside a ship under way
-## and turning back, and a cargo run escorted there and back by pilots with their own
+## Escorts, steps 1 and 2 (#67, #68): the long flights. Keeping places beside a ship
+## under way and turning back, fighting beside it and forming up again, and a cargo run escorted there and back by pilots with their own
 ## brains. The order's rules are in test_escort.gd.
 
 const Ticks := preload("res://tests/unit/ticks.gd")
@@ -122,6 +122,42 @@ func test_escorts_keep_their_places_beside_a_moving_ship() -> void:
 	for p in pilots:
 		assert_lt(p.current_ship.global_position.distance_to(p.ai_pilot.formation_place(p.current_ship)), 60.0, p.name + " in place again")
 	assert_gt(nearest[0], 100.0, "never close to each other or the charge")
+
+
+func test_escorts_fight_beside_the_charge_and_form_up_again() -> void:
+	ea.doctrine = FactionDoctrine.new()
+	ea.doctrine.intercept_range = 20000.0
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var charge := lead.current_ship
+	var pilots: Array[Character] = [_flying(FIGHTER, Vector3(20250, 0, 50), "A"), _flying(FIGHTER, Vector3(19750, 0, 50), "B")]
+	var order := EscortDuty.post(galaxy, 0, home, charge, pilots)
+	for brain: BTPlayer in lead.find_children("*", "BTPlayer", true, false):
+		brain.active = false  # On no cargo run, it would join the fight.
+	lead.ai_pilot.fly_to(Vector3(20000, 0, -90000))
+	var raiders := galaxy.factions.create("Raiders")
+	raiders.relations[ea.faction_id] = -5
+	var hostile: Ship = Content.instantiate(FIGHTER)
+	hostile.ship_id = galaxy.ids.next_ship()
+	hostile.faction_id = raiders.faction_id
+	system.add_ship(hostile)
+	hostile.place(Transform3D(Basis(), Vector3(22000, 0, -9000)))
+	var full := hostile.health
+	var target: WeakRef = weakref(hostile)  # A lambda can't hold it once it is destroyed.
+	var seen := {"fought": 0, "hit": false, "furthest": 0.0}
+	await _fly(180.0, func() -> void:
+		var left: Ship = target.get_ref()
+		seen.hit = seen.hit or left == null or left.health < full
+		for p in pilots:
+			if p.ai_pilot.engaged_target():
+				seen.fought += 1
+			seen.furthest = maxf(seen.furthest, p.current_ship.global_position.distance_to(charge.global_position)))
+	gut.p("%d looks fighting, %.0f m from the charge at most" % [seen.fought, seen.furthest])
+	assert_gt(seen.fought, 5, "they fought")
+	assert_true(seen.hit, "and hit it")
+	assert_lt(seen.furthest, EscortDuty.LEASH + 1500.0, "never drawn away")
+	assert_eq(order.claims.size(), 2)
+	for p in pilots:
+		assert_lt(p.current_ship.global_position.distance_to(p.ai_pilot.formation_place(p.current_ship)), 60.0, p.name + " back in place")
 
 
 func test_two_fighters_escort_a_cargo_run_there_and_back() -> void:

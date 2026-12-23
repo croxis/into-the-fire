@@ -42,7 +42,8 @@ static func pick_target(character: Character, current: Ship = null) -> Ship:
 
 ## The nearest hostile in the pilot's side's picture within doctrine
 ## intercept_range of its ship, in its system; [param current] while it still
-## qualifies. Null with none, or without a doctrine, system or galaxy.
+## qualifies. For an escort, only near its charge (EscortDuty.LEASH). Null with
+## none, or without a doctrine, system or galaxy.
 static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var ship := character.current_ship
 	var doctrine := character.faction.get_doctrine() if character.faction else null
@@ -50,6 +51,7 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var galaxy := Galaxy.find_for(ship) if ship else null
 	if doctrine == null or system == null or galaxy == null:
 		return null
+	var guarded := EscortDuty.guards(character, galaxy)
 	var best: Ship = null
 	var best_distance := INF
 	for seen in seen_by_side(character, galaxy):
@@ -57,6 +59,8 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 			continue
 		var d := ship.global_position.distance_to(seen.global_position)
 		if d > doctrine.intercept_range:
+			continue
+		if guarded and seen.global_position.distance_to(guarded.global_position) > EscortDuty.LEASH:
 			continue
 		if seen == current:
 			return current

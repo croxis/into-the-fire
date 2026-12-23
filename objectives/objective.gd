@@ -76,8 +76,9 @@ var claims: Array[int] = []
 ## "system", within "buy_limit" and "sell_floor"; and how far it is: "step",
 ## "craft_id", "craft_type", "due", "sold", "spent", "earned" (CargoRun.assign).
 ## ESCORT (a posting its pilots claim as it is made) has "charge_id" (the ship to
-## stay beside), "anchor_ship_id" (their home, and where it ends), "system" and "places"
-## (its pilots' IDs, by place in the formation); EscortDuty.
+## stay beside), "anchor_ship_id" (their home, and where it ends), "system", "places"
+## (its pilots' IDs, by place in the formation), and once over "ended" (why) and
+## "got_home"; EscortDuty.
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

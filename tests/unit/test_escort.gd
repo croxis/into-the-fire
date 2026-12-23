@@ -1,5 +1,5 @@
 extends GutTest
-## Escorts, step 1 (#67; owner, 2026-12-23): fighters of a station's air group
+## Escorts, steps 1 and 2 (#67, #68; owner, 2026-12-23): fighters of a station's air group
 ## launch, keep their places either side of a moving ship (the charge), wait outside
 ## while it is at a station, and go home once it is home or lost (EscortDuty, the
 ## escort tree, AiPilot.escort). All in one system. Long flights: test_escort_flight.gd.
@@ -83,6 +83,22 @@ func _flying(id: StringName, at: Vector3, who := "Pilot") -> Character:
 	galaxy.state.air_groups.tag(pilot)
 	ShipLaunch.helm_console(ship).occupy(pilot)
 	return pilot
+
+
+## A hostile fighter at [param at], known to Home's side ([param seen_by]'s sensors).
+func _hostile(at: Vector3, seen_by: Character) -> Ship:
+	var raiders := galaxy.factions.find_by_name("Raiders")
+	if raiders == null:
+		raiders = galaxy.factions.create("Raiders")
+		raiders.relations[ea.faction_id] = -5
+	var ship: Ship = Content.instantiate(FIGHTER)
+	ship.ship_id = galaxy.ids.next_ship()
+	ship.name = "Hostile"
+	ship.faction_id = raiders.faction_id
+	system.add_ship(ship)
+	ship.place(Transform3D(Basis(), at))
+	seen_by.current_ship.detected_ships.append(ship)
+	return ship
 
 
 func _who(id: int) -> Character:
@@ -303,6 +319,153 @@ func test_a_badly_damaged_escort_goes_home_alone() -> void:
 	assert_eq(order.slots, 1, "nobody takes its place")
 	assert_false(order.is_closed())
 	assert_false(galaxy.state.objectives.assigned_to(pilot.pilot_id).is_empty(), "ordered home")
+
+
+# Fighting near the charge (#68) ------------------------------------------------
+
+func _with_doctrine() -> void:
+	ea.doctrine = FactionDoctrine.new()
+	ea.doctrine.intercept_range = 20000.0
+
+
+func test_an_escort_fights_only_near_its_charge() -> void:
+	_with_doctrine()
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var order := _escort_of(lead.current_ship)
+	var pilot := _who(order.claims[0])  # 1 km along +x from the charge.
+	var hostile := _hostile(Vector3(25900, 0, 0), pilot)
+	assert_null(Engagement.pick_target(pilot), "4.9 km from the pilot, 5.9 km from the charge")
+	hostile.place(Transform3D(Basis(), Vector3(24500, 0, 0)))
+	assert_eq(Engagement.pick_target(pilot), hostile, "4.5 km from the charge")
+	hostile.place(Transform3D(Basis(), Vector3(25900, 0, 0)))
+	assert_null(Engagement.pick_target(pilot, hostile), "it doesn't chase it further")
+	EscortDuty.drop(galaxy, order, order.claims[1])
+	galaxy.state.objectives.release_all(pilot.pilot_id)
+	assert_eq(Engagement.pick_target(pilot), hostile, "no longer an escort: doctrine alone")
+
+
+func test_a_waiting_escort_fights_near_the_station_its_charge_is_in() -> void:
+	_with_doctrine()
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var order := _escort_of(lead.current_ship)
+	var pilot := _who(order.claims[0])
+	assert_true(DockingPolicy.bring_aboard(other, lead.current_ship))
+	pilot.current_ship.place(Transform3D(Basis(), other.global_position + Vector3(3000, 0, 0)))
+	var hostile := _hostile(other.global_position + Vector3(4000, 0, 0), pilot)
+	assert_eq(Engagement.pick_target(pilot), hostile)
+	hostile.place(Transform3D(Basis(), other.global_position + Vector3(7000, 0, 0)))
+	assert_null(Engagement.pick_target(pilot))
+
+
+func test_with_the_charge_destroyed_they_fight_on_then_go_home() -> void:
+	_with_doctrine()
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var charge_id := lead.current_ship.ship_id
+	var order := _escort_of(lead.current_ship)
+	var a := _who(order.claims[0])
+	var b := _who(order.claims[1])
+	var hostile := _hostile(Vector3(23000, 0, 0), a)
+	b.current_ship.health = 1  # Too damaged to fight.
+	ea.doctrine.retreat_when_hull_percent = 0.25
+	lead.current_ship.destroy()
+	EscortDuty.finish(galaxy, order)
+	assert_eq(order.claims, [a.pilot_id] as Array[int], "the one with a hostile to fight stays out")
+	assert_eq(order.slots, 1)
+	assert_false(order.is_closed())
+	assert_false(galaxy.state.objectives.assigned_to(b.pilot_id).is_empty(), "the other goes home")
+	assert_true(EscortDuty.is_over(galaxy, order), "over all the same")
+	assert_null(EscortDuty.order_for(galaxy, charge_id), "the ship could be given a new escort")
+	hostile.queue_free()
+	EscortDuty.finish(galaxy, order)
+	assert_eq(order.state, Objective.State.CANCELLED)
+	assert_false(galaxy.state.objectives.assigned_to(a.pilot_id).is_empty(), "then home too")
+
+
+func test_a_fight_when_the_charge_gets_home_is_finished_first() -> void:
+	_with_doctrine()
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var order := _escort_of(lead.current_ship)
+	var a := _who(order.claims[0])
+	var hostile := _hostile(Vector3(23000, 0, 0), a)
+	assert_true(DockingPolicy.bring_aboard(home, lead.current_ship))
+	EscortDuty.finish(galaxy, order)
+	assert_has(order.claims, a.pilot_id)
+	hostile.queue_free()
+	var record: ObjectRecord = _hangar(home).stored().back()
+	_hangar(home).take(record)  # Off again, on a run of its own.
+	assert_true(EscortDuty.is_over(galaxy, order), "it doesn't start again")
+	EscortDuty.finish(galaxy, order)
+	assert_eq(order.state, Objective.State.COMPLETED, "the charge did get home")
+
+
+func test_the_last_one_shot_down_after_the_charge_got_home_still_completes_it() -> void:
+	_with_doctrine()
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var order := _escort_of(lead.current_ship)
+	var a := _who(order.claims[0])
+	_hostile(Vector3(23000, 0, 0), a)
+	EscortDuty.drop(galaxy, order, order.claims[1])
+	assert_true(DockingPolicy.bring_aboard(home, lead.current_ship))
+	EscortDuty.finish(galaxy, order)
+	assert_eq(order.claims.size(), 1, "still fighting")
+	EscortDuty.lost(galaxy, a.pilot_id)
+	assert_eq(order.state, Objective.State.COMPLETED)
+
+
+# The charge waits (#68) --------------------------------------------------------
+
+func test_a_shuttle_leaving_home_waits_for_its_escorts() -> void:
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	var charge := lead.current_ship
+	assert_false(EscortDuty.charge_waits(galaxy, charge), "it has no escort")
+	var order := _escort_of(charge)
+	assert_false(EscortDuty.charge_waits(galaxy, charge), "too far from home: they catch up")
+	var out := AiPilot.approach_to(home, Vector3.ZERO)[0]
+	out += (out - home.global_position).normalized() * 4000.0
+	charge.place(Transform3D(Basis(), out))
+	assert_eq(EscortDuty.waits_at(galaxy, order), null, "clear of home")
+	assert_true(EscortDuty.charge_waits(galaxy, charge), "they are far off")
+	for id: int in order.claims:
+		_who(id).current_ship.place(Transform3D(Basis(), out + Vector3(300, 300 * id, 0)))
+	assert_false(EscortDuty.charge_waits(galaxy, charge), "both beside it")
+	charge.place(Transform3D(Basis(), AiPilot.approach_to(home, Vector3.ZERO)[0]))
+	assert_false(EscortDuty.charge_waits(galaxy, charge), "not in the way of the bay")
+
+
+## A runner for WaitForEscorts, for a shuttle on a run [param from] to [param to], 4 km
+## out from Home, whose one escort is far off.
+func _waiting_run(from: Ship, to: Ship) -> TreeRunner:
+	var lead := _flying(SHUTTLE, Vector3.ZERO, "Lead")
+	var charge := lead.current_ship
+	var out := AiPilot.approach_to(home, Vector3.ZERO)[0]
+	out += (out - home.global_position).normalized() * 4000.0
+	charge.place(Transform3D(Basis(), out))
+	var run := galaxy.state.objectives.assign(Objective.Type.CARGO_RUN, 0, lead.pilot_id, ea.faction_id, {
+		"anchor_ship_id": home.ship_id, "system": "Here", "from_id": from.ship_id, "to_id": to.ship_id,
+		"good": WATER, "units": 1, "step": CargoRun.Step.SELL, "craft_id": charge.ship_id, "craft_type": String(SHUTTLE),
+		"sold": 0, "spent": 0, "earned": 0}, "Run")
+	galaxy.state.objectives.claim(run.id, lead.pilot_id, ea, galaxy.factions, 0)
+	var a := _flying(FIGHTER, out + Vector3(15000, 0, 0), "A")
+	assert_not_null(EscortDuty.post(galaxy, 0, home, charge, [a] as Array[Character]))
+	var tree := BehaviorTree.new()
+	tree.root_task = preload("res://ai/tasks/cargo/wait_for_escorts.gd").new()
+	NetworkTime._tick = 100
+	return TreeRunner.of(tree, lead)
+
+
+func test_the_wait_is_a_minute_at_most() -> void:
+	var runner := _waiting_run(home, other)
+	assert_eq(runner.tick(), BT.RUNNING)
+	NetworkTime._tick += EscortDuty.CHARGE_WAIT_TICKS - 40
+	assert_eq(runner.tick(), BT.RUNNING)
+	NetworkTime._tick += 80
+	assert_eq(runner.tick(), BT.FAILURE, "on its way without them")
+	NetworkTime._tick += 80
+	assert_eq(runner.tick(), BT.FAILURE, "and it doesn't stop again")
+
+
+func test_a_shuttle_bringing_goods_home_does_not_wait() -> void:
+	assert_eq(_waiting_run(other, home).tick(), BT.FAILURE)
 
 
 # The host command --------------------------------------------------------------
