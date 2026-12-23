@@ -1328,12 +1328,19 @@ func emissions_for(thrust_newtons: float) -> Vector3:
 
 ## Server: whether this ship's sensors pick up [param other_ship] now
 ## (ShipSensors.detects, through its zone's sensor_medium; or a tachyon beam
-## that ends at it, TachyonBeams), kept in detected_ships.
-func sensor_check(other_ship: SpaceObject) -> bool:
+## that ends at it, TachyonBeams). Changes nothing.
+func can_sense(other_ship: SpaceObject) -> bool:
 	var zone := System.find_for(self)
 	var medium: SensorMedium = zone.sensor_medium if zone else null
-	var detected := sensor != null and (ShipSensors.detects(sensor, global_position, other_ship, medium)
+	return sensor != null and (ShipSensors.detects(sensor, global_position, other_ship, medium)
 			or (zone != null and zone.beams.reveals(sensor, global_position, other_ship)))
+
+
+## Server: a sweep of [param other_ship]: can_sense, kept in detected_ships, and
+## a hacked transponder close by is found out (Transponder.scanned).
+func sensor_check(other_ship: SpaceObject) -> bool:
+	Transponder.scanned(self, other_ship)
+	var detected := can_sense(other_ship)
 	if detected:
 		if other_ship not in detected_ships:
 			detected_ships.append(other_ship)

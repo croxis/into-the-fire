@@ -316,7 +316,7 @@ static func contacts_in(zone: Node, own: Ship) -> Array[SpaceObject]:
 ## With the player's character [param me], an arena's rival wings of their air
 ## group count as hostile too (Hostility.hostile_to).
 static func side_of(ship: SpaceObject, mine: Faction, arena := false, me: Character = null) -> int:
-	var theirs := ship.faction
+	var theirs := ship.faction_to(mine)
 	if mine == null or theirs == null:
 		return Side.OTHER
 	if Hostility.hostile_to(me, ship, arena) if me else Hostility.hostile(mine, theirs):

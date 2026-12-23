@@ -11,12 +11,14 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="8_helm"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="9_deck"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="10_ready"]
+[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/ship_storage.tscn" id="11_hangar"]
 
 [sub_resource type="Resource" id="Resource_sensor"]
 script = ExtResource("6_sensor")
 name = "Raider Capital Suite"
 em_sensitive = 10.0
 neutrino_sensitive = 5.0
+leak_sensitive = 0.25
 tachyon_sensitive = 1.5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bay_walls"]
@@ -241,6 +243,9 @@ shape = SubResource("BoxShape3D_nose_side")
 [node name="CollisionBridge" type="CollisionShape3D" parent="." index="23"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 37, -112)
 shape = SubResource("BoxShape3D_bridge")
+
+[node name="ShipStorage" parent="." index="24" instance=ExtResource("11_hangar")]
+capacity = 30
 
 [editable path="ra_carrier"]
 [editable path="Consoles/Bridge"]

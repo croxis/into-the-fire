@@ -53,6 +53,8 @@ var hangars: Hangars
 ## Who owns it, who flies it, where it is based (hangars #46); null: its
 ## faction's, nobody assigned, no home (ShipOwnership.resolve).
 var ownership: ShipOwnership
+## Its hacked transponder (#61); null: none fitted.
+var transponder: Cover
 ## Its production modules' cycles (Production.progress), those with a recipe.
 ## Empty: none known (an older save): each starts afresh.
 var production: Array[Cycle] = []
@@ -104,6 +106,12 @@ class Cargo:
 	var units: Dictionary[StringName, int] = {}
 
 
+## A fitted Transponder: the faction it pretends to be of, and whether that is blown.
+class Cover:
+	var faction_id := FactionRegistry.NO_FACTION
+	var blown := false
+
+
 ## One Production module's cycle: its place among the object's Production
 ## components, the recipe it ran, and how far into a cycle it is (running: the
 ## inputs are taken).
@@ -142,6 +150,8 @@ class Replacement:
 	var faction_id := FactionRegistry.NO_FACTION
 	var paid := false
 	var elapsed := 0.0
+	## The lost ship's cover (Transponder.cover_faction_id): its replacement comes fitted too.
+	var cover_faction_id := FactionRegistry.NO_FACTION
 
 
 ## One crew member aboard (Character.serialize / restore keys, without the

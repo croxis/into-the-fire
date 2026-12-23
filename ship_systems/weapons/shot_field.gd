@@ -138,6 +138,8 @@ func step(tick: int) -> void:
 		if decides:
 			var target := _hit(shot, tick)
 			if target:
+				if is_instance_valid(shot.shooter):
+					Transponder.attacked(shot.shooter, target)
 				target.take_shot(shot.damage_at(tick), shot, _last_hit_at)  # Where: its nearest system too.
 				_hits += 1
 				_remove(shot)

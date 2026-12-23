@@ -38,6 +38,7 @@ const HANGAR_TABLES := [
 ## game seconds since. No rows: none on the way.
 const REPLACING_TABLE := "CREATE TABLE IF NOT EXISTS object_hangar_replacing (object_id BIGINT, hangar TEXT,"\
 		+ " place BIGINT, content_id TEXT, faction_id BIGINT, paid BIGINT, elapsed DOUBLE PRECISION,"\
+		+ " cover_faction_id BIGINT DEFAULT 0,"\
 		+ " PRIMARY KEY (object_id, hangar, place))"
 
 ## Ownership (#46, format 9): who owns a ship (a faction or a pilot), whom it
@@ -71,6 +72,11 @@ const PLAYER_OWNER_TABLES := [
 const PRODUCTION_TABLE := "CREATE TABLE IF NOT EXISTS object_production (object_id BIGINT, place BIGINT,"\
 		+ " recipe TEXT, running BIGINT, elapsed DOUBLE PRECISION, PRIMARY KEY (object_id, place))"
 
+## Hacked transponders (#61, format 15): the faction a ship pretends to be of,
+## and whether its cover is blown. No row: none fitted.
+const TRANSPONDER_TABLE := "CREATE TABLE IF NOT EXISTS object_transponder (object_id BIGINT PRIMARY KEY,"\
+		+ " cover_faction_id BIGINT, blown BIGINT)"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -93,7 +99,7 @@ const SCHEMA := [
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
-] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE] + PLAYER_OWNER_TABLES
+] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE, TRANSPONDER_TABLE] + PLAYER_OWNER_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -116,14 +122,16 @@ const COLUMNS := {
 	"object_owner_player": ["object_id", "player_id"],
 	"object_access_players": ["object_id", "player_id"],
 	"object_production": ["object_id", "place", "recipe", "running", "elapsed"],
-	"object_hangar_replacing": ["object_id", "hangar", "place", "content_id", "faction_id", "paid", "elapsed"],
+	"object_hangar_replacing": ["object_id", "hangar", "place", "content_id", "faction_id", "paid", "elapsed",
+			"cover_faction_id"],
+	"object_transponder": ["object_id", "cover_faction_id", "blown"],
 }
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
 		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
 		"object_owner", "object_access", "object_production", "object_hangar_replacing", "object_captain",
-		"object_owner_player", "object_access_players"]
+		"object_owner_player", "object_access_players", "object_transponder"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -376,8 +384,15 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			on_way.faction_id = int(row.faction_id)
 			on_way.paid = bool(row.paid)
 			on_way.elapsed = float(row.elapsed)
+			on_way.cover_faction_id = int(row.cover_faction_id)
 			var list: Array = r.hangars.replacing.get_or_add(StringName(row.hangar), [])
 			list.append(on_way)
+	for row in _rows(store, "object_transponder", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.transponder = ObjectRecord.Cover.new()
+			r.transponder.faction_id = int(row.cover_faction_id)
+			r.transponder.blown = bool(row.blown)
 	for row in _rows(store, "object_owner", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -502,9 +517,11 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 			for i in list.size():
 				var on_way: ObjectRecord.Replacement = list[i]
 				replacing.append([id, h, i, String(on_way.content_id), on_way.faction_id, int(on_way.paid),
-						on_way.elapsed])
+						on_way.elapsed, on_way.cover_faction_id])
 		if not replacing.is_empty():
 			out["object_hangar_replacing"] = replacing
+	if r.transponder:
+		out["object_transponder"] = [[id, r.transponder.faction_id, int(r.transponder.blown)]]
 	if r.ownership:
 		var o := r.ownership
 		out["object_owner"] = [[id, o.owner_faction_id, o.owner_pilot_id, o.assigned_pilot_id, o.home_id]]

@@ -38,7 +38,7 @@ func _faction_ship(faction: Faction) -> ShipOwnership:
 func test_an_unassigned_faction_ship_goes_to_anyone_on_its_side_of_rank() -> void:
 	var ship := _faction_ship(ea)
 	assert_eq(AccessRules.refusal(_who(aircrew, 0), ship), "", "a child faction is its side; rank 0 needed")
-	assert_eq(AccessRules.refusal(_who(raiders), ship), "not your side's")
+	assert_eq(AccessRules.refusal(_who(raiders), ship), "not yours")
 	assert_eq(AccessRules.refusal(_who(aircrew, 1), ship, 2), "needs rank Lieutenant")
 	assert_eq(AccessRules.refusal(_who(aircrew, 2), ship, 2), "")
 	assert_eq(AccessRules.refusal(_who(ea, 3), ship, 2), "", "a higher rank may take it")
@@ -57,7 +57,7 @@ func test_a_faction_ship_allows_whom_it_lets_in() -> void:
 	var ship := _faction_ship(ea)
 	ship.allowed = PackedInt64Array([guest.pilot_id])
 	assert_eq(AccessRules.refusal(guest, ship, 3), "", "let in (a captain's choice, #35): no rank needed")
-	assert_eq(AccessRules.refusal(_who(raiders), ship), "not your side's", "never someone of another side")
+	assert_eq(AccessRules.refusal(_who(raiders), ship), "not yours", "never someone of another side")
 
 
 func test_a_private_ship_goes_to_its_owner_and_who_they_allow() -> void:

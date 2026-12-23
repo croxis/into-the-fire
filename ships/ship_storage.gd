@@ -157,6 +157,9 @@ func arrive(replacement: ObjectRecord.Replacement) -> void:
 	record.content_id = replacement.content_id
 	record.faction_id = replacement.faction_id
 	record.ownership = ShipOwnership.for_faction(replacement.faction_id, carrier.ship_id if carrier else 0)
+	if replacement.cover_faction_id != Transponder.NOBODY:
+		record.transponder = ObjectRecord.Cover.new()
+		record.transponder.faction_id = replacement.cover_faction_id
 	_stored.append(record)
 
 
@@ -258,6 +261,8 @@ func _on_based_lost(object: SpaceObject, ship_id: int) -> void:
 		var r := ObjectRecord.Replacement.new()
 		r.content_id = _content_id(object as Ship)
 		r.faction_id = o.owner_faction_id
+		if object.transponder:
+			r.cover_faction_id = object.transponder.cover_faction_id
 		_replacing.append(r)  # In its space.
 
 

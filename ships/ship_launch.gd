@@ -107,6 +107,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 	new_ship.is_spawning = true
 	new_ship.global_transform.origin = spawn[1]
 	spawn[0].spawn_ship(new_ship)
+	var seen := Transponder.left(new_ship, carrier)
 	# Show it to clients now (N5a2): not as it entered the world, since its spawn
 	# goes with its place at that moment, and not after the pilot leaves the
 	# carrier, since a player between ships has no character and knows nothing.
@@ -119,6 +120,8 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 	if cockpit:
 		cockpit.occupy(pilot)
 	old_pilot.queue_free()
+	if seen:
+		new_ship.tell_players(&"_receive_comms_reply", seen)
 	if carrier.galaxy:
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
 	if pilot.is_player():

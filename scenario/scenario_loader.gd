@@ -110,6 +110,11 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				errors.append("ship '%s': its hangar holds '%s', which is not a ship" % [label, id])
 			elif ship.hangar_stock[id] < 0:
 				errors.append("ship '%s': its hangar holds %d of '%s'" % [label, ship.hangar_stock[id], id])
+		for id in ship.hangar_covers:
+			if not ship.hangar_stock.has(id):
+				errors.append("ship '%s': a cover for '%s', which its hangar doesn't hold" % [label, id])
+			if not names.has(ship.hangar_covers[id]):
+				errors.append("ship '%s': a cover of unknown faction '%s'" % [label, ship.hangar_covers[id]])
 		for id in ship.production_recipes:
 			if not content.has(id) or content.get_kind(id) != &"recipe":
 				errors.append("ship '%s': it makes '%s', which is not a recipe" % [label, id])

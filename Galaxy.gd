@@ -76,6 +76,8 @@ var contacts := ContactLog.new(1.0 / 60.0)
 var interest := Interest.new()
 ## Fog of war: what each client may know, and the ghosts of lost contacts.
 var fog := FogOfWar.new(self)
+## Hacked transponders: who really is who, told only to clients of their own side (#61).
+var covers := CoverBook.new(self)
 ## Server: FogOfWar.refresh has just run.
 signal interest_refreshed()
 
@@ -470,6 +472,7 @@ func _world_restarted() -> void:
 func _forget_world_here() -> void:
 	zone_view.clear()
 	contacts = ContactLog.new(1.0 / 60.0)
+	covers.forget_world()
 	if not multiplayer.is_server():
 		state.objectives = ObjectiveBoard.new(state.ids)
 
@@ -509,6 +512,13 @@ static func rails_tick(node: Node) -> float:
 @rpc("authority", "call_remote", "reliable")
 func _contact_lost(ship_id: int, data: Dictionary) -> void:
 	fog.lost(ship_id, data)
+
+
+## Client: what the server lets this player know of their own side's hacked
+## transponders (CoverBook.refresh), by ID, so it may come before the ships.
+@rpc("authority", "call_remote", "reliable")
+func _receive_covers(data: Dictionary) -> void:
+	covers.receive(data)
 
 
 ## Client: joined a server. Its world arrives from the server's spawners; the

@@ -544,15 +544,18 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 		"Zeta Wing": ["Karren Waffer", "Doe John", "Susan B. Anntonny"]})
 
 
-func test_sandbox_raiders_are_hostile_and_have_no_ships_yet() -> void:
+func test_sandbox_raiders_are_hostile_and_have_one_carrier() -> void:
 	# Owner, 2026-12-14: a faction now; they prey on poorly defended
 	# transports once the economy has some.
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var factions := ScenarioLoader.build_factions(sandbox)
 	assert_true(Hostility.hostile(factions.find_by_name("Babylon 5"), factions.find_by_name("Raiders")))
+	var raiders := []
 	for s in sandbox.ships:
-		assert_ne(s.faction, "Raiders", s.ship_name)
+		if s.faction == "Raiders":
+			raiders.append(s.content_id)
 		assert_ne(s.faction, "Narn Regime", s.ship_name)
+	assert_eq(raiders, [&"b5:raider_carrier"], "one carrier (owner, 2026-12-22)")
 
 
 func test_sandbox_babylon_5_can_be_destroyed() -> void:

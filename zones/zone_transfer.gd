@@ -43,6 +43,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.priority_target_id = ship.priority_target_id
 	moved.ownership = ship.ownership.copy() if ship.ownership else null  # Owner, captain, access (#46, #35).
 	moved.ride_data = ride_data
+	Transponder.carry_over(ship, moved)  # Before its crew board, who get their cover from it.
 	to.add_ship(moved)
 	moved.faction_id = ship.faction_id  # In the world: its faction owns the new node.
 	moved.place(at.orthonormalized())  # Position and rotation only (ships/CLAUDE.md).

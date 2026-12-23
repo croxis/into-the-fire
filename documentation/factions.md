@@ -171,9 +171,23 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   staff are neutral to every wing. The wings share their side's sensor picture, as before.
 - **Clients know pilots' wings, not air groups**: the server copies each living pilot's carrier ID and
   wing onto their `Character` (`wing_carrier_id`, `wing`; `AirGroups.tag`, called on joining a wing and
-  when a lost carrier's wings move), which `CharacterSync` replicates like `faction_id` and
+  when a lost carrier's wings move), which `CharacterSync` replicates (as shown: none under a cover) and
   `serialize` carries into the new character of a launch, docking or respawn. `AirGroups` stays the
   record that decides; the copy is for the arena rule on clients.
+
+## Passing for another faction
+
+A ship with a hacked transponder (`Transponder`, #61; the Sandbox Raiders' two cargo shuttles) is taken for its
+cover's faction by everyone but its own side: HUDs, NPCs, docking, trade. `faction` stays the truth on the server;
+`faction_to(viewer)` is who somebody takes a ship or pilot for. Its pilot keeps the cover aboard a station they
+docked at, but may use only its ready room, as any visitor, and their money and ships stay their own side's.
+
+The cover is blown for everyone when the ship is seen (by another side's sensors, which must see both ships)
+docking with or leaving one of its own side, hits another side's ship, or comes within about 500 m of a fighter's or
+warship's sensors. Stations can't tell. Docking unseen with its own side's carrier restores it.
+
+One tell is left: a side always knows where its own ships are, so an "Earth Alliance" shuttle that drops off
+Earth's sensors is not one of theirs.
 
 ## Fog of war
 

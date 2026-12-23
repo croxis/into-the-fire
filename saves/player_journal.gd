@@ -27,7 +27,7 @@ const TABLE := "CREATE TABLE IF NOT EXISTS player_characters (player_id BIGINT P
 		+ " px DOUBLE PRECISION, py DOUBLE PRECISION, pz DOUBLE PRECISION, qx DOUBLE PRECISION,"\
 		+ " qy DOUBLE PRECISION, qz DOUBLE PRECISION, qw DOUBLE PRECISION, vx DOUBLE PRECISION,"\
 		+ " vy DOUBLE PRECISION, vz DOUBLE PRECISION, wx DOUBLE PRECISION, wy DOUBLE PRECISION,"\
-		+ " wz DOUBLE PRECISION, tick BIGINT, event TEXT)"
+		+ " wz DOUBLE PRECISION, tick BIGINT, event TEXT, cover_faction_id BIGINT DEFAULT 0)"
 
 ## The event of a dock that kept the craft in a hangar (ShipStorage, #45): it
 ## lives on there, where a plain dock ended it.
@@ -35,7 +35,8 @@ const STOW := &"stow"
 
 const COLUMNS := ["player_id", "pilot_id", "name", "faction_id", "rank", "wing", "wing_carrier_id", "ship_id",
 		"seat", "home_id", "left_ship_id", "system", "has_motion", "px", "py", "pz", "qx", "qy", "qz", "qw",
-		"vx", "vy", "vz", "wx", "wy", "wz", "tick", "event"]
+		"vx", "vy", "vz", "wx", "wy", "wz", "tick", "event",
+		"cover_faction_id"]
 
 
 ## Player ID -> the carrier they last launched from or were aboard: a row
@@ -54,6 +55,7 @@ func entry_of(character: Character, event: StringName, tick: int, home: Ship = n
 	e.name = String(character.name)
 	e.faction_id = character.faction_id
 	e.rank = character.rank
+	e.cover_faction_id = character.cover_faction_id
 	e.wing = character.wing
 	e.wing_carrier_id = character.wing_carrier_id
 	var ship := character.current_ship
@@ -173,6 +175,7 @@ func restore(galaxy: Galaxy, entries: Array[Entry]) -> Array[Character]:
 			continue
 		var data := Character.pilot_data(e.name, e.faction_id, 0, e.pilot_id, e.player_id, e.rank)
 		data["on_duty"] = false
+		data["cover_faction_id"] = e.cover_faction_id  # Aboard a station under a cover (Transponder).
 		data["player_connected"] = false
 		var c := ship.spawn_crew(data)
 		if c == null:
@@ -234,7 +237,7 @@ static func upsert(entry: Entry) -> Array:
 			[entry.player_id, entry.pilot_id, entry.name, entry.faction_id, entry.rank, entry.wing,
 			entry.wing_carrier_id, entry.ship_id, String(entry.seat), entry.home_id, entry.left_ship_id,
 			String(entry.system), int(m != null), p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z,
-			entry.tick, String(entry.event)]]
+			entry.tick, String(entry.event), entry.cover_faction_id]]
 
 
 ## The statement that removes player [param player_id]'s row (their character died).
@@ -270,6 +273,7 @@ static func load_from(store: SaveStore) -> Array[Entry]:
 			e.motion.angular_velocity = Vector3(row.wx, row.wy, row.wz)
 		e.tick = int(row.tick)
 		e.event = StringName(row.event)
+		e.cover_faction_id = int(row.cover_faction_id)
 		out.append(e)
 	return out
 
@@ -306,5 +310,7 @@ class Entry:
 	## The server tick of the event, and which (spawn, launch, dock, jump, save).
 	var tick := 0
 	var event: StringName
+	## The faction they passed for (Character.cover_faction_id); 0: none.
+	var cover_faction_id := FactionRegistry.NO_FACTION
 	## Not in the row: replay put them back in the craft they docked, to fly it.
 	var at_helm := false

@@ -46,6 +46,26 @@ var faction: Faction:
 	get:
 		var r := factions
 		return r.get_by_id(faction_id) if r else null
+## Its hacked transponder (#61), fitted or not; null: its scene has none.
+var transponder: Transponder:
+	get:
+		if not _transponder_found:
+			_transponder_found = true
+			_transponder = get_component(Transponder) as Transponder
+		return _transponder
+var _transponder: Transponder
+var _transponder_found := false
+## The faction every client is sent (Ship.tscn's synchronizer, instead of
+## faction_id): the cover of a hacked transponder, else the true one. A client
+## of its own side keeps the truth it was told (CoverBook).
+var shown_faction_id: int:
+	get:
+		var cover := transponder.cover() if transponder else Transponder.NOBODY
+		return cover if cover != Transponder.NOBODY else faction_id
+	set(id):
+		var g := Galaxy.find_for(self)
+		var truth := g.covers.ship_truth(ship_id) if g else []
+		faction_id = truth[0] if truth else id
 ## Set this to use a registry directly (unit tests). Otherwise the Galaxy above
 ## this object is used.
 var faction_registry: FactionRegistry
@@ -220,6 +240,7 @@ func _ready() -> void:
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		_have_ship.rpc_id(1)
 		if galaxy:
+			galaxy.covers.apply_to_ship(self)
 			galaxy.fog.regained(ship_id)  # Its ghost, if any, goes (N5c).
 
 
@@ -250,6 +271,14 @@ func have_ship_from(peer: int) -> void:
 	interest.confirm(peer)
 	if interest.source():
 		interest.update(peer, true)
+
+
+## Whose [param viewer] takes it for: its faction, or its cover for anyone not of
+## its own side (Transponder). Ask this, not faction, wherever one side judges
+## another's ship: hostility, docking, trade, HUD colours.
+func faction_to(viewer: Faction) -> Faction:
+	return Transponder.seen_as(faction, transponder.cover() if transponder else Transponder.NOBODY,
+			viewer, factions)
 
 
 ## Its components (SpaceObjectComponent), at any depth, in scene order: the same

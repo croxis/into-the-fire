@@ -48,7 +48,13 @@ static func snapshot_of(factions: FactionRegistry, zones: Zones = null, world_se
 	for system in zones.systems() if zones else []:
 		if system.arena or system.players_use_any_console:
 			rules[String(system.name)] = rules_of(system)
-	return {"version": SNAPSHOT_VERSION, "factions": factions.to_data(), "system_rules": rules,
+	var sides := factions.to_data()
+	for entry: Dictionary in sides.factions:
+		# Pilot IDs, which only the server reads: they would tell a modified client
+		# whose pilot is under a cover (Transponder).
+		entry.erase("member_ids")
+		entry.erase("leader_id")
+	return {"version": SNAPSHOT_VERSION, "factions": sides, "system_rules": rules,
 			"seed": world_seed}
 
 
@@ -155,7 +161,8 @@ func relevant_for(character: Character) -> Array[Objective]:
 		if not o in out:
 			out.append(o)
 	if character.faction:
-		for o in board.open_for(character.faction, _galaxy.factions, character.wing_carrier_id):
+		for o in board.open_for(character.faction, _galaxy.factions, character.wing_carrier_id,
+				character.cover_faction()):
 			if not o in out:
 				out.append(o)
 	return out

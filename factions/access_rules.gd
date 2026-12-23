@@ -31,7 +31,9 @@ static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> 
 	if owner:
 		var mine := who.faction
 		if mine == null or mine.top_faction != owner.top_faction:
-			return "not your side's"
+			# The words a private ship of their own side answers with: anything else
+			# would tell a pilot that a ship under a cover isn't theirs (Transponder).
+			return "not yours"
 	if ownership.assigned_pilot_id != 0:
 		return "" if who.pilot_id == ownership.assigned_pilot_id else "assigned to another pilot"
 	if ownership.allows(who):

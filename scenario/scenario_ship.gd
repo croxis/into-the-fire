@@ -61,6 +61,9 @@ extends Resource
 ## comes first. Trade stations: Io's patrol fighters, the Jovian stations'
 ## cargo shuttles (owner, 2026-12-21).
 @export var hangar_stock: Dictionary[StringName, int] = {}
+## Types in hangar_stock that carry a hacked transponder (Transponder), by
+## content ID: the name of the faction they pass for. All it holds of that type.
+@export var hangar_covers: Dictionary[StringName, String] = {}
 ## Of its own stock, how many of each type (content ID: count) a station keeps
 ## and won't sell (economy slice 7c, #35; owner 2026-12-22: Babylon 5 keeps 28
 ## Starfuries and 3 cargo shuttles, trade stations 3 shuttles). The rest of

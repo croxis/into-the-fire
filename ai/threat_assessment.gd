@@ -39,7 +39,7 @@ static func observe(commander_ship: Ship, now: float) -> void:
 			if not is_instance_valid(seen) or seen.is_queued_for_deletion() or seen.faction == null \
 					or not seen is Ship:  # A jump point is no threat.
 				continue
-			if Hostility.hostile(side, seen.faction):
+			if Hostility.hostile(side, seen.faction_to(side)):
 				var where := System.find_for(seen)
 				side.contact_memory[seen.ship_id] = {"seen": now, "position": seen.global_position,
 						"system": String(where.name) if where else ""}

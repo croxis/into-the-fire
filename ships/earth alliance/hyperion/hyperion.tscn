@@ -20,6 +20,7 @@ script = ExtResource("2_h5nfj")
 name = "EA Capital Suite Mk 1"
 em_sensitive = 10.0
 neutrino_sensitive = 5.0
+leak_sensitive = 0.25
 metadata/_custom_type_script = "uid://dd2r64u2pov0l"
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_aqub1"]

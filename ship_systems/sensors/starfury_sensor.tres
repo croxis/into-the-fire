@@ -8,3 +8,4 @@ name = "Starfury sensor suite"
 em_sensitive = 100.0
 neutrino_sensitive = 100.0
 gravametric_sensitive = 100.0
+leak_sensitive = 0.25

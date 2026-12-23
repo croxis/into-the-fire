@@ -94,11 +94,11 @@ func post_delivery(issuer_id: int, faction_id: int, station_id: int, good_id: St
 ## [param station_id] by someone of [param faction]: the contracts that want
 ## them, oldest first, pay [param to]. Returns the credits paid.
 func deliver(station_id: int, good_id: StringName, count: int, faction: Faction, registry: FactionRegistry,
-		to: Account) -> int:
+		to: Account, cover: Faction = null) -> int:
 	var paid := 0
 	for o in contracts_for(station_id, good_id):
 		var taken := mini(count, o.units_left())
-		if taken < 1 or not _in_scope(o, faction, registry):
+		if taken < 1 or not _in_scope(o, faction, registry, 0, cover):
 			continue
 		var amount := taken * o.reward
 		if not _ledger().transfer(_escrow(o), to, amount, "delivered %d %s" % [taken, good_id]):
@@ -240,12 +240,14 @@ func expire(tick: int) -> void:
 			_close(o.id, Objective.State.EXPIRED)
 
 
-## The postings a character on [param faction]'s side could claim now.
-func open_for(faction: Faction, registry: FactionRegistry, carrier_id := 0) -> Array[Objective]:
+## The postings a character on [param faction]'s side could claim now. [param cover]:
+## the faction they pass for (Character.cover_faction), or null.
+func open_for(faction: Faction, registry: FactionRegistry, carrier_id := 0,
+		cover: Faction = null) -> Array[Objective]:
 	var out: Array[Objective] = []
 	for o: Objective in _objectives.values():
 		if o.audience == Objective.Audience.POSTED and o.state == Objective.State.OPEN \
-				and _in_scope(o, faction, registry, carrier_id):
+				and _in_scope(o, faction, registry, carrier_id, cover):
 			out.append(o)
 	return out
 
@@ -365,13 +367,15 @@ static func _update_state(o: Objective) -> void:
 ## carrier posts is also its own air group's, whatever their faction, unless
 ## hostile: [param carrier_id] is the carrier whose air group the pilot is in
 ## (Character.wing_carrier_id, set by the server; 0: none). Owner, 2026-12-22:
-## a Jovian station's Earthforce pilots fly its patrols.
+## a Jovian station's Earthforce pilots fly its patrols. A pilot under a
+## [param cover] is an outsider of that faction to goods contracts alone: a
+## Raider may sell to Babylon 5, not take its other jobs.
 static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry,
-		carrier_id := 0) -> bool:
+		carrier_id := 0, cover: Faction = null) -> bool:
 	var side := registry.get_by_id(o.faction_id)
 	if faction == null or side == null:
 		return false
-	if o.open_to_outsiders and not Hostility.hostile(faction, side):
+	if o.open_to_outsiders and not Hostility.hostile(cover if cover and o.is_contract() else faction, side):
 		return true
 	if carrier_id != 0 and o.type in AIR_GROUP_TYPES and o.params.get("anchor_ship_id", 0) == carrier_id \
 			and not Hostility.hostile(faction, side):

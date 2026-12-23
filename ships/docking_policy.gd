@@ -96,6 +96,7 @@ static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 	if ShipStorage.refusal(carrier, ship):
 		return false  # Its hangar is full.
 	var hangar := ShipStorage.for_ship(carrier, ship)
+	Transponder.docked(ship, carrier)  # Before it is kept, and its crew leave it.
 	if hangar:
 		hangar.store(ship)
 	Log.log([ship.name, " docked on ", carrier.name, (" in " + hangar.name) if hangar else ""],
@@ -208,14 +209,14 @@ static func side_refusal(carrier: Ship, ship: Ship) -> String:
 	# before (a pilot of no side couldn't sit in a side's ready room to leave).
 	if ship.is_capital or carrier.faction == null or ship.faction == null:
 		return "" if _same_side(carrier, ship) else "not on %s's side" % carrier.name
-	if Hostility.hostile(carrier.faction, ship.faction):
+	if Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)):
 		return "hostile to %s" % carrier.name
 	return ""
 
 
 static func _same_side(carrier: Ship, ship: Ship) -> bool:
 	var a := carrier.faction
-	var b := ship.faction
+	var b := ship.faction_to(a)
 	if a == null or b == null:
 		return a == b  # Neither has a side: an unclaimed ship at an unclaimed carrier.
 	return a.top_faction == b.top_faction

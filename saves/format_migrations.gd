@@ -89,6 +89,14 @@ static func steps() -> Array:
 					["DELETE FROM object_access WHERE pilot_id IN (SELECT pilot_id FROM player_characters)"],
 				])
 			return out},
+		# Hacked transponders (#61). Zero and no rows: none fitted. A table a
+		# later constant made (a step above, in this run) has its column already.
+		{to = 15, name = "transponders", statements = func(store: SaveStore) -> Array:
+			var out := [[ObjectSave.TRANSPONDER_TABLE]] if store.has_table("objects") else []
+			for table: String in ["object_hangar_replacing", "player_characters"]:
+				if store.has_table(table) and not store.has_column(table, "cover_faction_id"):
+					out.append(["ALTER TABLE %s ADD COLUMN cover_faction_id BIGINT DEFAULT 0" % table])
+			return out},
 	]
 
 

@@ -154,9 +154,9 @@ func test_another_side_may_not_take_a_faction_ship() -> void:
 	var carrier := _carrier(1)
 	_player(carrier, "Raider", raiders)
 	assert_eq(ShipLaunch.launch_player(carrier, _player_id("Raider"), galaxy.ids, _stored_ids(carrier)[0]),
-			"not your side's")
+			"not yours")
 	assert_eq(ShipLaunch.launch_player(carrier, _player_id("Raider"), galaxy.ids),
-			"no ship you may take (not your side's)", "nor any, by asking for the first")
+			"no ship you may take (not yours)", "nor any, by asking for the first")
 
 
 func test_a_queued_launch_remembers_the_pick_and_checks_it_again() -> void:

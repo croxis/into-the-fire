@@ -206,6 +206,10 @@ func _stock_hangars(placed: Array[SpaceObject], saved_hangars: Dictionary) -> vo
 					var record := ObjectRecord.new()
 					record.kind = &"ship"
 					record.content_id = id
+					var cover := _galaxy.factions.find_by_name(entry.hangar_covers.get(id, ""))
+					if cover:
+						record.transponder = ObjectRecord.Cover.new()
+						record.transponder.faction_id = cover.faction_id
 					into.put(record)
 
 

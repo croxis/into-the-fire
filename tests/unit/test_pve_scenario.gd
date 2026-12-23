@@ -130,7 +130,8 @@ func test_raider_fighter_is_the_raider_model() -> void:
 
 
 func test_raider_carrier_is_a_tinted_hyperion_launching_raider_fighters() -> void:
-	var carrier := autofree(Content.instantiate(&"b5:raider_carrier")) as Ship
+	var rules := (load(Content.path_of(&"b5:pve")) as Scenario).waves
+	var carrier := autofree(Content.instantiate(rules.carrier_id)) as Ship
 	assert_not_null(carrier)
 	if carrier == null:
 		return

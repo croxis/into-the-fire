@@ -1,7 +1,7 @@
 extends GutTest
 ## The owner's Raider carrier (ships/raiders/carrier/): how its engine and jets
 ## push it, its consoles, and its bay, which is open, lit and launches and
-## takes back fighters. Loaded by path: b5:raider_carrier is still the stand-in.
+## takes back fighters. Loaded by path; the Sandbox loads it as b5:raider_carrier.
 
 const Ticks := preload("res://tests/unit/ticks.gd")
 const SCENE := "res://ships/raiders/carrier/carrier.tscn"
@@ -148,6 +148,11 @@ func test_it_launches_a_raider_fighter_from_its_bay() -> void:
 		return
 	assert_eq(carrier.launch_ship_id, FIGHTER)
 	await wait_physics_frames(2)
+	assert_eq(ShipStorage.all_of(carrier).size(), 1, "its hangar")
+	var kept := ObjectRecord.new()
+	kept.kind = &"ship"
+	kept.content_id = FIGHTER
+	ShipStorage.all_of(carrier)[0].put(kept)
 	var pilot := _aboard()
 	assert_eq(ShipLaunch.launch(carrier, pilot, galaxy.ids), "")
 	var ships := system.get_node("ships").get_children().filter(func(n: Node) -> bool: return n is Ship and n != carrier)
@@ -173,3 +178,42 @@ func test_a_fighter_flying_slowly_into_the_bay_docks() -> void:
 	await Ticks.run(150, 0, 2)
 	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(), "taken aboard")
 	assert_has(_crew_names(carrier), "Raider 1")
+	var kept := ShipStorage.all_of(carrier)[0].stored()
+	assert_eq(kept.map(func(r: ObjectRecord) -> StringName: return r.content_id), [FIGHTER], "kept in its hangar")
+
+
+## The Sandbox's carrier (owner, 2026-12-22): 24 Raider fighters and two EA cargo
+## shuttles, hidden in hyperspace off the beam from Sol to Ran.
+func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
+	galaxy.start_new_world()  # The Sandbox, the default.
+	var hyperspace := galaxy.zones.hyperspace()
+	assert_not_null(hyperspace)
+	if hyperspace == null:
+		return
+	var found := hyperspace.get_ships().filter(func(s: Ship) -> bool: return s.faction and s.faction.resource_name == "Raiders")
+	assert_eq(found.size(), 1)
+	if found.size() != 1:
+		return
+	var ship := found[0] as Ship
+	assert_eq(ResourceUID.ensure_path(ship.scene_file_path), SCENE, "the owner's model, not the stand-in")
+	var ids := ShipStorage.all_of(ship)[0].stored().map(func(r: ObjectRecord) -> StringName: return r.content_id)
+	assert_eq(ids.count(FIGHTER), 24)
+	assert_eq(ids.count(&"b5:ea_shuttle_cargo"), 2)
+	assert_eq(ids.size(), 26)
+	for r in ShipStorage.all_of(ship)[0].stored():
+		if r.content_id == &"b5:ea_shuttle_cargo":
+			assert_not_null(r.transponder, "hacked (#61)")
+			if r.transponder:
+				assert_eq(r.transponder.faction_id, galaxy.factions.find_by_name("Earth Alliance").faction_id)
+		else:
+			assert_null(r.transponder)
+	var sol := galaxy.zones.system_for_content(&"b5:sol_system").hyperspace_point
+	var ran := galaxy.zones.system_for_content(&"b5:ran").hyperspace_point
+	var beam := (ran - sol).normalized()
+	var from_sol := ship.global_position - sol
+	assert_between((from_sol - beam * from_sol.dot(beam)).length(), 3000.0, 3674.0, "out of sight of the beam, but it feels it")
+	assert_eq(hyperspace.calm_at(ship.global_position), 0.0, "no current carries it off")
+	var picked := ShipLaunch.pick_craft(ship, ship.spawn_crew(Character.pilot_data("Raider 2", ship.faction_id, 0, galaxy.ids.next_pilot())))
+	assert_not_null(picked.get("record"), "a Raider may take one: %s" % picked)
+	if picked.get("record"):
+		assert_eq((picked.record as ObjectRecord).content_id, FIGHTER, "a fighter first")

@@ -126,7 +126,7 @@ func refusal(character: Character) -> String:
 	if side and (mine == null or mine.top_faction != side.top_faction):
 		# A visitor not hostile to the ship's side, who docked here (Q6), may
 		# wait in its ready room to launch; its rank is on another ladder.
-		if mine and get_capability(HangarCapability) and not Hostility.hostile(side, mine):
+		if mine and get_capability(HangarCapability) and not Hostility.hostile(side, character.faction_to(side)):
 			return ""
 		return "not this ship's side"
 	# Its captain's access (economy slice 7a, #35): crew list, rank, or anyone

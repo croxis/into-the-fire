@@ -126,6 +126,7 @@ static func sell(station: Ship, who: Character, record_id: int) -> String:
 	if not economy.ledger.transfer(fund, economy.wallet_of(who), price, "sold %s" % record.content_id):
 		return "the station can't pay"
 	record.ownership = ShipOwnership.for_faction(station.faction_id, station.ship_id)
+	record.transponder = null  # Its next owner gets an honest one.
 	Log.log([who.name, " sold ", record.content_id, " #", record_id, " to ", station.name, " for ", price],
 			Log.MessageType.INFO)
 	return ""
@@ -155,7 +156,7 @@ static func _refusal(station: Ship, who: Character) -> String:
 		return "no sales here"
 	if who == null or who.current_ship != station:
 		return "not aboard"
-	if Hostility.hostile(station.faction, who.faction):
+	if Hostility.hostile(station.faction, who.faction_to(station.faction)):
 		return "hostile"
 	return ""
 

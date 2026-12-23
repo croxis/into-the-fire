@@ -25,6 +25,7 @@ func process(delta: float) -> void:
 	if _timer <= 0:
 		_timer = REFRESH_SECONDS
 		refresh()
+	_galaxy.covers.process()
 
 
 ## Server: works out again which ships each client knows (Interest), from where
@@ -69,6 +70,7 @@ func refresh() -> void:
 				changes[peer]["shown"].size(), " more, ", changes[peer]["leaving"].size(), " leaving, ",
 				changes[peer]["hidden"].size(), " gone)"],
 				Log.MessageType.INFO)
+	g.covers.refresh()
 	g.interest_refreshed.emit()
 
 
@@ -109,7 +111,7 @@ static func contact_data(ship: SpaceObject, tick: int) -> Dictionary:
 	var system := System.find_for(ship)
 	return {
 		"body": _moves_with(ship),
-		"name": String(ship.name), "faction_id": ship.faction_id,
+		"name": String(ship.name), "faction_id": ship.shown_faction_id,
 		"system": String(system.name) if system else "",
 		"transform": ship.global_transform,
 		"velocity": (ship as Ship).motion_velocity() if ship is Ship else ship.linear_velocity,

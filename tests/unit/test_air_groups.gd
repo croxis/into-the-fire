@@ -178,7 +178,8 @@ func test_a_characters_wing_replicates_to_clients() -> void:
 	var c: Character = preload("res://characters/character.tscn").instantiate()
 	autofree(c)
 	var config: SceneReplicationConfig = (c.get_node("CharacterSync") as MultiplayerSynchronizer).replication_config
-	for property in [NodePath(".:wing_carrier_id"), NodePath(".:wing")]:
+	# The shown ones: a pilot under a cover flies in no wing (#61, test_transponder.gd).
+	for property in [NodePath(".:shown_wing_carrier_id"), NodePath(".:shown_wing")]:
 		assert_true(config.has_property(property), str(property))
 		if config.has_property(property):
 			assert_true(config.property_get_spawn(property), "%s: sent at spawn" % property)

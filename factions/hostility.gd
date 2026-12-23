@@ -40,14 +40,15 @@ static func standing(a: Faction, b: Faction) -> int:
 
 
 ## Whether [param ship] is hostile to [param pilot] in a system that is or
-## isn't an [param arena]: its faction is hostile to theirs (hostile), or, in an
+## isn't an [param arena]: the faction they take it for (faction_to) is
+## hostile to theirs (hostile), or, in an
 ## arena, its fighter pilot flies in another wing of the same carrier's air group
 ## (Character.wing_carrier_id, wing). Works on clients too: the wing fields
 ## replicate. No pilot: nothing is.
 static func hostile_to(pilot: Character, ship: SpaceObject, arena: bool) -> bool:
 	if pilot == null or ship == null:
 		return false
-	if hostile(pilot.faction, ship.faction):
+	if hostile(pilot.faction, ship.faction_to(pilot.faction)):
 		return true
 	if not arena or pilot.wing_carrier_id == 0:
 		return false

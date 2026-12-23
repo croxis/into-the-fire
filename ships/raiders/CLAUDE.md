@@ -2,8 +2,8 @@
 
 Loaded when working here. Ships in general: `ships/CLAUDE.md`.
 
-Raider ships for PvE (`documentation/scenarios.md`). `raider_carrier.tscn` is still a tinted Hyperion
-stand-in (`HullTint`); `raider_fighter.tscn` here is the old tinted-Starfury stand-in, no longer in the
+`raider_carrier.tscn` (`b5:raider_carrier_stand_in`) is a tinted Hyperion (`HullTint`), still flown by PvE's
+waves because it has guns (#57); `raider_fighter.tscn` here is the old tinted-Starfury stand-in, no longer in the
 manifest.
 
 ## Raider fighter (`raider_figher/raider_fighter.tscn`, `b5:raider_fighter`)
@@ -36,7 +36,7 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
 - No `TargetRecticles` (removed 2026-12-08): that old node from `cockpit.tscn` calls
   `is_player_pilot()`, which no longer exists, as soon as its console has a camera.
 
-## Raider carrier (`carrier/carrier.tscn`, not in the manifest yet: #57)
+## Raider carrier (`carrier/carrier.tscn`, `b5:raider_carrier`)
 
 The owner's model; flight, consoles and bay 2026-12-22. `tests/unit/test_raider_carrier.gd`.
 
@@ -48,6 +48,19 @@ The owner's model; flight, consoles and bay 2026-12-22. `tests/unit/test_raider_
   up/down jets roll it. Braking jets stay under `FLIP_SHARE`: it flips to brake above about 13 m/s.
 - `ra_carrier`'s surface 2 (the bay walls) has its own opaque material in the scene. The model's is alpha-blended,
   but its texture's alpha is an X3 mask (34 of 255 all over), so the bay was see-through.
-- The bay is open in the collision: five boxes round it, the drum's cylinder stops at its back wall (z = -55.5).
+- The bay is open in the collision: four boxes round it and one for the bridge, the drum's cylinder stops at its back wall (z = -55.5).
   The rings and racks have no collision yet.
+- `ShipStorage`: 30 spaces (a placeholder), empty in the scene. The Sandbox stocks 24 Raider fighters and two EA cargo
+  shuttles (owner, 2026-12-22), hacked to pass for Earth Alliance ones (`ScenarioShip.hangar_covers`).
+- The Sandbox's waits in hyperspace, 12 km from Sol's beacon and 3.3 km off the beam to Ran. Keep it within 15 km of
+  the beacon: no current there, and a ship that starts inside doesn't open the gate (`BeaconRoute`).
 - Consoles need rank 0: Raiders have no rank ladder, so `console_deck.tscn`'s rank 3 locked everyone out.
+
+## Hacked transponder (`ship_systems/transponder/transponder.gd`, #61)
+
+- `faction` is the truth, on the server. Judging another side's ship or pilot (hostility, docking, trade, HUD), ask
+  `faction_to(viewer)`. Never send a ship's or pilot's `faction_id` to every client: `shown_faction_id`.
+- Every EA cargo shuttle's scene has the node, unfitted: a scene of its own would tell a client which are hacked.
+- Read within 500 m by sensors with `leak_sensitive` (fighters, warships; a placeholder). Stations have none
+  (owner: docking queues would catch players through no fault of theirs); shuttles have their own suite without it.
+- Seen docking with a Raider ship blows the cover; only a docking nobody saw restores it.

@@ -513,12 +513,34 @@ economy_body = &"callisto"
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 3, &"b5:ea_shuttle_cargo": 3})
 
+[sub_resource type="Resource" id="Resource_raidercaptain"]
+script = ExtResource("5_tgw0d")
+name = "Raider Captain"
+console = NodePath("Consoles/Bridge")
+captain = true
+
+[sub_resource type="Resource" id="Resource_raiderdeck"]
+script = ExtResource("5_tgw0d")
+name = "Raider Deck Officer"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_raidercarrier"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:raider_carrier"
+ship_name = "Raider Carrier"
+system = &"b5:hyperspace"
+position = Vector3(9729, 7506, -1974)
+faction = "Raiders"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck")])
+hangar_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
+hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth Alliance"})
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
 starting_money = 1000
 factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation")])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier")])
 bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5")])
 any_console_systems = Array[StringName]([&"b5:ran"])

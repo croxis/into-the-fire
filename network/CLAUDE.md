@@ -61,6 +61,10 @@ hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
   through `InputChannel`. The server never acts on a remote player's `Inputs` (their client is that
   synchronizer's authority, so a tampered one could write it): `test_request_audit.gd`. New broadcast RPCs (`.rpc()`) on ship
   nodes would reach clients that don't have the ship: send to the clients that know it.
+- Godot's synchronizers and spawners send every client the same values. What only one side may know goes to its
+  clients apart, by targeted RPC keyed by ID: `CoverBook` (`Galaxy.covers`), the true faction of ships and pilots
+  under a hacked transponder's cover (#61). All others are sent `shown_faction_id`; `Transponder.board` disguises
+  crew spawn data. Refusal texts must not give a cover away either (`AccessRules`).
 - Server log "Interest: peer X now knows N ships (+ more, leaving, gone)".
 - Hyperspace leaves no ghosts.
 

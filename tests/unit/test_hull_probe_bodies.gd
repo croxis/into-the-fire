@@ -19,7 +19,7 @@ func before_each() -> void:
 	stepper.add_zone(system)
 	b5 = Content.instantiate(&"b5:babylon_5")
 	system.add_ship(b5)
-	carrier = Content.instantiate(&"b5:raider_carrier")
+	carrier = Content.instantiate(&"b5:raider_carrier_stand_in")
 	system.add_ship(carrier)
 	carrier.place(Transform3D(Basis(), Vector3(0, 0, 20000)))
 

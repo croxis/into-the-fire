@@ -11,6 +11,10 @@ class_name Sensor
 ## Tachyons: the beams between nav beacons in hyperspace (TachyonBeams), as
 ## sensitive as the others; no zone dulls them. 0: no tachyon channel.
 @export var tachyon_sensitive := 1.0
+## The leak of a hacked transponder (Transponder), as sensitive as the others:
+## 0.25 picks it up within 500 m, which blows its cover. 0: takes any broadcast
+## ID at its word, as stations do (owner, 2026-12-22).
+@export var leak_sensitive := 0.0
 ## Visual: a ship is seen when it looks wider than this many degrees (2 x
 ## atan(radius / distance)). At 1, a 50 m ship is seen within about 5.7 km.
 ## 0: no visual sensor.

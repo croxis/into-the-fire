@@ -201,13 +201,13 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 		if trader == null or open_to(trader) != self:
 			return "not at the helm of a ship docked here"
 		var ship := trader.current_ship
-		if Hostility.hostile(ship.faction, object.faction):
+		if Hostility.hostile(ship.faction_to(object.faction), object.faction):
 			return "hostile ships don't trade here"
 		return _trade_with(ship.cargo, trader, good_id, count, selling, quoted, for_faction)
 	var found := StoredHold.find(object, trader, craft_id)
 	if found.has("why"):
 		return found.why
-	if Hostility.hostile(trader.faction, object.faction):
+	if Hostility.hostile(trader.faction_to(object.faction), object.faction):
 		return "hostile ships don't trade here"
 	var record: ObjectRecord = found.record
 	var cargo := StoredHold.hold_of(record)
@@ -258,7 +258,8 @@ func _trade_with(cargo: CargoHold, trader: Character, good_id: StringName, count
 func _pay_contracts(trader: Character, good_id: StringName, count: int, for_faction: bool) -> void:
 	var galaxy := object.galaxy
 	var to := _economy().treasury(trader.faction) if for_faction else _economy().wallet_of(trader)
-	var paid := galaxy.state.objectives.deliver(object.ship_id, good_id, count, trader.faction, galaxy.factions, to)
+	var paid := galaxy.state.objectives.deliver(object.ship_id, good_id, count, trader.faction, galaxy.factions, to,
+			trader.cover_faction())
 	if paid > 0:
 		Log.log([trader.name, " earned ", paid, " credits delivering ", good_id, " to ", object.name],
 				Log.MessageType.INFO)

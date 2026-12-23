@@ -80,6 +80,13 @@ func has_table(_table: String) -> bool:
 	return false
 
 
+## Whether [param table] has [param column] (SQLite: pragma_table_info;
+## PostgreSQL: information_schema): for a format step that adds one.
+func has_column(_table: String, _column: String) -> bool:
+	push_error("SaveStore: has_column not implemented")
+	return false
+
+
 ## Every table's name, sorted (SQLite: sqlite_master, leaving out its own
 ## tables; PostgreSQL: information_schema). For the dump tool.
 func tables() -> PackedStringArray:

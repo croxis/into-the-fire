@@ -17,6 +17,39 @@ var faction: Faction:
 	get:
 		var r := factions
 		return r.get_by_id(faction_id) if r else null
+## The faction this pilot passes for (a hacked transponder, #61), 0 for none:
+## that of the ship they boarded, kept aboard a station they docked at
+## (Transponder.board). Known to the server and to clients of their own side
+## (CoverBook); never sent with the character. Kept in serialize.
+var cover_faction_id := FactionRegistry.NO_FACTION:
+	set(id):
+		if id == cover_faction_id:
+			return
+		cover_faction_id = id
+		var galaxy := Galaxy.find_for(self)
+		if galaxy:
+			galaxy.covers.dirty = true
+## What every client is sent (CharacterSync) in place of faction_id,
+## wing_carrier_id and wing: their cover, which flies in no wing (that would
+## name their carrier). A client of their own side keeps the truth it was told.
+var shown_faction_id: int:
+	get:
+		return cover_faction_id if cover_faction_id else faction_id
+	set(id):
+		var truth := _told_truth()
+		faction_id = truth[0] if truth else id
+var shown_wing_carrier_id: int:
+	get:
+		return 0 if cover_faction_id else wing_carrier_id
+	set(id):
+		var truth := _told_truth()
+		wing_carrier_id = truth[2] if truth else id
+var shown_wing: String:
+	get:
+		return "" if cover_faction_id else wing
+	set(value):
+		var truth := _told_truth()
+		wing = truth[3] if truth else value
 ## Set this to use a registry directly, for example in a unit test or before the
 ## character is in the tree. Otherwise the Galaxy above this node is used.
 var faction_registry: FactionRegistry
@@ -117,6 +150,23 @@ static func pilot_data(pilot_name: String, faction: int, peer_id: int, pilot_id:
 	}
 
 
+## Whose [param viewer] takes them for: SpaceObject.faction_to, for a pilot.
+func faction_to(viewer: Faction) -> Faction:
+	return Transponder.seen_as(faction, cover_faction_id, viewer, factions)
+
+
+## The faction they pass for, or null.
+func cover_faction() -> Faction:
+	var r := factions
+	return r.get_by_id(cover_faction_id) if r and cover_faction_id else null
+
+
+## Client: what CoverBook knows of them, or empty.
+func _told_truth() -> Array:
+	var galaxy := Galaxy.find_for(self)
+	return galaxy.covers.pilot_truth(pilot_id) if galaxy else []
+
+
 ## The name of its rank in its faction's ladder, or "" (none known).
 func rank_name() -> String:
 	var f := faction
@@ -125,6 +175,10 @@ func rank_name() -> String:
 
 func _ready():
 	_init_brain()
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		var galaxy := Galaxy.find_for(self)
+		if galaxy:
+			galaxy.covers.apply_to_pilot(self)
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server() \
 			and $InputsSync.is_multiplayer_authority():
 		keep_inputs_local()
@@ -471,6 +525,7 @@ func serialize() -> Dictionary:
 	payload["player_connected"] = player_connected
 	payload["wing_carrier_id"] = wing_carrier_id
 	payload["wing"] = wing
+	payload["cover_faction_id"] = cover_faction_id  # Taken out before clients are sent it (Transponder.board).
 	# Objectives are not part of a character: the world's ObjectiveBoard knows
 	# what each pilot has claimed (claimed_by), by pilot ID.
 	
@@ -498,6 +553,7 @@ func restore(payload: Dictionary):
 	player_connected = payload.get("player_connected", true)
 	wing_carrier_id = payload.get("wing_carrier_id", 0)
 	wing = payload.get("wing", "")
+	cover_faction_id = payload.get("cover_faction_id", 0)
 
 	#hsm.initialize(self)
 	

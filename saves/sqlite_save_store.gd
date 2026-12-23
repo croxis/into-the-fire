@@ -110,6 +110,10 @@ func has_table(table: String) -> bool:
 	return not query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).is_empty()
 
 
+func has_column(table: String, column: String) -> bool:
+	return not query("SELECT name FROM pragma_table_info(?) WHERE name = ?", [table, column]).is_empty()
+
+
 func tables() -> PackedStringArray:
 	var out := PackedStringArray()
 	for row in query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"):

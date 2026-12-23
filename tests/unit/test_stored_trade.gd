@@ -169,7 +169,7 @@ func test_another_sides_player_may_not_use_a_faction_ship() -> void:
 	var raiders := galaxy.factions.create("Traders", true)
 	var visitor := _player("Visitor", 5, raiders)
 	galaxy.state.economy.ledger.mint(galaxy.state.economy.wallet_of(visitor), 1000, "test")
-	assert_eq(_sell(5, WATER, shuttle_id, visitor), "not your side's")
+	assert_eq(_sell(5, WATER, shuttle_id, visitor), "not yours")
 	assert_eq(_cargo(), {WATER: 40})
 
 

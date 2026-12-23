@@ -165,7 +165,7 @@ static func is_carrier_for(carrier: Ship, ship: Ship) -> bool:
 			or DockingPolicy.berths_for(carrier, ship).is_empty():
 		return false
 	var a := carrier.faction
-	var b := ship.faction
+	var b := ship.faction_to(a)
 	if a == null or b == null:
 		return false
 	return not Hostility.hostile(a, b) if not ship.is_capital else a.top_faction == b.top_faction
