@@ -100,7 +100,7 @@ func test_nothing_runs_on_a_client() -> void:
 
 func test_production_runs_in_its_zone() -> void:
 	var station := SpaceObject.new()
-	station.cargo_capacity_m3 = -1.0
+	station.cargo.capacity_m3 = -1.0
 	var p := Production.new()
 	station.add_child(p)
 	var well := Recipe.new()  # A raw source, so no inputs to stock.
@@ -119,7 +119,7 @@ func test_production_runs_in_its_zone() -> void:
 
 func test_a_planets_station_moves_after_production() -> void:
 	var station := SpaceObject.new()
-	station.cargo_capacity_m3 = -1.0
+	station.cargo.capacity_m3 = -1.0
 	var market := Market.new()
 	station.add_child(market)
 	var zone := _Zone.new()

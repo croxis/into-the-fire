@@ -14,7 +14,7 @@
 [ext_resource type="Script" uid="uid://p7h5u4627j0s" path="res://ship_systems/jump_drive/jump_gate_control.gd" id="gc_script"]
 [ext_resource type="Script" uid="uid://404kwc3qe8la" path="res://ship_systems/jump_drive/jump_drive.gd" id="jd_script"]
 [ext_resource type="Script" uid="uid://s1v4lqxegqm" path="res://ui/reducible_flash_light.gd" id="rfl_1"]
-[ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="so_script"]
+[ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
 [ext_resource type="Script" uid="uid://coa2f21nfc5pp" path="res://ship_systems/jump_drive/vortex_forming.gd" id="vf_script"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syh0j"]
@@ -375,9 +375,8 @@ properties/3/path = NodePath(".:component_state")
 properties/3/spawn = true
 properties/3/replication_mode = 2
 
-[node name="JumpGate" type="RigidBody3D" unique_id=1837560892]
+[node name="JumpGate" unique_id=1837560892 instance=ExtResource("1_space_object")]
 freeze = true
-script = ExtResource("so_script")
 
 [node name="1" parent="." unique_id=1860874259 instance=ExtResource("1_dr4yx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2755903973962415, 0, 2.486781792080446)

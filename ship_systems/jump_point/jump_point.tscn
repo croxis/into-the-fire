@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ccthuv62o33fc"]
 
-[ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="1_arqb0"]
+[ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
 [ext_resource type="Script" uid="uid://br6l2mdp7q6i1" path="res://ship_systems/jump_point/vortex_timeline.gd" id="4_xl8qr"]
 [ext_resource type="Script" uid="uid://ce4yxfsypjdq8" path="res://ship_systems/jump_point/vortex_hazard.gd" id="5_0km7p"]
 [ext_resource type="Script" uid="uid://cjwwxqikfvx0x" path="res://ship_systems/jump_point/jump_entrance.gd" id="6_q8hg3"]
@@ -24,9 +24,8 @@ properties/3/path = NodePath(".:component_state")
 properties/3/spawn = true
 properties/3/replication_mode = 2
 
-[node name="JumpPoint" type="RigidBody3D" unique_id=8009060]
+[node name="JumpPoint" unique_id=8009060 instance=ExtResource("1_space_object")]
 freeze = true
-script = ExtResource("1_arqb0")
 takes_fire = false
 em_output_base = 100.0
 

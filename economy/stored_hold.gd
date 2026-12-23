@@ -43,8 +43,8 @@ static func find(station: SpaceObject, trader: Character, craft_id: int) -> Dict
 	return {"why": "no such ship stored here"}
 
 
-## A hold for [param record]'s cargo, to trade with, sized as its type's
-## (SpaceObject.cargo_capacity_m3). Not in the tree, so the server only changes
+## A hold for [param record]'s cargo, to trade with, sized as its type's (the
+## CargoHold node in its scene). Not in the tree, so the server only changes
 ## it; write_back puts what it holds after the trade into the record.
 static func hold_of(record: ObjectRecord) -> CargoHold:
 	var hold := CargoHold.new()
@@ -69,7 +69,7 @@ static func write_back(record: ObjectRecord, hold: CargoHold) -> void:
 
 ## Cubic metres of hold a ship of [param record]'s type has (0: none, -1: infinite).
 static func capacity_of(record: ObjectRecord) -> float:
-	return float(Content.registry.scene_property(record.content_id, &"cargo_capacity_m3", 0.0))
+	return float(Content.registry.scene_property(record.content_id, &"capacity_m3", 0.0, ^"CargoHold"))
 
 
 ## Rows for [param character]'s trade screen (sent to their client alone, by

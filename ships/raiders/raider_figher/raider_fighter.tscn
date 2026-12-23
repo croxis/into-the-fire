@@ -158,9 +158,9 @@ transform = Transform3D(1, 0, 0, 0, 0.9902680687415704, 0.13917310096006544, 0, 
 near = 0.5
 far = 30000.0
 
-[node name="ra_fighter2" parent="." index="10" unique_id=696558781 instance=ExtResource("2_aolgk")]
+[node name="ra_fighter2" parent="." index="11" unique_id=696558781 instance=ExtResource("2_aolgk")]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="11" unique_id=1018806218]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="12" unique_id=1018806218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13899999999557622, -2.959000000002561)
 shape = SubResource("BoxShape3D_5ebqf")
 

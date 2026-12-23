@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://py50u7lh6m0p"]
 
-[ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="1_object"]
+[ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
 [ext_resource type="Script" uid="uid://ogkakaos6bkw" path="res://ship_systems/nav_beacon/beacon_route.gd" id="2_route"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_beacon"]
@@ -14,9 +14,8 @@ properties/2/path = NodePath(".:faction_id")
 properties/2/spawn = true
 properties/2/replication_mode = 2
 
-[node name="NavBeacon" type="RigidBody3D"]
+[node name="NavBeacon" instance=ExtResource("1_space_object")]
 freeze = true
-script = ExtResource("1_object")
 takes_fire = false
 em_output_base = 0.0
 tachyon_halo_m = 30000.0

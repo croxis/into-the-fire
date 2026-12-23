@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bhhs2v02syo8j"]
 
+[ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
 [ext_resource type="Script" uid="uid://dbkjlelura8tm" path="res://ships/Ship.gd" id="1_lh74f"]
 [ext_resource type="Script" uid="uid://dy87skygwj8j5" path="res://ship_systems/weapons/Guns.gd" id="2_b1wmj"]
 [ext_resource type="Script" uid="uid://1ihpd5wkcfij" path="res://ships/Engines.gd" id="4_ob5l3"]
@@ -44,7 +45,7 @@ properties/10/replication_mode = 0
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_5ebqf"]
 
-[node name="Ship" type="RigidBody3D" unique_id=2038804726 groups=["ship"]]
+[node name="Ship" unique_id=2038804726 groups=["ship"] instance=ExtResource("1_space_object")]
 can_sleep = false
 script = ExtResource("1_lh74f")
 targeting_hud_scene = ExtResource("7_target")

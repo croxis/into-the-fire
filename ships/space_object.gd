@@ -167,20 +167,14 @@ var _components: Array[SpaceObjectComponent] = []
 var _components_found := false
 
 
-## Its cargo space in cubic metres (owner, 2026-12-21): every object has a
-## CargoHold, a ship's goods, a station's stock, an asteroid's ore. 0: none (a
-## station that trades has one); -1: infinite (testing). Set it in the scene.
-@export var cargo_capacity_m3 := 0.0:
-	set(new_capacity):
-		cargo_capacity_m3 = new_capacity
-		if _cargo:
-			_cargo.capacity_m3 = new_capacity
 ## People living aboard who aren't crew (owner, 2026-12-22): Babylon 5's quarter
 ## million. They need what a world's people do (BodyEconomy, which has the same
 ## field). Its crew is its Crew node's max_crew.
 @export var civilian_population := 0
-## Its hold: made when it enters the tree (a CargoHold already below it, from a
-## scene, is used instead), so the same on every machine.
+## Its hold, a ship's goods, a station's stock, an asteroid's ore: the CargoHold
+## node every object's scene inherits from space_object.tscn, sized there by its
+## capacity_m3 (owner, 2026-12-22). An object made in code alone (SpaceObject.new(),
+## tests) gets an empty one when it enters the tree or is first asked.
 var cargo: CargoHold:
 	get:
 		_make_cargo()  # Asked before it entered the tree (a scenario stocking a station): made then.
@@ -199,8 +193,6 @@ func _make_cargo() -> void:
 		_cargo = CargoHold.new()
 		_cargo.name = &"CargoHold"
 		add_child(_cargo)
-	if cargo_capacity_m3 != 0.0:
-		_cargo.capacity_m3 = cargo_capacity_m3
 	_components_found = false  # A list made before the hold existed misses it.
 	_components.clear()
 

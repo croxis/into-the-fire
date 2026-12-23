@@ -197,12 +197,43 @@ func test_a_negative_capacity_is_infinite() -> void:
 	assert_eq(hold.add(&"t:crate", 1000000), 1000000)
 
 
-func test_every_object_has_a_hold_sized_by_the_scene() -> void:
+func test_a_bare_object_gets_an_empty_hold() -> void:
 	var object := SpaceObject.new()
-	object.cargo_capacity_m3 = 0.5
 	add_child_autofree(object)
-	assert_eq(object.cargo.capacity_m3, 0.5)
+	assert_not_null(object.cargo)
 	assert_eq(object.get_component(CargoHold), object.cargo)
-	var none := SpaceObject.new()
-	add_child_autofree(none)
-	assert_false(none.cargo.exists(), "capacity 0: no hold")
+	assert_false(object.cargo.exists(), "capacity 0: no hold")
+
+
+## The capacity of each type's hold, live and stored in a hangar (StoredHold reads
+## it from the scene file). The Raider carrier sets none itself: it inherits the
+## Hyperion's, which inherits Ship.tscn, which inherits space_object.tscn.
+const CAPACITIES := {
+	&"b5:aurora_starfury": 0.5,
+	&"b5:ea_shuttle_cargo": 1000.0,
+	&"b5:hyperion": 5000.0,
+	&"b5:raider_carrier": 5000.0,
+	&"b5:ea_freighter_medium": 240000.0,
+	&"b5:ea_trade_station": 5000000.0,
+	&"b5:babylon_5": 10000000.0,
+	&"b5:raider_fighter": 0.0,
+	&"b5:jump_gate": 0.0,
+	&"b5:jump_point": 0.0,
+	&"b5:nav_beacon": 0.0,
+}
+
+
+func test_every_type_has_one_hold_node_sized_in_its_scene() -> void:
+	for id: StringName in CAPACITIES:
+		var object: SpaceObject = autofree(Content.instantiate(id))
+		var holds := object.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is CargoHold)
+		assert_eq(holds.size(), 1, "%s: one hold, from its scene" % id)
+		assert_eq(object.cargo, object.get_node_or_null("CargoHold"), "%s: the scene's" % id)
+		assert_eq(object.cargo.capacity_m3, CAPACITIES[id], "%s: live" % id)
+
+
+func test_a_stored_ship_has_the_hold_its_scene_gives_it() -> void:
+	for id: StringName in CAPACITIES:
+		var record := ObjectRecord.new()
+		record.content_id = id
+		assert_eq(StoredHold.capacity_of(record), CAPACITIES[id], "%s: stored" % id)

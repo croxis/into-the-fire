@@ -39,8 +39,9 @@ restart, because the new world's factions reuse the old faction IDs.
   formula (farmland tag), Callisto's luxury foods a station recipe, Io's station a depot with people.
 - **`Good`, `Recipe`** (#30): content in `content/goods/` and `content/recipes/`, read with
   `Content.registry.good(id)` / `.recipe(id)`. IDs are shared by every kind, so recipes are `make_*`.
-- **`CargoHold`** (#30): one pool of m³ on every `SpaceObject` (`object.cargo`), sized by the root's
-  `cargo_capacity_m3` (owner 2026-12-21): 0 is no hold, -1 infinite. The cargo is its object's owner's. Clients see
+- **`CargoHold`** (#30): one pool of m³ on every `SpaceObject` (`object.cargo`), a node in
+  `ships/space_object.tscn` that every object scene inherits, sized by its `capacity_m3` (owner 2026-12-22; set it
+  there, never add a second one): 0 is no hold, -1 infinite. The cargo is its object's owner's. Clients see
   a ship's through `Purse`, a station's through `Market`. A target is a wish, not a cap.
 - **`Market`** (#31): a station's trade in the goods its hold has a target for, each unit priced at the stock it
   moves. A trader is at the helm of a ship docked there, or aboard with a stored ship they may use

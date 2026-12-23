@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://da0l18jfnuw36"]
+
+[ext_resource type="Script" uid="uid://1slbihl445c6" path="res://ships/space_object.gd" id="1_t3wuq"]
+[ext_resource type="PackedScene" uid="uid://cw2tg230nvaqm" path="res://ship_systems/cargo/cargo_hold.tscn" id="2_y25na"]
+
+[node name="SpaceObject" type="RigidBody3D" unique_id=2085916085]
+script = ExtResource("1_t3wuq")
+
+[node name="CargoHold" parent="." unique_id=1061981619 instance=ExtResource("2_y25na")]

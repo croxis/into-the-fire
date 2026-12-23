@@ -36,9 +36,11 @@ has_spawn_points = true
 sensor = SubResource("Resource_vdalf")
 small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1"), NodePath("Spawner/Bay2"), NodePath("Spawner/Bay3")])
 max_health = 1000
-cargo_capacity_m3 = 5000.0
 
-[node name="Guns" parent="." index="1" unique_id=1852529481]
+[node name="CargoHold" parent="." index="0" unique_id=1061981619]
+capacity_m3 = 5000.0
+
+[node name="Guns" parent="." index="2" unique_id=1852529481]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 
 [node name="Hyperion Turret" parent="Guns" index="0" unique_id=1522148336 instance=ExtResource("2_e1fw0")]
@@ -71,7 +73,7 @@ transform = Transform3D(-0.95, 1.43446e-07, 8.30516e-08, -1.43446e-07, -0.95, 8.
 [node name="Hyperion Turret8" parent="Guns" index="9" unique_id=2045171460 instance=ExtResource("2_e1fw0")]
 transform = Transform3D(0.95, -1.43446e-07, -1.43446e-07, -1.43446e-07, -0.95, -1.78818e-21, -1.43446e-07, 2.16597e-14, -0.95, 1.16637, -132.143, 70.6877)
 
-[node name="Engines" parent="." index="2" unique_id=1588031376]
+[node name="Engines" parent="." index="3" unique_id=1588031376]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 
 [node name="Thruster" parent="Engines" index="0" unique_id=1261964367 instance=ExtResource("3_gm65t")]
@@ -151,14 +153,14 @@ transform = Transform3D(-5, 0, 0, 0, 5, 0, 0, 0, -5, -92, 0, 120)
 max_force = 700000000.0
 steers = false
 
-[node name="Crew" parent="." index="3" unique_id=1064126352]
+[node name="Crew" parent="." index="4" unique_id=1064126352]
 max_crew = 1000
 
-[node name="Area3DDock" parent="." index="5" unique_id=1243728702]
+[node name="Area3DDock" parent="." index="6" unique_id=1243728702]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 monitorable = false
 
-[node name="Spawner" parent="." index="6" unique_id=316759190]
+[node name="Spawner" parent="." index="7" unique_id=316759190]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 script = ExtResource("4_nbv42")
 
@@ -286,20 +288,20 @@ system_node_path = NodePath("../../../Guns/Hyperion Turret8")
 
 [node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="13" unique_id=332604191 instance=ExtResource("10_48e0i")]
 
-[node name="Hyperion" parent="." index="9" unique_id=842105098 instance=ExtResource("4_2gmgv")]
+[node name="Hyperion" parent="." index="10" unique_id=842105098 instance=ExtResource("4_2gmgv")]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 0, 0, 0)
 
-[node name="Camera3D" type="Camera3D" parent="." index="10" unique_id=332382720]
+[node name="Camera3D" type="Camera3D" parent="." index="11" unique_id=332382720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 118.699, -179.55277516040715)
 near = 0.1
 far = 50000.0
 
-[node name="Camera3DChase" type="Camera3D" parent="." index="11" unique_id=2018167077]
+[node name="Camera3DChase" type="Camera3D" parent="." index="12" unique_id=2018167077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 202.04463812044412, 747.5551573444634)
 near = 5.0
 far = 50000.0
 
-[node name="PatrolRoutes" type="Node3D" parent="." index="13" unique_id=878446414]
+[node name="PatrolRoutes" type="Node3D" parent="." index="14" unique_id=878446414]
 
 [node name="Escort" type="Node3D" parent="PatrolRoutes" index="0" unique_id=64451462]
 script = ExtResource("7_vdalf")
@@ -316,11 +318,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4000, 0, 0)
 [node name="Waypoint4" type="Marker3D" parent="PatrolRoutes/Escort" index="3" unique_id=756033341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -500, -4000)
 
-[node name="CapitalDocking" type="Node3D" parent="." index="14" unique_id=731904562]
+[node name="CapitalDocking" type="Node3D" parent="." index="15" unique_id=731904562]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -517.3)
 script = ExtResource("11_docking")
 
-[node name="ShipStorage" parent="." index="15" unique_id=539699113 instance=ExtResource("14_6k70i")]
+[node name="ShipStorage" parent="." index="16" unique_id=539699113 instance=ExtResource("14_6k70i")]
 capacity = 6
 stock_id = &"b5:aurora_starfury"
 stock_count = 4

@@ -133,8 +133,8 @@ What happens:
    gets its engines back.
 
 Code asks `CapitalDocking.joined(ship, station)` whether two are docked together; trade uses it: a
-station trades if it has a `CargoHold` (`capacity_m3`) and a `Market` (`docking_fee`), with what it wants, holds
-and has to spend set in the scenario ([scenarios.md](scenarios.md)); a ship trades if it has a `CargoHold`. Not
+station trades if its `CargoHold` node (inherited from `ships/space_object.tscn`) has a `capacity_m3` and it has a `Market` (`docking_fee`), with what it wants, holds
+and has to spend set in the scenario ([scenarios.md](scenarios.md)); a ship trades if its `CargoHold` has a capacity. Not
 there yet: NPCs docking capital ships.
 
 A capital ship whose port is within 5 m of a dock's face when its world is built is held there

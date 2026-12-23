@@ -72,10 +72,12 @@ has_spawn_points = true
 sensor = ExtResource("2_fo5hp")
 small_craft_bays = Array[NodePath]([NodePath("rotation/Area3DDockRotate")])
 max_health = 20000
-cargo_capacity_m3 = 10000000.0
 civilian_population = 250000
 
-[node name="Crew" parent="." index="3" unique_id=1064126352]
+[node name="CargoHold" parent="." index="0" unique_id=1061981619]
+capacity_m3 = 10000000.0
+
+[node name="Crew" parent="." index="4" unique_id=1064126352]
 max_crew = 6500
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3DDock" parent_id_path=PackedInt32Array(1243728702) index="0" unique_id=998985838]
@@ -85,19 +87,19 @@ shape = SubResource("BoxShape3D_v4i4k")
 [node name="Approach" type="Marker3D" parent="Area3DDock" parent_id_path=PackedInt32Array(1243728702) index="1" unique_id=705177066]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 339.964, -4617.94)
 
-[node name="Reactor_Section" parent="." index="6" unique_id=1233224168 instance=ExtResource("3_y8ph0")]
+[node name="Reactor_Section" parent="." index="7" unique_id=1233224168 instance=ExtResource("3_y8ph0")]
 transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00405432, 0.0349213, 2870.98)
 
-[node name="Base_Assembly" parent="." index="7" unique_id=286118374 instance=ExtResource("4_axirj")]
+[node name="Base_Assembly" parent="." index="8" unique_id=286118374 instance=ExtResource("4_axirj")]
 transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00405432, 0.0349213, 2047.51)
 
-[node name="Solar_Panel_Array" parent="." index="8" unique_id=760328937 instance=ExtResource("5_0rulg")]
+[node name="Solar_Panel_Array" parent="." index="9" unique_id=760328937 instance=ExtResource("5_0rulg")]
 transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00405432, 0.0349213, 2870.98)
 
-[node name="Upper_Frame" parent="." index="9" unique_id=1373699393 instance=ExtResource("6_0rulg")]
+[node name="Upper_Frame" parent="." index="10" unique_id=1373699393 instance=ExtResource("6_0rulg")]
 transform = Transform3D(0, 0, 233.275, 0, 233.275, 0, -233.275, 0, 0, -0.00323224, 422.226, -3326.22)
 
-[node name="rotation" type="MeshInstance3D" parent="." index="10" unique_id=172590022]
+[node name="rotation" type="MeshInstance3D" parent="." index="11" unique_id=172590022]
 transform = Transform3D(1, 0, 0, 0, 0.999998, 0, 0, 0, 0.999998, 0, 0, 0)
 mesh = SubResource("ArrayMesh_wdiy4")
 skeleton = NodePath("")
@@ -137,7 +139,7 @@ script = ExtResource("10_hmaih")
 [node name="Cobra_Bays" parent="rotation" index="5" unique_id=628257355 instance=ExtResource("10_6fysb")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -3529.62)
 
-[node name="Spawner" parent="." index="11" unique_id=316759190]
+[node name="Spawner" parent="." index="12" unique_id=316759190]
 script = ExtResource("24_empfd")
 
 [node name="StationCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1280124941 instance=ExtResource("12_7kgi2")]
@@ -157,7 +159,7 @@ transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)
 shape = SubResource("CapsuleShape3D_ah7gn")
 debug_fill = true
 
-[node name="PatrolRoutes" type="Node3D" parent="." index="15" unique_id=257501215]
+[node name="PatrolRoutes" type="Node3D" parent="." index="16" unique_id=257501215]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
 [node name="Inner" type="Node3D" parent="PatrolRoutes" index="0" unique_id=1772536688]
@@ -178,24 +180,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10000, -1500, -7000)
 [node name="Waypoint5" type="Marker3D" parent="PatrolRoutes/Inner" index="4" unique_id=2100853669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3000, 0, -10000)
 
-[node name="OrbitRails" type="Node3D" parent="." index="16" unique_id=791049460]
+[node name="OrbitRails" type="Node3D" parent="." index="17" unique_id=791049460]
 script = ExtResource("16_dkpoy")
 
-[node name="CapitalDock" parent="." index="17" unique_id=397743604 instance=ExtResource("17_fo5hp")]
+[node name="CapitalDock" parent="." index="18" unique_id=397743604 instance=ExtResource("17_fo5hp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 339.59559884113173, -4418.905546994089)
 
-[node name="Market" type="Node3D" parent="." index="18" unique_id=1660931275]
+[node name="Market" type="Node3D" parent="." index="19" unique_id=1660931275]
 script = ExtResource("51_market")
 docking_fee = 25
 
-[node name="CobraBayHangar" parent="." index="19" unique_id=539699113 instance=ExtResource("20_act2k")]
+[node name="CobraBayHangar" parent="." index="20" unique_id=539699113 instance=ExtResource("20_act2k")]
 capacity = 28
 accepts = Array[StringName]([&"b5:aurora_starfury"])
 stock_id = &"b5:aurora_starfury"
 stock_count = 28
 own_ships_only = true
 
-[node name="MainHangar" parent="." index="20" unique_id=1902770055 node_paths=PackedStringArray("launch_points") instance=ExtResource("20_act2k")]
+[node name="MainHangar" parent="." index="21" unique_id=1902770055 node_paths=PackedStringArray("launch_points") instance=ExtResource("20_act2k")]
 capacity = 50
 launch_points = [NodePath("../rotation/Area3DDockRotate/Launch")]
 

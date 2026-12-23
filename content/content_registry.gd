@@ -18,7 +18,7 @@ var _manifests: Array[Dictionary] = []
 ## id (StringName) -> {"kind": StringName, "path": String, "source": String}
 var _entries := {}
 var _id_regex := RegEx.create_from_string(_ID_PATTERN)
-## id -> {property: value}: what scene_property read (content data, not game state).
+## id -> {node:property -> value}: what scene_property read (content data, not game state).
 var _scene_properties := {}
 
 
@@ -216,21 +216,33 @@ func _load_of_kind(id: StringName, kind: StringName, type: Script) -> Resource:
 ## The value its scene gives the root node's [param property] (an exported
 ## variable such as max_health), without building the scene: from the scene
 ## or those it inherits; [param default] when none sets it (the script's own
-## default) or [param id] is no scene. Read once per ID and property.
-func scene_property(id: StringName, property: StringName, default: Variant) -> Variant:
+## default) or [param id] is no scene. Read once per ID and property. Another
+## node's, by its path from the root: [param node] (^"CargoHold"), one that these
+## scenes list themselves (not one inside a scene instanced below the root).
+func scene_property(id: StringName, property: StringName, default: Variant, node := ^".") -> Variant:
 	var known: Dictionary = _scene_properties.get_or_add(id, {})
-	if not known.has(property):
+	var key := "%s:%s" % [node, property]
+	if not known.has(key):
 		var scene := load_scene(id) if has(id) else null
-		known[property] = _root_property(scene, property, default) if scene else default
-	return known[property]
+		known[key] = _node_property(scene, node, property, default) if scene else default
+	return known[key]
 
 
-static func _root_property(scene: PackedScene, property: StringName, default: Variant) -> Variant:
+## [param node]'s [param property] in [param scene]: the outermost scene that sets
+## it wins, as when it is built. A node that is itself an instance of a scene
+## (the CargoHold) can have its value from that one.
+static func _node_property(scene: PackedScene, node: NodePath, property: StringName, default: Variant) -> Variant:
 	while scene:
 		var state := scene.get_state()
-		for i in state.get_node_property_count(0):
-			if state.get_node_property_name(0, i) == property:
-				return state.get_node_property_value(0, i)
+		for i in state.get_node_count():
+			if NodePath(String(state.get_node_path(i)).trim_prefix("./")) != node:
+				continue
+			for p in state.get_node_property_count(i):
+				if state.get_node_property_name(i, p) == property:
+					return state.get_node_property_value(i, p)
+			if i > 0 and state.get_node_instance(i):  # Added here: no scene further in has it.
+				return _node_property(state.get_node_instance(i), ^".", property, default)
+			break
 		scene = state.get_node_instance(0)  # The scene this one inherits, if any.
 	return default
 
