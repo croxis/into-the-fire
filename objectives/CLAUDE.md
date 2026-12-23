@@ -47,7 +47,8 @@ world's and is the only thing that changes them on the server.
   `contact_ship_id`, `anchor_ship_id`, `system`. MAN_CONSOLE (assigned, standing: `ship_id`, `console`
   path; `ai/crew_consoles.gd`). TRAVEL (assigned: `destination` system name, optional `via_gate_id`;
   `ai/npc_travel.gd`). REINFORCE (posting: `system` to help,
-  `home`, `anchor_ship_id`; `ai/commander_reinforce.gd`). New types go at the end of the enum (sent as numbers). An
+  `home`, `anchor_ship_id`; `ai/commander_reinforce.gd`). CARGO_RUN (assigned: `from_id`, `to_id`, `good`, `units`,
+  its `step` and results; NPCs only; `ai/cargo_run.gd`). New types go at the end of the enum (sent as numbers). An
   order assigned to a character comes before any posting (the take-orders tree, `ai/trees/take_orders.tres`). A character holds no copy
   of its objectives: ask `claimed_by(pilot_id)` / `assigned_to(pilot_id)`.
 - Replaces the old `orders/` resources (removed 2026-11-27); its typed array of itself kept a script alive

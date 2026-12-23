@@ -40,13 +40,13 @@ max_crew = 5000
 script = ExtResource("12_spawner")
 
 [node name="Bay1" type="Area3D" parent="Spawner" index="0" unique_id=604417283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -238.425)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Spawner/Bay1" index="0" unique_id=1483529408]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -238.4250000000029)
 shape = SubResource("BoxShape3D_8fsea")
 
 [node name="ApproachFront" type="Marker3D" parent="Spawner/Bay1" index="1" unique_id=1190846275]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -800)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -561.575)
 
 [node name="StationCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1280124941 instance=ExtResource("2_b6r4q")]
 min_rank = 5

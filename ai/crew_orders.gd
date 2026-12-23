@@ -10,7 +10,8 @@ extends RefCounted
 ## for the pilot they were given to outright; DOCK for anyone in a small craft;
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel);
 ## HYPERSPACE_PATROL and REINFORCE as PATROL, each flown by its own tree
-## (HyperspacePatrol, CommanderReinforce). A character holds at most one
+## (HyperspacePatrol, CommanderReinforce); CARGO_RUN (assigned) for a station's
+## NPC pilots (CargoRun). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
 
@@ -35,6 +36,8 @@ static func can_do(character: Character, objective: Objective) -> bool:
 		Objective.Type.TRAVEL:
 			# Assigned only for now: commanders post travel in a later slice.
 			return objective.audience == Objective.Audience.ASSIGNED and NpcTravel.can_travel(character)
+		Objective.Type.CARGO_RUN:
+			return given_to(character, objective) and not character.is_player()
 	return false
 
 
@@ -178,12 +181,16 @@ static func _claim(character: Character, objective: Objective, galaxy: Galaxy) -
 ## Aboard a carrier, with a claimed patrol or intercept: launch in a fighter
 ## (ShipLaunch, the same path as a player's), the stored ship [param craft_id]
 ## its task picked (ShipLaunch.choose_craft; 0: the first it may take).
-## Returns why not ("" when launched).
+## A CARGO_RUN flies its own shuttle, whatever was picked. Returns why not ("" when launched).
 static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 0) -> String:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
 	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT,
-			Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE]:
+			Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.CARGO_RUN]:
 		return "nothing to fly out for"
+	if held[0].type == Objective.Type.CARGO_RUN:
+		craft_id = held[0].params.craft_id
+		if craft_id == 0:
+			return "no shuttle picked"  # 0 would launch any ship it may take.
 	var carrier := character.current_ship
 	var console := character.current_console
 	if carrier == null or (console != null and console.get_capability(HangarCapability) == null):
@@ -209,7 +216,7 @@ static func intercept_point(character: Character, objective: Objective) -> Varia
 ## PATROL [param objective]'s anchor ship and route (relative to it): {"anchor",
 ## "route"}, or empty when the anchor is gone or there is no route.
 static func patrol_of(galaxy: Galaxy, objective: Objective) -> Dictionary:
-	var anchor := _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("anchor_ship_id", 0))
+	var anchor := ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("anchor_ship_id", 0))
 	var route: Array[Vector3] = []
 	route.assign(objective.params.get("route", []))
 	if anchor == null or route.is_empty():
@@ -217,9 +224,12 @@ static func patrol_of(galaxy: Galaxy, objective: Objective) -> Dictionary:
 	return {"anchor": anchor, "route": route}
 
 
-## The carrier DOCK [param objective] sends a pilot home to, or null.
+## The carrier DOCK [param objective] sends a pilot home to, or the station a
+## CARGO_RUN docks at next; null for none.
 static func dock_carrier(galaxy: Galaxy, objective: Objective) -> Ship:
-	return _ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
+	if objective.type == Objective.Type.CARGO_RUN:
+		return CargoRun.destination(galaxy, objective)
+	return ship_by_id(galaxy, objective.params.get("system", ""), objective.params.get("carrier_id", 0))
 
 
 ## Server: the pilots in [param pilot_ids] are aboard [param carrier] now
@@ -236,7 +246,7 @@ static func docked(carrier: Ship, pilot_ids: Array[int]) -> void:
 
 
 static func _distance_km(character: Character, objective: Objective, galaxy: Galaxy) -> float:
-	var anchor := _ship_by_id(galaxy, objective.params.get("system", ""),
+	var anchor := ship_by_id(galaxy, objective.params.get("system", ""),
 			objective.params.get("anchor_ship_id", objective.params.get("carrier_id", 0)))
 	var here := character.current_ship
 	if anchor == null or here == null:
@@ -248,7 +258,8 @@ static func _distance_km(character: Character, objective: Objective, galaxy: Gal
 	return here.global_position.distance_to(target) / 1000.0
 
 
-static func _ship_by_id(galaxy: Galaxy, system_name: String, ship_id: int) -> Ship:
+## The ship with [param ship_id] in the system named [param system_name], or null.
+static func ship_by_id(galaxy: Galaxy, system_name: String, ship_id: int) -> Ship:
 	var system := galaxy.zones.get_system(system_name)
 	if system == null:
 		return null

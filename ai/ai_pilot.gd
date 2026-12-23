@@ -190,6 +190,23 @@ func dock(carrier: Ship, from: Vector3, lane: Area3D = null) -> bool:
 	return true
 
 
+## Whether it is docking (dock) and past the approach point, on the slow way in.
+func is_going_in() -> bool:
+	return _active and _final_speed > 0.0 and waypoint_index == _route.size() - 1
+
+
+## Out of [param carrier]'s bay [param lane]: straight for its approach point,
+## the way the ship was launched facing, so a long one doesn't turn inside. False
+## when the bay has no way in.
+func leave_bay(carrier: Ship, lane: Area3D) -> bool:
+	var way := approach_to(carrier, lane.global_position, lane)
+	if way.is_empty():
+		return false
+	var route: Array[Vector3] = [PatrolRoute.anchor_frame(carrier).affine_inverse() * way[0]]
+	follow(route, false, carrier)
+	return true
+
+
 ## Waiting for a clearance: hold beside the approach point of [param carrier]'s
 ## bay nearest [param from], keeping station with the carrier, at spot
 ## [param slot] (DeckControl.hold_slot) of the rings round it: off the way in,
@@ -229,13 +246,13 @@ static func approach_to(carrier: Ship, from: Vector3, lane: Area3D = null) -> Ar
 	else:
 		areas = DockingPolicy.bays_of(carrier)
 	for area in areas:
-		for p in _boxes(area):
+		for p in boxes_of(area):
 			if bay == Vector3.INF or p.distance_to(from) < bay.distance_to(from):
 				bay = p
 				best_area = area
 	if best_area == null:
 		return []
-	var boxes := _boxes(best_area)
+	var boxes := boxes_of(best_area)
 	var approach := Vector3.INF
 	for marker in best_area.find_children("Approach*", "Marker3D", true, false):
 		var p: Vector3 = (marker as Marker3D).global_position
@@ -486,6 +503,10 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var reverse: float = a.reverse
 	if reverse < a.forward * HelmCapability.FLIP_SHARE:
 		reverse = a.forward * FLIP_BRAKE_SHARE
+	# A docking approach is planned on its side jets, if they are weaker: faster, it
+	# can't bend its way onto the point, and a slow-turning cargo shuttle circled it for good.
+	if docking_approach:
+		reverse = minf(reverse, minf(a.lateral, a.vertical))
 	var brake: float = reverse * BRAKE_MARGIN
 	# Holding, it stops a little short rather than overshoot; docking it goes all
 	# the way in (Babylon 5's bay is only 2.8 m deep along the way).
@@ -911,7 +932,7 @@ static func _push(engines: Node, direction: Vector3, mass: float) -> float:
 
 
 ## The middles of [param area]'s shapes (its boxes), in system space.
-static func _boxes(area: Area3D) -> Array[Vector3]:
+static func boxes_of(area: Area3D) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for shape in area.get_children():
 		if shape is CollisionShape3D:

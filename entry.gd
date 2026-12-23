@@ -31,6 +31,7 @@ func register_console_commands(galaxy: Galaxy) -> void:
 	console_commands = [
 		JumpCommands.new(galaxy),  # jump_open, jump_close, jump_exit.
 		TravelCommands.new(galaxy),  # npc_travel, for testing NPC travel.
+		CargoCommands.new(galaxy),  # npc_cargo, for testing NPC cargo runs.
 		WorldCommands.new(galaxy),  # game_over, for playtests.
 	]
 	for commands in console_commands:

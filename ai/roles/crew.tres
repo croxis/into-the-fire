@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dm088bki4q5ko" path="res://ai/tasks/crew/claim_objective.gd" id="1_claim"]
 [ext_resource type="Script" uid="uid://b88q40o6n11no" path="res://ai/tasks/crew/launch_for_objective.gd" id="2_launch"]
 [ext_resource type="BehaviorTree" uid="uid://b54vaulpwnqyu" path="res://ai/trees/take_orders.tres" id="3_take"]
+[ext_resource type="Script" uid="uid://du0yncbva2d7d" path="res://ai/tasks/cargo/work_cargo_run.gd" id="4_cargo"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_crew"]
 
@@ -23,9 +24,16 @@ think_ticks = 0
 [sub_resource type="BTAction" id="BTAction_launch"]
 script = ExtResource("2_launch")
 
+[sub_resource type="BTAction" id="BTAction_cargo"]
+script = ExtResource("4_cargo")
+
+[sub_resource type="BTSelector" id="BTSelector_act"]
+custom_name = "A cargo run's work here, else launch"
+children = [SubResource("BTAction_cargo"), SubResource("BTAction_launch")]
+
 [sub_resource type="BTSequence" id="BTSequence_crew"]
 custom_name = "Take orders"
-children = [SubResource("BTWait_think"), SubResource("BTDecorator_claim"), SubResource("BTAction_launch")]
+children = [SubResource("BTWait_think"), SubResource("BTDecorator_claim"), SubResource("BTSelector_act")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_crew")

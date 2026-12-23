@@ -42,12 +42,21 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 - Fly orders (`trees/fly_orders.tres`): one dynamic branch per order type, so a branch ends the moment the claim
   changes. A PATROL's route is sent once: a fight doesn't restart it.
 - DOCK: `HasDockClearance` only looks; `HoldOffForClearance` asks once a second. Asking renews a clearance, and one
-  never left to lapse would hold the bay for good. `DockOrder` gives it back however the order ends.
+  never left to lapse would hold the bay for good. `DockIn` renews it once, on the way in. `DockOrder` gives it
+  back however the order ends.
+- For a tick after docking the old character's tree still runs, on a ship queued for deletion: a task that
+  changes an order must check that (a cargo run turned back there).
 - The pilot tree: Wait 1 s, then a dynamic selector: fight, else travel, else hyperspace patrol, else reinforce,
   else claim and fly, else `KeepOffBeacons`. So orders wait while it fights.
 - `KeepOffBeacons` (owner, 2026-12-22): a capital's helmsman in hyperspace with nothing else to do keeps it where it
   is, on its jets, and 18 km or more from any beacon (`AiPilot.keep_station`). Not `fly_to`: a big ship turns too
   slowly and swung round its point for good. `System.beams` is never null: ask `Zones.hyperspace()` where it is.
+
+## Cargo runs
+
+A station's pilot trades with one of its own shuttles (#63, slice 1): `CargoRun` holds the rules, the CARGO_RUN
+order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies. Nobody picks runs yet: host
+command `npc_cargo`. Slices, failures and traps: `documentation/npc_cargo_runs.md`.
 
 ## Fighting
 

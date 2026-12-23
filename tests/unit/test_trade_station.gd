@@ -108,3 +108,17 @@ func test_the_sandbox_and_testbox_have_it_by_the_gate_at_io() -> void:
 		assert_almost_eq(at.distance_to(gate), 50000.0, 1.0)
 		var nose := Basis.from_euler(entry.rotation_degrees * PI / 180.0) * Vector3.FORWARD
 		assert_almost_eq(rad_to_deg(nose.angle_to(gate - at)), 20.0, 0.1, "to the gate, turned 20 degrees")
+
+
+## Ships came out in the middle of the station, inside its hull, and hung there
+## (found 2026-12-23, #63): the bay's node was at the station's centre, its box at the opening.
+func test_ships_launch_from_the_bay_not_the_stations_middle() -> void:
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	add_child_autofree(station)
+	for bay in DockingPolicy.bays_of(station):
+		for shape: CollisionShape3D in bay.find_children("*", "CollisionShape3D", false):
+			assert_lt(bay.position.distance_to(bay.transform * shape.position), 5.0,
+					"%s's node, where a ship is placed, is in its box" % bay.name)
+	var bay := DockingPolicy.bays_of(station)[0]
+	assert_almost_eq(bay.position.z, -238.425, 0.01, "at the opening")
+	assert_almost_eq((bay.global_transform * (bay.get_node("ApproachFront") as Node3D).position).z, -800.0, 0.01)

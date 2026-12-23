@@ -218,14 +218,33 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 
 func _trade_with(cargo: CargoHold, trader: Character, good_id: StringName, count: int, selling: bool,
 		quoted: int, for_faction: bool) -> String:
+	if for_faction and trader.faction == null:
+		return "no faction to trade for"
+	var refused := _refusal(cargo, good_id, count, selling)
+	if refused:
+		return refused
+	var total := quote_sell(good_id, count) if selling else quote_buy(good_id, count)
+	if (selling and total < quoted) or (not selling and total > quoted):
+		return "the price has changed"
+	var why := _pay(trader, total, selling, for_faction, _reason(good_id, count, selling))
+	if why:
+		return why
+	_swap(cargo, good_id, count, selling)
+	if selling:
+		var to := _economy().treasury(trader.faction) if for_faction else _economy().wallet_of(trader)
+		_pay_contracts(to, trader.faction, trader.cover_faction(), String(trader.name), good_id, count)
+	return ""
+
+
+## Why [param cargo] can't trade [param count] units of [param good_id] here,
+## whoever pays, or "".
+func _refusal(cargo: CargoHold, good_id: StringName, count: int, selling: bool) -> String:
 	if not cargo.exists():
 		return "no cargo hold"
 	if count < 1:
 		return "nothing to trade"
 	if not trades(good_id):  # Before anything looks the good up: a client names it.
 		return "not traded here"
-	if for_faction and trader.faction == null:
-		return "no faction to trade for"
 	# Within these limits, so a quote never counts further than the stock.
 	if selling:
 		if count > cargo.units(good_id):
@@ -239,29 +258,112 @@ func _trade_with(cargo: CargoHold, trader: Character, good_id: StringName, count
 			return "only %d in stock" % sells_up_to(good_id)
 		if count > cargo.units_that_fit(good_id):
 			return "room for only %d" % cargo.units_that_fit(good_id)
-	var total := quote_sell(good_id, count) if selling else quote_buy(good_id, count)
-	if (selling and total < quoted) or (not selling and total > quoted):
-		return "the price has changed"
-	var why := _pay(trader, total, selling, for_faction, "%s %d %s" % ["sold" if selling else "bought", count, good_id])
-	if why:
-		return why
-	var from := cargo if selling else hold
-	var to := hold if selling else cargo
-	to.add(good_id, from.remove(good_id, count))
-	if selling:
-		_pay_contracts(trader, good_id, count, for_faction)
 	return ""
 
 
-## The goods contracts wanting what [param trader] just sold here pay whoever
-## the sale did (ObjectiveBoard.deliver).
-func _pay_contracts(trader: Character, good_id: StringName, count: int, for_faction: bool) -> void:
+## Moves goods between this market's hold and [param cargo]; checked before.
+func _swap(cargo: CargoHold, good_id: StringName, count: int, selling: bool) -> void:
+	var from := cargo if selling else hold
+	var to := hold if selling else cargo
+	to.add(good_id, from.remove(good_id, count))
+
+
+static func _reason(good_id: StringName, count: int, selling: bool) -> String:
+	return "%s %d %s" % ["sold" if selling else "bought", count, good_id]
+
+
+# A station trading for itself (server; CargoRun, #63) --------------------------
+
+## Trades [param count] units of [param good_id] with the hold of
+## [param record], station [param owner]'s own ship kept in a hangar here, whole
+## or not at all. [param owner]'s operating fund pays or is paid, never its
+## pilot's wallet. No quote to compare: whoever asks counts (count_to_buy,
+## count_to_sell) and trades within one call, so no price moves in between.
+## Returns why not ("" when done). At its own station: move_own.
+func trade_for(owner: Ship, record: ObjectRecord, good_id: StringName, count: int, selling: bool) -> String:
+	if owner == null or owner == object:
+		return "not another station's"
+	if Hostility.hostile(owner.faction, object.faction):
+		return "hostile ships don't trade here"
+	var ledger := _economy().ledger
+	var theirs := ledger.account(Account.Owner.STATION, owner.ship_id, Account.FUND_OPERATING)
+	var cargo := StoredHold.hold_of(record)
+	var why := _refusal(cargo, good_id, count, selling)
+	if why == "":
+		var total := quote_sell(good_id, count) if selling else quote_buy(good_id, count)
+		var payer := fund() if selling else theirs
+		var payee := theirs if selling else fund()
+		if ledger.transfer(payer, payee, total, _reason(good_id, count, selling)):
+			_swap(cargo, good_id, count, selling)
+			if selling:
+				_pay_contracts(theirs, owner.faction, null, String(owner.name), good_id, count)
+		else:
+			why = "%s can't pay %d" % [object.name if selling else owner.name, total]
+	StoredHold.write_back(record, cargo)
+	return why
+
+
+## Moves up to [param count] units of [param good_id] between this station's
+## hold and that of [param record], its own ship kept here ([param unloading]:
+## out of the ship). Both are the station's, so nothing is paid, and unloading
+## stops at its hold's room, not its target. [param fetched]: they were bought
+## elsewhere, so they count for the goods contracts out here, which pay its
+## fund. Returns the units moved.
+func move_own(record: ObjectRecord, good_id: StringName, count: int, unloading: bool, fetched := false) -> int:
+	var cargo := StoredHold.hold_of(record)
+	var most := mini(cargo.units(good_id), hold.units_that_fit(good_id)) if unloading \
+			else mini(sells_up_to(good_id), cargo.units_that_fit(good_id))
+	var moved := clampi(count, 0, most)
+	if moved > 0:
+		_swap(cargo, good_id, moved, unloading)
+		if unloading and fetched:
+			_pay_contracts(fund(), object.faction, null, String(object.name), good_id, moved)
+	StoredHold.write_back(record, cargo)
+	return moved
+
+
+## How many units of [param good_id], [param most] at most, a buyer with
+## [param budget] credits and the hold of [param record] can buy here, no unit
+## for more than [param unit_limit] (0: any price; each costs more as stock falls).
+func count_to_buy(record: ObjectRecord, good_id: StringName, most: int, unit_limit: int, budget: int) -> int:
+	var cargo := StoredHold.hold_of(record)
+	most = mini(most, mini(sells_up_to(good_id), cargo.units_that_fit(good_id)))
+	cargo.free()
+	var held := stock(good_id)
+	var total := 0
+	for k in maxi(most, 0):
+		var each := _price_at(good_id, held - k)
+		total += each
+		if total > budget or (unit_limit > 0 and each > unit_limit):
+			return k
+	return maxi(most, 0)
+
+
+## How many units of [param good_id] from the hold of [param record] this
+## station buys and can pay for, no unit for less than [param unit_floor]
+## (0: any price; each fetches less as stock rises).
+func count_to_sell(record: ObjectRecord, good_id: StringName, unit_floor: int) -> int:
+	var aboard_units: int = record.cargo.units.get(good_id, 0) if record.cargo else 0
+	var most := mini(aboard_units, buys_up_to(good_id))
+	var held := stock(good_id)
+	var budget := fund().balance
+	var total := 0
+	for k in maxi(most, 0):
+		var each := _price_at(good_id, held + k + 1)
+		total += each
+		if total > budget or each < unit_floor:
+			return k
+	return maxi(most, 0)
+
+
+## The goods contracts wanting what [param seller] just sold here pay
+## [param to], whoever the sale paid (ObjectiveBoard.deliver).
+func _pay_contracts(to: Account, side: Faction, cover: Faction, seller: String, good_id: StringName,
+		count: int) -> void:
 	var galaxy := object.galaxy
-	var to := _economy().treasury(trader.faction) if for_faction else _economy().wallet_of(trader)
-	var paid := galaxy.state.objectives.deliver(object.ship_id, good_id, count, trader.faction, galaxy.factions, to,
-			trader.cover_faction())
+	var paid := galaxy.state.objectives.deliver(object.ship_id, good_id, count, side, galaxy.factions, to, cover)
 	if paid > 0:
-		Log.log([trader.name, " earned ", paid, " credits delivering ", good_id, " to ", object.name],
+		Log.log([seller, " earned ", paid, " credits delivering ", good_id, " to ", object.name],
 				Log.MessageType.INFO)
 
 

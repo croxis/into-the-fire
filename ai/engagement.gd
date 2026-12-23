@@ -14,7 +14,7 @@ extends RefCounted
 ## ships hostile to the pilot (Hostility.hostile_to: their faction, or in an
 ## arena another wing of their air group). Nothing while its hull
 ## is below the doctrine's retreat_when_hull_percent (survival above orders),
-## nor while it holds a DOCK order (a recall brings it home). Fighters only for
+## nor while it holds a DOCK order (a recall brings it home) or flies cargo. Fighters only for
 ## now: capital ships and stations have turrets to come.
 
 
@@ -72,11 +72,12 @@ static func retreating(ship: Ship, doctrine: FactionDoctrine) -> bool:
 			and float(ship.health) / ship.max_health < doctrine.retreat_when_hull_percent
 
 
-## Whether [param character] holds a DOCK order (claimed or assigned).
+## Whether [param character] holds an order that comes before any fight
+## (claimed or assigned): DOCK, or a CARGO_RUN, whose shuttle has no guns.
 static func going_home(character: Character, galaxy: Galaxy) -> bool:
 	var board := galaxy.state.objectives
 	for o in board.claimed_by(character.pilot_id) + board.assigned_to(character.pilot_id):
-		if o.type == Objective.Type.DOCK:
+		if o.type in [Objective.Type.DOCK, Objective.Type.CARGO_RUN]:
 			return true
 	return false
 

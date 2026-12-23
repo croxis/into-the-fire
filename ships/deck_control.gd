@@ -187,6 +187,12 @@ func queue_launch(character: Character, craft_id := 0) -> bool:
 	return true
 
 
+## [param character] no longer wants to launch (its order ended aboard).
+func cancel_launch(character: Character) -> void:
+	_remove(_launch_queue, character)
+	_launch_crafts.erase(character.get_instance_id())
+
+
 ## The stored ship [param character] waits to launch in (0: any it may take).
 func launch_craft(character: Character) -> int:
 	return _launch_crafts.get(character.get_instance_id(), 0)

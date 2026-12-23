@@ -10,7 +10,13 @@ var system: System
 var b5: Faction
 
 
+## NetworkTime's tick before the test: FlyOrders moves it, and left moved it broke
+## docking tests that ran later (they count ticks from 0).
+var _saved_tick := 0
+
+
 func before_each() -> void:
+	_saved_tick = NetworkTime._tick
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
@@ -18,6 +24,10 @@ func before_each() -> void:
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
+
+
+func after_each() -> void:
+	NetworkTime._tick = _saved_tick
 
 
 func _carrier(x := 0.0) -> Ship:
@@ -178,14 +188,14 @@ func test_the_fly_orders_tree_has_a_branch_for_each_order_it_flies() -> void:
 	var tree: BehaviorTree = load(FlyOrders.TREE)
 	var root: BTTask = tree.root_task
 	assert_true(root is BTDynamicSelector)
-	assert_eq(root.get_child_count(), 3)
+	assert_eq(root.get_child_count(), 4)
 	var types := []
 	for i in root.get_child_count():
 		var branch: BTTask = root.get_child(i)
 		assert_true(branch is BTDynamicSequence, "a branch ends when its order is no longer held")
 		types.append(branch.get_child(0).type)
-	assert_eq(types, [Objective.Type.INTERCEPT, Objective.Type.DOCK, Objective.Type.PATROL])
-	var dock_order: BTTask = root.get_child(1).get_child(1)
+	assert_eq(types, [Objective.Type.INTERCEPT, Objective.Type.DOCK, Objective.Type.PATROL, Objective.Type.CARGO_RUN])
+	var dock_order: BTTask = (root.get_child(1).get_child(1) as BTSubtree).subtree.root_task
 	assert_eq(dock_order.get_script(), preload("res://ai/tasks/crew/dock_order.gd"), "it gives its place up on leaving")
 
 
@@ -393,6 +403,24 @@ func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
 	assert_not_null(lane, "cleared (deck control)")
 	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position, lane)
 	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "to its bay's approach first")
+
+
+func test_a_slow_ship_on_its_way_in_keeps_its_bay_a_while_longer() -> void:
+	# A cargo shuttle's clearance lapsed 160 m short of the bay, every time (2026-12-23).
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	TakeOrders.claim(seated, galaxy)
+	assert_true(FlyOrders.fly(seated))
+	var late := DeckControl.CLEARANCE_TICKS - 10
+	carrier.deck.update(late)
+	assert_true(FlyOrders.fly(seated), "still lining up: not renewed yet")
+	seated.ai_pilot.waypoint_index = 1  # Past the approach point.
+	assert_true(FlyOrders.fly(seated))
+	carrier.deck.update(late + 100)
+	assert_not_null(carrier.deck.cleared_lane(seated.current_ship), "renewed as it goes in")
+	assert_true(FlyOrders.fly(seated))
+	carrier.deck.update(late + DeckControl.CLEARANCE_TICKS + 10)
+	assert_null(carrier.deck.cleared_lane(seated.current_ship), "but once: a stuck ship loses the bay")
 
 
 func test_a_recalled_pilot_holds_off_until_cleared() -> void:

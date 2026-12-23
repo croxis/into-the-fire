@@ -1,0 +1,33 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://c3sq5fyfemse"]
+
+[ext_resource type="Script" uid="uid://cxqmbcrld5e3v" path="res://ai/tasks/crew/dock_order.gd" id="4_dock_order"]
+[ext_resource type="Script" uid="uid://c1eoxrdpq8bjp" path="res://ai/tasks/crew/has_dock_clearance.gd" id="5_clearance"]
+[ext_resource type="Script" uid="uid://gt7m1jbusr3f" path="res://ai/tasks/crew/dock_in.gd" id="6_dock_in"]
+[ext_resource type="Script" uid="uid://phf40sx4j2c4" path="res://ai/tasks/crew/hold_off_for_clearance.gd" id="7_hold_off"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_dock"]
+
+[sub_resource type="BTCondition" id="BTCondition_clearance"]
+script = ExtResource("5_clearance")
+
+[sub_resource type="BTAction" id="BTAction_dock_in"]
+script = ExtResource("6_dock_in")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_cleared"]
+custom_name = "Cleared: in to the bay"
+children = [SubResource("BTCondition_clearance"), SubResource("BTAction_dock_in")]
+
+[sub_resource type="BTAction" id="BTAction_hold_off"]
+script = ExtResource("7_hold_off")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_dock"]
+custom_name = "Cleared, else hold off and ask"
+children = [SubResource("BTDynamicSequence_cleared"), SubResource("BTAction_hold_off")]
+
+[sub_resource type="BTDecorator" id="BTDecorator_dock"]
+children = [SubResource("BTDynamicSelector_dock")]
+script = ExtResource("4_dock_order")
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_dock")
+root_task = SubResource("BTDecorator_dock")

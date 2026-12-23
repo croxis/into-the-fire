@@ -13,7 +13,11 @@ var system: System
 var b5: Faction
 
 
+var _saved_tick := 0  # FlyOrders moves NetworkTime: put back for the tests after.
+
+
 func before_each() -> void:
+	_saved_tick = NetworkTime._tick
 	galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	var ea := galaxy.factions.create("Earth Alliance")
@@ -23,6 +27,10 @@ func before_each() -> void:
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
+
+
+func after_each() -> void:
+	NetworkTime._tick = _saved_tick
 
 
 func _carrier() -> Ship:

@@ -9,7 +9,7 @@ extends RefCounted
 ## 50 food here, fly this route) are the same record; what differs is the type
 ## and whether any NPC has behaviour for it. NPCs carry out PATROL, INTERCEPT,
 ## DOCK (CrewOrders), TRAVEL (NpcTravel), HYPERSPACE_PATROL (HyperspacePatrol) and
-## REINFORCE (CommanderReinforce) so far.
+## REINFORCE (CommanderReinforce) and CARGO_RUN (CargoRun) so far.
 
 enum Type {
 	CAPTURE,
@@ -32,6 +32,7 @@ enum Type {
 	TRAVEL,
 	HYPERSPACE_PATROL,
 	REINFORCE,
+	CARGO_RUN,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -69,6 +70,10 @@ var claims: Array[int] = []
 ## out along each tachyon beam from that system's beacon and back; HyperspacePatrol.
 ## REINFORCE (a commander's posting) has "anchor_ship_id" (its carrier), "home"
 ## (the carrier's system) and "system" (the one to help); CommanderReinforce.
+## CARGO_RUN (assigned): a station's own shuttle carries "units" of "good" from
+## station "from_id" to "to_id", one of them its home "anchor_ship_id", in
+## "system", within "buy_limit" and "sell_floor"; and how far it is: "step",
+## "craft_id", "sold", "spent", "earned" (CargoRun.assign).
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

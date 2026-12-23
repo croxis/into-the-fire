@@ -47,7 +47,8 @@ restart, because the new world's factions reuse the old faction IDs.
 - **`Market`** (#31): a station's trade in the goods its hold has a target for, each unit priced at the stock it
   moves. A trader is at the helm of a ship docked there, or aboard with a stored ship they may use
   (`StoredHold`, #49). Docking fees go to the operating fund. It sells none of a good it has a goods contract
-  out for: one load sold, bought back and sold again would drain the reward.
+  out for: one load sold, bought back and sold again would drain the reward. NPC cargo runs (#63) use `trade_for`
+  (the shuttle's home station's fund pays and earns) and `move_own` (its own goods at home: no money).
 - **Ship sales** (#35 7c, owner 2026-12-22): `ShipSales` (`ships/`), in a station's ready room. Stock above
   `ScenarioShip.keep_in_stock` (not saved: reapplied each boot) is for sale at `hull_price`; wallet: theirs,
   faction budget: the faction's. A ship with `Ship.sells_ships` (the Raider carrier) sells too, to its own side. Sold back for 75% less damage, the station's again. No salaries: patrol pay

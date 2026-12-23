@@ -33,6 +33,8 @@ How each class works is in its doc comment; making bays and docks: `documentatio
 - **AI pilots** ask on a DOCK order and, while queued, hold on rings round the bay's `Approach*` marker, each at its
   own `DeckControl.hold_slot`, off the way in (`AiPilot.hold_off`; tasks `DockIn`, `HoldOffForClearance`:
   `ai/CLAUDE.md`).
+- **A bay's node is where ships are put when they launch**: keep it in its box, at the opening. The trade station's
+  sat at the station's centre, so ships came out inside the hull (`test_trade_station.gd`).
 - **Hangars** (`ShipStorage`, #44; not `HangarCapability`, the ready room's Launch button): a docked small ship's
   record is kept and its node freed; `ShipLaunch.launch` builds it again from the hangar's `launch_points` (B5
   main bay: `BayLaunch`), else `Spawner`. Add one as an instance of `ship_systems/ship_storage.tscn` (owner).
