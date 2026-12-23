@@ -54,6 +54,11 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
   through its own rings (a ship's shots never hit it). A turret needs a gunner: the waves and the Sandbox seat NPCs.
 - `ShipStorage`: 30 spaces (owner, as is its 1,000,000 m³ hold), empty in the scene. The Sandbox stocks 24 Raider fighters and two EA cargo
   shuttles (owner, 2026-12-22), hacked to pass for Earth Alliance ones (`ScenarioShip.hangar_covers`).
+- Racks (#58; owner, 2026-12-22): `FighterRacks` (`fighter_racks.tscn`) shows a model on one of 21 racks for each
+  Raider fighter in the hangar, for looks only; the rest, and shuttles, stay inside unseen. Clients are sent the
+  number alone. In an arena, where craft are unlimited, every rack is full but those of the ships it has out. The
+  places are the X3 scene's, evened out, then lowered 5 m to touch (owner) and moved 1 to 3 m forward: straight down,
+  the wingtips go into the rack's arms.
 - The Sandbox's waits in hyperspace, 18 km from Sol's beacon and 3.3 km off the beam to Ran. Never within 15 km of
   the beacon: a gate opens only for a ship that comes in from outside (`BeaconRoute`), so its own fighters could not
   leave. Its helmsman holds it there against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
