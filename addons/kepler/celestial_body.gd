@@ -36,8 +36,16 @@ extends Resource
 ## Tidally locked: the body turns once per orbit, so one face always looks at its
 ## parent. That face is the body's -Z, longitude 0 of its map (see
 ## BodyLook.map_center_longitude_deg); its spin axis is the orbit's normal. Off for a body that spins on its own
-## (drawn upright, as bodies are for now). See [method Ephemeris.orientation_of].
+## ([member day_hours]). See [method Ephemeris.orientation_of].
 @export var tidal_lock := false
+## How long the body takes to turn once about its axis, in hours of game time,
+## whatever time_scale its orbit runs at. Eastwards (counter-clockwise from
+## above its north pole); negative turns the other way, 0 not at all. Only
+## how it is drawn: nothing feels it. Not with tidal_lock.
+@export var day_hours := 0.0
+## How far its axis leans from the system's up, in degrees (90 lies on its
+## side): it turns about the leaning axis. Not with tidal_lock.
+@export_range(-180.0, 180.0) var axial_tilt_degrees := 0.0
 
 
 func gm() -> float:

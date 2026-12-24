@@ -153,7 +153,7 @@ func update(ephemeris: Ephemeris, eye: Vector3, t: float) -> void:
 		var holder: Node3D = _visuals[id][0]
 		var radius := ephemeris.system.find(id).radius_km * 1000.0
 		var placed := impostor(eye, ephemeris.position_of(id, t), radius / _visuals[id][1])
-		# A tidally locked body turns with its orbit (CelestialBody.tidal_lock).
+		# Turned with its orbit or its day (CelestialBody.tidal_lock, day_hours).
 		placed.basis = ephemeris.orientation_of(id, t) * placed.basis
 		holder.global_transform = placed
 

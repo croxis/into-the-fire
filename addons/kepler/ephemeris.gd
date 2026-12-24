@@ -63,19 +63,32 @@ func velocity_of(id: StringName, t: float) -> Vector3:
 
 ## How the body is turned at [param t], for drawing: [member CelestialBody.tidal_lock]
 ## faces its -Z at its parent with +Y along the orbit's normal (the way it moves, by the
-## right-hand rule), so it turns once per orbit; any other body is not turned (the
-## identity), as is the root. The orbit's own plane, so a held body (time_scale 0) is
-## turned too, though it never turns.
+## right-hand rule), so it turns once per orbit. The orbit's own plane, so a held body (time_scale 0)
+## is turned too, though it never turns. Any other body turns once per
+## [member CelestialBody.day_hours] about its axis, leaned by axial_tilt_degrees; at t = 0
+## its -Z is the system's, before the lean.
 func orientation_of(id: StringName, t: float) -> Basis:
 	if not valid:
 		return Basis.IDENTITY
 	var body := _by_id[id]
 	if not body.tidal_lock or body.parent_id == &"" or body.orbit == null:
-		return Basis.IDENTITY
+		return _spin(body, t)
 	var local := Kepler.state_at(body.orbit, _by_id[body.parent_id].gm(), t * body.time_scale)
 	var away := local.position.normalized()  # Parent to body: the body's +Z.
 	var up := local.position.cross(local.velocity).normalized()
 	return Basis(up.cross(away), up, away)
+
+
+## Turned about its own axis first, then leaned: the other way round, the axis
+## itself would go round (a wobble).
+static func _spin(body: CelestialBody, t: float) -> Basis:
+	var turned := Basis.IDENTITY
+	if body.day_hours != 0.0:
+		var day := body.day_hours * 3600.0
+		turned = Basis(Vector3.UP, TAU * fposmod(t / day, 1.0))
+	if body.axial_tilt_degrees == 0.0:
+		return turned
+	return Basis(Vector3.BACK, deg_to_rad(body.axial_tilt_degrees)) * turned
 
 
 ## The body's acceleration along its rails (its parent's pull, plus the

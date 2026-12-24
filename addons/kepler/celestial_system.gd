@@ -32,6 +32,8 @@ func validate() -> PackedStringArray:
 	elif roots > 1:
 		problems.append("more than one root body")
 	for body in bodies:
+		if body.tidal_lock and (body.day_hours != 0.0 or body.axial_tilt_degrees != 0.0):
+			problems.append("%s: tidally locked, it can have no day or tilt of its own" % body.id)
 		if body.parent_id == &"":
 			continue
 		var parent := find(body.parent_id)

@@ -99,5 +99,3 @@ func test_the_sky_turns_a_locked_body_to_its_parent() -> void:
 	var holder := sky.get_node("io") as Node3D
 	var to_jupiter := (e.position_of(&"jupiter", t) - e.position_of(&"io", t)).normalized()
 	assert_almost_eq(-holder.global_basis.orthonormalized().z, to_jupiter, Vector3.ONE * 1e-6)
-	# Jupiter spins as it is: no lock, no turn.
-	assert_eq((sky.get_node("jupiter") as Node3D).global_basis.orthonormalized(), Basis.IDENTITY)

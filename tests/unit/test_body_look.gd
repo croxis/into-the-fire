@@ -128,12 +128,13 @@ func test_ring_profile_follows_the_seed() -> void:
 	assert_ne(a.ring_profile().get_image().get_data(), c.ring_profile().get_image().get_data())
 
 
-func test_axial_tilt_turns_the_body_and_its_rings_together() -> void:
-	var look := _ringed()
-	look.axial_tilt_degrees = 30.0
-	var visual := look.make_visual()
-	add_child_autofree(visual)
-	assert_almost_eq(visual.rotation.z, deg_to_rad(30.0), 1e-6)
+func test_the_rings_lean_with_the_body() -> void:
+	# CelestialBody.axial_tilt_degrees turns what holds the visual (SystemSky).
+	var holder := Node3D.new()
+	add_child_autofree(holder)
+	holder.rotation.z = deg_to_rad(30.0)
+	var visual := _ringed().make_visual()
+	holder.add_child(visual)
 	assert_almost_eq(visual.get_node("Rings").global_transform.basis.y.angle_to(Vector3.UP),
 			deg_to_rad(30.0), 1e-5, "the ring's up leans with the body's")
 
@@ -141,13 +142,12 @@ func test_axial_tilt_turns_the_body_and_its_rings_together() -> void:
 func test_a_map_centred_elsewhere_is_turned_so_longitude_0_faces_minus_z() -> void:
 	var look := BodyLook.new()
 	look.albedo_map = PlaceholderTexture2D.new()
-	look.axial_tilt_degrees = 30.0
 	var upright: Node3D = autofree(look.make_visual())
 	look.map_center_longitude_deg = 90.0
 	var turned: Node3D = autofree(look.make_visual())
 	# Centred on 90 E, longitude 0 is a quarter turn west of the middle: the +X side.
 	assert_almost_eq(turned.basis * Vector3.RIGHT, upright.basis * Vector3.FORWARD, Vector3.ONE * 1e-6)
-	assert_almost_eq(turned.basis.y, upright.basis.y, Vector3.ONE * 1e-6, "the axis stays where the tilt put it")
+	assert_almost_eq(turned.basis.y, upright.basis.y, Vector3.ONE * 1e-6, "the axis stays")
 
 
 func test_ios_map_is_centred_on_180() -> void:

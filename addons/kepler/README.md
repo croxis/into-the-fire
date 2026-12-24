@@ -10,7 +10,8 @@ Written for Into The Fire but free of its code.
 - `CelestialBody`: a body's mass (kg, or solar, Earth or Jupiter masses), radius, parent, orbit,
   `time_scale` (0 holds it at its epoch position), `pulls_ships`, `reference_radius_km` (a station's or
   gate's own frame for "stopped") and `offset` (with no orbit: rides its parent that far off, as a gate
-  beside a station; the parent needs no mass).
+  beside a station; the parent needs no mass). `tidal_lock`, or `day_hours` and `axial_tilt_degrees`, turn how
+  it is drawn (`Ephemeris.orientation_of`).
 - `CelestialSystem`: a system's bodies as a resource; `validate()` lists problems.
 - `Ephemeris`: positions, velocities and rails accelerations by time, in the system's frame (origin at the
   root star); `soi_body_at`, `reference_body_at` and `reference_velocity_at` ("stopped" = moving with the

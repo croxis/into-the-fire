@@ -26,6 +26,7 @@ mass_unit = 2
 radius_km = 4778.0
 orbit = SubResource("Resource_yfh7v")
 time_scale = 0.0
+day_hours = 26.0
 
 [sub_resource type="Resource" id="Resource_2pty8"]
 script = ExtResource("2_rd8yr")

@@ -57,7 +57,9 @@ Ran is the example: bodies `systems/ran/epsilon_eridani.tres` (`b5:epsilon_erida
 | `time_scale` | 1 is real time; 0 holds it where its elements put it at the epoch (planets, for now). |
 | `pulls_ships` | Whether ships in its SOI feel its gravity. Off for the star while planets are fixed, or ships would fall sunward. |
 | `reference_radius_km` | A station's own frame: within it, "stopped" means moving with the station. 0 for none. B5 has 300. |
-| `tidal_lock` | Turns once per orbit so one face always looks at the parent: its -Z, longitude 0 of its map (a `BodyLook` whose map is centred elsewhere says so in `map_center_longitude_deg`; Io's is 180), with the orbit's normal as its axis (`Ephemeris.orientation_of`, drawn by `SystemSky`). Io and Epsilon III's moon (owner 2026-12-12). Off: drawn upright and not spinning. Only the look turns, not physics: no body has a spin that ships feel. |
+| `tidal_lock` | Turns once per orbit so one face always looks at the parent: its -Z, longitude 0 of its map (a `BodyLook` whose map is centred elsewhere says so in `map_center_longitude_deg`; Io's is 180), with the orbit's normal as its axis (`Ephemeris.orientation_of`, drawn by `SystemSky`). Jupiter's four moons and Epsilon III's moon (owner 2026-12-12). Only the look turns, not physics: no body has a spin that ships feel. |
+| `day_hours` | How long one turn about its own axis takes, in hours of game time, even when `time_scale` holds its orbit; negative turns westwards, 0 not at all. Looks only, and not with `tidal_lock`. Epsilon III 26 (owner 2026-12-24), Jupiter 9.925 (its real one). |
+| `axial_tilt_degrees` | How far that axis leans from the system's up; rings lean with it. Not with `tidal_lock`. |
 
 Orbit elements, astronomers' convention (ecliptic, Z up; the game turns them into Godot's Y up):
 
@@ -222,8 +224,7 @@ the rails' time (`Galaxy.rails_tick`):
   (`planet_ring.gdshader`: annulus cut, 1D colour and see-through profile from `ring_texture` or the seed,
   mipmapped). The planet's shadow on the ring and the ring's shadow on the planet are worked out in the two
   shaders from the light direction (`light()` has no `VERTEX`: view-space position comes in as a varying), so
-  `SystemSky` passes nothing. `axial_tilt_degrees` leans the body and its rings together; nothing else tilts
-  a body.
+  `SystemSky` passes nothing. The tilt is the body's, not its look's: `CelestialBody.axial_tilt_degrees`.
 - The star field (`addons/star_field/star.gdshader`) draws stars at the far end of the depth buffer, so
   bodies and ships hide them, and skips the system's own star (drawn as a body).
 - Checked in a window with a throwaway scene saving screenshots; unit tests cover the maths
