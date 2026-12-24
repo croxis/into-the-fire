@@ -7,6 +7,8 @@
 #   NAME          only scripts whose file name contains NAME (same as -gselect=NAME)
 #   GUT options   passed through, e.g. -gunit_test_name=rotation
 # Env:   GODOT (default: godot), TEST_LOG (default: temp file)
+#        SHARD=i/n runs only slice i of n of the test scripts (CI runs 3 in parallel).
+#        Scripts are dealt round-robin in file-name order, so the slow ones spread out.
 # Exit:  GUT's exit code (0 when every test passed).
 set -uo pipefail
 
@@ -22,8 +24,28 @@ if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
 fi
 args+=("$@")
 
+# Without a shard, GUT reads .gutconfig.json (every script under tests/unit).
+# With one, the config is skipped and the shard's scripts are listed explicitly.
+config=(-gconfig=.gutconfig.json)
+if [ -n "${SHARD:-}" ]; then
+	index="${SHARD%/*}"
+	total="${SHARD#*/}"
+	if ! [[ "$index" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ ]] || [ "$index" -lt 1 ] || [ "$index" -gt "$total" ]; then
+		echo "FAIL: SHARD must look like 2/3 (1 to 3 here), got: $SHARD"
+		exit 2
+	fi
+	mapfile -t all < <(cd "$project" && find tests/unit -name 'test_*.gd' | sort)
+	mine=()
+	for i in "${!all[@]}"; do
+		if [ $(( i % total )) -eq $(( index - 1 )) ]; then
+			mine+=("res://${all[$i]}")
+		fi
+	done
+	config=(-gconfig= -gexit -glog=1 "-gtest=$(IFS=,; echo "${mine[*]}")")
+fi
+
 timeout 900 "$godot" --headless --path "$project" -s addons/gut/gut_cmdln.gd \
-	-gconfig=.gutconfig.json -gdisable_colors -ghide_orphans "${args[@]}" >"$log" 2>&1
+	"${config[@]}" -gdisable_colors -ghide_orphans "${args[@]}" >"$log" 2>&1
 status=$?
 
 # GUT colours a few lines before it reads -gdisable_colors; strip what is left.

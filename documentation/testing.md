@@ -76,6 +76,11 @@ error.
 `.gutconfig.json` holds the shared settings: tests live in `res://tests/unit/`, files start with
 `test_`, and the runner exits when finished.
 
+CI runs the unit tests as three parallel jobs (`parallel: 3` in `.gitlab-ci.yml`), each a shard:
+`SHARD=2/3 tests/run.sh` runs the second third of the scripts, dealt round-robin in file-name order.
+Run one shard locally the same way; the three together are the whole suite. Keep each job well under
+the 15-minute `timeout` in `tests/run.sh`; if one grows past that, add a shard rather than raise it.
+
 ### Smoke test
 
 ```bash
