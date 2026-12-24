@@ -3,11 +3,12 @@ extends RefCounted
 ## Server: a station commander choosing its cargo runs (NPC freighters, slice 2,
 ## #63), without nodes of its own (CargoDesk calls this).
 ##
-## Of every good it could sell to, or fetch from, another station in its system,
+## Of every good it could sell to, or fetch from, another station, in its system
+## or one its shuttles can reach by the gates (slice 3),
 ## it takes the run that earns most an hour (owner, 2026-12-23: best profit, as
 ## in X4). Profit is the difference between the two stations' prices, home's own
 ## included: its goods cost it no money, but selling them for less than they are
-## worth at home is a loss. A trip's time is flown at AiPilot.CRUISE_SPEED.
+## worth at home is a loss. A trip's time: NpcTravel.seconds_between.
 ##
 ## - Out at once: the cargo ships its station keeps (Ship.keep_in_stock), no
 ##   more. Counted from the orders, so it holds after a save.
@@ -62,23 +63,25 @@ static func runs_of(galaxy: Galaxy, station: Ship) -> Array[Objective]:
 			return o.type == Objective.Type.CARGO_RUN and o.params.anchor_ship_id == station.ship_id)
 
 
-## How long a run between them takes, out and back (s).
+## How long a run between them takes, out and back (s); INF when a shuttle can't
+## get there and back.
 static func trip_seconds(from: Ship, to: Ship) -> float:
-	return DOCKING_TIME + 2.0 * from.global_position.distance_to(to.global_position) / AiPilot.CRUISE_SPEED
+	var galaxy := Galaxy.find_for(from)
+	return DOCKING_TIME + NpcTravel.seconds_between(galaxy, from, to) + NpcTravel.seconds_between(galaxy, to, from)
 
 
 ## The run of [param station]'s that earns most an hour for [param pilot]:
 ## {"from", "to", "good", "units", "profit", "limits"}, or empty.
 static func best_run(galaxy: Galaxy, station: Ship, pilot: Character) -> Dictionary:
-	var system := System.find_for(station)
-	if system == null or station.get_component(Market) == null:
+	if System.find_for(station) == null or station.get_component(Market) == null:
 		return {}
 	var partners: Array[Ship] = []
-	for ship in system.get_ships():
-		if ship != station and ship.is_station and not ship.is_queued_for_deletion() \
-				and ship.get_component(Market) != null and not Hostility.hostile(station.faction, ship.faction) \
-				and trip_seconds(station, ship) <= MAX_TRIP:
-			partners.append(ship)
+	for system in galaxy.zones.systems():
+		for ship in system.get_ships():
+			if ship != station and ship.is_station and not ship.is_queued_for_deletion() \
+					and ship.get_component(Market) != null and not Hostility.hostile(station.faction, ship.faction) \
+					and trip_seconds(station, ship) <= MAX_TRIP:
+				partners.append(ship)
 	if partners.is_empty():
 		return {}
 	var due := _on_the_way(galaxy, station.faction)

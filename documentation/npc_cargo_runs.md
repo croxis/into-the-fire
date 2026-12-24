@@ -1,32 +1,34 @@
 # NPC cargo runs
 
 How a space station's NPC pilots carry goods to and from other stations in the station's own shuttles. GitLab issue
-#63, planned in 7 slices. Built: slice 1, one run within one star system, and slice 2, commanders who choose the runs.
+#63, planned in 7 slices. Built: slice 1, one run within one star system; slice 2, commanders who choose the runs; and
+slice 3, runs between star systems, through the gates and hyperspace.
 The code is in `ai/` (`commander_cargo.gd`, `cargo_desk.gd`, `cargo_run.gd`, `tasks/cargo/`, `trees/cargo_run.tres`)
 and `economy/market_memory.gd`, and everything runs on the server.
 
 Not built yet:
 
-- slice 3: runs through hyperspace;
 - slice 4: a long-distance autopilot;
 - slice 5: running from threats;
 - slice 6: freighters, which dock as capital ships;
-- slice 7: escorts (`npc_escorts.md`; within one system so far).
+- slice 7: escorts (`npc_escorts.md`; within one system so far, so they turn back at the gate).
 
 ## Who sends them
 
 A station's commander, about every 10 seconds, sends one shuttle on the run that earns most an hour
 (`CommanderCargo`). In the Testbox the first leave as soon as the game starts: watch the server's log for "sends".
 
-- **Profit** is the price difference between the two stations, home's own price included, over the time out and back at
-  250 m/s. Under 500 credits nobody flies (`MIN_PROFIT`). Prices move while a shuttle flies, so each run carries a
+- **Where**: every station of its own side, or a neutral's it has seen, in any system its shuttles can reach by the gates.
+- **Profit** is the price difference between the two stations, home's own price included, over the time out and back:
+  250 m/s to and from the gates, 90% of the speed limit in hyperspace, and 150 s for the gates and for speeding up and
+  braking (`NpcTravel.seconds_between`). Under 500 credits nobody flies (`MIN_PROFIT`). Prices move while a shuttle flies, so each run carries a
   limit: it never sells for less than the goods are worth at home, nor buys for more.
 - **How many**: no more out than the cargo ships the station keeps (`keep_in_stock`: 3). Counted from the orders, so it
   holds after a save. Shuttles away count as kept, so the extra ones stay for sale.
 - **Goods on the way**, any of its side's, count as already gone and arrived, and what they will cost as already spent:
   two shuttles don't fill one shortage, nor count on the same money.
-- **Only trips under 2 hours** (`MAX_TRIP`): in the Sandbox a moon would take weeks before slice 4. So nobody flies
-  cargo in the Sandbox yet, nor from Babylon 5, which has no other station in its system before slice 3.
+- **Only trips under 2 hours** (`MAX_TRIP`): in the Sandbox a moon would take weeks before slice 4. So there
+  only Io and Babylon 5 trade with each other; Europa, Ganymede and Callisto send nobody.
 - **A lost shuttle** is bought again by its home at hull price (`HangarUpkeep`), once its fund can pay. That includes one
   lost on the way back: home keeps a space for it again as soon as it launches there. One destroyed in the other
   station's hangar, with that station, is not replaced.
@@ -44,13 +46,29 @@ Owner's decisions, 2026-12-23:
 The switch lasts while that player commands: the next NPC commander starts runs again. A save from before slice 2 has no
 shuttle pilots at Io and Babylon 5; Io's fighter pilots fly its cargo when no patrol wants them.
 
-Babylon 5's shuttle pilots have no cargo to fly yet, so they fly its patrols. In the Testbox, where it had no NPC
-pilots before, that puts three of its Starfuries out at the start. Players there also see "B5 Cargo Flight" among the
+Babylon 5's shuttle pilots fly its patrols when no cargo pays. Players in the Testbox also see "B5 Cargo Flight" among the
 wings to join.
 
 ### What a day does to the stations
 
-Measured 2026-12-23: 24 hours of the Testbox's markets with the game's own code, each flight replaced by its duration.
+Measured 2026-12-23 with slice 3: 24 hours of the markets with the game's own code, each flight replaced by its
+duration.
+
+| After 24 h | Testbox, no shuttles | Testbox, shuttles | Sandbox, no shuttles | Sandbox, shuttles |
+| --- | --- | --- | --- | --- |
+| Runs between the systems | 0 | 105 | 0 | 2 |
+| Babylon 5's fund | 355,525 | 2,808 | 355,525 | 333,748 |
+| Babylon 5's water | 110 | 22,666 | 110 | 1,777 |
+| Io's fund | 55,618 | 92,055 | 55,618 | 103,187 |
+| Io's water | 1,222 | 1,307 | 1,222 | 0 |
+
+- **The Sandbox's route runs dry at once.** Io starts with 2,000 water and 200 luxury foods and makes neither, and Babylon
+  5 has nothing Io wants. After the first two or three runs nobody flies between the systems again.
+- **In the Testbox the route is Europa to Babylon 5**, not Io: Europa makes water, and there it is near the gate. Babylon
+  5 sends a shuttle there every 10 to 35 minutes. It wants 125,000 water, so it never stops buying: its fund is
+  nearly empty after 12 hours, and from then on the loads shrink to what it can pay (100 to 200 a run).
+
+The same with slice 2, runs within one system only:
 
 | Fund after 24 h | No shuttles | With shuttles |
 | --- | --- | --- |
@@ -77,6 +95,15 @@ Ganymede and bring them home. A station's name may be shortened to its beginning
 command says why when it refuses. In the Testbox the stations are 80 to 120 km apart, so a run takes about a quarter
 of an hour. The server's log has a line for each step.
 
+Between the systems, from Io to Babylon 5 or the other way round:
+
+```
+npc_cargo Io "Babylon 5" water 300
+```
+
+Measured 2026-12-23, out and back, docking included: 25 to 28 minutes in the Testbox, and 32 to 33 in the
+Sandbox, where hyperspace between them is three times as long. Shuttles that share a gate wait for its recharge.
+
 ## A run
 
 A run is a CARGO_RUN objective assigned to one pilot. Its `step` says what the shuttle does at the next dock:
@@ -90,7 +117,8 @@ A run is a CARGO_RUN objective assigned to one pilot. Its `step` says what the s
 - **Aboard**, `WorkCargoRun` (`ai/roles/crew.tres`) does the step on the shuttle's record in the hangar, then the
   pilot launches in that same shuttle. The first launch picks it: the station's own, stored, not private, with the
   most room.
-- **In flight**, `ai/trees/cargo_run.tres`: straight out of the bay (`LeaveBay`), to within 3 km of the way in to the next
+- **In flight**, `ai/trees/cargo_run.tres`: straight out of the bay (`LeaveBay`), by the gates to the next station's system if
+  it is in another (`CargoRunElsewhere`, then `ai/trees/travel.tres` as it is: `npc_travel.md`), to within 3 km of the way in to the next
   station's bay, and no further while its hangar is full (`FlyNearStation`), then the same docking tree as a DOCK order (`ai/trees/dock.tres`).
 - **Money.** The home station's operating fund pays and is paid, not the pilot. Its own goods cost it nothing at home.
   A small ship pays no docking fee anywhere, so neither does a shuttle.
@@ -105,6 +133,9 @@ A run is a CARGO_RUN objective assigned to one pilot. Its `step` says what the s
 | The other station destroyed, hostile, or refuses it | Goes home; the goods go back in store |
 | No room or no bay there for 10 minutes | Goes home. For home itself it waits on |
 | Home destroyed | Docks at the other station; the goods stay in the shuttle |
+| A gate lost, so no way to the other station | Goes home; the goods go back in store |
+| No way home either | Docks at the run's other station if it can get there (`shelter` in the order). The shuttle and unsold goods stay there; the pilot is home at once, as a passenger |
+| No way to either, as in hyperspace with both gates gone | The order ends; the shuttle stays where it is, its cargo aboard |
 | The shuttle destroyed | The order ends; its cargo is lost, or partly dumped (`dumped_cargo.md`) |
 | Someone else took the shuttle | Before loading, the pilot takes another; after, the order ends |
 
@@ -125,12 +156,17 @@ how it went.
 - The space a turning ring sweeps counts as solid when planning a way (`HullAvoidance`). The way to a waiting spot goes
   through the ring between its spokes; it looked clear, and the ring hit ships or carried them round with it.
 - Measure nearness to a station's bay, not its middle: at Babylon 5 they are 3.9 km apart.
+- Every craft needs jets that can roll it: `Engines` counts a jet for a turn only when 0.4 of its torque is about that
+  axis. The cargo shuttle's were at 0.37, so one knocked into a roll as it left Io tumbled near the gate for good
+  (`test_a_knocked_craft_stops_spinning_and_flies_on`).
+- Two stations may be in different systems, each with its own space: compare systems before distances
+  (`CargoRun.is_near`, `system_to_reach`).
+- The travel tree's legs can fail and start again. The cargo tree wraps it in an always-succeed, or a failed leg would
+  fall through to flying at the station's place, in another system's coordinates.
 
-## For slice 3 (hyperspace)
+Tests: `test_cargo_run.gd`, `test_commander_cargo.gd`, `test_cargo_run_systems.gd`, `test_cargo_run_save.gd`, and with real
+flight `test_cargo_run_flight.gd`, `test_cargo_run_systems_flight.gd`.
 
-- `CommanderCargo.best_run` looks only in the station's own system, and `CargoRun` finds its stations by one `system`
-  parameter. Both need a system for each end.
-- `trip_seconds` is a straight line at cruise speed. Through the gates it must count each leg, and `MAX_TRIP` decides
-  what is too far.
-- `MarketMemory` already knows an own-side market in any system.
-- A pilot left in space when home and the other station are both gone still has nowhere to go.
+## Still open
+
+- A pilot stranded in space, with nowhere left to go, stays there.

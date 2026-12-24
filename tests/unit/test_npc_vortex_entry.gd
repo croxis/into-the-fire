@@ -254,6 +254,69 @@ func test_an_npc_on_a_travel_order_goes_into_hyperspace() -> void:
 	assert_eq(order.state, Objective.State.FILLED, "still travelling: it has yet to cross")
 
 
+## Two heavy, slow cargo shuttles that wait for the gate together (#63 slice 3): at one
+## point they jammed, missed every opening, and were caught as it closed.
+func test_two_shuttles_waiting_for_the_gate_go_in_by_one_opening() -> void:
+	var ids := []
+	var pilots: Array[Character] = []
+	for i in 2:
+		var ship: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+		ship.ship_id = galaxy.ids.next_ship()
+		ship.faction_id = b5.faction_id
+		system.add_ship(ship)
+		ship.place(Transform3D(_mouth().basis, _mouth() * Vector3(0, 80 * i, 3500 + 200 * i)))
+		ship.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+		pilots.append(ship.spawn_crew(Character.pilot_data("P%d" % i, b5.faction_id, 1, galaxy.ids.next_pilot())))
+		assert_true((ship.get_node("Consoles/ConsoleHelm") as Console).occupy(pilots[i]))
+		ids.append(ship.ship_id)
+	assert_true(drive.open(0) and drive.close(30))  # Recharging: both get there first.
+	for pilot in pilots:
+		_travel(pilot)
+	var tick := 100
+	while tick < 60 * 200 and not ids.all(func(id: int) -> bool: return _in_hyperspace(id) != null) and _lost.is_empty():
+		tick = await _run(60, tick, 10)
+	assert_eq(_lost, [])
+	for id: int in ids:
+		assert_not_null(_in_hyperspace(id), "in hyperspace by the first opening")
+
+
+func test_a_pilot_that_held_elsewhere_is_not_settled_at_the_gate_yet() -> void:
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE + 6000.0))
+	pilot.ai_pilot.fly_to(pilot.current_ship.global_position)
+	var tick := await _run(60, 100)
+	assert_true(pilot.ai_pilot.is_done(), "holding where it was")
+	NpcTravel.fly_to_approach(pilot, gate)
+	assert_false(pilot.ai_pilot.is_done(), "6 km to go")
+	tick = await _run(20, tick)
+	assert_false(NpcTravel.settled(pilot, gate), "not at the gate: it doesn't ask yet")
+
+
+## Its nose is held to the mouth close to its place, so it brakes sideways there.
+func test_a_fighter_coming_from_the_side_settles_before_the_gate() -> void:
+	var pilot := _npc(Vector3(6000, 0, NpcTravel.APPROACH_DISTANCE))
+	NpcTravel.fly_to_approach(pilot, gate)
+	var tick := 100
+	while tick < 60 * 120 and not NpcTravel.settled(pilot, gate):
+		tick = await _run(30, tick)
+	gut.p("settled after %d s" % (tick / 60))
+	assert_true(NpcTravel.settled(pilot, gate), "within two minutes")
+
+
+func test_a_vortex_about_to_close_unused_is_not_entered() -> void:
+	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
+	var ship := pilot.current_ship
+	pilot.ai_pilot.keep_station(ship.global_position)
+	var tick := await _open_gate(100)
+	tick = await _run(60 * 21, tick)  # It closes after 30 s; the way in takes over 10.
+	assert_true(_vortex_open(tick), "still open")
+	pilot.ai_pilot.thread_vortex(drive.jump_point())
+	tick = await _run(60 * 14, tick)
+	assert_eq(_lost, [])
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed unused")
+	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "kept out")
+	assert_gt((_mouth().affine_inverse() * ship.global_position).z, 1000.0)
+
+
 func test_a_vortex_closing_before_it_is_in_leaves_it_outside() -> void:
 	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
 	var ship := pilot.current_ship

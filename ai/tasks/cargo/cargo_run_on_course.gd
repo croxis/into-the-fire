@@ -27,6 +27,9 @@ func _tick(_delta: float) -> Status:
 	if why:
 		CargoRun.turn_back(galaxy, run, why)
 		station = CargoRun.destination(galaxy, run)
+	if run.params.step == CargoRun.Step.HOME:
+		station = CargoRun.destination(galaxy, run) \
+				if CargoRun.find_way_home(galaxy, run, System.find_for(ship)) else null
 	if station == null:
 		CargoRun.strand(galaxy, run)
 		return FAILURE

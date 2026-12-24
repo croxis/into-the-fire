@@ -42,4 +42,5 @@ static func _shuttle_of(galaxy: Galaxy, station: Ship, run: Objective) -> Ship:
 		return null
 	var craft_id := int(run.params.craft_id)
 	var shuttle := CrewOrders.ship_by_id(galaxy, run.params.system, craft_id) if craft_id else null
-	return shuttle if shuttle and EscortDuty.order_for(galaxy, craft_id) == null else null
+	return shuttle if shuttle and EscortDuty.order_for(galaxy, craft_id) == null \
+			and not CargoRun.leaves_by_gate(galaxy, shuttle) else null

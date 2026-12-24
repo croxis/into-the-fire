@@ -99,6 +99,9 @@ const LINED_UP := 300.0
 const LINED_UP_DRIFT := 15.0
 const STAGE := 1500.0
 const ROUND_CLEARANCE := 1000.0
+## A gate closes its unused vortex, and that destroys a ship partway in: it goes in
+## only if it can be through the mouth this long before (s).
+const ENTRY_MARGIN := 3.0
 ## How far ahead VortexApproach.predict looks, besides the time to stop, s.
 const VORTEX_LOOKAHEAD := 3.0
 ## Following a tachyon beam (follow_beam): the share of the zone's speed limit
@@ -125,6 +128,7 @@ var _route: Array[Vector3] = []
 var _loop := false
 var _anchor: WeakRef = null  # Route points are relative to it when set.
 var _last_anchor_frame := Transform3D()
+var _facing := Vector3.ZERO  # Holding: where its nose points (face), in the anchor's frame; zero: anywhere.
 var _active := false
 var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
@@ -369,9 +373,34 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_anchor = weakref(anchor) if anchor else null
 	if anchor:
 		_last_anchor_frame = PatrolRoute.anchor_frame(anchor)
+	_facing = Vector3.ZERO
+	_arrived_at_last = false
 	_look_in = 0  # A new way: look at once for hulls in it.
 	waypoint_index = 0
 	_active = not _route.is_empty()
+
+
+## Where it holds at the end of its route, keep its nose along [param direction] (system
+## space, turning with its anchor): a heavy ship then needs no turn before it goes on.
+## Not for a ship without side jets or reverse thrust, which must turn to stay in place.
+func face(direction: Vector3) -> void:
+	current_target()  # The anchor's frame as it is now.
+	_facing = (_last_anchor_frame.basis.inverse() if _anchor else Basis()) * direction.normalized()
+
+
+## Whether [param ship]'s nose is where face wants it, within about 10 degrees; true
+## when nothing is wanted.
+func is_facing(ship: Ship) -> bool:
+	var way := _nose_way(ship)
+	return way == Vector3.ZERO or -ship.global_basis.z.normalized().dot(way) > 0.985
+
+
+func _nose_way(ship: Ship) -> Vector3:
+	var a := accelerations(ship)
+	if _facing == Vector3.ZERO or minf(a.lateral, a.vertical) <= 0.0 \
+			or a.reverse < a.forward * HelmCapability.FLIP_SHARE:
+		return Vector3.ZERO
+	return (_last_anchor_frame.basis if _anchor else Basis()) * _facing
 
 
 ## Hands off: no orders.
@@ -388,6 +417,12 @@ func stop() -> void:
 
 func has_orders() -> bool:
 	return _active
+
+
+## Whether it flies to a point (current_target): not while it threads a vortex, follows
+## a beam or keeps formation.
+func has_route() -> bool:
+	return not _route.is_empty()
 
 
 ## True once a route that doesn't loop has reached its last waypoint (it then
@@ -576,6 +611,9 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	var settling := holding and distance < SETTLE_DISTANCE
 	var response := HOLD_RESPONSE if settling else RESPONSE
+	var nose := _nose_way(ship) if settling else Vector3.ZERO
+	if nose != Vector3.ZERO:
+		return [_throttle(to_local * change, a, response), _turn(ship, to_local, Vector3.ZERO, nose)]
 	var aim := to_target if settling else change
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
 
@@ -823,12 +861,51 @@ func _steer_threading(ship: Ship, point: SpaceObject) -> Array[Vector3]:
 	var reverse: float = a.reverse if a.reverse >= a.forward * HelmCapability.FLIP_SHARE \
 			else a.forward * FLIP_BRAKE_SHARE
 	var brake: float = reverse * BRAKE_MARGIN
-	var open := timeline != null and timeline.is_open(tick)
+	var open := timeline != null and timeline.is_open(tick) \
+			and _in_time(timeline, -local.z, -relative.z, a.forward, brake, tick)
 	var wanted := vortex_wanted(hazard, local, relative, ship.visual_radius(), brake, open)
 	var change := frame.basis * wanted + vortex_velocity - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	# Nose down the axis once the change is small: its main engines face the way in.
 	return [_throttle(to_local * change, a, RESPONSE), _turn(ship, to_local, change, -frame.basis.z)]
+
+
+## Whether a ship still outside the mouth of [param timeline]'s vortex, at [param depth]
+## (negative: in front) and closing at [param closing], gets in before its gate closes
+## it. Too close to stop, it need only make it; else with ENTRY_MARGIN to spare.
+static func _in_time(timeline: VortexTimeline, depth: float, closing: float, forward: float, brake: float,
+		tick: int) -> bool:
+	var maker := timeline.maker()
+	var control := maker.get_component(JumpGateControl) as JumpGateControl if maker else null
+	if control == null or depth >= 0.0:
+		return true
+	var stops := closing <= 0.0 or closing * closing < 2.0 * brake * -depth
+	return seconds_to_mouth(-depth, closing, forward, brake) + (ENTRY_MARGIN if stops else 0.0) \
+			< control.closes_in(tick)
+
+
+## About how long a ship lined up [param distance] in front of a mouth takes to go in
+## (s), closing at [param closing] now, by the speeds vortex_wanted asks for. INF when
+## over a minute.
+static func seconds_to_mouth(distance: float, closing: float, forward: float, brake: float) -> float:
+	const STEP := 0.5
+	var t := 0.0
+	var speed := closing
+	while distance > 0.0:
+		speed = minf(speed + forward * STEP, _entry_speed(distance, brake))
+		distance -= speed * STEP
+		t += STEP
+		if t > 60.0:
+			return INF
+	return t
+
+
+## In at ENTRY_SPEED from STAGE; further out (a hyperspace exit opens as a
+## ship comes within 15 km of its beacon) as fast as it can still slow to
+## that by STAGE, rather than crawl the whole way (above CRUISE_SPEED there:
+## the zone's speed limit still holds).
+static func _entry_speed(distance: float, brake: float) -> float:
+	return sqrt(ENTRY_SPEED * ENTRY_SPEED + 2.0 * brake * maxf(distance - STAGE, 0.0))
 
 
 ## The velocity a ship of [param radius] at [param local] moving at
@@ -868,12 +945,7 @@ static func vortex_wanted(hazard: VortexHazard, local: Vector3, relative: Vector
 		lined_up = off < LINED_UP * 1.5 and drift < LINED_UP_DRIFT * 2.0
 	var bad_way: bool = look.wall < INF or (look.crosses < INF and not look.safe)
 	if open and lined_up and not bad_way:
-		# In at ENTRY_SPEED from STAGE; further out (a hyperspace exit opens as a
-		# ship comes within 15 km of its beacon) as fast as it can still slow to
-		# that by STAGE, rather than crawl the whole way (above CRUISE_SPEED there:
-		# the zone's speed limit still holds).
-		var entry := sqrt(ENTRY_SPEED * ENTRY_SPEED + 2.0 * brake * maxf(local.z - STAGE, 0.0))
-		return Vector3(lateral.x, lateral.y, -entry)
+		return Vector3(lateral.x, lateral.y, -_entry_speed(local.z, brake))
 	# Not going in (yet): no nearer the mouth than STAGE, stopping there in time.
 	var inward := -_closing_speed(local.z - STAGE, brake)
 	return Vector3(lateral.x, lateral.y, inward)

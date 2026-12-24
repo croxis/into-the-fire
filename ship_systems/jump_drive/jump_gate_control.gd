@@ -101,6 +101,20 @@ func server_tick(tick: int) -> void:
 			Log.log([object.name, " closes: unused"], Log.MessageType.INFO)
 
 
+## How long from [param tick] until it closes its open vortex if nobody goes in, s;
+## INF when it isn't fully open, or opened for a ship in hyperspace: it stays open
+## while one is arriving (arrival).
+func closes_in(tick: int) -> float:
+	var drive := _drive()
+	var point := drive.jump_point() if drive else null
+	var timeline := point.get_component(VortexTimeline) as VortexTimeline if point else null
+	if timeline == null or drive.is_inbound() or drive.target != TimedEffect.Target.OPEN \
+			or not timeline.is_open(tick):
+		return INF
+	var idle_from := maxi(timeline.since_tick + timeline.ticks_for(&"open"), _busy_tick)
+	return idle_close_seconds - (tick - idle_from) * NetworkTime.ticktime
+
+
 func _drive() -> JumpDrive:
 	return object.get_component(JumpDrive) as JumpDrive if object else null
 

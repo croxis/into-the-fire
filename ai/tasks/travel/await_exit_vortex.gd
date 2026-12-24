@@ -26,9 +26,9 @@ func _tick(_delta: float) -> Status:
 	var route := NpcTravel.beacon_route(galaxy, destination) if ship and galaxy else null
 	if route == null:
 		return FAILURE
+	route.ask_for_exit(ship)  # Even if open, for another ship: it stays open while one is arriving.
 	if NpcTravel.point_open(NpcTravel.exit_vortex(galaxy, destination), NetworkTime.tick) == true:
 		return SUCCESS
-	route.ask_for_exit(ship)
 	if not _waiting_logged:
 		Log.log([character.name, " waits by ", route.object.name, " for the exit"], Log.MessageType.INFO)
 		_waiting_logged = true

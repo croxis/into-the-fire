@@ -214,6 +214,46 @@ func test_with_the_exit_gate_recharging_it_holds_then_goes_through() -> void:
 	assert_not_null(_ship_in(destination, id), "went through once it opened")
 
 
+## The gate opening for a ship on its other side puts its blue exit over the beacon: a
+## pilot waiting on the beam was in the vortex, and destroyed as it closed.
+func test_waiting_at_the_beacon_it_is_clear_of_ships_coming_the_other_way() -> void:
+	assert_true(drive.open(0) and drive.close(30))  # Recharging as it arrives.
+	var pilot := _npc(DESTINATION_POINT - _way() * 14000.0, _way() * 200.0)
+	var id := pilot.current_ship.ship_id
+	_travel(pilot)
+	var tick := 100
+	var other_way := false
+	while tick < 60 * 400 and _ship_in(destination, id) == null and _lost.is_empty():
+		if not other_way and drive.recharge_left(tick) <= 60:
+			other_way = true
+			drive.recharge_seconds = 1.0  # Now, before it opens for the one waiting.
+			assert_true(drive.open(tick), "opened for a ship leaving the destination")
+		tick = await _run(20, tick, 10)
+	assert_true(other_way)
+	assert_eq(_lost, [], "outside the exit's vortex")
+	assert_not_null(_ship_in(destination, id), "through once it opened for it")
+
+
+## Never beyond 15 km of the beacon, it counts as arriving only once it asks. An exit
+## already open for another ship would close on it, that other one gone in.
+func test_an_exit_open_for_another_ship_is_asked_for_too() -> void:
+	var route := NpcTravel.beacon_route(galaxy, "Destination")
+	var other := _npc(DESTINATION_POINT - _way() * 4000.0)
+	route.ask_for_exit(other.current_ship)
+	var tick := 100
+	while tick < 60 * 30 and not NpcTravel.point_open(NpcTravel.exit_vortex(galaxy, "Destination"), tick):
+		tick = await _run(20, tick)
+	var pilot := _npc(NpcTravel.exit_hold(galaxy, "Destination", other.current_ship))
+	var ship := pilot.current_ship
+	_travel(pilot)
+	other.current_ship.queue_free()
+	var asked := false
+	while not asked and is_instance_valid(ship) and NpcTravel.point_open(NpcTravel.exit_vortex(galaxy, "Destination"), tick):
+		tick = await _run(5, tick)
+		asked = is_instance_valid(ship) and route._away.has(ship.get_instance_id())
+	assert_true(asked, "asked while it was open")
+
+
 func test_an_order_cancelled_mid_crossing_stops_it_in_hyperspace() -> void:
 	var pilot := _just_arrived()
 	var ship := pilot.current_ship

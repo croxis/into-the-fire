@@ -72,9 +72,10 @@ var claims: Array[int] = []
 ## REINFORCE (a commander's posting) has "anchor_ship_id" (its carrier), "home"
 ## (the carrier's system) and "system" (the one to help); CommanderReinforce.
 ## CARGO_RUN (assigned): a station's own shuttle carries "units" of "good" from
-## station "from_id" to "to_id", one of them its home "anchor_ship_id", in
-## "system", within "buy_limit" and "sell_floor"; and how far it is: "step",
-## "craft_id", "craft_type", "due", "sold", "spent", "earned" (CargoRun.assign).
+## station "from_id" (in "from_system") to "to_id" ("to_system"), one of them its
+## home "anchor_ship_id" (in "system"), within "buy_limit" and "sell_floor"; and how
+## far it is: "step", "craft_id", "craft_type", "due", "sold", "spent", "earned"
+## (CargoRun.assign), "shelter" (CargoRun.find_way_home).
 ## ESCORT (a posting its pilots claim as it is made) has "charge_id" (the ship to
 ## stay beside), "anchor_ship_id" (their home, and where it ends), "system", "places"
 ## (its pilots' IDs, by place in the formation), and once over "ended" (why) and

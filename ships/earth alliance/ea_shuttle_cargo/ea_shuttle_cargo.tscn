@@ -51,19 +51,19 @@ transform = Transform3D(0, 0, 0.2, 0, 0.2, 0, -0.2, 0, 0, -11, 0, -20.34)
 max_force = 1750000.0
 
 [node name="JetBowStarboardTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 8, 6.5, -20.34)
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 9.5, 6.5, -20.34)
 max_force = 875000.0
 
 [node name="JetBowStarboardBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 8, -6.5, -20.34)
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 9.5, -6.5, -20.34)
 max_force = 875000.0
 
 [node name="JetBowPortTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, -8, 6.5, -20.34)
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, -9.5, 6.5, -20.34)
 max_force = 875000.0
 
 [node name="JetBowPortBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, -8, -6.5, -20.34)
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, -9.5, -6.5, -20.34)
 max_force = 875000.0
 
 [node name="JetSternStarboard" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
@@ -75,19 +75,19 @@ transform = Transform3D(0, 0, 0.2, 0, 0.2, 0, -0.2, 0, 0, -11, 0, 19.66)
 max_force = 1750000.0
 
 [node name="JetSternStarboardTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 8, 6.5, 19.66)
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, 9.5, 6.5, 19.66)
 max_force = 875000.0
 
 [node name="JetSternStarboardBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 8, -6.5, 19.66)
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, 9.5, -6.5, 19.66)
 max_force = 875000.0
 
 [node name="JetSternPortTop" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, -8, 6.5, 19.66)
+transform = Transform3D(0.2, 0, 0, 0, 0, -0.2, 0, 0.2, 0, -9.5, 6.5, 19.66)
 max_force = 875000.0
 
 [node name="JetSternPortBottom" parent="Engines" parent_id_path=PackedInt32Array(1588031376) instance=ExtResource("3_dqn6s")]
-transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, -8, -6.5, 19.66)
+transform = Transform3D(-0.2, 0, 0, 0, 0, 0.2, 0, 0.2, 0, -9.5, -6.5, 19.66)
 max_force = 875000.0
 
 [node name="ConsoleHelm" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1288743186 instance=ExtResource("4_4nrnv")]

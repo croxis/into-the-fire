@@ -16,14 +16,14 @@ shuttles gets an escort when all of this holds:
 
 - its side remembers a hostile in the system (`ThreatMemory`: for 20 minutes after it was last seen, within 100 km of the
   system's gate);
-- the shuttle is out flying and not on its way home, and had no escort yet on this run;
+- the shuttle is out flying and not on its way home, not about to leave by the gate, and had no escort yet on this run;
 - a pilot and a fighter are free. Patrols and reinforcements come first, and fighters promised to pilots waiting to
   launch don't count. With none free the shuttle goes alone, unless one comes free while it is outward bound.
 
 Doctrine's `escort_fighters` is the most that go with one shuttle: 2 for the Jovian Colonies and Babylon 5 in the Testbox
 and the Sandbox, 0 unless set. In both scenarios a Jovian station has 5 fighter pilots and 5 Starfuries, so two are free
-with its patrol of 3 out (owner, 2026-12-23); a world saved before that has 3 of each. Nobody flies cargo in the
-Sandbox before #63 slice 4, nor from Babylon 5 before slice 3, so only the Testbox's Jovian stations send escorts yet.
+with its patrol of 3 out (owner, 2026-12-23); a world saved before that has 3 of each. In the
+Sandbox only Io and Babylon 5 send shuttles, so only they send escorts, as far as their own gate.
 
 A player commanding the station gets the same, once a minute, unless they stop its cargo runs.
 
@@ -71,6 +71,7 @@ pilots by place in the formation). `EscortDuty.post` picks the pilots and they c
 | It is docked, or within 3 km of a station's bay, its home's too | Hold off that station's bay (`WaitForCharge`) |
 | It docks at their home | They finish any fight, then dock too; the order is COMPLETED |
 | Its player sends them home | They finish any fight, then dock; the order is COMPLETED |
+| It is a shuttle bound for another system, 5 km from where it waits for the gate | They finish any fight, then go home; the order is CANCELLED |
 | It is destroyed, or leaves the system | They finish any fight, then go home; the order is CANCELLED |
 | Their home is destroyed | The order is CANCELLED; they dock at the nearest carrier of their side |
 | One is shot down, or its hull is below the retreat line | It leaves the escort, and nobody takes its place |
@@ -111,5 +112,14 @@ one that is fighting. More than 8 km out it doesn't stop: they catch up. Only NP
 
 - An NPC pilot with orders never launches in a cargo ship (`ShipLaunch.choose_craft`): a Starfury that has flown docks
   behind the shuttles in the hangar's list. With no fighter left the pilot waits aboard.
+
+## For step 3 (#69)
+
+- `CargoRun.leaves_by_gate` is what stops them now, 5 km short (`AT_GATE`) of `NpcTravel.approach_point`, before the vortex
+  can take them too. `CargoRun.system_to_reach` says where the shuttle is going.
+- The order names one `system`, and `charge_of` looks for the charge only there.
+- A shuttle gets one escort a run (`escorted` in its order), so on its way back from the other system it has none.
+- `ThreatMemory` is asked about the shuttle's home system only, not the one it goes to, nor hyperspace.
+- Measured in the Testbox, three shuttles went in through one opening of the gate, which stays open for 30 s unused.
 
 Tests: `test_commander_escort.gd`, `test_escort_request.gd`, `test_escort.gd`, `test_escort_flight.gd` (long flights), `test_escort_save.gd`.

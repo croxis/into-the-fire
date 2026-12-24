@@ -55,7 +55,7 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 ## Cargo runs
 
 A station's pilot trades with one of its own shuttles (#63): `CargoRun` holds the rules, the CARGO_RUN
-order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies. `CommanderCargo` picks runs by
+order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies, by the gates too. `CommanderCargo` picks runs by
 profit an hour; `CargoDesk` (a station's component) also does under a player, with their off switch. Owner's
 decisions, slices, failures and traps: `documentation/npc_cargo_runs.md`.
 

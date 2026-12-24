@@ -31,6 +31,15 @@ const SETTLED_SPEED := 10.0
 ## 15 km), and twice AiPilot.STAGE out from the mouth, which opens at the
 ## beacon facing it, so it goes in from where it waits.
 const EXIT_HOLD_DISTANCE := 3000.0
+## Ships waiting for the same vortex take places apart, or they jam together and miss
+## it (free_spot): the middle, then this many on a ring round it, this wide (m; within
+## AiPilot.LINED_UP, so they go straight in), none nearer another's than SPOT_GAP.
+const SPOTS := 8
+const SPOT_RING := 200.0
+const SPOT_GAP := 140.0
+## A trip's time in hyperspace besides the cruise along the beam, s: both gates
+## opening, the rides, speeding up and braking (measured with a cargo shuttle).
+const CROSSING_TIME := 150.0
 
 
 ## Whether [param character] can fly a TRAVEL order: at a helm of a ship that
@@ -82,10 +91,14 @@ static func leg(ship: Ship, destination: String, galaxy: Galaxy) -> Leg:
 ## vortex. Null when its system has none.
 static func gate_for(ship: Ship, via_gate_id: int) -> SpaceObject:
 	var here := System.find_for(ship) if ship else null
-	if here == null:
-		return null
+	return gate_near(here, ship.global_position, via_gate_id) if here else null
+
+
+## The gate of [param system] nearest [param at], or the one with ship_id
+## [param via_gate_id] when given and there; null when it has none with a vortex.
+static func gate_near(system: System, at: Vector3, via_gate_id := 0) -> SpaceObject:
 	var best: SpaceObject = null
-	for o in here.get_objects():
+	for o in system.get_objects():
 		var drive := o.get_component(JumpDrive) as JumpDrive
 		if o.get_component(JumpGateControl) == null or drive == null or not drive.has_vortex() \
 				or o.is_queued_for_deletion():
@@ -94,10 +107,45 @@ static func gate_for(ship: Ship, via_gate_id: int) -> SpaceObject:
 			if o.ship_id == via_gate_id:
 				return o
 			continue
-		if best == null or o.global_position.distance_to(ship.global_position) \
-				< best.global_position.distance_to(ship.global_position):
+		if best == null or o.global_position.distance_to(at) < best.global_position.distance_to(at):
 			best = o
 	return best
+
+
+## Whether a ship in [param from] (hyperspace too) can get to [param to]: the same
+## system, or by a gate out of the one and the other's beacon and gate. A gate that
+## recharges still counts.
+static func can_reach(galaxy: Galaxy, from: System, to: System) -> bool:
+	if from == null or to == null:
+		return false
+	if from == to:
+		return true
+	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
+	if hyperspace == null or to == hyperspace \
+			or (from != hyperspace and gate_near(from, Vector3.ZERO) == null):
+		return false
+	var route := beacon_route(galaxy, String(to.name))
+	return route != null and route.gate() != null and to.hyperspace_point.is_finite()
+
+
+## About how long a small ship takes from [param from] to [param to] (s), at
+## AiPilot.CRUISE_SPEED and by the gates when they are in different systems;
+## INF when there is no way.
+static func seconds_between(galaxy: Galaxy, from: SpaceObject, to: SpaceObject) -> float:
+	var start := System.find_for(from)
+	var end := System.find_for(to)
+	if not can_reach(galaxy, start, end):
+		return INF
+	if start == end:
+		return from.global_position.distance_to(to.global_position) / AiPilot.CRUISE_SPEED
+	var out := gate_near(start, from.global_position)
+	var back := beacon_route(galaxy, String(end.name)).gate()  # Its beacon opens this one.
+	if out == null or not start.hyperspace_point.is_finite():
+		return INF
+	var cruise := galaxy.zones.hyperspace().speed_limit * AiPilot.BEAM_SPEED_SHARE
+	return CROSSING_TIME + start.hyperspace_point.distance_to(end.hyperspace_point) / cruise \
+			+ (from.global_position.distance_to(out.global_position)
+			+ to.global_position.distance_to(back.global_position)) / AiPilot.CRUISE_SPEED
 
 
 ## The gate in [param ship]'s system with ship_id [param gate_id], or null.
@@ -120,19 +168,60 @@ static func approach_local(gate: SpaceObject) -> Vector3:
 	return in_gate * Vector3(0, 0, APPROACH_DISTANCE)
 
 
-## Sends [param character]'s AI pilot to [param gate]'s approach point, to hold
-## there, moving with the gate.
+## The first place no other ship waits at or flies to, for [param ship]: [param middle],
+## or on the ring round it, square to [param axis] (system space). All taken: the middle.
+static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
+	var taken: Array[Vector3] = []
+	var system := System.find_for(ship)
+	for other: Ship in system.get_ships() if system else []:
+		if other == ship or other.is_station or other.is_queued_for_deletion():
+			continue
+		var pilots := other.get_crew().filter(func(c: Character) -> bool:
+				return not c.is_player() and c.current_console != null and c.ai_pilot.has_route())
+		taken.append(pilots[0].ai_pilot.current_target() if pilots else other.global_position)
+	var side := axis.cross(Vector3.UP if absf(axis.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
+	var spots: Array[Vector3] = [middle]
+	for i in SPOTS:
+		spots.append(middle + side.rotated(axis.normalized(), TAU * i / SPOTS) * SPOT_RING)
+	for spot in spots:
+		if taken.all(func(at: Vector3) -> bool: return at.distance_to(spot) >= SPOT_GAP):
+			return spot
+	return middle
+
+
+## Where [param ship] waits in hyperspace for the exit to [param destination]:
+## EXIT_HOLD_DISTANCE from its beacon, off to the side of the beam. The gate's blue exit
+## (JumpDrive.hyperspace_frame) opens on the beam over the beacon: a ship waiting on the
+## beam was in its cone, pushed about, and destroyed as it closed. The exit it waits for
+## opens at the beacon facing it, wherever it is. Vector3.INF without a beacon.
+static func exit_hold(galaxy: Galaxy, destination: String, ship: Ship) -> Vector3:
+	var beacon := beacon_place(galaxy, destination)
+	if not beacon.is_finite():
+		return Vector3.INF
+	var ahead := galaxy.zones.get_system(destination).hyperspace_ahead
+	var out := JumpDrive.upright_mouth(-ahead).x if ahead != Vector3.ZERO else ship.global_position - beacon
+	if out.length_squared() < 1.0:
+		out = ship.global_basis.z  # On the beacon itself: back the way it faces from.
+	out = out.normalized()
+	return free_spot(ship, beacon + out * EXIT_HOLD_DISTANCE, out)
+
+
+## Sends [param character]'s AI pilot to [param gate]'s approach point, or a place
+## beside it (free_spot), to hold there, moving with the gate.
 static func fly_to_approach(character: Character, gate: SpaceObject) -> void:
-	var route: Array[Vector3] = [approach_local(gate)]
+	var axis := (gate.get_node("VortexMouth") as Node3D).global_basis.z
+	var spot := free_spot(character.current_ship, approach_point(gate), axis)
+	var route: Array[Vector3] = [PatrolRoute.anchor_frame(gate).affine_inverse() * spot]
 	character.ai_pilot.follow(route, false, gate)
+	character.ai_pilot.face(-axis)
 	Log.log([character.name, " flying to ", gate.name, "'s approach point"], Log.MessageType.INFO)
 
 
 ## Whether [param character]'s ship is holding at [param gate]'s approach point,
-## slow relative to the gate.
+## slow relative to the gate, its nose to the mouth: the vortex is open for only 30 s.
 static func settled(character: Character, gate: SpaceObject) -> bool:
 	var ship := character.current_ship
-	if ship == null or not character.ai_pilot.is_done():
+	if ship == null or not character.ai_pilot.is_done() or not character.ai_pilot.is_facing(ship):
 		return false
 	return (ship.linear_velocity - gate_velocity(gate)).length() <= SETTLED_SPEED
 

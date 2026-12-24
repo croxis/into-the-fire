@@ -20,6 +20,10 @@ extends RefCounted
 ## go back in store. Home itself gone: it docks at the run's other station and
 ## the goods stay in the shuttle. The shuttle lost: the order is over (lost).
 ##
+## The stations may be in different systems (slice 3): the cargo tree then runs
+## the travel tree (NpcTravel) until the shuttle is in the next station's. With
+## the way home gone too (a gate lost), find_way_home picks where it ends.
+##
 ## Kept apart from TRADE, a goods contract nobody claims, open to any trader
 ## (ObjectiveBoard.post_delivery). A run may well fill one: the fund is paid.
 
@@ -33,6 +37,9 @@ const PATIENCE_TICKS := 36000
 const NEAR := 3000.0
 ## How far from the middle of the bay it left (m) a shuttle, 50 m long, may turn.
 const LEFT_BAY := 150.0
+## Bound for another system and this near the point where it waits for its gate (m),
+## a shuttle is leaving (leaves_by_gate): its escorts have room to stop.
+const AT_GATE := 5000.0
 
 
 # Giving a run ------------------------------------------------------------------
@@ -47,9 +54,11 @@ static func assign(galaxy: Galaxy, issuer_id: int, home: Ship, pilot: Character,
 		return null
 	return galaxy.state.objectives.assign(Objective.Type.CARGO_RUN, issuer_id, pilot.pilot_id, home.faction_id, {
 		"anchor_ship_id": home.ship_id,
-		"system": String(System.find_for(home).name),
+		"system": String(System.find_for(home).name),  # Home's.
 		"from_id": from.ship_id,
+		"from_system": String(System.find_for(from).name),
 		"to_id": to.ship_id,
+		"to_system": String(System.find_for(to).name),
 		"good": good_id,
 		"units": units,
 		"buy_limit": int(limits.get("buy_limit", 0)),
@@ -71,9 +80,10 @@ static func refusal(galaxy: Galaxy, home: Ship, pilot: Character, from: Ship, to
 		return "needs two stations"
 	if home != from and home != to:
 		return "a run starts or ends at home"
-	var system := System.find_for(home)
-	if system == null or System.find_for(from) != system or System.find_for(to) != system:
-		return "not in one system"
+	var there := System.find_for(to if home == from else from)
+	if not NpcTravel.can_reach(galaxy, System.find_for(home), there) \
+			or not NpcTravel.can_reach(galaxy, there, System.find_for(home)):
+		return "no way between them"
 	if units < 1:
 		return "nothing to carry"
 	for station: Ship in [from, to]:
@@ -139,22 +149,78 @@ static func held_by(character: Character, galaxy: Galaxy) -> Objective:
 
 
 ## Where [param run]'s shuttle docks next: the station of its step. HOME with
-## home gone is the run's other station, unless hostile. Null when that is gone.
+## home gone, or out of reach (find_way_home), is the run's other station, unless
+## hostile. Null when that is gone.
 static func destination(galaxy: Galaxy, run: Objective) -> Ship:
 	match int(run.params.step):
 		Step.BUY:
 			return _station(galaxy, run, "from_id")
 		Step.SELL:
 			return _station(galaxy, run, "to_id")
+	var shelter := _station(galaxy, run, run.params.shelter) if run.params.has("shelter") else null
+	if _takes_us(galaxy, run, shelter):
+		return shelter
 	var home := _station(galaxy, run, "anchor_ship_id")
 	if home:
 		return home
-	var side := galaxy.factions.get_by_id(run.faction_id)
 	for key: String in ["from_id", "to_id"]:
-		var station := _station(galaxy, run, key)
-		if station and not Hostility.hostile(side, station.faction):
-			return station
+		if _takes_us(galaxy, run, _station(galaxy, run, key)):
+			return _station(galaxy, run, key)
 	return null
+
+
+static func _takes_us(galaxy: Galaxy, run: Objective, station: Ship) -> bool:
+	return station != null and not Hostility.hostile(galaxy.factions.get_by_id(run.faction_id), station.faction)
+
+
+## Whether [param run] can't get from [param here] to its next station (not gone),
+## or, before it buys, on from there to where it sells: home's money would be spent
+## on goods it can't deliver.
+static func _cut_off(galaxy: Galaxy, run: Objective, here: System) -> bool:
+	var next := System.find_for(destination(galaxy, run))
+	if not NpcTravel.can_reach(galaxy, here, next):
+		return true
+	return int(run.params.step) == Step.BUY \
+			and not NpcTravel.can_reach(galaxy, next, System.find_for(_station(galaxy, run, "to_id")))
+
+
+## Server: [param run], going HOME, has somewhere it can get to from
+## [param here]. With no way to where it is bound (a gate lost), that becomes the
+## first of its stations it can reach, kept in the order as "shelter". False when
+## there is none: it is stranded (strand).
+static func find_way_home(galaxy: Galaxy, run: Objective, here: System) -> bool:
+	var bound_for := destination(galaxy, run)
+	if bound_for and NpcTravel.can_reach(galaxy, here, System.find_for(bound_for)):
+		return true
+	for key: String in ["anchor_ship_id", "from_id", "to_id"]:
+		var station := _station(galaxy, run, key)
+		if _takes_us(galaxy, run, station) and NpcTravel.can_reach(galaxy, here, System.find_for(station)):
+			Log.log([run, " can't get home; it goes to ", station.name], Log.MessageType.INFO)
+			galaxy.state.objectives.set_params(run.id, {"shelter": key})
+			return true
+	return false
+
+
+## The system [param ship] must travel to before it can dock for [param run], or
+## null when it is there already.
+static func system_to_reach(galaxy: Galaxy, run: Objective, ship: Ship) -> System:
+	var station := destination(galaxy, run)
+	var there := System.find_for(station) if station else null
+	return there if there != System.find_for(ship) else null
+
+
+## Whether [param ship] is a shuttle about to leave its system by the gate, or in
+## its vortex already: whoever keeps beside it must let it go (EscortDuty).
+static func leaves_by_gate(galaxy: Galaxy, ship: Ship) -> bool:
+	for run in galaxy.state.objectives.all():
+		if run.type != Objective.Type.CARGO_RUN or int(run.params.craft_id) != ship.ship_id:
+			continue
+		if system_to_reach(galaxy, run, ship) == null:
+			return false
+		var gate := NpcTravel.gate_for(ship, 0)
+		return ship.entry_ride != null or (gate != null
+				and ship.global_position.distance_to(NpcTravel.approach_point(gate)) <= AT_GATE)
+	return false
 
 
 ## Why [param ship] can't go on with [param run]'s step, or "": its station (or
@@ -170,6 +236,10 @@ static func trouble(ship: Ship, run: Objective, galaxy: Galaxy) -> String:
 	var station := destination(galaxy, run)
 	if station == null:
 		return "its station is gone"
+	if _cut_off(galaxy, run, System.find_for(ship)):
+		return "no way there"
+	if system_to_reach(galaxy, run, ship):  # Bays and room are looked at once there.
+		return DockingPolicy.side_refusal(station, ship)
 	var why := DockingPolicy.request_refusal(station, ship)
 	return "" if why == ShipStorage.refusal(station, ship) else why
 
@@ -189,6 +259,8 @@ static func strand(galaxy: Galaxy, run: Objective) -> void:
 ## Whether [param ship] is near enough to [param station] to ask for a bay:
 ## NEAR its bay's approach point, not its middle, which at Babylon 5 is 4.5 km further.
 static func is_near(ship: Ship, station: Ship) -> bool:
+	if System.find_for(ship) != System.find_for(station):
+		return false  # Their places are in different spaces.
 	var way := AiPilot.approach_to(station, ship.global_position)
 	var at := way[0] if way else station.global_position
 	return ship.global_position.distance_to(at) <= NEAR
@@ -257,11 +329,13 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 		_bring_home(character, home)
 		return true
 	var next := destination(galaxy, run)
-	if next == null:
-		if int(run.params.step) == Step.HOME:
+	if int(run.params.step) == Step.HOME:
+		if not find_way_home(galaxy, run, System.find_for(at)):
 			_end(galaxy, run, false, "nowhere to go")
-		else:
-			turn_back(galaxy, run, "its station is gone")
+			return true
+		next = destination(galaxy, run)
+	elif next == null or _cut_off(galaxy, run, System.find_for(at)):
+		turn_back(galaxy, run, "its station is gone" if next == null else "no way there")
 		return true
 	if next != at:
 		return false
@@ -274,6 +348,8 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 			if at == home:
 				_market(home).move_own(record, run.params.good, _units_in(record, run), true)
 			_end(galaxy, run, int(run.params.sold) > 0, "")
+			if at != home:
+				_bring_home(character, home)
 	return true
 
 
@@ -393,5 +469,7 @@ static func _market(station: Ship) -> Market:
 	return station.get_component(Market) as Market
 
 
+## An order from before slice 3 names one system, home's.
 static func _station(galaxy: Galaxy, run: Objective, key: String) -> Ship:
-	return CrewOrders.ship_by_id(galaxy, run.params.system, int(run.params[key]))
+	var system: String = run.params.get(key.replace("_id", "_system"), run.params.system)
+	return CrewOrders.ship_by_id(galaxy, system, int(run.params[key]))

@@ -141,6 +141,48 @@ func test_a_station_sends_no_more_than_its_fleet_after_a_restart() -> void:
 	assert_eq(CargoRun.away_from(home, &"b5:ea_shuttle_cargo"), 1)
 
 
+## Slice 3: between two systems, saved in hyperspace, and cut off from home.
+func test_a_run_goes_on_after_a_restart_in_hyperspace() -> void:
+	const WATER := &"b5:water"
+	var galaxy := _world()
+	var home := _station(galaxy, "Io")
+	for o in CommanderCargo.runs_of(galaxy, home):
+		galaxy.state.objectives.cancel(o.id)
+	var b5 := galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5") as Ship
+	var pilot := CargoRun.free_pilot(galaxy, home)
+	var id := pilot.pilot_id
+	assert_not_null(CargoRun.assign(galaxy, 0, home, pilot, home, b5, WATER, 50))
+	TakeOrders.claim(pilot, galaxy)
+	assert_true(_think(galaxy, id), "loads")
+	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
+	var shuttle := galaxy.zones.character_by_pilot_id(id).current_ship
+	shuttle.is_spawning = false
+	var at := Vector3(0, 0, 40_000)
+	ZoneTransfer.move(shuttle, galaxy.zones.hyperspace(), Transform3D(Basis(), at), Vector3(0, 0, 900), Vector3.ZERO)
+	shuttle.free()
+
+	galaxy = _restart(galaxy, 1000)
+	home = _station(galaxy, "Io")
+	b5 = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5") as Ship
+	pilot = galaxy.zones.character_by_pilot_id(id)
+	shuttle = pilot.current_ship
+	var run := CargoRun.held_by(pilot, galaxy)
+	assert_not_null(run, "still its run")
+	assert_eq(System.find_for(shuttle), galaxy.zones.hyperspace())
+	assert_almost_eq(shuttle.global_position, at, Vector3.ONE)
+	assert_not_null(pilot.current_console, "at its helm")
+	assert_eq(shuttle.cargo.units(WATER), 50)
+	assert_eq(CargoRun.destination(galaxy, run), b5)
+	assert_eq(CargoRun.trouble(shuttle, run, galaxy), "")
+	assert_eq((home.get_component(ShipStorage) as ShipStorage).based_out(), [shuttle.ship_id] as Array[int])
+
+	CargoRun.turn_back(galaxy, run, "test")
+	galaxy.state.objectives.set_params(run.id, {"shelter": "to_id"})
+	galaxy = _restart(galaxy, 2000)
+	run = CargoRun.held_by(galaxy.zones.character_by_pilot_id(id), galaxy)
+	assert_eq(CargoRun.destination(galaxy, run).name, &"Babylon 5", "it still goes where it can")
+
+
 func test_an_order_from_before_craft_type_still_runs() -> void:
 	var galaxy := _world()
 	var home := _station(galaxy, "Ganymede")

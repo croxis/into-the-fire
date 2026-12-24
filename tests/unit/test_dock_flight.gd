@@ -77,3 +77,33 @@ func _all_dock(craft: StringName) -> void:
 				f.station.deck.request_dock(f.ship)  # As DockIn does, once.
 	var left := range(STARTS).filter(func(i: int) -> bool: return flying.call(flights[i]))
 	assert_eq(left, [], "every one of them docked")
+
+
+## A knock that sets a craft spinning must not leave it so: a cargo shuttle, with no
+## jet that counted for a roll, tumbled for good and never got where it was going (#63).
+func test_a_knocked_craft_stops_spinning_and_flies_on() -> void:
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	var ea := galaxy.factions.create("Earth Alliance", true)
+	var system: System = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "Here"
+	galaxy.zones.add_system(system)
+	var flights := []
+	for craft: StringName in [&"b5:ea_shuttle_cargo", &"b5:raider_fighter", &"b5:aurora_starfury"]:
+		for spin: Vector3 in [Vector3(2, 1, 0), Vector3(0.3, 0.5, 2)]:
+			var ship: Ship = Content.instantiate(craft)
+			ship.ship_id = galaxy.ids.next_ship()
+			ship.faction_id = ea.faction_id
+			system.add_ship(ship)
+			ship.place(Transform3D(Basis(Vector3.UP, 1.0), Vector3(flights.size() * 20000.0, 0, 0)))
+			ship.angular_velocity = spin
+			var pilot := ship.spawn_crew(Character.pilot_data("Pilot", ea.faction_id, 1, galaxy.ids.next_pilot()))
+			var seats := ship.find_children("*", "Console", true, false).filter(
+					func(c: Node) -> bool: return c.name in [&"Cockpit", &"ConsoleHelm"])
+			(seats[0] as Console).occupy(pilot)
+			pilot.ai_pilot.fly_to(ship.global_position + Vector3(0, 0, 40_000))
+			flights.append({"ship": ship, "what": "%s, spin %s" % [craft, spin]})
+	await Ticks.run(60 * 90, 0, 10)
+	for f in flights:
+		assert_lt(f.ship.angular_velocity.length(), 0.1, "%s: steady" % f.what)
+		assert_gt(f.ship.linear_velocity.z, 240.0, "%s: on its way" % f.what)

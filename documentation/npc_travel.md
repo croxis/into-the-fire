@@ -19,6 +19,9 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
 
 - **The order.** A TRAVEL order is assigned to one pilot. A host can give one with
   `npc_travel <ship> <system>` on its console. Patrols also give one, to send a pilot home.
+- **Without the order.** REINFORCE and CARGO_RUN run travel.tres as a subtree of their own trees, with their system as
+  the destination (`cargo_run_elsewhere.gd`).
+- **Asking first.** `NpcTravel.can_reach` says whether the gates allow the trip, `seconds_between` about how long it takes.
 - **Where it sits in the pilot tree.** The order runs `DynamicSequence[HasTravelOrder, BTSubtree travel.tres]`,
   after the fight tree (`ai/trees/fight.tres`), so a traveller still defends itself.
   - The act node is dynamic. A plain selector would resume a RUNNING travel leg without first looking for a
@@ -29,12 +32,15 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
 - **Destination.** The order is complete.
 - **Hyperspace** (slice 3), in order:
   - `FollowBeam`;
-  - `HoldNearBeacon`, 3 km short of the beacon, in the calm zone;
+  - `HoldNearBeacon`, 3 km from the beacon, beside the beam, in the calm zone (`NpcTravel.exit_hold`);
   - `AwaitExitVortex`, which asks `BeaconRoute.ask_for_exit` and waits while the gate recharges;
   - `EnterVortex` with `exit`, into the yellow entry at the beacon. The gate that made it is in the other
     system.
 - **Origin** (slices 1 and 2), in order:
-  - fly to 2 km out on the `VortexMouth`'s +Z. The point is anchored to the gate, which may ride rails.
+  - fly to 2 km out on the `VortexMouth`'s +Z. The point is anchored to the gate, which may ride rails. Ships that
+    wait together take places 200 m round it (`NpcTravel.free_spot`).
+  - wait there nose to the mouth (`AiPilot.face`), and ask only then: a cargo shuttle needs 10 s to turn and 21 s to
+    go in, and the vortex is open for 30 s.
   - ask the gate to open: `RequestJump` in a RepeatUntilSuccess with a 2 s Cooldown, so a recharging gate is
     asked again;
   - wait for the vortex to be fully open (`NetworkTime.tick`);
@@ -63,6 +69,13 @@ because gates ride rails.
 - **Waiting:** it waits while the vortex is not fully open. If the vortex goes, it holds at its stage point,
   moving with the gate.
 - Tests: `test_npc_vortex_entry.gd`.
+
+- **Not too late:** a gate closes its vortex after 30 s with nobody in it, and that destroys a ship partway in. The
+  pilot goes in only if it will be through the mouth 3 s before (`AiPilot._in_time`, `JumpGateControl.closes_in`).
+- **Traps**, met when cargo shuttles began to share gates (2026-12-23):
+  - Two ships that waited at one point jammed together and missed one opening after another.
+  - A gate that opens for a ship leaving its system puts the blue exit over the beacon, across the beam. Ships that waited on the
+    beam were inside it, and were lost as it closed.
 
 ## Following a beam
 

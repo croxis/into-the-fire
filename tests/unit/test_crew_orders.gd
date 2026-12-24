@@ -318,18 +318,21 @@ func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	# The whole chain with an air group: Babylon 5's commander posts a patrol of
 	# 3 and a hyperspace patrol of 2 (slice 5), and five pilots of its four wings
-	# (in Babylon 5's faction) claim them, launch and fly them; the rest stay aboard.
+	# (in Babylon 5's faction) claim them, launch and fly them; the rest stay aboard,
+	# but for those flying its shuttles to Io (#63 slice 3): one at once, more later.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	world.scenario_id = &"b5:sandbox"
 	add_child_autofree(world)
 	assert_true(world.start_new_world())
 	var b5_ship := _ship_named(world, &"Babylon 5")
 	var ran := System.find_for(b5_ship)
+	var in_shuttle := func(f: Ship) -> bool: return String(f.name).begins_with("EA Shuttle")
+	var in_fighter := func(f: Ship) -> bool: return not in_shuttle.call(f)
 	for i in 20:
 		await wait_physics_frames(30)  # The crew think once a second.
-		if _patrol_fighters(world, ran).size() >= 5:
+		if _patrol_fighters(world, ran).filter(in_fighter).size() >= 5:
 			break
-	var fighters := _patrol_fighters(world, ran)
+	var fighters := _patrol_fighters(world, ran).filter(in_fighter)
 	assert_eq(fighters.size(), 5, "five fighters out")
 	var kinds := fighters.map(func(f: Ship) -> Objective.Type:
 			return world.state.objectives.claimed_by(f.get_crew()[0].pilot_id)[0].type)
@@ -349,7 +352,10 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 				"%s is in Babylon 5's air group" % pilot.name)
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 10, "its other 4 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor stay aboard")
+	var shuttles := _patrol_fighters(world, ran).filter(in_shuttle).size()
+	assert_gt(shuttles, 0, "a shuttle for Io")
+	assert_eq(staff.size() + shuttles, 10,
+			"its other 4 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:

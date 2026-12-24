@@ -5,8 +5,9 @@ extends RefCounted
 ## group keep beside a ship, the charge, until it is home.
 ##
 ## The order names the charge by its ship ID: docking and launching make a new node
-## of it (ShipStorage), so it is looked up each time. In one system for now: a charge
-## that leaves by a gate counts as lost (step 3, #69).
+## of it (ShipStorage), so it is looked up each time. In one system for now: they
+## leave a cargo shuttle at the gate, before its vortex can take them too, and any
+## other charge that leaves by one counts as gone (step 3, #69).
 ##
 ## Near a station the charge docks, launches and waits its turn, and a place beside
 ## it could be inside the hull. So its escorts hold off that station's bay instead
@@ -169,6 +170,8 @@ static func _why_over(galaxy: Galaxy, order: Objective) -> String:
 	var charge := charge_of(galaxy, order)
 	if at == null and charge == null:
 		return "charge is gone"
+	if charge and at == null and CargoRun.leaves_by_gate(galaxy, charge):
+		return "charge leaves the system"
 	if charge and order.params.has("asker") and Hostility.hostile(home.faction, charge.faction_to(home.faction)):
 		return "charge is hostile"
 	return "charge is left alone" if _left_alone(galaxy, order, charge if at == null else null) else ""
