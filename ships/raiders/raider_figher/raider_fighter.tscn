@@ -8,9 +8,10 @@
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_jb54c"]
 [ext_resource type="PackedScene" uid="uid://c3p7xnj0i5n30" path="res://ship_systems/workstations/weapons.tscn" id="4_jb54c"]
 [ext_resource type="PackedScene" uid="uid://6u6jlqx8yil3" path="res://ship_systems/workstations/helm.tscn" id="5_fl5p5"]
-[ext_resource type="Resource" path="res://ship_systems/sensors/starfury_sensor.tres" id="6_sensor"]
+[ext_resource type="Resource" uid="uid://wo3yo73s4r0" path="res://ship_systems/sensors/starfury_sensor.tres" id="6_sensor"]
 [ext_resource type="AudioStream" uid="uid://bk2mc4i3b3wmq" path="res://sfx/starfurybolt.wav" id="7_bolt"]
-[ext_resource type="Script" path="res://ship_systems/transponder/transponder.gd" id="8_transponder"]
+[ext_resource type="PackedScene" uid="uid://bhelmhud0cap1" path="res://ui/hud/helm_hud.tscn" id="8_jb54c"]
+[ext_resource type="Script" uid="uid://ccwrafjqi3ali" path="res://ship_systems/transponder/transponder.gd" id="8_transponder"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_5ebqf"]
 size = Vector3(31.904497099929586, 3.1246263499015186, 15.40256683430016)
@@ -48,26 +49,18 @@ volume_db = -10.0
 [node name="Thruster_cold" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=580095675 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, -0.1, 0, 0.1, 6.1232339957367656e-18, 11.815, 0.186, 1.35)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=1042979938 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, 0.1, 0, -0.1, 6.1232339957367656e-18, 11.815, -0.334, 1.35)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=290927891 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, -0.1, 0, 0.1, 6.1232339957367656e-18, -11.815, 0.186, 1.35)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold4" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=2044891655 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, 0.1, 0, -0.1, 6.1232339957367656e-18, -11.815, -0.334, 1.35)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="4" unique_id=151416383 instance=ExtResource("3_jb54c")]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, -2.275, 0, 2.016)
@@ -96,54 +89,39 @@ color = Color(1, 0.15, 0.05, 1)
 [node name="Thruster_cold5" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="8" unique_id=1922400825 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(-0.1, 0, 1.2246467991473531e-17, 0, 0.1, 0, -1.2246467991473531e-17, 0, -0.1, 11.815, 0, 4.6)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold6" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="9" unique_id=1101781945 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 11.815, 0, 1.03)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold7" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="10" unique_id=1414027176 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(-0.1, 0, 1.2246467991473531e-17, 0, 0.1, 0, -1.2246467991473531e-17, 0, -0.1, -11.815, 0, 4.6)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold8" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="11" unique_id=1925216154 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -11.815, 0, 1.03)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold9" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="12" unique_id=1242037944 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, -0.1, 0, 0.1, 6.1232339957367656e-18, 0, 0.82, -6.2)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold10" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="13" unique_id=1338788899 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, 0.1, 0, -0.1, 6.1232339957367656e-18, 0, -0.5, -6.2)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold11" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="14" unique_id=1879790652 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, -0.1, 0, 0.1, 6.1232339957367656e-18, 0, 0.29, 3.5)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Thruster_cold12" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="15" unique_id=232402420 instance=ExtResource("3_fl5p5")]
 transform = Transform3D(0.1, 0, 0, 0, 6.1232339957367656e-18, 0.1, 0, -0.1, 6.1232339957367656e-18, 0, -0.28, 3.5)
 max_force = 392266.0
-steers = true
-color = Color(0, 0.714, 1, 1)
 
 [node name="Cockpit" type="Node3D" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1480597128]
 script = ExtResource("3_brq2s")
-camera_path = NodePath("Camera3DChase")
+camera_path = NodePath("../../Camera3D")
+hud_scene = ExtResource("8_jb54c")
 other_cameras = Array[NodePath]([NodePath("Camera3DChase")])
 metadata/_custom_type_script = "uid://ge70v8wdc5r4"
 
@@ -159,14 +137,17 @@ transform = Transform3D(1, 0, 0, 0, 0.9902680687415704, 0.13917310096006544, 0, 
 near = 0.5
 far = 30000.0
 
-[node name="ra_fighter2" parent="." index="11" unique_id=696558781 instance=ExtResource("2_aolgk")]
+[node name="ra_fighter2" parent="." index="10" unique_id=696558781 instance=ExtResource("2_aolgk")]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="12" unique_id=1018806218]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="11" unique_id=1018806218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13899999999557622, -2.959000000002561)
 shape = SubResource("BoxShape3D_5ebqf")
 
-[node name="Transponder" type="Node3D" parent="."]
+[node name="Transponder" type="Node3D" parent="." index="12" unique_id=1339490894]
 script = ExtResource("8_transponder")
+
+[node name="Camera3D" type="Camera3D" parent="." index="13" unique_id=1102870570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.482529500510915, -3.421618284341766)
 
 [editable path="Guns/Gun"]
 [editable path="Guns/Gun2"]

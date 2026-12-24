@@ -106,3 +106,23 @@ func test_in_hyperspace_it_shows_the_tachyon_signal() -> void:
 	shown.update()
 	assert_true(shown.get_node("Assist/Tachyon").visible)
 	assert_eq(shown.get_node("Assist/Tachyon").text, "Tachyon: 73%")
+
+
+func test_the_raider_fighter_has_the_helm_hud() -> void:
+	# Owner, 2026-12-23: its cockpit has no instruments, so its pilot gets the
+	# Hyperion's helm HUD.
+	var raider: Ship = Content.instantiate(&"b5:raider_fighter")
+	raider.ship_id = galaxy.ids.next_ship()
+	system.add_ship(raider)
+	var cockpit := raider.get_node("Consoles/Cockpit") as Console
+	assert_eq(cockpit.hud_scene, load("res://ui/hud/helm_hud.tscn"))
+	hud.show_console(cockpit, cockpit.hud_scene)
+	var shown := hud.console_hud as HelmHud
+	assert_not_null(shown)
+	if shown == null:
+		return
+	raider.linear_velocity = Vector3(0, 0, -30.5)
+	shown.update()
+	assert_true(shown.visible, "bound to its helm")
+	assert_eq(shown.get_node("Velocity/Forward").current_velocity, 30)
+	assert_true(shown.get_node("Assist/Autobreak").visible)

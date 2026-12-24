@@ -100,15 +100,17 @@ func test_its_turn_rates() -> void:
 	assert_between(rates[Vector3.BACK], 10.0, 40.0, "roll")
 
 
-func test_its_pilot_sees_it_from_a_chase_camera() -> void:
+## The pilot looks out from the nose (owner, 2026-12-23), and may switch to the
+## chase camera and back.
+func test_its_pilot_has_a_nose_and_a_chase_camera() -> void:
 	var cockpit := ship.get_node("Consoles/Cockpit") as Console
-	var camera := cockpit.camera
-	assert_not_null(camera)
-	assert_eq(camera.name, &"Camera3DChase")
-	assert_gt(camera.position.z, 10.0, "behind it")
-	assert_gt(camera.position.y, 0.0, "above it")
-	assert_eq(cockpit.views_in_turn(), [camera] as Array[Camera3D],
-			"switching views stays on it (no Starfury cockpit cameras)")
+	var nose := ship.get_node("Camera3D") as Camera3D
+	var chase := cockpit.get_node("Camera3DChase") as Camera3D
+	assert_eq(cockpit.camera, nose, "sits down to the nose view")
+	assert_gt((-nose.basis.z).dot(Vector3.FORWARD), 0.99, "looks ahead")
+	assert_gt(chase.position.z, 10.0, "behind it")
+	assert_gt(chase.position.y, 0.0, "above it")
+	assert_eq(cockpit.views_in_turn(), [nose, chase] as Array[Camera3D])
 
 
 ## Small ships that are not fighters: unarmed, and bound to their ship when they

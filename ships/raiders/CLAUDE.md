@@ -23,8 +23,8 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
 - About 15 deg/s² yaw (180 degrees from rest in about 7 s), 23 pitch, 19 roll (the test prints them). Fore/aft jets join straight burns,
   so a full forward burn is about 0.75 g. No sideways jets: it can't strafe.
 - Partners are mirror images to the millimetre: an asymmetry turns it on straight burns.
-- `Consoles/Cockpit/Camera3DChase` is the pilot's only view (its `camera_path` and
-  `other_cameras`); there is no cockpit camera yet. The cockpit's `Helm` and `Weapons` are bound to
+- The pilot looks out from the ship's `Camera3D` in the nose and switches to `Consoles/Cockpit/Camera3DChase`. There
+  is no cockpit model, so the cockpit's `hud_scene` is the capital helm HUD, `helm_hud.tscn` (owner, 2026-12-23). The cockpit's `Helm` and `Weapons` are bound to
   `Engines` and `Guns` (`system_node_path`), as on the Starfury.
 - Two guns in the nose, each with the Starfury's per-gun values (765 m/s, 0.25 s, damage 10: half its
   firepower; a placeholder, the owner tunes guns) and turned half a turn, since guns fire along their +z. A bare
