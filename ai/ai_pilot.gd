@@ -440,7 +440,7 @@ var _way_round := {}  # HullAvoidance.way_round's last answer.
 var _look_in := 0  # Ticks until it looks again.
 
 
-## Where to head to get past a big hull in the way to [param target], or
+## Where to head to get past a big hull or a vortex in the way to [param target], or
 ## Vector3.INF when the way is clear. Looked for every LOOK_TICKS; the corner
 ## is kept in the hull's frame and moves with it. [param line_only]: the line
 ## there is enough, with no room beside it (a fight: it can shoot along it).
@@ -452,10 +452,30 @@ func _detour(ship: Ship, target: Vector3, line_only := false) -> Vector3:
 		_way_round = system.hull_avoidance.way_round(ship, target, line_only) if system else {}
 	if _way_round.is_empty() or not is_instance_valid(_way_round.hull):
 		return Vector3.INF
-	var hull: Ship = _way_round.hull
+	var hull: SpaceObject = _way_round.hull
 	if not hull.is_inside_tree() or System.find_for(hull) != System.find_for(ship):
 		return Vector3.INF  # It left, or the pilot did.
 	return hull.global_transform * (_way_round.corner as Vector3)
+
+
+## The change of velocity that keeps [param ship] from drifting into a vortex, or
+## Vector3.INF when it isn't: the way round (_detour) says where to head, but not
+## that its speed won't carry it in first. Not asked when threading one.
+func _out_of_vortices(ship: Ship) -> Vector3:
+	var system := System.find_for(ship)
+	if system == null:
+		return Vector3.INF
+	for hazard in system.hull_avoidance.vortices():
+		var frame := hazard.object.global_transform.orthonormalized()
+		var moving := OrbitRails.velocity_of(hazard.object, NetworkTime.tick)
+		var a := accelerations(ship)
+		var brake: float = maxf(a.reverse, a.forward * FLIP_BRAKE_SHARE) * BRAKE_MARGIN
+		var relative := frame.basis.inverse() * (ship.linear_velocity - moving)
+		var wanted := VortexAvoidance.keep_out(hazard, frame.affine_inverse() * ship.global_position,
+				relative, ship.visual_radius(), brake)
+		if wanted.is_finite():
+			return frame.basis * (wanted - relative)
+	return Vector3.INF
 
 
 ## What it holds still against, flying [param ship]: its anchor's velocity
@@ -526,10 +546,18 @@ func wants_fire() -> bool:
 func steer(ship: Ship) -> Array[Vector3]:
 	_fire = false
 	var target_ship := engaged_target() if ship else null
+	if ship and (target_ship or (_vortex == null and not _beam_to.is_finite())):
+		var change := _out_of_vortices(ship)
+		if change.is_finite():
+			var turned := ship.global_basis.orthonormalized().transposed()
+			return [_throttle(turned * change, accelerations(ship), RESPONSE), _turn(ship, turned, change, change)]
 	if target_ship:
 		# A hull between them: no shot through it, so round it first.
 		var past := _detour(ship, target_ship.global_position, true)
-		return _steer_round(ship, past) if past.is_finite() else _steer_engaging(ship, target_ship)
+		# Told to wait beside a vortex its enemy is in or close to: in range, it fights from there.
+		var in_range: bool = _way_round.get("stop", false) and ship.global_position.distance_to(
+				target_ship.global_position) < FIRE_RANGE + reach_of(target_ship)
+		return _steer_round(ship, past) if past.is_finite() and not in_range else _steer_engaging(ship, target_ship)
 	if not _active or ship == null:
 		return [Vector3.ZERO, Vector3.ZERO]
 	if _vortex:
@@ -682,7 +710,7 @@ func _steer_station(ship: Ship, to_point: Vector3) -> Array[Vector3]:
 
 
 ## Round the hull in its way (_detour): to the corner [param detour] without
-## stopping there, keeping up with the hull.
+## stopping there (unless told to wait there), keeping up with the hull.
 func _steer_round(ship: Ship, detour: Vector3) -> Array[Vector3]:
 	var a := accelerations(ship)
 	var to_corner := detour - ship.global_position
@@ -691,7 +719,12 @@ func _steer_round(ship: Ship, detour: Vector3) -> Array[Vector3]:
 			else a.forward * FLIP_BRAKE_SHARE
 	var end_speed := CRUISE_SPEED * 0.5
 	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * reverse * BRAKE_MARGIN * distance))
-	var wanted := (_way_round.hull as Ship).motion_velocity() + to_corner / maxf(distance, 0.01) * speed
+	if _way_round.get("stop", false):
+		speed = _closing_speed(distance, reverse * BRAKE_MARGIN)
+	var hull: SpaceObject = _way_round.hull
+	var hull_velocity := (hull as Ship).motion_velocity() if hull is Ship \
+			else OrbitRails.velocity_of(hull, NetworkTime.tick)
+	var wanted := hull_velocity + to_corner / maxf(distance, 0.01) * speed
 	var change := wanted - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	return [_throttle(to_local * change, a, RESPONSE), _turn(ship, to_local, change, to_corner)]

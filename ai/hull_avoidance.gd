@@ -12,6 +12,8 @@ extends RefCounted
 ## their own frame (HullProbe), with a few rays side by side, so a way has room
 ## for the ship: a sphere that wide, swept past Babylon 5, took 38 ms a search.
 ##
+## Open jump vortices are flown round the same way (VortexAvoidance, issue 9).
+##
 ## A rotating section is solid all the way round (_sweeps): the gaps between a
 ## trade station's spokes are clear when a pilot looks, and closed as it gets there.
 
@@ -24,6 +26,8 @@ var _system: System
 var _probe := HullProbe.new()
 var _boxes := {}  # Ship instance id -> AABB of its hull, in its own frame.
 var _swept := {}  # Ship instance id -> its _sweeps.
+var _vortices: Array[VortexHazard] = []  # Those here in physics frame _vortices_at.
+var _vortices_at := -1
 var _asked := 0  # Its hull is read again for each question: hulls turn.
 
 
@@ -31,9 +35,10 @@ func _init(system: System) -> void:
 	_system = system
 
 
-## The way round the first big hull between [param ship] and [param target]
-## (system space): {"hull": that ship, "corner": where to head, in its own
-## frame, since Babylon 5 moves kilometres a second}. Empty when the straight
+## The way round the first big hull or vortex between [param ship] and
+## [param target] (system space): {"hull": that ship (or jump point), "corner":
+## where to head, in its own frame, since Babylon 5 moves kilometres a second,
+## "stop": true to wait there (the target is in a vortex)}. Empty when the straight
 ## way is clear, or no way round is found. [param line_only]: the way counts as
 ## clear when its line is, with no room beside it.
 func way_round(ship: Ship, target: Vector3, line_only := false) -> Dictionary:
@@ -57,7 +62,34 @@ func way_round(ship: Ship, target: Vector3, line_only := false) -> Dictionary:
 		if corner != b:  # None when it is going to this hull itself (Raiders at Babylon 5).
 			nearest = touch
 			best = {"hull": hull, "corner": corner}
-	return best
+	return _past_vortex(ship, from, target if best.is_empty() else from.lerp(target, nearest), best)
+
+
+## [param otherwise], or the way round a vortex between [param from] and [param to].
+func _past_vortex(ship: Ship, from: Vector3, to: Vector3, otherwise: Dictionary) -> Dictionary:
+	for hazard in vortices():
+		var to_vortex := hazard.object.global_transform.affine_inverse()
+		var way := VortexAvoidance.way_round(hazard, to_vortex * from, to_vortex * to, ship.visual_radius())
+		if not way.is_empty():
+			way["hull"] = hazard.object
+			return way
+	return otherwise
+
+
+## The jump vortices here that aren't closed yet, from when they start to open:
+## one opening is open before a ship on its way there is past. Looked up once a
+## physics frame, for every pilot.
+func vortices() -> Array[VortexHazard]:
+	var frame := Engine.get_physics_frames()
+	if frame != _vortices_at:
+		_vortices_at = frame
+		_vortices.clear()
+		for object in _system.get_objects():
+			var hazard := object.get_component(VortexHazard) as VortexHazard if not object is Ship else null
+			if hazard:
+				_vortices.append(hazard)
+	return _vortices.filter(func(h: Variant) -> bool: return is_instance_valid(h) and h.object.is_inside_tree() \
+			and not h.object.is_queued_for_deletion())
 
 
 ## The box round [param hull]'s hull bodies, in its own frame.
