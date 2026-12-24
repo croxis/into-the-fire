@@ -29,6 +29,13 @@ var hold: CargoHold:
 ## Server: the planet whose orbital trade station this is (economy slice 5),
 ## moving its stock each economy tick; null for none. Set by the WorldBuilder.
 var planet: PlanetMarket
+## Server, from the scenario on every boot (ScenarioShip), like its targets: it takes
+## part in TimedFreight, keeps this much of its fund out of freight, and is given
+## grant_credits by the faction named grant_from (StationGrants).
+var timed_freight := false
+var kept_credits := 0
+var grant_from := ""
+var grant_credits := 0
 var _hold: CargoHold
 var _shown := {}  # Clients: the offers the server sent.
 var _goods := {}  # Good ID -> Good, read once: offers are made every network frame.

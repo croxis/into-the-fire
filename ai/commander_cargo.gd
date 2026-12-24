@@ -14,7 +14,9 @@ extends RefCounted
 ##   more. Counted from the orders, so it holds after a save.
 ## - Goods on the way: what its side's shuttles will still take and bring counts
 ##   as gone and arrived, so two of them don't fill one shortage.
-## - Money: the whole operating fund (owner: no reserve).
+## - Money: the whole operating fund (owner: no reserve), except between systems.
+## - Between systems, the route new traders fly, it leaves room for players (owner,
+##   2026-12-24, #73): leave_room.
 ## - Other markets: MarketMemory. What it thought may be wrong or out of date
 ##   by the time the shuttle arrives, so the run carries price limits.
 ## - Nothing worth MIN_PROFIT: nobody flies.
@@ -27,6 +29,11 @@ const MAX_TRIP := 7200.0
 ## A run's time besides the cruise (s): launching, lining up and docking, twice.
 ## Measured in the Testbox.
 const DOCKING_TIME := 480.0
+## Between systems, what a run leaves in the fund of the station that pays.
+const KEPT_CREDITS := 20_000
+## And the share of its target it fills a buyer to. Under the half it leaves a seller:
+## at a half each, both prices meet in the middle and a player's load earns nothing.
+const FILL_SHARE := 0.25
 
 
 ## Sends one of [param station]'s pilots on the best run there is, ordered by
@@ -86,6 +93,7 @@ static func best_run(galaxy: Galaxy, station: Ship, pilot: Character) -> Diction
 		return {}
 	var due := _on_the_way(galaxy, station.faction)
 	var mine := _view(station.faction, station, due)
+	var mine_apart := leave_room(mine)
 	var room := {}  # Good ID -> units the best free shuttle takes.
 	for good: StringName in mine.goods:
 		room[good] = CargoRun.room_for(galaxy, station, pilot, good)
@@ -93,13 +101,17 @@ static func best_run(galaxy: Galaxy, station: Ship, pilot: Character) -> Diction
 	var best_rate := 0.0
 	for other in partners:
 		var theirs := _view(station.faction, other, due)
+		var ours := mine
+		if System.find_for(other) != System.find_for(station):
+			theirs = leave_room(theirs)
+			ours = mine_apart
 		var hours := trip_seconds(station, other) / 3600.0
 		for good: StringName in mine.goods:
 			if room[good] < 1 or not theirs.goods.has(good):
 				continue
 			for selling: bool in [true, false]:
-				var plan := _plan(mine if selling else theirs, theirs if selling else mine, good, room[good],
-						theirs.fund if selling else mine.fund, selling)
+				var plan := _plan(ours if selling else theirs, theirs if selling else ours, good, room[good],
+						theirs.fund if selling else ours.fund, selling)
 				if plan.profit >= MIN_PROFIT and plan.profit / hours > best_rate:
 					best_rate = plan.profit / hours
 					best = {"from": station if selling else other, "to": other if selling else station,
@@ -168,6 +180,20 @@ static func _view(side: Faction, station: Ship, due: Dictionary) -> Dictionary:
 		goods[id] = {"stock": offer[1] - leaving + coming, "target": offer[3], "buys": offer[2] - coming,
 				"sells": offer[4] - leaving}
 	return {"fund": fund, "goods": goods}
+
+
+## [param view] (_view) as a run between systems may use it: a seller is left half of
+## its target, a buyer filled to FILL_SHARE of its own, and KEPT_CREDITS stay in the fund.
+## A shuttle carries far more than a new trader can pay for, so without this
+## it takes the whole difference in price before they are back.
+static func leave_room(view: Dictionary) -> Dictionary:
+	var goods := {}
+	for id: StringName in view.goods:
+		var g: Dictionary = view.goods[id].duplicate()
+		g.sells = clampi(g.stock - g.target / 2, 0, maxi(g.sells, 0))
+		g.buys = clampi(int(g.target * FILL_SHARE) - g.stock, 0, maxi(g.buys, 0))
+		goods[id] = g
+	return {"fund": view.fund - KEPT_CREDITS, "goods": goods}
 
 
 ## What the runs of [param side]'s shuttles will still move: "leaving" and

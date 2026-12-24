@@ -42,12 +42,24 @@ extends Resource
 ## it there; star systems step 3). Empty: position is in the zone's frame.
 @export var near_body: StringName
 ## Its market (Market, on a station with one): the stock it wants of each good,
-## by content ID, which prices it. A good not here isn't traded.
+## by content ID, which prices it. A good not here isn't traded, unless
+## other_goods_target says otherwise.
 @export var market_targets: Dictionary[StringName, int] = {}
+## The stock it wants of every good there is that market_targets leaves out, a
+## mod's too: it deals in everything (Io, owner 2026-12-24). 0: only market_targets.
+@export var other_goods_target := 0
 ## What its cargo hold has in a new world. A continued one has what was saved.
 @export var market_stock: Dictionary[StringName, int] = {}
 ## Credits in its operating fund in a new world: what it buys with.
 @export var operating_funds := 0
+## The faction (its name) that puts grant_credits in that fund every 4 hours of
+## game time, from its treasury (StationGrants). Empty: none.
+@export var grant_from := ""
+@export var grant_credits := 0
+## Goods move between it and the other stations of its system with this set, unseen
+## and hours on the way (TimedFreight), which leaves its fund at least kept_credits.
+@export var timed_freight := false
+@export var kept_credits := 0
 ## The recipes its Production modules run (content IDs, kind "recipe"), in the
 ## order of those modules in its scene; a module past the end is idle.
 @export var production_recipes: Array[StringName] = []

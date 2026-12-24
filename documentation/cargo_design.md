@@ -1,0 +1,63 @@
+# Cargo between Io and Babylon 5
+
+Approved by the owner 2026-12-24 (#73) and built the same day. Goal: goods worth carrying both ways for as long as the
+server runs, and a new trader who earns from the first run.
+
+## The owner's decisions, 2026-12-24
+
+- New traders run cargo between star systems, by the gates and hyperspace, in a borrowed shuttle.
+- Babylon 5 sells Spoo. For now it makes it out of nothing.
+- Moon goods travel as **timed deliveries nobody sees**.
+- **Io's station buys and sells every good**, even ones it neither needs nor makes, so players can sell anything there. NPCs
+  take it on to the other moons.
+- **The Earth Alliance puts money in Io's fund every 4 hours**, from a treasury that starts at 1 trillion credits.
+- About 5 runs to the price of a first shuttle is right.
+
+## How it works
+
+- **Spoo**: 64 to 96 credits, 1 m³. Babylon 5 makes 120 an hour and starts with 1,000. Io's people eat 100 an hour. Out of
+  water, Babylon 5 works at half speed like any station (`LifeSupport`).
+- **Borrowing**: no rank, no deposit. Earth Alliance players at Babylon 5 or Io, Jovian Colonies players at Io
+  (`tests/unit/test_starting_trader.gd`).
+- **Every good** (`ScenarioShip.other_goods_target`): Io wants 1,000 of each good its own list leaves out, a mod's too.
+- **Grants** (`StationGrants`): 20,000 credits each 4 hours of game time (owner). Io's fund opens with 100,000, or nobody
+  could sell there until money came in.
+- **Timed freight** (`TimedFreight`, Sandbox only): once an hour, up to 1,000 units and half of the seller's stock, 4 hours on
+  the way, paid for as it leaves. A station that makes a good sells it to all who want it. Io sells on what is worth more to
+  the buyer. Io keeps its last 20,000 credits for traders. In the Testbox the moons are by the gate and shuttles fly.
+- **Room for players** (`CommanderCargo.leave_room`): on runs between systems NPCs fill a buyer to a quarter of its target, leave
+  a seller half of its own, and leave 20,000 credits.
+- **Targets**: Io's water 6,000, luxury foods 400, Spoo 1,000. Europa's water is 3,000 in the Testbox (15,000 in the
+  Sandbox), so it can spare some for Babylon 5.
+
+A world saved before this gets the trillion once (`content/migrations/fund_earth_alliance.gd`), and starts with no Spoo.
+
+## What the simulation gives
+
+24 hours of the game's own markets, commanders, freight and grants, with a duration in place of each shuttle flight. One trader
+starts with 1,000 credits (in the Testbox too, where players really get 10,000), takes 15 minutes one way, always picks the load that pays best, and trades for 4 hours.
+
+| After 24 h | Sandbox before | Sandbox now | Testbox now |
+| --- | --- | --- | --- |
+| NPC runs, Babylon 5 to Io | 0 | 81 | 78 |
+| NPC runs to Babylon 5 | 2 or 3 | 14 | 185 |
+| Io's fund | 103,187 | 114,294 | 316,372 |
+| Babylon 5's fund | 333,748 | 439,809 | 120,644 |
+| Trader joining at hour 10 has 4,000, a shuttle's price | - | 75 min, 5 runs | 75 min, 5 runs |
+| Trader joining a new world has it | - | 105 min, 7 runs | 105 min, 7 runs |
+
+- A buyer is filled to a quarter, not half: with a half left at each end, both prices met in the middle and a trader
+  earned almost nothing once Io had money.
+- A trader who joined at hour 10 stops earning at about 20,000 credits, 3 hours later: alone, they have filled both
+  markets. A freighter, more goods and more systems are the answer.
+- In the Sandbox no NPC takes goods to Babylon 5 in the first 6 hours: Io's stock is under half its targets until
+  freight fills it. Players can.
+- Babylon 5 stays short of water: it uses over 500 an hour.
+- Io's fund holds at 80,000 to 115,000 in the Sandbox. With grants of 100,000 it grew to 594,000, for the same trade.
+- Nobody has flown this. Several traders share the same profit.
+
+## Open
+
+- Nothing makes ore or quantium-40 yet, so Io buys them but has none to sell.
+- The moons buy only what they want themselves, so ore sold at Io stays there.
+- Visible freighters on the moon routes need the long-haul travel of #66.

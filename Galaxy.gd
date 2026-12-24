@@ -101,6 +101,10 @@ var economy_tick := EconomyTick.new(self)
 var hangar_upkeep := HangarUpkeep.new(self)
 ## Server: what crews eat and drink, run by the economy tick (LifeSupport).
 var life_support := LifeSupport.new()
+## Server: goods between the moons, and factions' money for stations, on the
+## economy tick (#73).
+var timed_freight := TimedFreight.new(self)
+var station_grants := StationGrants.new(self)
 ## Server: a machine that froze skips no tick.
 var freeze_guard := FreezeGuard.new()
 ## Server: saves the world every few minutes and when it shuts down, once
@@ -176,6 +180,8 @@ func _ready():
 	life_support.clock = func() -> float: return float(economy_tick.slot_tick) / NetworkTime.tickrate
 	economy_tick.zone_ticked.connect(life_support.run_zone)
 	economy_tick.zone_ticked.connect(hangar_upkeep.run_zone)
+	economy_tick.zone_ticked.connect(station_grants.run_zone)
+	economy_tick.zone_ticked.connect(timed_freight.run_zone)
 	economy_tick.zone_ticked.connect(func(zone: Node, _seconds: float) -> void:
 			MarketMemory.observe(self, zone)
 			CargoDesk.run_zone(self, zone))
@@ -448,6 +454,7 @@ func _clear_world() -> void:
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
 	state.arrivals = {}  # Counted from the new world's start.
+	state.freight = []
 	state.economy = Economy.new()  # Its factions went too; new ones reuse their IDs.
 	active_galaxy = false
 	_ending = false

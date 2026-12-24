@@ -130,6 +130,11 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 		var kind := content.get_kind(ship.content_id)
 		if ship.operating_funds < 0:
 			errors.append("ship '%s': operating funds are below 0" % label)
+		if mini(ship.other_goods_target, mini(ship.grant_credits, ship.kept_credits)) < 0:
+			errors.append("ship '%s': a grant, kept credits or target is below 0" % label)
+		if ship.grant_credits > 0 and not scenario.factions.any(func(f: ScenarioFaction) -> bool:
+				return f.name == ship.grant_from):
+			errors.append("ship '%s': its grant comes from '%s', which is not a faction" % [label, ship.grant_from])
 		for goods: Dictionary[StringName, int] in [ship.market_targets, ship.market_stock]:
 			for id in goods:
 				if not content.has(id) or content.get_kind(id) != &"good":

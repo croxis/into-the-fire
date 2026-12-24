@@ -37,6 +37,8 @@ restart, because the new world's factions reuse the old faction IDs.
 - **`BodyEconomy`, `PlanetMarket`** (#33): a planet's supply and demand from its population, traded only at its
   station (`ScenarioShip.economy_body`). Planets are the money source. Owner 2026-12-21: Ganymede's food is the
   formula (farmland tag), Callisto's luxury foods a station recipe, Io's station a depot with people.
+- **`TimedFreight`, `StationGrants`** (#73, owner 2026-12-24): goods between the Sandbox's moons with no ship to see,
+  and the Earth Alliance's money for Io, which deals in every good. Why and numbers: `documentation/cargo_design.md`.
 - **`Good`, `Recipe`** (#30): content in `content/goods/` and `content/recipes/`, read with
   `Content.registry.good(id)` / `.recipe(id)`. IDs are shared by every kind, so recipes are `make_*`.
 - **`CargoHold`** (#30): one pool of m³ on every `SpaceObject` (`object.cargo`), a node in

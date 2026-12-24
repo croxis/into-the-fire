@@ -380,3 +380,24 @@ func test_babylon_5_has_a_desk_too() -> void:
 	var b5: Ship = Content.instantiate(&"b5:babylon_5")
 	autofree(b5)
 	assert_not_null(b5.get_component(CargoDesk))
+
+
+# Between systems ------------------------------------------------------------------
+
+func test_between_systems_it_leaves_room_and_some_money_for_players() -> void:
+	# Owner, 2026-12-24 (#73): a new trader's profit was gone after two runs.
+	var view := {"fund": 50_000.0, "goods": {
+		WATER: {"stock": 900, "target": 1000, "buys": 100, "sells": 900},
+		FOOD: {"stock": 100, "target": 1000, "buys": 900, "sells": 100}}}
+	var left := CommanderCargo.leave_room(view)
+	assert_eq(left.goods[WATER].sells, 400, "takes a seller down to half its target")
+	assert_eq(left.goods[WATER].buys, 0, "and fills a buyer to a quarter")
+	assert_eq(left.goods[FOOD].sells, 0)
+	assert_eq(left.goods[FOOD].buys, 150)
+	assert_eq(left.fund, 50_000.0 - CommanderCargo.KEPT_CREDITS)
+	assert_eq(view.goods[WATER].sells, 900, "the view itself is as it was")
+
+
+func test_within_a_system_it_may_take_it_all() -> void:
+	_set_stock(home, WATER, 400)  # Under half its target.
+	assert_not_null(_send())

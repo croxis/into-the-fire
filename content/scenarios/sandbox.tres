@@ -13,6 +13,7 @@ script = ExtResource("1_aa56t")
 name = "Earth Alliance"
 accept_players = true
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain")
+starting_money = 1000000000000
 
 [sub_resource type="Resource" id="Resource_4cmn0"]
 script = ExtResource("2_4xcc8")
@@ -154,11 +155,12 @@ system = &"b5:ran"
 faction = "Babylon 5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3")])
 rails_body = &"babylon_5"
-market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000})
-market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100})
+market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000, &"b5:spoo": 1000})
+market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100, &"b5:spoo": 1000})
 operating_funds = 100000
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 2, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 28, &"b5:ea_shuttle_cargo": 3})
+production_recipes = Array[StringName]([&"b5:make_spoo"])
 economy_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_deckhy"]
@@ -313,9 +315,14 @@ rotation_degrees = Vector3(0, 200, 0)
 faction = "Jovian Colonies"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3"), SubResource("Resource_iop4"), SubResource("Resource_iop5"), SubResource("Resource_ioshuttle1"), SubResource("Resource_ioshuttle2"), SubResource("Resource_ioshuttle3")])
 rails_body = &"io_station"
-market_targets = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 200})
+market_targets = Dictionary[StringName, int]({&"b5:water": 6000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 400, &"b5:spoo": 1000})
+other_goods_target = 1000
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
-operating_funds = 20000
+operating_funds = 100000
+grant_from = "Earth Alliance"
+grant_credits = 20000
+timed_freight = true
+kept_credits = 20000
 economy_body = &"io"
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 3})
@@ -348,22 +355,25 @@ script = ExtResource("6_body")
 body_id = &"europa"
 civilian_population = 500000
 resource_tags = Array[StringName]([&"water_ice"])
+unmodelled = Array[StringName]([&"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_body_ganymede"]
 script = ExtResource("6_body")
 body_id = &"ganymede"
 civilian_population = 1000000
 resource_tags = Array[StringName]([&"farmland"])
+unmodelled = Array[StringName]([&"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_body_callisto"]
 script = ExtResource("6_body")
 body_id = &"callisto"
 civilian_population = 5000
+unmodelled = Array[StringName]([&"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_body_babylon_5"]
 script = ExtResource("6_body")
 body_id = &"babylon_5"
-unmodelled = Array[StringName]([&"b5:foodstuffs"])
+unmodelled = Array[StringName]([&"b5:foodstuffs", &"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_europacmd"]
 script = ExtResource("5_tgw0d")
@@ -441,6 +451,7 @@ crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_europacmd"), SubReso
 rails_body = &"europa_station"
 market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 100})
 operating_funds = 20000
+timed_freight = true
 economy_body = &"europa"
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 3})
@@ -521,6 +532,7 @@ crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_ganymedecmd"), SubRe
 rails_body = &"ganymede_station"
 market_stock = Dictionary[StringName, int]({&"b5:water": 600, &"b5:foodstuffs": 1000})
 operating_funds = 20000
+timed_freight = true
 economy_body = &"ganymede"
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 3})
@@ -603,6 +615,7 @@ market_targets = Dictionary[StringName, int]({&"b5:water": 1000, &"b5:foodstuffs
 market_stock = Dictionary[StringName, int]({&"b5:water": 200, &"b5:foodstuffs": 200, &"b5:luxury_foods": 40})
 operating_funds = 20000
 production_recipes = Array[StringName]([&"b5:make_luxury_foods"])
+timed_freight = true
 economy_body = &"callisto"
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 3})

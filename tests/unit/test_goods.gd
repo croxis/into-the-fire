@@ -9,6 +9,7 @@ const GOODS := {
 	&"b5:common_ore": 1.0,
 	&"b5:rare_ore": 1.0,
 	&"b5:quantium_40": 0.1,
+	&"b5:spoo": 1.0,
 }
 
 

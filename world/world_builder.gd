@@ -302,7 +302,16 @@ static func _set_up_entry(galaxy: Galaxy, scenario: Scenario, entry: ScenarioShi
 	if market == null and entry.economy_body != &"":
 		Log.log([object.name, " trades for ", entry.economy_body, " but has no market"], Log.MessageType.WARNING)
 	if market:
-		market.open(entry.market_targets, entry.market_stock)
+		var targets := entry.market_targets.duplicate()
+		if entry.other_goods_target > 0:
+			for id in Content.registry.ids(&"good"):
+				if not targets.has(id):
+					targets[id] = entry.other_goods_target
+		market.open(targets, entry.market_stock)
+		market.timed_freight = entry.timed_freight
+		market.kept_credits = entry.kept_credits
+		market.grant_from = entry.grant_from
+		market.grant_credits = entry.grant_credits
 		var body := _body_economy(scenario, entry.economy_body)
 		if body:
 			body = body.with_people(object.civilian_population)

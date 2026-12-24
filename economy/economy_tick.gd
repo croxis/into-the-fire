@@ -69,6 +69,14 @@ func _init(galaxy: Galaxy) -> void:
 		online_characters = _connected_players
 
 
+## Whether a multiple of [param hours] of game time ended in the [param seconds] up to
+## slot_tick: for what a zone does every so many hours (StationGrants). From the
+## world's own time, so it needs nothing saved.
+func hours_passed(hours: float, seconds: float) -> bool:
+	var every := roundi(hours * 3600.0 * NetworkTime.tickrate)
+	return slot_tick / every > (slot_tick - roundi(seconds * NetworkTime.tickrate)) / every
+
+
 func _process(_delta: float) -> void:
 	if should_run():
 		advance_to(NetworkTime.tick)

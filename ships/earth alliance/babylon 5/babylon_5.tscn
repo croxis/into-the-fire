@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/ship_storage.tscn" id="20_act2k"]
 [ext_resource type="Script" uid="uid://dwdl2krk70wrg" path="res://ships/earth alliance/babylon 5/spawner.gd" id="24_empfd"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
+[ext_resource type="Script" uid="uid://dga8l07b5h3dp" path="res://economy/production.gd" id="52_production"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 [ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
 [ext_resource type="Script" uid="uid://dk3hkdjcs8y6o" path="res://ai/cargo_desk.gd" id="54_desk"]
@@ -204,6 +205,9 @@ launch_points = [NodePath("../rotation/Area3DDockRotate/Launch")]
 
 [node name="CargoDesk" type="Node3D" parent="." index="22" unique_id=1660931278]
 script = ExtResource("54_desk")
+
+[node name="Production" type="Node3D" parent="." index="23" unique_id=1660931279]
+script = ExtResource("52_production")
 
 [connection signal="body_entered" from="rotation/Area3DDockRotate" to="." method="_on_area_3d_dock_body_entered"]
 

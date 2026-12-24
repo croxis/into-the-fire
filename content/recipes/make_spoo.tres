@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Recipe" format=3 uid="uid://d1qral2sj1hrq"]
+
+[ext_resource type="Script" uid="uid://c2rn854dx0evu" path="res://economy/recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+display_name = "Spoo"
+outputs = Dictionary[StringName, int]({
+&"b5:spoo": 10
+})
+cycle_seconds = 300.0

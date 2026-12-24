@@ -93,7 +93,8 @@ func test_an_unchanged_cycle_writes_no_row_again() -> void:
 	assert_eq(world.saver.save_now(), OK)
 	var rows := world.saver.objects._written.values().map(
 			func(t: Dictionary) -> Array: return t.get("object_production", []))
-	assert_eq(rows.filter(func(r: Array) -> bool: return not r.is_empty()).size(), 1, "one station makes things: Callisto")
+	assert_eq(rows.filter(func(r: Array) -> bool: return not r.is_empty()).size(), 2,
+			"two stations make things: Callisto and Babylon 5 (Spoo)")
 	_stop(world)
 
 

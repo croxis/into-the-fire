@@ -31,8 +31,9 @@ extends RefCounted
 ## 14: players' ships and the players let in, by player ID (PLAYER_OWNER_TABLES).
 ## 16: when recurring ships come next (ARRIVALS_TABLE, #60).
 ## 17: when dumped cargo is gone (ObjectSave.ADRIFT_TABLE, #62).
+## 18: timed freight on its way (FREIGHT_TABLE, #73).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 17
+const FORMAT_VERSION := 18
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -51,6 +52,10 @@ const REWARDS_TABLE := "CREATE TABLE IF NOT EXISTS objective_rewards (objective_
 ## game time left, so another tickrate doesn't matter, and how many have come.
 const ARRIVALS_TABLE := "CREATE TABLE IF NOT EXISTS arrivals (name TEXT PRIMARY KEY,"\
 		+ " seconds_left DOUBLE PRECISION, made BIGINT)"
+
+## Timed freight on its way (WorldState.freight), in order, with the game time left.
+const FREIGHT_TABLE := "CREATE TABLE IF NOT EXISTS freight (place BIGINT PRIMARY KEY, to_id BIGINT,"\
+		+ " good TEXT, units BIGINT, seconds_left DOUBLE PRECISION)"
 
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
@@ -83,6 +88,7 @@ const SCHEMA := [
 			+ " PRIMARY KEY (carrier_id, wing, place))",
 	REWARDS_TABLE,
 	ARRIVALS_TABLE,
+	FREIGHT_TABLE,
 	MIGRATIONS_TABLE,
 	PlayerJournal.TABLE,
 ]
@@ -91,7 +97,7 @@ const SCHEMA := [
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
 		"objective_rewards",
-		"air_group_wings", "air_group_pilots", "arrivals", "migrations"]
+		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -170,6 +176,14 @@ static func load_from(store: SaveStore) -> Saved:
 		for row in store.query("SELECT name, seconds_left, made FROM arrivals ORDER BY name"):
 			saved.arrivals[String(row.name)] = ArrivalClock.new(WorldClock.at_rate(saved.tick, saved.tickrate)
 					+ roundi(float(row.seconds_left) * NetworkTime.tickrate), int(row.made))
+	if store.has_table("freight"):  # Format 18 and later.
+		for row in store.query("SELECT to_id, good, units, seconds_left FROM freight ORDER BY place"):
+			var l := TimedFreight.Load.new()
+			l.to_id = int(row.to_id)
+			l.good = StringName(row.good)
+			l.units = int(row.units)
+			l.due_tick = WorldClock.at_rate(saved.tick, saved.tickrate) + roundi(float(row.seconds_left) * NetworkTime.tickrate)
+			saved.freight.append(l)
 	saved.objects = ObjectSave.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
@@ -233,6 +247,10 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		out.append(["INSERT INTO arrivals (name, seconds_left, made) VALUES (?, ?, ?)",
 				[arrival, float(state.arrivals[arrival].next_tick - tick) / NetworkTime.tickrate,
 				state.arrivals[arrival].made]])
+	for i in state.freight.size():
+		var l := state.freight[i]
+		out.append(["INSERT INTO freight (place, to_id, good, units, seconds_left) VALUES (?, ?, ?, ?, ?)",
+				[i, l.to_id, String(l.good), l.units, float(l.due_tick - tick) / NetworkTime.tickrate]])
 	out.append_array(EconomySave.statements(state.economy))
 	if objects == null:
 		objects = ObjectSave.new()
@@ -432,6 +450,8 @@ class Saved:
 	var air_groups: AirGroups
 	## When its recurring ships come next (WorldState.arrivals), in this game's ticks.
 	var arrivals: Dictionary[String, ArrivalClock] = {}
+	## Its timed freight on the way (WorldState.freight), due in this game's ticks.
+	var freight: Array[TimedFreight.Load] = []
 	## Its objects (records) and what their tables hold; null for a format 1
 	## save, which kept none.
 	var objects: ObjectSave
@@ -457,6 +477,7 @@ class Saved:
 		galaxy.state.migrations = migrations
 		galaxy.state.economy = economy
 		galaxy.state.arrivals = arrivals
+		galaxy.state.freight = freight
 		if with_object_records:
 			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
 			galaxy.state.air_groups = air_groups

@@ -39,7 +39,7 @@ Owner's decisions, 2026-12-23:
 | Question | Answer |
 | --- | --- |
 | Which pilots | Anyone free in the station's air group, patrol pilots too: the first order decides |
-| How much of its fund | All of it: no reserve, not even for a new shuttle |
+| How much of its fund | All of it: no reserve, not even for a new shuttle. Between systems, 20,000 credits, half of a seller's target and three quarters of a buyer's stay for players (2026-12-24, #73) |
 | What it knows | Its own side's markets as they are now (allies' too, once there is diplomacy); a neutral's as its side's sensors last saw it, as in X4 (`MarketMemory`; not saved) |
 | A player in command | Runs go on, with a switch at the Command console ("NPC cargo runs", `CargoDesk`) |
 
@@ -67,6 +67,9 @@ duration.
 - **In the Testbox the route is Europa to Babylon 5**, not Io: Europa makes water, and there it is near the gate. Babylon
   5 sends a shuttle there every 10 to 35 minutes. It wants 125,000 water, so it never stops buying: its fund is
   nearly empty after 12 hours, and from then on the loads shrink to what it can pay (100 to 200 a run).
+
+**Out of date since #73 (2026-12-24)**: Babylon 5 sells Spoo, Io deals in every good and is given money, and moon goods
+reach it as timed freight. Trade now lasts both ways: [cargo_design.md](cargo_design.md).
 
 The same with slice 2, runs within one system only:
 

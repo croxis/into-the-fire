@@ -111,7 +111,7 @@ func test_bought_cargo_its_price_and_the_stations_stock_come_back() -> void:
 
 	var galaxy := _continue()
 	assert_eq(_books(galaxy), before)
-	assert_eq(_market(galaxy).target(WATER), 2000, "still trades it: targets come from the scenario")
+	assert_eq(_market(galaxy).target(WATER), 6000, "still trades it: targets come from the scenario")
 
 
 func test_a_crash_takes_cargo_and_money_back_to_the_same_save() -> void:

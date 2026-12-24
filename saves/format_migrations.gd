@@ -104,6 +104,9 @@ static func steps() -> Array:
 		# Dumped cargo (#62). Empty: that game had none.
 		{to = 17, name = "dumped cargo", statements = func(store: SaveStore) -> Array:
 			return [[ObjectSave.ADRIFT_TABLE]] if store.has_table("objects") else []},
+		# Timed freight (#73). Empty: that game had none on the way.
+		{to = 18, name = "timed freight", statements = func(_store: SaveStore) -> Array:
+			return [[WorldSave.FREIGHT_TABLE]]},
 	]
 
 
