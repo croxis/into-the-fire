@@ -23,6 +23,9 @@ contacts. Stations keep Jolt's own integration. It clamps to Jolt's speed limits
 
 Thrust is `max_force` x the thruster node's scale (the Starfury is tuned so). No or little reverse thrust: flip and
 burn (`HelmCapability.flip_and_burn`). Hyperion: `earth alliance/hyperion/CLAUDE.md`.
+A ship that can be knocked needs jets for pitch, yaw and roll, or it tumbles for good: a jet counts for an axis only
+with over 0.4 of its torque about it (`Engines`), so roll jets sit wide (the medium freighter's stern ones, 70 m out).
+The Hyperion can't roll, but nothing can knock it. `test_roll_control.gd`.
 A thruster with `steers` off never fires to turn the ship; `color` tints its plume (an instance
 parameter of `sfx/Thruster.tres`). Raider fighter's balance: `raiders/CLAUDE.md`.
 
