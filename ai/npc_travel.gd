@@ -26,6 +26,8 @@ const APPROACH_DISTANCE := 2000.0
 ## How slow, relative to the gate, a pilot at the approach point must be to
 ## count as settled there, m/s.
 const SETTLED_SPEED := 10.0
+## And this near its spot there, metres.
+const SETTLED_WITHIN := 100.0
 ## How far short of the destination's beacon a pilot in hyperspace holds while
 ## its exit opens, m: well inside the calm zone (HyperspaceCurrents.CALM_WITHIN,
 ## 15 km), and twice AiPilot.STAGE out from the mouth, which opens at the
@@ -173,8 +175,13 @@ static func approach_local(gate: SpaceObject) -> Vector3:
 static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 	var taken: Array[Vector3] = []
 	var system := System.find_for(ship)
+	# Its own escorts make room for it: beside the middle it would not be on the axis.
+	var galaxy := Galaxy.find_for(ship)
+	var order := EscortDuty.order_for(galaxy, ship.ship_id) if galaxy else null
 	for other: Ship in system.get_ships() if system else []:
 		if other == ship or other.is_station or other.is_queued_for_deletion():
+			continue
+		if order and other.get_crew().any(func(c: Character) -> bool: return c.pilot_id in order.claims):
 			continue
 		var pilots := other.get_crew().filter(func(c: Character) -> bool:
 				return not c.is_player() and c.current_console != null and c.ai_pilot.has_route())
@@ -217,13 +224,15 @@ static func fly_to_approach(character: Character, gate: SpaceObject) -> void:
 	Log.log([character.name, " flying to ", gate.name, "'s approach point"], Log.MessageType.INFO)
 
 
-## Whether [param character]'s ship is holding at [param gate]'s approach point,
+## Whether [param character]'s ship is holding at [param gate]'s approach point (not
+## just slow for a moment, turning back past it: too far off the axis to go in),
 ## slow relative to the gate, its nose to the mouth: the vortex is open for only 30 s.
 static func settled(character: Character, gate: SpaceObject) -> bool:
 	var ship := character.current_ship
 	if ship == null or not character.ai_pilot.is_done() or not character.ai_pilot.is_facing(ship):
 		return false
-	return (ship.linear_velocity - gate_velocity(gate)).length() <= SETTLED_SPEED
+	return (ship.linear_velocity - gate_velocity(gate)).length() <= SETTLED_SPEED \
+			and ship.global_position.distance_to(character.ai_pilot.current_target()) <= SETTLED_WITHIN
 
 
 ## [param gate]'s velocity: its rails', when it rides them (a kinematic body's

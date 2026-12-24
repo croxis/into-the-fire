@@ -158,9 +158,9 @@ func test_the_crossing_leg_follows_the_beam_waits_and_goes_out() -> void:
 	for i in crossing.get_child_count():
 		scripts.append(crossing.get_child(i).get_script())
 	assert_eq(scripts, [load("res://ai/tasks/travel/in_hyperspace.gd"), load("res://ai/tasks/travel/follow_beam.gd"),
-			load("res://ai/tasks/travel/hold_near_beacon.gd"), load("res://ai/tasks/travel/await_exit_vortex.gd"),
-			load("res://ai/tasks/travel/enter_vortex.gd")])
-	assert_true(crossing.get_child(4).get("exit"), "the exit's entry, not the origin gate's")
+			load("res://ai/tasks/travel/hold_near_beacon.gd"), load("res://ai/tasks/travel/gather_escorts.gd"),
+			load("res://ai/tasks/travel/await_exit_vortex.gd"), load("res://ai/tasks/travel/enter_vortex.gd")])
+	assert_true(crossing.get_child(5).get("exit"), "the exit's entry, not the origin gate's")
 
 
 # Crossing ---------------------------------------------------------------------

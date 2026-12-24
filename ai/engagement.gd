@@ -60,7 +60,8 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 		var d := ship.global_position.distance_to(seen.global_position)
 		if d > doctrine.intercept_range:
 			continue
-		if guarded and seen.global_position.distance_to(guarded.global_position) > EscortDuty.LEASH:
+		if guarded and (System.find_for(guarded) != system \
+				or seen.global_position.distance_to(guarded.global_position) > EscortDuty.LEASH):
 			continue
 		if seen == current:
 			return current

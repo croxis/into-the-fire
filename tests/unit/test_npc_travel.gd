@@ -144,7 +144,8 @@ func test_the_travel_tree_tries_destination_then_hyperspace_then_origin() -> voi
 	assert_eq(scripts[1], preload("res://ai/tasks/travel/in_hyperspace.gd"))
 	assert_eq(scripts[2], preload("res://ai/tasks/travel/fly_to_gate_approach.gd"))
 	# Recharging: asked again, but no more than every 2 s (not every tick).
-	var retry: BTTask = legs.get_child(3).get_child(1)
+	assert_eq(legs.get_child(3).get_child(1).get_script(), preload("res://ai/tasks/travel/gather_escorts.gd"))
+	var retry: BTTask = legs.get_child(3).get_child(2)
 	assert_true(retry is BTRepeatUntilSuccess)
 	var cooldown := retry.get_child(0) as BTCooldown
 	assert_not_null(cooldown)

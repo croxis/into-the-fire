@@ -3,6 +3,7 @@ extends GutTest
 ## their gates and hyperspace. The rules, and what happens when a gate or a station
 ## is gone on the way. A whole flight is in test_cargo_run_systems_flight.gd.
 
+const Ticks := preload("res://tests/unit/ticks.gd")
 const SHUTTLE := &"b5:ea_shuttle_cargo"
 const WATER := &"b5:water"
 
@@ -363,16 +364,18 @@ func test_a_station_next_door_beats_one_in_another_system() -> void:
 	assert_eq(CommanderCargo.send_one(galaxy, 7, home).params.to_id, nearby.ship_id)
 
 
-# Escorts stay in their system (#69 takes them through) ------------------------------------------
+# Escorts go with it (#69) ----------------------------------------------------------------
 
-func _escorted() -> Array:
+func _escorted(threat_in := "Here") -> Array:
 	ea.doctrine = FactionDoctrine.new()
 	ea.doctrine.escort_fighters = 2
+	ea.doctrine.intercept_range = 20_000.0
 	var run := _run()
 	_think()
 	var ship := _launch()
 	ship.place(Transform3D(Basis(), Vector3(0, 0, 20_000)))
-	ea.system_threats.get_or_add("Here", {})[900] = {"seen": 0.0, "local": Vector3.ZERO}
+	if threat_in:
+		ea.system_threats.get_or_add(threat_in, {})[900] = {"seen": 0.0, "local": Vector3.ZERO}
 	for i in 2:
 		var id := galaxy.ids.next_pilot()
 		galaxy.state.air_groups.add(home.ship_id, "Wing", id)
@@ -384,22 +387,223 @@ func _escorted() -> Array:
 	return [run, ship]
 
 
-func test_escorts_go_as_far_as_the_gate() -> void:
-	var out := _escorted()
-	var ship: Ship = out[1]
-	var sent := CommanderEscort.send(galaxy, home)
-	assert_eq(sent.size(), 1)
-	assert_false(EscortDuty.is_over(galaxy, sent[0]))
-	ship.place(Transform3D(Basis(), NpcTravel.approach_point(NpcTravel.gate_for(ship, 0)) + Vector3(0, 0, 3000)))
-	assert_true(EscortDuty.is_over(galaxy, sent[0]), "before the vortex can take them too")
-	EscortDuty.finish(galaxy, sent[0])
-	assert_eq(sent[0].state, Objective.State.CANCELLED)
+func test_hostiles_where_the_shuttle_goes_count_too() -> void:
+	_escorted("")
+	assert_eq(CommanderEscort.send(galaxy, home), [] as Array[Objective], "none known on its way")
+	ea.system_threats["Elsewhere"] = {900: {"seen": 0.0, "local": Vector3.ZERO}}
+	assert_eq(CommanderEscort.send(galaxy, home), [] as Array[Objective], "not on its way")
+	ea.system_threats["There"] = {901: {"seen": 0.0, "local": Vector3.ZERO}}
+	assert_eq(CommanderEscort.send(galaxy, home).size(), 1)
 
 
-func test_none_are_sent_to_a_shuttle_already_at_the_gate_or_coming_home() -> void:
+func test_none_are_sent_to_a_shuttle_coming_home() -> void:
 	var out := _escorted()
-	var ship: Ship = out[1]
-	ship.place(Transform3D(Basis(), NpcTravel.approach_point(NpcTravel.gate_for(ship, 0))))
-	assert_eq(CommanderEscort.send(galaxy, home), [] as Array[Objective])
 	CargoRun.turn_back(galaxy, out[0], "test")
-	assert_false(CargoRun.leaves_by_gate(galaxy, ship), "home is here")
+	assert_eq(CommanderEscort.send(galaxy, home), [] as Array[Objective])
+
+
+func test_the_escort_goes_on_in_every_system_until_the_shuttle_is_home() -> void:
+	var out := _escorted()
+	var ship: Ship = out[1]
+	var order := CommanderEscort.send(galaxy, home)[0]
+	assert_null(EscortDuty.system_to_reach(galaxy, order, home), "here")
+	ship = _jump(ship, hyperspace)
+	assert_false(EscortDuty.is_over(galaxy, order))
+	assert_eq(EscortDuty.charge_of(galaxy, order), ship)
+	assert_eq(EscortDuty.system_to_reach(galaxy, order, home), hyperspace)
+	assert_true(EscortDuty.is_missing_escorts(galaxy, ship), "both are behind")
+	assert_false(EscortDuty.charge_waits(galaxy, ship), "that is for beside their home")
+	ship = _jump(ship, there)
+	assert_false(EscortDuty.is_over(galaxy, order))
+	assert_eq(EscortDuty.system_to_reach(galaxy, order, home), there)
+	_dock(ship, other)
+	assert_eq(EscortDuty.docked_at(galaxy, order), other)
+	assert_eq(EscortDuty.system_to_reach(galaxy, order, home), there, "docked there")
+	assert_false(EscortDuty.is_over(galaxy, order), "it comes back")
+
+
+func test_an_escort_left_behind_fights_nobody_on_the_way() -> void:
+	var out := _escorted()
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.faction_id = ea.faction_id
+	here.add_ship(fighter)
+	fighter.place(Transform3D(Basis(), Vector3(0, 0, 21_000)))
+	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_not_null(EscortDuty.post(galaxy, 0, home, out[1], [escort] as Array[Character]))
+	var raiders := galaxy.factions.create("Raiders")
+	raiders.relations[ea.faction_id] = -5
+	var hostile: Ship = Content.instantiate(&"b5:aurora_starfury")
+	hostile.ship_id = galaxy.ids.next_ship()
+	hostile.faction_id = raiders.faction_id
+	here.add_ship(hostile)
+	hostile.place(Transform3D(Basis(), Vector3(0, 0, 22_000)))
+	galaxy.fog.refresh()
+	fighter.detected_ships.append(hostile)
+	assert_eq(Engagement.nearest_hostile(escort), hostile, "near the charge")
+	_jump(out[1], hyperspace, Vector3(0, 0, 21_500))
+	assert_null(Engagement.nearest_hostile(escort), "the charge is in another system, whatever the numbers say")
+
+
+func test_a_shuttle_lost_in_the_other_system_sends_its_escort_home_from_there() -> void:
+	var out := _escorted()
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.faction_id = ea.faction_id
+	there.add_ship(fighter)
+	fighter.place(Transform3D(Basis(), Vector3(0, 0, 9200)))
+	var id := galaxy.ids.next_pilot()
+	galaxy.state.air_groups.add(home.ship_id, "Wing", id)
+	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, id))
+	galaxy.state.air_groups.tag(escort)
+	var order := EscortDuty.post(galaxy, 0, home, out[1], [escort] as Array[Character])
+	var ship := _jump(out[1], there)
+	assert_false(EscortDuty.is_over(galaxy, order))
+	assert_null(EscortDuty.system_to_reach(galaxy, order, fighter), "beside it")
+	ship.free()
+	assert_true(EscortDuty.is_over(galaxy, order))
+	EscortDuty.finish(galaxy, order)
+	assert_eq(order.state, Objective.State.CANCELLED)
+	var travel := galaxy.state.objectives.all().filter(func(o: Objective) -> bool:
+			return o.type == Objective.Type.TRAVEL and (id in o.claims or o.assignee_id == id))
+	assert_eq(travel.size(), 1, "back through the gate")
+
+
+## An escort out in [param where], with an order for the shuttle [param charge].
+func _escort_in(where: System, charge: Ship) -> Character:
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.faction_id = ea.faction_id
+	where.add_ship(fighter)
+	fighter.place(Transform3D(Basis(), Vector3(0, 0, 9200)))
+	var id := galaxy.ids.next_pilot()
+	galaxy.state.air_groups.add(home.ship_id, "Wing", id)
+	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, id))
+	galaxy.state.air_groups.tag(escort)
+	assert_true(ShipLaunch.helm_console(fighter).occupy(escort))
+	assert_not_null(EscortDuty.post(galaxy, 0, home, charge, [escort] as Array[Character]))
+	return escort
+
+
+func _orders_of(pilot: int, type: Objective.Type) -> Array[Objective]:
+	return galaxy.state.objectives.all().filter(func(o: Objective) -> bool:
+			return o.type == type and (pilot in o.claims or o.assignee_id == pilot))
+
+
+func test_with_their_home_gone_escorts_in_hyperspace_dock_in_another_system() -> void:
+	var charge: Ship = _escorted()[1]
+	var escort := _escort_in(hyperspace, charge)
+	charge = _jump(charge, hyperspace)
+	home.free()
+	EscortDuty.finish(galaxy, EscortDuty.order_for(galaxy, charge.ship_id))
+	var travel := _orders_of(escort.pilot_id, Objective.Type.TRAVEL)
+	assert_eq(travel.size(), 1)
+	assert_eq(travel[0].params.destination, "There")
+	assert_eq(_orders_of(escort.pilot_id, Objective.Type.DOCK)[0].params.carrier_id, other.ship_id)
+
+
+func test_an_escort_with_no_way_to_its_charge_goes_home() -> void:
+	var charge: Ship = _escorted()[1]
+	var escort := _escort_in(here, charge)
+	charge = _jump(charge, there)
+	var order := EscortDuty.order_for(galaxy, charge.ship_id)
+	var runner := TreeRunner.of(preload("res://ai/trees/escort.tres"), escort)
+	runner.tick()
+	assert_has(order.claims, escort.pilot_id, "it can follow")
+	_lose_gate(here)
+	NetworkTime._tick += 60
+	runner.tick()
+	assert_does_not_have(order.claims, escort.pilot_id)
+	assert_eq(_orders_of(escort.pilot_id, Objective.Type.DOCK).size(), 1, "home")
+
+
+func test_an_escort_travelling_alone_is_left_to_thread_its_vortex() -> void:
+	var charge: Ship = _escorted()[1]
+	var escort := _escort_in(here, charge)
+	_jump(charge, there)
+	var drive := NpcTravel.gate_near(here, Vector3.ZERO).get_component(JumpDrive) as JumpDrive
+	assert_true(drive.open(0))
+	for i in 30:
+		if drive.jump_point():
+			break
+		NetworkTime._tick = i * 20
+		await Ticks.run(20, i * 20)
+	escort.ai_pilot.thread_vortex(drive.jump_point())
+	var task: BTAction = preload("res://ai/tasks/escort/follow_through_vortex.gd").new()
+	var tree := BehaviorTree.new()
+	tree.root_task = task
+	TreeRunner.of(tree, escort).tick()
+	assert_eq(escort.ai_pilot.threading(), drive.jump_point(), "not stopped")
+
+
+func test_a_players_ship_heading_into_a_vortex_takes_its_escort_along() -> void:
+	var gate := NpcTravel.gate_near(here, Vector3.ZERO)
+	var drive := gate.get_component(JumpDrive) as JumpDrive
+	assert_true(drive.open(0))
+	for i in 30:
+		if drive.jump_point():
+			break
+		NetworkTime._tick = i * 20
+		await Ticks.run(20, i * 20)
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	ship.faction_id = ea.faction_id
+	here.add_ship(ship)
+	var players: Players = galaxy.get_node("Players")
+	players.register_player("Me", "", 1)
+	var me := ship.spawn_crew(Character.pilot_data("Me", ea.faction_id, 1, galaxy.ids.next_pilot(),
+			players.find_player_by_netid(1).player_id))
+	assert_true(ShipLaunch.helm_console(ship).occupy(me))
+	assert_eq(DockingPolicy.piloted_by(me), ship)
+	var mouth := drive.jump_point().global_transform.orthonormalized()
+	ship.place(Transform3D(mouth.basis, mouth * Vector3(0, 0, 1000)))
+	assert_null(EscortDuty.vortex_of(ship), "it stays in front of it")
+	ship.linear_velocity = mouth.basis * Vector3(0, 0, -200)
+	assert_eq(EscortDuty.vortex_of(ship), drive.jump_point(), "5 s from going in")
+	var vortex := drive.jump_point().get_component(JumpVortex) as JumpVortex
+	vortex.direction = JumpVortex.Direction.EXIT
+	assert_null(EscortDuty.vortex_of(ship), "an exit takes nobody in")
+	vortex.direction = JumpVortex.Direction.ENTRY
+	ship.linear_velocity = mouth.basis * Vector3(-300, 0, -50)
+	assert_null(EscortDuty.vortex_of(ship), "past it")
+
+
+func test_its_escorts_leave_the_shuttle_the_middle_before_the_gate() -> void:
+	var out := _escorted()
+	var ship: Ship = out[1]
+	var axis := (NpcTravel.gate_near(here, Vector3.ZERO).get_node("VortexMouth") as Node3D).global_basis.z
+	var middle := ship.global_position + Vector3(0, 0, 500)
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.faction_id = ea.faction_id
+	here.add_ship(fighter)
+	fighter.place(Transform3D(Basis(), middle))
+	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_ne(NpcTravel.free_spot(ship, middle, axis), middle, "somebody else's: beside it")
+	EscortDuty.post(galaxy, 0, home, ship, [escort] as Array[Character])
+	assert_eq(NpcTravel.free_spot(ship, middle, axis), middle)
+
+
+func test_escorts_go_into_a_vortex_in_lanes_of_their_own() -> void:
+	var gate := NpcTravel.gate_near(here, Vector3.ZERO)
+	var drive := gate.get_component(JumpDrive) as JumpDrive
+	assert_true(drive.open(0))
+	for i in 30:  # The point comes once the gate has charged.
+		if drive.jump_point():
+			break
+		NetworkTime._tick = i * 20
+		await Ticks.run(20, i * 20)
+	assert_not_null(drive.jump_point())
+	var hazard := drive.jump_point().get_component(VortexHazard) as VortexHazard
+	var lane := Vector2(250, 0)
+	var at := Vector3(250, 0, 1500)
+	var on_it := AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane)
+	assert_almost_eq(on_it.x, 0.0, 0.01, "in its lane, not toward the axis")
+	assert_lt(on_it.z, -100.0, "in")
+	assert_lt(AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true).x, 0.0, "alone: the axis")
+	assert_almost_eq(AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane, 30.0).z, -30.0, 0.01,
+			"no faster than the ship it goes in beside")
+	assert_almost_eq(AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane, INF, Vector2(12, 0)).x, 12.0,
+			0.01, "sliding along with it")
+	assert_lt(AiPilot.vortex_wanted(hazard, at, Vector3(40, 0, -100), 10.0, 20.0, true, lane, INF, Vector2(40, 0)).z,
+			-100.0, "and that is no drift: in")

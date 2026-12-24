@@ -11,7 +11,7 @@ Not built yet:
 - slice 4: a long-distance autopilot;
 - slice 5: running from threats;
 - slice 6: freighters, which dock as capital ships;
-- slice 7: escorts (`npc_escorts.md`; within one system so far, so they turn back at the gate).
+- slice 7: ferrying fighters (parked). Its escorts are built: `npc_escorts.md`.
 
 ## Who sends them
 

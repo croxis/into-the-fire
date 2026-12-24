@@ -15,6 +15,10 @@ func _tick(_delta: float) -> Status:
 	var charge := EscortDuty.charge_of(galaxy, order) if order else null
 	if charge == null:
 		return FAILURE
+	if System.find_for(charge) != System.find_for(character.current_ship):
+		if not character.ai_pilot.has_orders():
+			character.ai_pilot.halt()  # Through a vortex before it: wait. Hyperspace has no autobreak.
+		return RUNNING
 	var place := EscortDuty.place_of(order, character.pilot_id)
 	if character.ai_pilot.escorting() != charge or character.ai_pilot.escort_place() != place:
 		character.ai_pilot.escort(charge, place)

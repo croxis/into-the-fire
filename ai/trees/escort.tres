@@ -5,6 +5,10 @@
 [ext_resource type="Script" uid="uid://dtnvfxjon64hv" path="res://ai/tasks/crew/is_retreating.gd" id="3_retreat"]
 [ext_resource type="Script" uid="uid://b020hvc661c2u" path="res://ai/tasks/escort/wait_for_charge.gd" id="4_wait"]
 [ext_resource type="Script" uid="uid://08100xuj2qgq" path="res://ai/tasks/escort/keep_formation.gd" id="5_keep"]
+[ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="6_ride"]
+[ext_resource type="Script" uid="uid://dwn3vx5rmvifa" path="res://ai/tasks/escort/follow_through_vortex.gd" id="7_through"]
+[ext_resource type="Script" uid="uid://b2bwvcld4kddi" path="res://ai/tasks/escort/charge_elsewhere.gd" id="8_elsewhere"]
+[ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="9_travel"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_escort"]
 
@@ -29,6 +33,29 @@ script = ExtResource("2_home")
 custom_name = "Too damaged: home alone"
 children = [SubResource("BTCondition_retreat"), SubResource("BTAction_leave")]
 
+[sub_resource type="BTAction" id="BTAction_ride"]
+script = ExtResource("6_ride")
+
+[sub_resource type="BTAction" id="BTAction_through"]
+script = ExtResource("7_through")
+
+[sub_resource type="BTCondition" id="BTCondition_elsewhere"]
+script = ExtResource("8_elsewhere")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_travel"]
+blackboard_plan = SubResource("BlackboardPlan_travel")
+subtree = ExtResource("9_travel")
+
+[sub_resource type="BTAlwaysSucceed" id="BTAlwaysSucceed_travel"]
+custom_name = "A leg that fails starts again"
+children = [SubResource("BTSubtree_travel")]
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_travel"]
+custom_name = "Left behind: to the charge's system alone"
+children = [SubResource("BTCondition_elsewhere"), SubResource("BTAlwaysSucceed_travel")]
+
 [sub_resource type="BTAction" id="BTAction_wait"]
 script = ExtResource("4_wait")
 
@@ -36,8 +63,8 @@ script = ExtResource("4_wait")
 script = ExtResource("5_keep")
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_escort"]
-custom_name = "Home when it is over, wait while the charge is at a station, else keep beside it"
-children = [SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_wait"), SubResource("BTAction_keep")]
+custom_name = "Home when it is over, through a vortex beside the charge or after it, wait while it is at a station, else keep beside it"
+children = [SubResource("BTAction_ride"), SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_through"), SubResource("BTDynamicSequence_travel"), SubResource("BTAction_wait"), SubResource("BTAction_keep")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_escort")

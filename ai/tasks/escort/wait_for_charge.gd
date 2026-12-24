@@ -30,5 +30,7 @@ func _tick(_delta: float) -> Status:
 			if not character.ai_pilot.hold_off(station, ship.global_position, EscortDuty.hold_spot(order, character.pilot_id)):
 				character.ai_pilot.halt()  # No bay for small craft: wait where it is.
 			Log.log([character.name, " waits for its charge at ", station.name], Log.MessageType.INFO)
+		if station:
+			character.ai_pilot.keep_clear_of(EscortDuty.charge_of(galaxy, order))  # Going in or out.
 		_holding_for = _at_id
 	return RUNNING if _at_id else FAILURE

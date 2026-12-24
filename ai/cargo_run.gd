@@ -37,9 +37,6 @@ const PATIENCE_TICKS := 36000
 const NEAR := 3000.0
 ## How far from the middle of the bay it left (m) a shuttle, 50 m long, may turn.
 const LEFT_BAY := 150.0
-## Bound for another system and this near the point where it waits for its gate (m),
-## a shuttle is leaving (leaves_by_gate): its escorts have room to stop.
-const AT_GATE := 5000.0
 
 
 # Giving a run ------------------------------------------------------------------
@@ -207,20 +204,6 @@ static func system_to_reach(galaxy: Galaxy, run: Objective, ship: Ship) -> Syste
 	var station := destination(galaxy, run)
 	var there := System.find_for(station) if station else null
 	return there if there != System.find_for(ship) else null
-
-
-## Whether [param ship] is a shuttle about to leave its system by the gate, or in
-## its vortex already: whoever keeps beside it must let it go (EscortDuty).
-static func leaves_by_gate(galaxy: Galaxy, ship: Ship) -> bool:
-	for run in galaxy.state.objectives.all():
-		if run.type != Objective.Type.CARGO_RUN or int(run.params.craft_id) != ship.ship_id:
-			continue
-		if system_to_reach(galaxy, run, ship) == null:
-			return false
-		var gate := NpcTravel.gate_for(ship, 0)
-		return ship.entry_ride != null or (gate != null
-				and ship.global_position.distance_to(NpcTravel.approach_point(gate)) <= AT_GATE)
-	return false
 
 
 ## Why [param ship] can't go on with [param run]'s step, or "": its station (or

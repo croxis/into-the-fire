@@ -73,3 +73,23 @@ func test_an_escort_goes_on_after_a_restart() -> void:
 	assert_eq(EscortDuty.place_of(kept, ids[1]), 1)
 	assert_not_null(EscortDuty.charge_of(back, kept))
 	assert_false(EscortDuty.is_over(back, kept))
+
+
+func test_an_escort_whose_charge_is_in_another_system_goes_on_after_a_restart() -> void:
+	var galaxy := _world()
+	var home := _station(galaxy, "Ganymede")
+	var pilots := home.get_crew().filter(func(c: Character) -> bool: return c.wing_carrier_id == home.ship_id)
+	assert_eq(ShipLaunch.launch(home, pilots[0], galaxy.ids), "")
+	var charge := galaxy.zones.character_by_pilot_id(pilots[0].pilot_id).current_ship
+	charge.is_spawning = false
+	var order := EscortDuty.post(galaxy, 0, home, charge, [pilots[1]] as Array[Character])
+	var elsewhere: System = galaxy.zones.systems().filter(func(s: System) -> bool:
+			return s != System.find_for(home) and s != galaxy.zones.hyperspace())[0]
+	ZoneTransfer.move(charge, elsewhere, Transform3D(Basis(), Vector3(0, 0, 30_000)), Vector3.ZERO, Vector3.ZERO)
+	charge.free()
+	var there := String(elsewhere.name)
+	var back := _restart(galaxy, 600)
+	var kept := EscortDuty.order_for(back, order.params.charge_id)
+	assert_not_null(kept)
+	assert_false(EscortDuty.is_over(back, kept))
+	assert_eq(EscortDuty.system_to_reach(back, kept, _station(back, "Ganymede")).name, there)

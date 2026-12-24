@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://c4aexd55keq5m" path="res://ai/tasks/travel/follow_beam.gd" id="9_beam"]
 [ext_resource type="Script" uid="uid://w5biv0e18p5p" path="res://ai/tasks/travel/hold_near_beacon.gd" id="10_hold"]
 [ext_resource type="Script" uid="uid://bwe64bl1ds1uh" path="res://ai/tasks/travel/await_exit_vortex.gd" id="11_await_exit"]
+[ext_resource type="Script" uid="uid://b0muee086oeht" path="res://ai/tasks/travel/gather_escorts.gd" id="12_gather"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
 
@@ -36,6 +37,9 @@ script = ExtResource("9_beam")
 [sub_resource type="BTAction" id="BTAction_hold"]
 script = ExtResource("10_hold")
 
+[sub_resource type="BTAction" id="BTAction_gather_exit"]
+script = ExtResource("12_gather")
+
 [sub_resource type="BTAction" id="BTAction_await_exit"]
 script = ExtResource("11_await_exit")
 
@@ -45,10 +49,13 @@ exit = true
 
 [sub_resource type="BTSequence" id="BTSequence_crossing"]
 custom_name = "Cross hyperspace by the beam"
-children = [SubResource("BTCondition_hyper"), SubResource("BTAction_beam"), SubResource("BTAction_hold"), SubResource("BTAction_await_exit"), SubResource("BTAction_enter_exit")]
+children = [SubResource("BTCondition_hyper"), SubResource("BTAction_beam"), SubResource("BTAction_hold"), SubResource("BTAction_gather_exit"), SubResource("BTAction_await_exit"), SubResource("BTAction_enter_exit")]
 
 [sub_resource type="BTAction" id="BTAction_approach"]
 script = ExtResource("4_approach")
+
+[sub_resource type="BTAction" id="BTAction_gather"]
+script = ExtResource("12_gather")
 
 [sub_resource type="BTAction" id="BTAction_request"]
 script = ExtResource("5_request")
@@ -71,7 +78,7 @@ script = ExtResource("7_enter")
 
 [sub_resource type="BTSequence" id="BTSequence_origin"]
 custom_name = "Leave by the gate"
-children = [SubResource("BTAction_approach"), SubResource("BTRepeatUntilSuccess_request"), SubResource("BTAction_await"), SubResource("BTAction_enter")]
+children = [SubResource("BTAction_approach"), SubResource("BTAction_gather"), SubResource("BTRepeatUntilSuccess_request"), SubResource("BTAction_await"), SubResource("BTAction_enter")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_legs"]
 custom_name = "Which leg, from where the ship is"

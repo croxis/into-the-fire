@@ -3,7 +3,8 @@ extends RefCounted
 ## Server: a station commander sending fighters with its cargo shuttles (escorts, step
 ## 4, #70; owner, 2026-12-23), without nodes of its own (CargoDesk calls this).
 ##
-## Only while its side remembers hostiles in the system the run is in (ThreatMemory),
+## Only while its side remembers hostiles in a system on the run's way (ThreatMemory: here,
+## or where the shuttle goes; nothing is remembered of hyperspace),
 ## and as many as doctrine's escort_fighters at most. The station's patrols come first
 ## (CommanderReinforce.spare_pilots): with nobody free the shuttle goes alone, and is
 ## looked at again while it is outward bound.
@@ -18,12 +19,11 @@ static func send(galaxy: Galaxy, station: Ship) -> Array[Objective]:
 	var out: Array[Objective] = []
 	var doctrine := station.faction.get_doctrine() if station.faction else null
 	var system := System.find_for(station)
-	if doctrine == null or doctrine.escort_fighters <= 0 or system == null \
-			or ThreatMemory.threats_in(station.faction, String(system.name)).is_empty():
+	if doctrine == null or doctrine.escort_fighters <= 0 or system == null:
 		return out
 	for run in CommanderCargo.runs_of(galaxy, station):
 		var shuttle := _shuttle_of(galaxy, station, run)
-		if shuttle == null:
+		if shuttle == null or not _is_threatened(galaxy, station.faction, system, run):
 			continue
 		var pilots := EscortDuty.pilots_for(galaxy, station, doctrine.escort_fighters, false)
 		if pilots.is_empty():
@@ -43,4 +43,15 @@ static func _shuttle_of(galaxy: Galaxy, station: Ship, run: Objective) -> Ship:
 	var craft_id := int(run.params.craft_id)
 	var shuttle := CrewOrders.ship_by_id(galaxy, run.params.system, craft_id) if craft_id else null
 	return shuttle if shuttle and EscortDuty.order_for(galaxy, craft_id) == null \
-			and not CargoRun.leaves_by_gate(galaxy, shuttle) else null
+			and shuttle.entry_ride == null else null
+
+
+## Whether [param side] remembers hostiles in [param here], or in the system of the station
+## [param run]'s shuttle goes to next.
+static func _is_threatened(galaxy: Galaxy, side: Faction, here: System, run: Objective) -> bool:
+	var bound_for := CargoRun.destination(galaxy, run)
+	var there := System.find_for(bound_for) if bound_for else null
+	for system: System in [here, there]:
+		if system and not ThreatMemory.threats_in(side, String(system.name)).is_empty():
+			return true
+	return false

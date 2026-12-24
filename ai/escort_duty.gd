@@ -5,9 +5,10 @@ extends RefCounted
 ## group keep beside a ship, the charge, until it is home.
 ##
 ## The order names the charge by its ship ID: docking and launching make a new node
-## of it (ShipStorage), so it is looked up each time. In one system for now: they
-## leave a cargo shuttle at the gate, before its vortex can take them too, and any
-## other charge that leaves by one counts as gone (step 3, #69).
+## of it (ShipStorage), so it is looked up each time. So does a
+## jump, and it is looked for in every system: they go through the gates beside it
+## (vortex_of), or after it on their own when left behind (system_to_reach). The
+## order's "system" is their home's (#69).
 ##
 ## Near a station the charge docks, launches and waits its turn, and a place beside
 ## it could be inside the hull. So its escorts hold off that station's bay instead
@@ -20,6 +21,8 @@ extends RefCounted
 ## Engagement.nearest_hostile), so a fight can't draw them away from it. Once the
 ## order is over, one with a hostile to fight finishes that first, then goes home.
 
+## A player's ship this near crossing a vortex's mouth (s) is going in.
+const GOES_IN_WITHIN := 10.0
 const CHARGE_HOME := "charge is home"
 ## Whose way in it holds beside: past the spots ships waiting to dock take first.
 const HOLD_SLOTS_FROM := AiPilot.HOLD_RING_SHIPS
@@ -57,6 +60,7 @@ static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilot
 	_close_open_slots(galaxy, order)
 	if order.is_closed():
 		return null
+	charge.remove_meta(&"formation_swapped")  # An earlier escort's sides (AiPilot).
 	Log.log([home.name, " sends ", order.claims.size(), " to escort ", charge.name], Log.MessageType.INFO)
 	return order
 
@@ -100,10 +104,14 @@ static func order_for(galaxy: Galaxy, ship_id: int) -> Objective:
 
 # The charge --------------------------------------------------------------------
 
-## [param order]'s charge, out in the order's system; null when it is in a hangar,
-## or gone.
+## [param order]'s charge, out in any system, hyperspace too; null when it is in a
+## hangar, or gone.
 static func charge_of(galaxy: Galaxy, order: Objective) -> Ship:
-	return CrewOrders.ship_by_id(galaxy, order.params.get("system", ""), order.params.get("charge_id", 0))
+	for system in galaxy.zones.systems():
+		var ship := CrewOrders.ship_by_id(galaxy, system.name, order.params.get("charge_id", 0))
+		if ship:
+			return ship
+	return null
 
 
 ## The station (or carrier) [param order]'s charge is docked at, or null.
@@ -111,14 +119,62 @@ static func docked_at(galaxy: Galaxy, order: Objective) -> Ship:
 	var charge := charge_of(galaxy, order)
 	if charge:
 		return charge.docking.station() if charge.is_docked() else null
-	var system := galaxy.zones.get_system(order.params.get("system", ""))
-	for carrier in system.get_ships() if system else ([] as Array[Ship]):
-		if carrier.is_queued_for_deletion():
+	for system in galaxy.zones.systems():
+		for carrier in system.get_ships():
+			if carrier.is_queued_for_deletion():
+				continue
+			for hangar in ShipStorage.all_of(carrier):
+				for record in hangar.stored():
+					if record.object_id == order.params.get("charge_id", 0):
+						return carrier
+	return null
+
+
+## The system [param ship] must travel to, to be with [param order]'s charge, or null when
+## it is there, or the charge gone. Not while the charge is on its way into a vortex:
+## one that got through first waits for it on the other side.
+static func system_to_reach(galaxy: Galaxy, order: Objective, ship: Ship) -> System:
+	var charge := charge_of(galaxy, order)
+	var at: Ship = charge if charge else docked_at(galaxy, order)
+	if at == null or (charge and charge.entry_ride):
+		return null
+	var there := System.find_for(at)
+	return there if there != System.find_for(ship) else null
+
+
+## Whether an escort in [param from] can travel to [param to], hyperspace included.
+static func has_way(galaxy: Galaxy, from: System, to: System) -> bool:
+	if to == galaxy.zones.hyperspace():
+		return from == to or NpcTravel.gate_near(from, Vector3.ZERO) != null
+	return NpcTravel.can_reach(galaxy, from, to)
+
+
+## The jump point whose vortex [param charge] is going into: its ride has begun, its NPC
+## pilot threads it, or, flown by a player, it is heading for the mouth, less than
+## GOES_IN_WITHIN from crossing it. Null when none; never an exit, which takes nobody in.
+static func vortex_of(charge: Ship) -> SpaceObject:
+	var system := System.find_for(charge)
+	if system == null or charge.is_docked():
+		return null
+	for c in charge.get_crew():
+		if not c.is_player() and c.current_console and c.ai_pilot.threading():
+			return c.ai_pilot.threading()
+	var player_flies := charge.get_crew().any(
+			func(c: Character) -> bool: return c.is_player() and DockingPolicy.piloted_by(c) == charge)
+	for hazard in system.hull_avoidance.vortices():
+		var vortex := hazard.object.get_component(JumpVortex) as JumpVortex
+		if vortex and vortex.is_exit():
 			continue
-		for hangar in ShipStorage.all_of(carrier):
-			for record in hangar.stored():
-				if record.object_id == order.params.get("charge_id", 0):
-					return carrier
+		var frame := hazard.object.global_transform.orthonormalized()
+		var local := frame.affine_inverse() * charge.global_position
+		if charge.entry_ride:
+			if hazard.is_inside(local):
+				return hazard.object
+			continue
+		var relative := frame.basis.inverse() * (charge.linear_velocity
+				- OrbitRails.velocity_of(hazard.object, NetworkTime.tick))
+		if player_flies and VortexApproach.predict(hazard, local, relative, charge.visual_radius(), GOES_IN_WITHIN).safe:
+			return hazard.object
 	return null
 
 
@@ -140,14 +196,27 @@ static func charge_waits(galaxy: Galaxy, charge: Ship) -> bool:
 	var home := _home_of(galaxy, order) if order else null
 	if home == null:
 		return false
+	if System.find_for(charge) != System.find_for(home):
+		return false
 	var way := AiPilot.approach_to(home, charge.global_position)
 	if way.is_empty() or charge.global_position.distance_to(way[0]) > GATHER_WITHIN or waits_at(galaxy, order):
+		return false
+	return is_missing_escorts(galaxy, charge)
+
+
+## Whether [param charge] has an escort that isn't with it: more than GATHERED away, still
+## aboard its home, or in another system. One that is fighting is not waited for.
+static func is_missing_escorts(galaxy: Galaxy, charge: Ship) -> bool:
+	var order := order_for(galaxy, charge.ship_id)
+	if order == null:
 		return false
 	for id: int in order.claims:
 		var pilot := galaxy.zones.character_by_pilot_id(id)
 		var ship := pilot.current_ship if pilot else null
-		if ship and not pilot.ai_pilot.is_engaging() \
-				and (ship == home or ship.global_position.distance_to(charge.global_position) > GATHERED):
+		if ship == null or pilot.ai_pilot.is_engaging():
+			continue
+		if ship.is_station or ship.is_capital or System.find_for(ship) != System.find_for(charge) \
+				or ship.global_position.distance_to(charge.global_position) > GATHERED:
 			return true
 	return false
 
@@ -170,8 +239,6 @@ static func _why_over(galaxy: Galaxy, order: Objective) -> String:
 	var charge := charge_of(galaxy, order)
 	if at == null and charge == null:
 		return "charge is gone"
-	if charge and at == null and CargoRun.leaves_by_gate(galaxy, charge):
-		return "charge leaves the system"
 	if charge and order.params.has("asker") and Hostility.hostile(home.faction, charge.faction_to(home.faction)):
 		return "charge is hostile"
 	return "charge is left alone" if _left_alone(galaxy, order, charge if at == null else null) else ""
@@ -271,7 +338,8 @@ static func lost(galaxy: Galaxy, pilot_id: int) -> void:
 
 
 ## [param pilot_id] lets go of [param order] and goes home; with that gone, to the
-## nearest carrier of its side here, or it would keep an order to dock at nothing.
+## nearest carrier of its side here, or one in a system it can get to, or it would keep
+## an order to dock at nothing (and in hyperspace there is none).
 ## Still aboard, it no longer waits to launch.
 static func _send_home(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 	var pilot := galaxy.zones.character_by_pilot_id(pilot_id)
@@ -283,9 +351,19 @@ static func _send_home(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 		HyperspacePatrol.send_home(galaxy, order, pilot_id)
 		return
 	galaxy.state.objectives.release(order.id, pilot_id)
-	var system := System.find_for(ship)
-	var carrier := system.nearest_carrier_for(pilot, ship) if system else null
+	var here := System.find_for(ship)
+	var system := here
+	var carrier := here.nearest_carrier_for(pilot, ship) if here else null
+	for other in galaxy.zones.systems():
+		if carrier:
+			break
+		if NpcTravel.can_reach(galaxy, here, other):
+			system = other
+			carrier = other.nearest_carrier_for(pilot, ship)
 	if carrier:
+		if system != here:
+			galaxy.state.objectives.assign(Objective.Type.TRAVEL, order.issuer_id, pilot_id, order.faction_id,
+					{"destination": String(system.name)}, "Travel to " + system.name)
 		galaxy.state.objectives.assign(Objective.Type.DOCK, order.issuer_id, pilot_id, order.faction_id,
 				{"carrier_id": carrier.ship_id, "system": String(system.name)}, "Dock at " + carrier.name)
 
