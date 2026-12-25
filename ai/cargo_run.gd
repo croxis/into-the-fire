@@ -259,11 +259,12 @@ static func may_ask(ship: Ship, station: Ship) -> bool:
 ## The bay [param ship] is still in, or not yet LEFT_BAY clear of, but one of
 ## [param bound_for]'s, where it goes in: {"station", "bay"}, or empty. Told from
 ## where it is, so a reload in the middle of a launch makes no difference.
-static func bay_around(ship: Ship, bound_for: Ship) -> Dictionary:
+## [param stations_only]: not a capital ship's, which may be beside the station's.
+static func bay_around(ship: Ship, bound_for: Ship, stations_only := false) -> Dictionary:
 	var system := System.find_for(ship)
 	for station in system.get_ships() if system else ([] as Array[Ship]):
 		if station == bound_for or not station.accepts_docking or not (station.is_station or station.is_capital) \
-				or ship == station:
+				or ship == station or (stations_only and not station.is_station):
 			continue
 		for bay in station.deck.lanes():
 			for middle in AiPilot.boxes_of(bay):

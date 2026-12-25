@@ -291,7 +291,7 @@ func test_the_air_group_takes_it_whatever_its_faction_and_launches_for_it() -> v
 
 func test_the_pilot_tree_reinforces_after_travel_and_before_other_orders() -> void:
 	var act: BTTask = (load("res://ai/roles/pilot.tres") as BehaviorTree).root_task.get_child(1)
-	var branch: BTTask = act.get_child(3)
+	var branch: BTTask = act.get_child(4)
 	assert_true(branch is BTDynamicSequence, "a fight still interrupts it")
 	assert_eq(branch.get_child(0).get_script(), preload("res://ai/tasks/reinforce/has_reinforce_order.gd"))
 	assert_eq((branch.get_child(1) as BTSubtree).subtree.resource_path, "res://ai/trees/reinforce.tres")
@@ -310,7 +310,7 @@ func _hunter(pilot: Character) -> TreeRunner:
 	galaxy.state.objectives.claim(posting.id, pilot.pilot_id, b5, galaxy.factions)
 	var act: BTTask = (load("res://ai/roles/pilot.tres") as BehaviorTree).root_task.get_child(1)
 	var tree := BehaviorTree.new()
-	tree.root_task = act.get_child(3).clone()
+	tree.root_task = act.get_child(4).clone()
 	return TreeRunner.of(tree, pilot)
 
 
