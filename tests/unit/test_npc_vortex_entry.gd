@@ -301,7 +301,8 @@ func _freighter(local: Vector3) -> Character:
 func test_big_ships_wait_for_the_gate_clear_of_each_other() -> void:
 	var places: Array[Vector3] = []
 	for i in 9:
-		var pilot := _freighter(Vector3(900 * i - 1300, 0, 6000 + 400 * (i % 2)))
+		# In turn from the middle, the left and the right.
+		var pilot := _freighter(Vector3([0, -900, 900][i % 3] * (1 + i / 3), 0, 6000 + 400 * (i % 2)))
 		NpcTravel.fly_to_approach(pilot, gate)
 		places.append(_mouth().affine_inverse() * pilot.ai_pilot.current_target())
 		var size := 2.0 * pilot.current_ship.visual_radius()
@@ -310,6 +311,64 @@ func test_big_ships_wait_for_the_gate_clear_of_each_other() -> void:
 	assert_almost_eq(places[0], Vector3(0, 0, NpcTravel.APPROACH_DISTANCE), Vector3.ONE, "the first in the middle")
 	assert_lt(places[1].x, -300.0, "on the side it comes from")
 	assert_gt(places[2].x, 300.0, "and the other")
+
+
+## How near two ships come that set off together, each straight to its place.
+func _passing(from_a: Vector3, to_a: Vector3, from_b: Vector3, to_b: Vector3) -> float:
+	var least := INF
+	for s in range(0, 12000, 10):
+		least = minf(least, from_a.move_toward(to_a, s).distance_to(from_b.move_toward(to_b, s)))
+	for s in 1000:  # Or the one behind catching up as the first brakes.
+		least = minf(least, from_a.lerp(to_a, s / 999.0).distance_to(from_b.lerp(to_b, s / 999.0)))
+	return least
+
+
+## The first to come had the middle place, and the next one beside it: a Starfury from the
+## side flew 21 m past the one waiting on its way (2026-12-25).
+func test_a_ship_does_not_wait_in_the_way_of_another() -> void:
+	var first := _npc(Vector3(6000, 0, 3000))
+	NpcTravel.fly_to_approach(first, gate)
+	var second := _npc(Vector3(300, 0, 9000))
+	NpcTravel.fly_to_approach(second, gate)
+	var place := second.ai_pilot.current_target()
+	var passes := Geometry3D.get_closest_point_to_segment(place, first.current_ship.global_position,
+			first.ai_pilot.current_target())
+	assert_gt(passes.distance_to(place), 100.0)
+
+
+func test_a_ship_does_not_fly_past_one_waiting() -> void:
+	var first := _npc(Vector3(0, 0, 6000))
+	NpcTravel.fly_to_approach(first, gate)
+	var waiting := _npc(Vector3(-300, 0, 6000))
+	NpcTravel.fly_to_approach(waiting, gate)
+	first.ai_pilot.fly_to(_mouth() * Vector3(0, 0, 50000))  # It has gone: the middle is free.
+	var late := _npc(Vector3(-6000, 0, 2000))
+	NpcTravel.fly_to_approach(late, gate)
+	var there := waiting.ai_pilot.current_target()
+	var passes := Geometry3D.get_closest_point_to_segment(there, late.current_ship.global_position,
+			late.ai_pilot.current_target())
+	assert_gt(passes.distance_to(there), 100.0)
+
+
+func test_a_ship_already_beside_another_only_comes_no_nearer() -> void:
+	var other := {"at": Vector3.ZERO, "to": Vector3.ZERO, "gap": 100.0}
+	assert_eq(NpcTravel._way_clear(Vector3(40, 0, 0), Vector3(400, 0, 0), other), 1.0, "away from it")
+	assert_lt(NpcTravel._way_clear(Vector3(40, 0, 0), Vector3(-400, 0, 0), other), 0.1, "through it")
+
+
+## Five from one line: the first crossed its neighbour to the middle and they bumped.
+func test_big_ships_side_by_side_do_not_cross() -> void:
+	var from: Array[Vector3] = []
+	var to: Array[Vector3] = []
+	var size := 0.0
+	for i in 5:
+		var pilot := _freighter(Vector3(600 * i - 1200, 0, 7000 + 200 * i))
+		NpcTravel.fly_to_approach(pilot, gate)
+		from.append(pilot.current_ship.global_position)
+		to.append(pilot.ai_pilot.current_target())
+		size = 2.0 * pilot.current_ship.visual_radius()
+		for j in i:
+			assert_gt(_passing(from[i], to[i], from[j], to[j]), 0.95 * size, "%d and %d" % [i, j])
 
 
 func test_a_fighter_waits_as_near_as_before() -> void:

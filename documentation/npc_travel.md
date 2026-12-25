@@ -39,7 +39,9 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
 - **Origin** (slices 1 and 2), in order:
   - fly to 2 km out on the `VortexMouth`'s +Z. The point is anchored to the gate, which may ride rails. Ships that
     wait together take places 200 m round it, big ones further out by their size (`NpcTravel.free_spot`), and
-    each goes in straight ahead of its own place.
+    each goes in straight ahead of its own place. A ship skips a place whose straight way passes another's place
+    or crosses its way (`_way_clear`); nothing steers round another once under way, so big ships setting off
+    side-on, nose to tail, can still bump.
   - wait there nose to the mouth (`AiPilot.face`), and ask only then: a cargo shuttle needs 10 s to turn and 21 s to
     go in, and the vortex is open for 30 s.
   - ask the gate to open: `RequestJump` in a RepeatUntilSuccess with a 2 s Cooldown, so a recharging gate is

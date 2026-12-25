@@ -42,6 +42,9 @@ const SPOT_RING := 200.0
 const SPOT_GAP := 140.0
 const SPOT_CLEAR := 50.0
 const SPOT_NEAR := 1500.0
+## And a ship takes a place it can fly to without passing one of those, or its place,
+## nearer than this (m), or than touching for big ships.
+const WAY_GAP := 100.0
 ## A trip's time in hyperspace besides the cruise along the beam, s: both gates
 ## opening, the rides, speeding up and braking (measured with a cargo shuttle).
 const CROSSING_TIME := 150.0
@@ -176,10 +179,14 @@ static func approach_local(gate: SpaceObject) -> Vector3:
 ## A place no other ship waits at or flies to, for [param ship]: [param middle], or the
 ## nearest to it on the ring round that, square to [param axis] (system space), so ships
 ## coming in side by side don't cross; that full (big ships have room for four or so), on
-## one twice as wide. All taken: the middle.
+## one twice as wide. Of those free, the first with a clear way to it (_way_clear), or the
+## clearest. All taken: the middle.
+##
+## Only the later ship gives way, as it takes its place: nothing steers round another here.
 static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 	var taken: Array[Vector3] = []
 	var gaps: Array[float] = []  # How far from each of those.
+	var waiting: Array[Dictionary] = []  # Those by the middle: {at, to, gap} for _way_clear.
 	var ring := SPOT_RING
 	var system := System.find_for(ship)
 	# Its own escorts make room for it: beside the middle it would not be on the axis.
@@ -196,8 +203,10 @@ static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 		var gap := maxf(SPOT_GAP, ship.visual_radius() + other.visual_radius() + SPOT_CLEAR)
 		taken.append(at)
 		gaps.append(gap)
-		if gap > ring and at.distance_to(middle) < SPOT_NEAR:
-			ring = gap
+		if at.distance_to(middle) < SPOT_NEAR:
+			ring = maxf(ring, gap)
+			waiting.append({"at": other.global_position, "to": at,
+					"gap": maxf(WAY_GAP, ship.visual_radius() + other.visual_radius())})
 	var side := axis.cross(Vector3.UP if absf(axis.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
 	var spots: Array[Vector3] = [middle]
 	for wide: float in [ring, 2.0 * ring]:
@@ -207,11 +216,42 @@ static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 		round_it.sort_custom(func(a: Vector3, b: Vector3) -> bool:
 				return a.distance_squared_to(ship.global_position) < b.distance_squared_to(ship.global_position))
 		spots.append_array(round_it)
+	var best := middle
+	var clearest := -1.0
 	for spot in spots:
 		# 1 m of play: a place on the ring is just that far from the middle.
-		if range(taken.size()).all(func(i: int) -> bool: return taken[i].distance_to(spot) > gaps[i] - 1.0):
-			return spot
-	return middle
+		if not range(taken.size()).all(func(i: int) -> bool: return taken[i].distance_to(spot) > gaps[i] - 1.0):
+			continue
+		var clear := 1.0
+		for other in waiting:
+			clear = minf(clear, _way_clear(ship.global_position, spot, other))
+		if clear > clearest:
+			best = spot
+			clearest = clear
+	return best
+
+
+## How clear the straight way [param from] a ship [param to] a place is of [param other],
+## which flies from its "at" to its "to": 1 when they stay its "gap" apart, less the nearer
+## they pass. Whenever each gets there, neither passes the other's place; and flying at the
+## same speed they don't meet on the way. A ship already nearer than that only has to come
+## no nearer, or every place would look as bad.
+static func _way_clear(from: Vector3, to: Vector3, other: Dictionary) -> float:
+	var at: Vector3 = other.at
+	var goal: Vector3 = other.to
+	var gap: float = other.gap
+	var by_its := goal.distance_to(Geometry3D.get_closest_point_to_segment(goal, from, to))
+	var by_ours := to.distance_to(Geometry3D.get_closest_point_to_segment(to, at, goal))
+	# Seen from the other: straight until one is there, then straight until both are.
+	var flown := minf(from.distance_to(to), at.distance_to(goal))
+	var turn := from.move_toward(to, flown) - at.move_toward(goal, flown)
+	var start := from - at
+	var meeting := minf(Geometry3D.get_closest_point_to_segment(Vector3.ZERO, start, turn).length(),
+			Geometry3D.get_closest_point_to_segment(Vector3.ZERO, turn, to - goal).length())
+	# The one behind catches up as the first brakes: as if both got there together.
+	meeting = minf(meeting, Geometry3D.get_closest_point_to_segment(Vector3.ZERO, start, to - goal).length())
+	return minf(minf(1.0, by_ours / gap), minf(by_its / maxf(minf(gap, from.distance_to(goal) - 1.0), 1.0),
+			meeting / maxf(minf(gap, start.length() - 1.0), 1.0)))
 
 
 ## Where [param ship] waits in hyperspace for the exit to [param destination]:
