@@ -15,7 +15,7 @@ const CLEARANCE := VortexApproach.MARGIN
 const CORNER_MARGIN := 200.0
 ## A corner's distance from the axis, over the cone's there: from beside the cone the next corner,
 ## an eighth of a turn on, is in sight, and so is the one a quarter turn after that.
-const CORNER_OUT := 1.5
+const CORNER_OUT := 2.0
 
 
 ## How far [param at] is from the cone, metres; 0 inside it.

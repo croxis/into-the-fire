@@ -52,15 +52,15 @@ func test_crossing_within_the_margin_of_the_rim_is_warned_though_the_wall_is_mis
 
 
 func test_the_window_is_taller_than_wide_as_the_mouth() -> void:
-	# Mouth 1324 m across, 1782 m up: 1500 m up is inside, 1500 m across isn't.
-	assert_true(_predict(Vector3(0, 1500, 1000), Vector3(0, 0, -100)).safe)
-	assert_false(_predict(Vector3(1500, 0, 1000), Vector3(0, 0, -100)).safe)
+	# Mouth 2310 m across, 3450 m up: 3000 m up is inside, 3000 m across isn't.
+	assert_true(_predict(Vector3(0, 3000, 1000), Vector3(0, 0, -100)).safe)
+	assert_false(_predict(Vector3(3000, 0, 1000), Vector3(0, 0, -100)).safe)
 
 
 func test_the_window_is_the_mouth_inset_by_radius_and_margin() -> void:
 	var half := VortexApproach.window(hazard, RADIUS)
 	assert_lt(half.x, hazard.mouth_width - RADIUS - VortexApproach.MARGIN + 0.001)
-	assert_gt(half.x, hazard.mouth_width - (RADIUS + VortexApproach.MARGIN) * 1.01)
+	assert_gt(half.x, hazard.mouth_width - (RADIUS + VortexApproach.MARGIN) * 1.02)
 	assert_true(VortexApproach.in_window(hazard, Vector3(0, half.y - 1.0, 0), RADIUS))
 	assert_false(VortexApproach.in_window(hazard, Vector3(0, half.y + 1.0, 0), RADIUS))
 

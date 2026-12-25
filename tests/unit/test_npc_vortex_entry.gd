@@ -147,8 +147,9 @@ func test_from_beside_the_cone_it_goes_round_to_the_front() -> void:
 func test_coming_in_fast_at_the_rim_it_brakes_and_reaims() -> void:
 	# 300 m/s straight at the rim from 6 km out: flown straight on, it dies.
 	var at := Vector3(900, 0, 6000)
-	var velocity := (Vector3(1400, 0, 0) - at).normalized() * 300.0
+	var velocity := (Vector3(2425, 0, 0) - at).normalized() * 300.0
 	var pilot := _npc(at, velocity)
+	_hold_open()
 	var tick := await _open_gate(100)
 	var hazard := drive.jump_point().get_component(VortexHazard) as VortexHazard
 	var mouth := hazard.frame_at(tick)
@@ -217,10 +218,10 @@ func test_drifting_toward_the_rim_it_does_not_go_in() -> void:
 
 func test_behind_the_mouth_it_goes_out_then_forward() -> void:
 	var h := _hazard()
-	var out := AiPilot.vortex_wanted(h, Vector3(1500, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
+	var out := AiPilot.vortex_wanted(h, Vector3(2600, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
 	assert_gt(out.x, 0.0, "away from the cone")
 	assert_almost_eq(out.z, 0.0, 0.01, "not forward yet: the rim is in the way")
-	var round := AiPilot.vortex_wanted(h, Vector3(3500, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
+	var round := AiPilot.vortex_wanted(h, Vector3(6000, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
 	assert_gt(round.z, 0.0, "clear of the rim: forward")
 	assert_almost_eq(round.x, 0.0, 0.01)
 

@@ -39,8 +39,8 @@ close_seconds = 0.88
 
 [node name="Hazard" type="Node3D" parent="." unique_id=1538333520]
 script = ExtResource("5_0km7p")
-mouth_width = 1325.0
-mouth_height = 1780.0
+mouth_width = 2310.0
+mouth_height = 3450.0
 length = 13329.0
 
 [node name="Entrance" type="Node3D" parent="." unique_id=433779296]

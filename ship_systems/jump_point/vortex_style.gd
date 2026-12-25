@@ -5,7 +5,7 @@ extends Node3D
 ## made only on machines that draw (VortexVisual), never on a dedicated server,
 ## and nothing that decides play reads it. Its frame is the jump point's: origin
 ## at the mouth centre, the cone along -Z; draw it over the hazard's cone
-## (VortexHazard: mouth 1325 x 1780 m, 13.3 km long) so pilots see the walls
+## (VortexHazard: mouth 2310 x 3450 m, 13.3 km long) so pilots see the walls
 ## that kill.
 ##
 ## A style scene has an AnimationPlayer with "open" and "close". The jump point's

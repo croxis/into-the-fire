@@ -20,9 +20,9 @@ extends SpaceObjectComponent
 ## doesn't make it out.
 
 ## Radius of the mouth across its X, metres (the gate's vortex fully open).
-@export var mouth_width := 1324.0
+@export var mouth_width := 2310.0
 ## Radius of the mouth along its Y, metres.
-@export var mouth_height := 1782.0
+@export var mouth_height := 3450.0
 ## From the mouth to the cone's point, metres.
 @export var length := 13330.0
 ## How far in from the mouth a ship goes to hyperspace (owner: about 9.5 km).

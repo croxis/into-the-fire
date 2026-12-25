@@ -12,7 +12,7 @@ weapons: `weapons/`. Dumped cargo (`cargo/`, #62): `documentation/dumped_cargo.m
   capital's own look and sound) and `VortexTimeline` extend it.
 - The vortex is its own object: `jump_point/jump_point.tscn` (`b5:jump_point`, in the system spawner's list), a
   `SpaceObject` that stays where it opened (or rides its gate's rails), `takes_fire` false. Origin = mouth centre; the cone runs along -Z
-  (13.3 km, mouth 1325 x 1780 m radii: the gate's vortex fully open).
+  (13.3 km, mouth 2310 x 3450 m radii: the gate's vortex fully open).
 - On rails, `VortexLook` (shrinking ships in a vortex): `jump_point/CLAUDE.md`.
 - Vortex styles (owner, 2026-12-05): each client's look (`graphics/vortex_style`, a `vortex_style` content ID,
   options menu), a `VortexStyle` scene in `jump_point/styles/` made by `VortexVisual` on drawing machines only.

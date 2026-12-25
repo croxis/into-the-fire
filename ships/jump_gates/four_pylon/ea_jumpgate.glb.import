@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d0ktafc687puh"
-path="res://.godot/imported/JumppointBlue5.gltf-35e3487023722b6ca405f6a8d9695351.scn"
+uid="uid://dom16lnr63kio"
+path="res://.godot/imported/ea_jumpgate.glb-25a41df97b6aa82d88288a3b697276f3.scn"
 
 [deps]
 
-source_file="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf"
-dest_files=["res://.godot/imported/JumppointBlue5.gltf-35e3487023722b6ca405f6a8d9695351.scn"]
+source_file="res://ships/jump_gates/four_pylon/ea_jumpgate.glb"
+dest_files=["res://.godot/imported/ea_jumpgate.glb-25a41df97b6aa82d88288a3b697276f3.scn"]
 
 [params]
 
@@ -17,6 +17,7 @@ nodes/root_type=""
 nodes/root_name=""
 nodes/root_script=null
 mesh_library/use_node_names_as_mesh_names=false
+mesh_library/create_categories_from_hierarchy=false
 array_mesh/deduplicate_surfaces=true
 nodes/apply_root_scale=true
 nodes/root_scale=1.0

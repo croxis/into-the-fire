@@ -59,7 +59,6 @@ func test_the_vortex_is_no_longer_the_gates() -> void:
 		var a := animation.get_animation(name)
 		for t in a.get_track_count():
 			assert_false(String(a.track_get_path(t)).contains("VortexOut"), "%s: %s" % [name, a.track_get_path(t)])
-	assert_false((gate.get_node("1/VortexOut") as Node3D).visible)
 
 
 func test_the_vortex_opens_when_the_flashes_end() -> void:
@@ -101,10 +100,30 @@ func test_the_vortex_sits_at_the_gates_mouth() -> void:
 	assert_almost_eq(absf(point.global_basis.y.dot(gate.global_basis.z)), 1.0, 0.0001)
 
 
-func test_the_vortex_mouth_is_where_the_gates_vortex_opened() -> void:
-	# The old VortexOut, fully open, ended 13.3 km from its tip at gate (-7875, 90.7, 163.9).
+func test_the_model_is_10_82_km_long_along_the_mouths_axis() -> void:
+	var box := _model_bounds()
+	assert_almost_eq(box.size.x, 10820.0, 1.0)
+	assert_almost_eq(box.get_center(), Vector3.ZERO, Vector3.ONE * 1.0, "the axis runs through the gate")
 	var mouth: Node3D = drive.get_node(drive.vortex_at)
-	assert_almost_eq(mouth.position, Vector3(5453.7, 90.7, 163.9), Vector3.ONE * 1.0)
+	assert_between(mouth.position.x - box.end.x, 0.0, 300.0, "the vortex opens just past its end")
+
+
+func test_the_vortex_fills_the_gate_and_stays_inside_its_pylons() -> void:
+	var box := _model_bounds()
+	var hazard: VortexHazard = _open().get_component(VortexHazard)
+	# Up the gate is the vortex's X, level across it (the gate's Z) its Y.
+	assert_between(hazard.mouth_width / (box.size.y / 2.0), 0.8, 1.0)
+	assert_between(hazard.mouth_height / (box.size.z / 2.0), 0.8, 1.0)
+
+
+func _model_bounds() -> AABB:
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in gate.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		var b := gate.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
 
 
 func test_its_vortex_is_its_sides() -> void:

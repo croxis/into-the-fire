@@ -1,12 +1,6 @@
 [gd_scene format=3 uid="uid://b7au7mgro1f5g"]
 
-[ext_resource type="PackedScene" uid="uid://d0ktafc687puh" path="res://ships/jump_gates/four_pylon/JumppointBlue5.gltf" id="1_dr4yx"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_vortex.tres" id="2_5f5s0"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_blue_metal.tres" id="2_bqsr2"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_grey_metal.tres" id="3_fu361"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_yellow_glow.tres" id="4_nvcva"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_red_metal.tres" id="5_7exhk"]
-[ext_resource type="Material" path="res://ships/jump_gates/four_pylon/gate_panel.tres" id="6_ac6j5"]
+[ext_resource type="PackedScene" uid="uid://dom16lnr63kio" path="res://ships/jump_gates/four_pylon/ea_jumpgate.glb" id="1_dr4yx"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_flash.tres" id="8_fu361"]
 [ext_resource type="Material" path="res://ships/jump_gates/four_pylon/jump_washout.tres" id="9_washo"]
 [ext_resource type="AudioStream" uid="uid://dflecegdfemww" path="res://sfx/jump1.wav" id="10_7exhk"]
@@ -16,11 +10,6 @@
 [ext_resource type="Script" uid="uid://s1v4lqxegqm" path="res://ui/reducible_flash_light.gd" id="rfl_1"]
 [ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
 [ext_resource type="Script" uid="uid://coa2f21nfc5pp" path="res://ship_systems/jump_drive/vortex_forming.gd" id="vf_script"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syh0j"]
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0, 0, 0, 1)
 
 [sub_resource type="Animation" id="Animation_s5apy"]
 length = 0.88
@@ -145,7 +134,7 @@ tracks/0/keys = {
 "times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
 "transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(5.8, 0, -5.4), Vector3(5.8, 0, -5.4), Vector3(0.9, 0, -5.4), Vector3(0.9, 0, -5.4), Vector3(-4.1, 0, -5.4), Vector3(-4.1, 0, -5.4), Vector3(-9.1, 0, -5.4), Vector3(-9.1, 0, -5.4), Vector3(-14, 0, -5.4), Vector3(-14, 0, -5.4), Vector3(-14.5, 0, -3.6), Vector3(-15, 0, 0)]
+"values": [Vector3(5.8, 0, -10.46), Vector3(5.8, 0, -10.46), Vector3(0.9, 0, -10.46), Vector3(0.9, 0, -10.46), Vector3(-4.1, 0, -10.46), Vector3(-4.1, 0, -10.46), Vector3(-9.1, 0, -10.46), Vector3(-9.1, 0, -10.46), Vector3(-14, 0, -10.46), Vector3(-14, 0, -10.46), Vector3(-14.5, 0, -6.9733), Vector3(-15, 0, 0)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -157,7 +146,7 @@ tracks/1/keys = {
 "times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
 "transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(5.8, 0, 5.4), Vector3(5.8, 0, 5.4), Vector3(0.9, 0, 5.4), Vector3(0.9, 0, 5.4), Vector3(-4.1, 0, 5.4), Vector3(-4.1, 0, 5.4), Vector3(-9.1, 0, 5.4), Vector3(-9.1, 0, 5.4), Vector3(-14, 0, 5.4), Vector3(-14, 0, 5.4), Vector3(-14.5, 0, 3.6), Vector3(-15, 0, 0)]
+"values": [Vector3(5.8, 0, 10.46), Vector3(5.8, 0, 10.46), Vector3(0.9, 0, 10.46), Vector3(0.9, 0, 10.46), Vector3(-4.1, 0, 10.46), Vector3(-4.1, 0, 10.46), Vector3(-9.1, 0, 10.46), Vector3(-9.1, 0, 10.46), Vector3(-14, 0, 10.46), Vector3(-14, 0, 10.46), Vector3(-14.5, 0, 6.9733), Vector3(-15, 0, 0)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -169,7 +158,7 @@ tracks/2/keys = {
 "times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
 "transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(5.8, 4.4, 0), Vector3(5.8, 4.4, 0), Vector3(0.9, 4.4, 0), Vector3(0.9, 4.4, 0), Vector3(-4.1, 4.4, 0), Vector3(-4.1, 4.4, 0), Vector3(-9.1, 4.4, 0), Vector3(-9.1, 4.4, 0), Vector3(-14, 4.4, 0), Vector3(-14, 4.4, 0), Vector3(-14.5, 2.9, 0), Vector3(-15, 0, 0)]
+"values": [Vector3(5.8, 7.675, 0), Vector3(5.8, 7.675, 0), Vector3(0.9, 7.675, 0), Vector3(0.9, 7.675, 0), Vector3(-4.1, 7.675, 0), Vector3(-4.1, 7.675, 0), Vector3(-9.1, 7.675, 0), Vector3(-9.1, 7.675, 0), Vector3(-14, 7.675, 0), Vector3(-14, 7.675, 0), Vector3(-14.5, 5.0585, 0), Vector3(-15, 0, 0)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -181,7 +170,7 @@ tracks/3/keys = {
 "times": PackedFloat64Array(0, 0.83, 0.84, 0.99, 1, 1.15, 1.16, 1.31, 1.32, 1.76, 1.96, 2.2),
 "transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(5.8, -4.4, 0), Vector3(5.8, -4.4, 0), Vector3(0.9, -4.4, 0), Vector3(0.9, -4.4, 0), Vector3(-4.1, -4.4, 0), Vector3(-4.1, -4.4, 0), Vector3(-9.1, -4.4, 0), Vector3(-9.1, -4.4, 0), Vector3(-14, -4.4, 0), Vector3(-14, -4.4, 0), Vector3(-14.5, -2.9, 0), Vector3(-15, 0, 0)]
+"values": [Vector3(5.8, -7.675, 0), Vector3(5.8, -7.675, 0), Vector3(0.9, -7.675, 0), Vector3(0.9, -7.675, 0), Vector3(-4.1, -7.675, 0), Vector3(-4.1, -7.675, 0), Vector3(-9.1, -7.675, 0), Vector3(-9.1, -7.675, 0), Vector3(-14, -7.675, 0), Vector3(-14, -7.675, 0), Vector3(-14.5, -5.0585, 0), Vector3(-15, 0, 0)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -278,29 +267,29 @@ tracks/11/keys = {
 "transitions": PackedFloat64Array(1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [{
-"x": 1719.0,
-"y": 90.7,
-"z": 232.0
+"x": 1842.2,
+"y": 0.0,
+"z": 0.0
 }, {
-"x": 163.0,
-"y": 90.7,
-"z": 232.0
+"x": 286.2,
+"y": 0.0,
+"z": 0.0
 }, {
-"x": -1425.0,
-"y": 90.7,
-"z": 232.0
+"x": -1301.8,
+"y": 0.0,
+"z": 0.0
 }, {
-"x": -3013.0,
-"y": 90.7,
-"z": 232.0
+"x": -2889.8,
+"y": 0.0,
+"z": 0.0
 }, {
-"x": -4569.0,
-"y": 90.7,
-"z": 232.0
+"x": -4445.8,
+"y": 0.0,
+"z": 0.0
 }, {
-"x": -4887.0,
-"y": 90.7,
-"z": 232.0
+"x": -4763.8,
+"y": 0.0,
+"z": 0.0
 }]
 }
 tracks/12/type = "value"
@@ -378,66 +367,38 @@ properties/3/replication_mode = 2
 [node name="JumpGate" unique_id=1837560892 instance=ExtResource("1_space_object")]
 freeze = true
 
-[node name="1" parent="." unique_id=1860874259 instance=ExtResource("1_dr4yx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2755903973962415, 0, 2.486781792080446)
-
-[node name="BlackPlane" parent="1" index="0" unique_id=1274450415]
-visible = false
-
-[node name="Jumpgate" parent="1" index="1" unique_id=2057810183]
-surface_material_override/0 = ExtResource("2_bqsr2")
-surface_material_override/1 = ExtResource("3_fu361")
-surface_material_override/2 = ExtResource("4_nvcva")
-surface_material_override/3 = ExtResource("5_7exhk")
-surface_material_override/4 = ExtResource("6_ac6j5")
-
-[node name="LightArray1" parent="1" index="2" unique_id=156007820]
-transform = Transform3D(2.0449518475600635e-12, 3.5964251211049063e-05, -317.57394409179483, -3.5964251211049063e-05, -317.5739440917928, -3.5964251211049063e-05, -317.57394409179483, 3.5964251211049063e-05, 2.0278865865577506e-12, -1.0046642e-07, 0, -1.3603725)
-
-[node name="Plane" parent="1" index="4" unique_id=1776744562]
-visible = false
-
-[node name="RedGlow" parent="1" index="5" unique_id=1381104792]
-visible = false
-
-[node name="VortexOut" parent="1" index="6" unique_id=1685170414]
-transform = Transform3D(0.0013383256, 0, 0, 0, 1.0530117292095568e-19, -0.001277516, 0, 0.0017196987, 7.822529486671813e-20, -7873.041, 90.70440673828124, 161.4334)
-visible = false
-surface_material_override/0 = ExtResource("2_5f5s0")
-surface_material_override/1 = SubResource("StandardMaterial3D_syh0j")
-
-[node name="VortexOutMatRotObj" parent="1" index="7" unique_id=531218654]
-transform = Transform3D(763.67566, 0, 0, 0, 33.3112986263961, -762.9487378489011, 0, 762.9487378489011, 33.3112986263961, -23.174995, 0, 0)
+[node name="Model" parent="." unique_id=1860874259 instance=ExtResource("1_dr4yx")]
+transform = Transform3D(0, 0, 3.1535, 0, 3.1535, 0, -3.1535, 0, 0, -3.693, -0.932, 0)
 
 [node name="JumpPointAnimation" type="AnimationPlayer" parent="." unique_id=956561124]
 libraries/ = SubResource("AnimationLibrary_0q8hg")
 
 [node name="Flashes" type="Node3D" parent="." unique_id=248245566]
-transform = Transform3D(317.574, 0, 0, 0, 317.574, 0, 0, 0, 317.574, -123.24, 90.7, 232.04)
+transform = Transform3D(317.574, 0, 0, 0, 317.574, 0, 0, 0, 317.574, 0, 0, 0)
 
 [node name="PylonFlash1" type="MeshInstance3D" parent="Flashes" unique_id=1347466826]
-transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 0, -5.4)
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 0, -10.46)
 material_override = ExtResource("8_fu361")
 extra_cull_margin = 4.0
 instance_shader_parameters/intensity = 0.0
 mesh = SubResource("QuadMesh_7exhk")
 
 [node name="PylonFlash2" type="MeshInstance3D" parent="Flashes" unique_id=1856941253]
-transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 0, 5.4)
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 0, 10.46)
 material_override = ExtResource("8_fu361")
 extra_cull_margin = 4.0
 instance_shader_parameters/intensity = 0.0
 mesh = SubResource("QuadMesh_ac6j5")
 
 [node name="PylonFlash3" type="MeshInstance3D" parent="Flashes" unique_id=1571668842]
-transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 4.4, 0)
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, 7.675, 0)
 material_override = ExtResource("8_fu361")
 extra_cull_margin = 4.0
 instance_shader_parameters/intensity = 0.0
 mesh = SubResource("QuadMesh_bw7s2")
 
 [node name="PylonFlash4" type="MeshInstance3D" parent="Flashes" unique_id=366255442]
-transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, -4.4, 0)
+transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 15, -7.675, 0)
 material_override = ExtResource("8_fu361")
 extra_cull_margin = 4.0
 instance_shader_parameters/intensity = 0.0
@@ -459,7 +420,7 @@ instance_shader_parameters/intensity = 0.0
 mesh = SubResource("QuadMesh_yptvf")
 
 [node name="BurstLight" type="OmniLight3D" parent="." unique_id=443980519]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4887, 90.7, 232)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4763.8, 0, 0)
 light_color = Color(1, 0.9411765, 0.93333334, 1)
 light_energy = 0.0
 omni_range = 20000.0
@@ -467,7 +428,7 @@ omni_attenuation = 0.0
 script = ExtResource("rfl_1")
 
 [node name="Sound" type="AudioStreamPlayer3D" parent="." unique_id=568462526]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -123.24, 90.7, 232.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 stream = ExtResource("10_7exhk")
 attenuation_model = 3
 max_distance = 50000.0
@@ -477,7 +438,7 @@ attenuation_filter_db = 0.0
 replication_config = SubResource("SceneReplicationConfig_gate")
 
 [node name="VortexMouth" type="Marker3D" parent="." unique_id=725114309]
-transform = Transform3D(0, 0, 1, 1, 0, 0, 0, 1, 0, 5454.160336863955, 90.70440673828124, 163.92018179208046)
+transform = Transform3D(0, 0, 1, 1, 0, 0, 0, 1, 0, 5577, 0, 0)
 
 [node name="JumpDrive" type="Node3D" parent="." unique_id=1960482175]
 script = ExtResource("jd_script")
@@ -495,5 +456,3 @@ script = ExtResource("gc_script")
 
 [node name="OrbitRails" type="Node3D" parent="." unique_id=948847263]
 script = ExtResource("16_36fpj")
-
-[editable path="1"]

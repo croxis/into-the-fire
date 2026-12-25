@@ -58,7 +58,7 @@ entry_material = ExtResource("2_entry")
 exit_material = ExtResource("3_exit")
 
 [node name="Ring" type="MeshInstance3D" parent="." unique_id=1927227031]
-transform = Transform3D(1325, 0, 0, 0, 1780, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(2310, 0, 0, 0, 3450, 0, 0, 0, 1, 0, 0, 0)
 extra_cull_margin = 2000.0
 instance_shader_parameters/intensity = 0.0
 instance_shader_parameters/ring_radius = 0.0

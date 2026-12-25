@@ -131,7 +131,7 @@ func test_testbox_puts_babylon_5_and_the_gate_on_rails() -> void:
 	assert_true(station.on_rails())
 	assert_true(gate.on_rails())
 	assert_almost_eq(station.global_position.distance_to(gate.global_position), 50000.0, 5.0)
-	var mouth := gate.global_transform * Vector3(5453.7, 90.7, 163.9)
+	var mouth := (gate.get_node("VortexMouth") as Node3D).global_position
 	assert_almost_eq(mouth.distance_to(station.global_position), 44546.0, 1000.0, "its mouth faces B5")
 
 
