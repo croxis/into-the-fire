@@ -22,6 +22,10 @@ func before_each() -> void:
 	for ship in hyperspace.get_ships():
 		if ship.faction and ship.faction.resource_name == "Raiders":
 			carrier = ship
+	# Without a commander's order (CommanderProwl), near a beacon.
+	carrier.faction.doctrine = carrier.faction.doctrine.duplicate()
+	carrier.faction.doctrine.raid_fighters = 0
+	carrier.place(Transform3D(carrier.global_basis, Vector3(13092, 12006, -2911)))
 	sol = galaxy.zones.system_for_content(&"b5:sol_system").hyperspace_point
 
 

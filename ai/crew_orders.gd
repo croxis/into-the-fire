@@ -11,7 +11,8 @@ extends RefCounted
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel);
 ## HYPERSPACE_PATROL and REINFORCE as PATROL, each flown by its own tree
 ## (HyperspacePatrol, CommanderReinforce); CARGO_RUN (assigned) for a station's
-## NPC pilots (CargoRun); ESCORT for the air group's pilots picked for it (EscortDuty); RAID and SCOUT the same (RaidDuty, CommanderRaid). A character holds at most one
+## NPC pilots (CargoRun); ESCORT for the air group's pilots picked for it (EscortDuty); RAID and SCOUT the same (RaidDuty, CommanderRaid). HOLD_STATION (assigned) for a carrier's helm is flown by
+## KeepOffBeacons (CommanderProwl), not taken here. A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
 

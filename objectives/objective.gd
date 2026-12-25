@@ -36,6 +36,7 @@ enum Type {
 	ESCORT,
 	RAID,
 	SCOUT,
+	HOLD_STATION,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).

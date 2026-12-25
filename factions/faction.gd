@@ -57,6 +57,10 @@ var system_threats := {}
 ## Server only: the hostile small craft this faction remembers in hyperspace: ship ID ->
 ## when it was last seen, seconds (ThreatMemory, which alone changes it).
 var hyperspace_threats := {}
+## Server, a top faction that raids: when it last saw a cargo ship on its way to each raiding
+## place, and when a carrier of its own last was there (CommanderProwl), ticks by the place's key. Not saved.
+var cargo_seen := {}
+var prowled := {}
 ## Server only: other sides' markets as this side last saw them, a top-level
 ## faction's: station ID -> Market.offers (MarketMemory, which alone changes it).
 var market_memory := {}

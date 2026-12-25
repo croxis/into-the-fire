@@ -54,10 +54,17 @@ func connect_nearest(beacons: Array[SpaceObject], k := LINKS) -> void:
 
 ## How far [param at] is from the middle of the nearest beam, metres; INF with none.
 func distance_from(at: Vector3) -> float:
-	var out := INF
+	return at.distance_to(nearest_point(at))
+
+
+## The point nearest [param at] on the middle of a beam; Vector3.INF with none.
+func nearest_point(at: Vector3) -> Vector3:
+	var out := Vector3.INF
 	for beam in _beams:
 		if is_instance_valid(beam[0]) and is_instance_valid(beam[1]):
-			out = minf(out, at.distance_to(_nearest(beam, at)))
+			var point := _nearest(beam, at)
+			if at.distance_squared_to(point) < at.distance_squared_to(out):
+				out = point
 	return out
 
 

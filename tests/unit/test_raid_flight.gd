@@ -10,13 +10,15 @@ const SHUTTLE := &"b5:ea_shuttle_cargo"
 const WATER := &"b5:water"
 const SOL := Vector3(10_000, 2000, -5000)
 const RAN := SOL + Vector3(180_000, 0, 240_000)
+## Another place Sol is joined to: Proxima's distance, so shuttles never get to their cruise.
+const NEAR := SOL + Vector3(-76_440, 0, -101_920)
 
 var galaxy: Galaxy
 var hyperspace: System
 var raiders: Faction
 var ea: Faction
 var carrier: Ship
-var way := (RAN - SOL).normalized()
+var way := (RAN - SOL).normalized()  # Out along the beam the raid waits beside.
 var _saved_tick := 0
 var _tick := 0
 var _destroyed: Array[String] = []
@@ -38,6 +40,7 @@ func before_each() -> void:
 	raiders.doctrine.retreat_when_hull_percent = 0.25
 	_system("Sol", SOL)
 	_system("Ran", RAN)
+	_system("Near", NEAR)
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)
 	galaxy.zones.add_system(hyperspace)
 	NavBeacons.place_all(galaxy)
@@ -45,7 +48,7 @@ func before_each() -> void:
 	carrier.ship_id = galaxy.ids.next_ship()
 	carrier.name = "Carrier"
 	hyperspace.add_ship(carrier)
-	carrier.place(Transform3D(Basis(), SOL + way * 17_700.0 + Vector3.UP * 3300.0))
+	carrier.place(Transform3D(Basis(), SOL + way * 50_000.0 + Vector3.UP * 3300.0))
 	carrier.faction_id = raiders.faction_id
 	for seat in ["Bridge", "Helm", "DeckControl"]:
 		var who := carrier.spawn_crew(Character.pilot_data(seat, raiders.faction_id, 3, galaxy.ids.next_pilot()))
@@ -86,13 +89,13 @@ func _fly(seconds: float, per_frame := 10) -> void:
 
 ## A loaded cargo shuttle [param out] metres from Sol's beacon, flown there by an NPC, as fast
 ## as one that has begun to brake.
-func _shuttle(out: float) -> Ship:
+func _shuttle(out: float, speed := 1350.0) -> Ship:
 	var s: Ship = Content.instantiate(SHUTTLE)
 	s.ship_id = galaxy.ids.next_ship()
 	s.name = "Shuttle"
 	hyperspace.add_ship(s)
 	s.place(Transform3D(Basis.looking_at(-way), SOL + way * out))
-	s.linear_velocity = -way * minf(1350.0, sqrt(2.0 * 5.9 * out))
+	s.linear_velocity = -way * minf(speed, sqrt(2.0 * RaidDuty.PREY_BRAKES * out))
 	s.faction_id = ea.faction_id
 	s.cargo.add(WATER, 300)
 	s.destroyed.connect(func(o: SpaceObject) -> void: _destroyed.append(String(o.name)))
@@ -110,6 +113,18 @@ func _raiders_aboard() -> int:
 
 
 func test_a_raid_from_launch_to_landing() -> void:
+	await _raid(260_000.0, 1350.0)
+
+
+func test_a_raid_on_a_beam_so_short_the_shuttle_never_cruises() -> void:
+	# As from Sol to Proxima: less than three minutes from gate to gate.
+	way = (NEAR - SOL).normalized()
+	carrier.place(Transform3D(Basis(), SOL + way * 50_000.0 + Vector3.UP * 3300.0))
+	await _raid(125_000.0, 800.0)
+
+
+## A shuttle [param out] metres from Sol's beacon, going at [param speed], is raided.
+func _raid(out: float, speed: float) -> void:
 	# The scout at its post already: its way out takes minutes.
 	await _fly(2.0)
 	var scout := CommanderRaid.order_of(galaxy, raiders, Objective.Type.SCOUT)
@@ -120,7 +135,7 @@ func test_a_raid_from_launch_to_landing() -> void:
 	assert_eq(watcher.is_capital, false, "the scout is out")
 	watcher.place(Transform3D(Basis(), scout.params.position))
 	watcher.linear_velocity = Vector3.ZERO
-	var shuttle := _shuttle(260_000.0)
+	var shuttle := _shuttle(out, speed)
 	var id := shuttle.ship_id
 	var raid: Objective = null
 	var hull := 200
@@ -129,8 +144,11 @@ func test_a_raid_from_launch_to_landing() -> void:
 		# Trees tick once a frame: at ten ticks to one the carrier launches three times too
 		# slowly, and a pilot aims by where its ship was at the last frame.
 		var per_frame := 4
-		if is_instance_valid(shuttle) and shuttle.global_position.distance_to(SOL) < 75_000.0 \
-				and not (raid and raid.params.has("ended")):
+		if raid and raid.params.has("ended"):
+			# Over: only the homecoming is left, and it takes minutes of game time (a
+			# wall-clock cap in CI cut it short at 4 ticks a frame).
+			per_frame = 10
+		elif is_instance_valid(shuttle) and shuttle.global_position.distance_to(SOL) < 75_000.0:
 			per_frame = 1
 		await _fly(1.0, per_frame)
 		if raid == null:
@@ -152,5 +170,5 @@ func test_a_raid_from_launch_to_landing() -> void:
 	# How far they get before the gate varies with the smallest change (hull 32 to 61 of 200
 	# seen): not destroyed, and at least half shot away, when it starts to drop cargo.
 	assert_between(hull, 1, 100)
-	assert_gte(_raiders_aboard(), 3, "all three home; the scout has 240 km to come")
+	assert_gte(_raiders_aboard(), 3, "all three home; the scout stays out")
 

@@ -31,11 +31,18 @@ const HEAVY_LOSSES := 2
 ## shoot, and it is at the gate before they have caught up.
 const FASTER_BY := 120.0
 const NEAR := 3000.0
-## How hard cargo ships brake for a beacon, m/s² (cargo shuttles on servers: 5.7 to 7, so
-## the guess can be 5 km out), and how much too early they start to run, m:
-## late, it is gone; early, they coast a while (must_burn).
-const PREY_BRAKES := 6.7
+## How cargo ships fly along the beam (course), measured of cargo shuttles: out of the
+## gate they speed up this hard, m/s², to this speed, m/s, and brake for the next beacon
+## this hard, evenly, to stop there.
+const PREY_SPEEDS_UP := 9.0
+const PREY_CRUISES := 1350.0
+const PREY_BRAKES := 5.9
+## How much too early they start to run, m: late, it is gone; early, they coast a while (must_burn).
 const EARLY := 3000.0
+## Nearly as fast as the prey (within this, m/s) and this near it, m, they keep their speed
+## though nobody sees it (keeps_pace).
+const PACE := 250.0
+const BESIDE := 10_000.0
 ## Its distance when it is only FASTER_BY faster, m: from there the fight closes in.
 const LEAD := 2000.0
 ## Within this of level with where it is going, a pilot leaves the beam (fly_along), m.
@@ -160,27 +167,67 @@ static func comes_up(ship: Ship, at: Vector3, velocity: Vector3) -> bool:
 	return ship.global_position.distance_to(at) > NEAR and closing_on(ship, at, velocity) > FASTER_BY
 
 
+## Whether [param ship] is already beside a prey at [param at] and about as fast ([param
+## velocity]): with it out of sight for a moment, it keeps its speed. Back at its waiting place
+## it would never catch up again.
+static func keeps_pace(ship: Ship, at: Vector3, velocity: Vector3) -> bool:
+	return ship.global_position.distance_to(at) <= BESIDE and (ship.linear_velocity - velocity).length() <= PACE \
+			and ship.linear_velocity.length() > PACE
+
+
 ## Where [param order]'s prey should be by now and how fast it goes, from where its side
-## last saw it: {"at", "velocity"}. The scout sees it minutes before the raid can, and it
-## cruises on, then brakes for the beacon (PREY_BRAKES). Only a guess: a player may not.
+## last saw it: {"at", "velocity"}. The scout sees it minutes before the raid can. Only a
+## guess (course): a player may fly otherwise.
 static func expected(order: Objective) -> Dictionary:
 	var out: Vector3 = order.params.out
 	var from: Vector3 = order.params.get("seen_at", order.params.position)
 	var along: float = (from - order.params.beacon).dot(out)
-	var speed: float = order.params.get("seen_speed", 0.0)
+	var speed := maxf(order.params.get("seen_speed", 0.0), 1.0)  # As course takes it.
 	var t := (NetworkTime.tick - int(order.params.seen)) / 60.0
-	var cruise := maxf(along - speed * speed / (2.0 * PREY_BRAKES), 0.0)
-	if speed * t <= cruise:
-		along -= speed * t
-	else:
-		t -= cruise / maxf(speed, 1.0)
-		along -= cruise
-		# Braking to a stop at the beacon, from here.
-		var brake := speed * speed / (2.0 * maxf(along, 1.0))
-		t = minf(t, speed / maxf(brake, 0.01))
-		along -= speed * t - brake * t * t / 2.0
-		speed -= brake * t
+	for phase in course(along, speed):
+		var dt := minf(t, phase.x)
+		along -= speed * dt + phase.y * dt * dt / 2.0
+		speed += phase.y * dt
+		t -= dt
 	return {"at": order.params.beacon + out * along, "velocity": -out * speed}
+
+
+## How a cargo ship [param along] metres from its beacon, going there at [param speed], flies
+## the rest: up to its cruise, on at that, then braking to stop there. In order, each
+## Vector2(seconds, acceleration); on a short beam it brakes before it has got to its cruise.
+static func course(along: float, speed: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	along = maxf(along, 1.0)
+	speed = maxf(speed, 1.0)
+	if speed * speed < 2.0 * PREY_BRAKES * along:
+		# Where it must brake, if it speeds up until then.
+		var top := sqrt(speed * speed + 2.0 * PREY_SPEEDS_UP * (2.0 * PREY_BRAKES * along - speed * speed)
+				/ (2.0 * (PREY_SPEEDS_UP + PREY_BRAKES)))
+		top = minf(top, maxf(PREY_CRUISES, speed))
+		out.append(Vector2((top - speed) / PREY_SPEEDS_UP, PREY_SPEEDS_UP))
+		along -= (top * top - speed * speed) / (2.0 * PREY_SPEEDS_UP)
+		speed = top
+		var cruise := maxf(along - speed * speed / (2.0 * PREY_BRAKES), 0.0)
+		out.append(Vector2(cruise / speed, 0.0))
+		along -= cruise
+	out.append(Vector2(2.0 * along / speed, -speed * speed / (2.0 * along)))
+	return out
+
+
+## How long until a cargo ship [param along] metres from its beacon, going there at
+## [param speed], is [param to] metres from it, s (course).
+static func seconds_until(along: float, speed: float, to: float) -> float:
+	var t := 0.0
+	for phase in course(along, speed):
+		var flown := speed * phase.x + phase.y * phase.x * phase.x / 2.0
+		var left := along - to
+		if left <= flown:
+			return t + (left / speed if phase.y == 0.0 \
+					else (sqrt(maxf(speed * speed + 2.0 * phase.y * left, 0.0)) - speed) / phase.y)
+		t += phase.x
+		along -= flown
+		speed += phase.y * phase.x
+	return t
 
 
 static func _armed_near(character: Character, galaxy: Galaxy, prey: Ship, current: Ship) -> Ship:
@@ -242,7 +289,7 @@ static func damage_coming(target: Ship, side: Faction) -> float:
 # Its end -----------------------------------------------------------------------
 
 ## Whether [param order] is over. Once found so (finish), it stays so. A SCOUT order is when
-## its commander calls it home, or its carrier is gone.
+## its commander calls it home, a player takes command, or its carrier is gone.
 static func is_over(galaxy: Galaxy, order: Objective) -> bool:
 	return order.is_closed() or order.params.has("ended") or why_over(galaxy, order) != ""
 
@@ -252,7 +299,8 @@ static func why_over(galaxy: Galaxy, order: Objective) -> String:
 	if home_of(galaxy, order) == null:
 		return "carrier is gone"
 	if order.type == Objective.Type.SCOUT:
-		return ""
+		# Nobody would call it home any more.
+		return "carrier has a player in command" if CommanderRaid.player_commands(home_of(galaxy, order)) else ""
 	if NetworkTime.tick - int(order.params.since) > LONGEST_TICKS:
 		return "time is up"  # Whatever it sees: one that never ended would block all later ones.
 	if _losses(order) >= HEAVY_LOSSES:

@@ -7,7 +7,9 @@ extends BTAction
 ## at (BeaconRoute.arrival_range), and moves out if it is. A ship that launches
 ## inside that distance never crosses it inward, so its own exit stayed shut.
 ##
-## Nothing is saved: after a restart it stays where the save put the ship.
+## Its commander may say where (a HOLD_STATION order, CommanderProwl).
+##
+## Nothing else is saved: after a restart it stays where the save put the ship.
 ## Fails for any other ship, so the rest of the pilot's tree runs.
 
 ## 18 km from a beacon whose gate opens at 15 km: a third of the current there
@@ -35,6 +37,9 @@ func _tick(_delta: float) -> Status:
 	var at := pilot.station()
 	if not _seated or not at.is_finite():  # Not a place kept from an earlier time at the helm.
 		at = ship.global_position
+	var ordered := CommanderProwl.station_for(ship.galaxy, character)
+	if ordered.is_finite():
+		at = ordered
 	var clear := clear_of_beacons(at, system)
 	if clear != pilot.station():
 		pilot.keep_station(clear)

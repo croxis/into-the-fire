@@ -108,7 +108,8 @@ character (`ZoneTransfer`), so only plain blackboard data survives. Tests: `test
 
 ## Raids on the beam
 
-`commander_raid.gd`, `raid_duty.gd`, `tasks/raid/`: `documentation/raids.md`. When the fight tree has a target the
+`commander_prowl.gd` (where the carrier waits and hides), `commander_raid.gd`, `raid_duty.gd`, `tasks/raid/`:
+`documentation/raids.md`. When the fight tree has a target the
 order's tree doesn't tick, so `RaidDuty.target_for` must give none once a raid is over.
 
 ## Trees

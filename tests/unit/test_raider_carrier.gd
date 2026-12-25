@@ -301,13 +301,14 @@ func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
 	for i in 4:
 		var console := ship.get_node_or_null("Consoles/Turret%d" % (i + 1)) as Console
 		assert_true(console != null and console.occupant != null, "a gunner at turret %d" % (i + 1))
+	# Where Io's ore comes in (owner, 2026-12-25; CommanderProwl).
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system").hyperspace_point
-	var ran := galaxy.zones.system_for_content(&"b5:ran").hyperspace_point
-	var beam := (ran - sol).normalized()
-	var from_sol := ship.global_position - sol
-	assert_between((from_sol - beam * from_sol.dot(beam)).length(), 3000.0, 3674.0, "out of sight of the beam, but it feels it")
+	var proxima := galaxy.zones.system_for_content(&"b5:proxima").hyperspace_point
+	var beam := (sol - proxima).normalized()
+	var from_proxima := ship.global_position - proxima
+	assert_between((from_proxima - beam * from_proxima.dot(beam)).length(), 3000.0, 3674.0, "out of sight of the beam, but it feels it")
 	# Out of the 15 km the gate opens at, or its own ships could never open it (owner, 2026-12-22; test_keep_station.gd).
-	assert_almost_eq(from_sol.length(), 18_000.0, 50.0)
+	assert_almost_eq(from_proxima.dot(beam), CommanderRaid.STRIKE, 50.0)
 	assert_not_null((ship.get_node("Consoles/Helm") as Console).occupant, "a helmsman holds it there")
 	var picked := ShipLaunch.pick_craft(ship, ship.spawn_crew(Character.pilot_data("Raider 2", ship.faction_id, 0, galaxy.ids.next_pilot())))
 	assert_not_null(picked.get("record"), "a Raider may take one: %s" % picked)

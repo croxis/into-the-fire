@@ -32,7 +32,8 @@ func _tick(_delta: float) -> Status:
 	var expected := RaidDuty.expected(order)
 	var at: Vector3 = prey.global_position if prey else expected.at
 	var velocity: Vector3 = prey.linear_velocity if prey else expected.velocity
-	if not _running and RaidDuty.must_run(ship, at, velocity):
+	# Only while it still comes up: else it would start and stop a run each tick.
+	if not _running and RaidDuty.comes_up(ship, at, velocity) and RaidDuty.must_run(ship, at, velocity):
 		_running = true
 		Log.log([character.name, " runs for ", order], Log.MessageType.INFO)
 		pilot.follow_beam(beacon, SHORT)
@@ -44,6 +45,10 @@ func _tick(_delta: float) -> Status:
 				pilot.follow_beam(beacon, SHORT)
 		elif pilot.has_orders():
 			pilot.follow([], false)  # Coasts, nose toward the beacon.
+		return RUNNING
+	if RaidDuty.keeps_pace(ship, at, velocity):
+		if pilot.has_orders():
+			pilot.follow([], false)  # Coasts beside it until someone sees it again.
 		return RUNNING
 	var out: Vector3 = order.params.out
 	var side := out.cross(Vector3.RIGHT if absf(out.y) > 0.9 else Vector3.UP).normalized()

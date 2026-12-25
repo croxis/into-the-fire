@@ -59,9 +59,10 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
   number alone. In an arena, where craft are unlimited, every rack is full but those of the ships it has out. The
   places are the X3 scene's, evened out, then lowered 5 m to touch (owner) and moved 1 to 3 m forward: straight down,
   the wingtips go into the rack's arms.
-- The Sandbox's waits in hyperspace, 18 km from Sol's beacon and 3.3 km off the beam to Ran. Never within 15 km of
-  the beacon: a gate opens only for a ship that comes in from outside (`BeaconRoute`), so its own fighters could not
-  leave. Its helmsman holds it there against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
+- The Sandbox's waits in hyperspace, first 50 km from Proxima's beacon and 3.3 km off the beam to Sol, where Io's ore
+  comes in; then it follows the trade and hides from stronger forces (owner, 2026-12-25; `CommanderProwl`,
+  `documentation/raids.md`). Never within 15 km of a beacon: a gate opens only for a ship that comes in from outside (`BeaconRoute`), so its own fighters could not
+  leave. Its helmsman holds it in place against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
 - Raids on the beam (#74; owner, 2026-12-24): four NPC pilots, three fighters every 30 minutes for all carriers
   together: `documentation/raids.md`. Its `em_sensitive` (133) sees a burning cargo shuttle at 15 km in hyperspace.
 - Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room and turrets none. PvE's Raiders have no rank

@@ -6,9 +6,9 @@ extends RefCounted
 ##
 ## Cargo ships cruise faster than a fighter can catch up with, so only one still braking
 ## for a beacon can be raided: the raid must be waiting by the time it comes past. So a
-## scout goes out along the beam when the next raid is nearly due, and the raid launches
-## when its side sees a cargo ship it can still get ahead of. The scout stays out until the
-## raid is over: coming home, it would take the bay the raid launches from.
+## scout is always out along the beam (owner, 2026-12-25), and the raid launches when its
+## side sees a cargo ship it can still get ahead of, with no more guards than the raid has
+## fighters. Where the carrier waits, and when it hides, is CommanderProwl's: then none leave.
 ##
 ## One raid at a time, and raid_every_seconds (doctrine) from one's start to the next's,
 ## for all the faction's carriers together, so more carriers don't mean more raids. The
@@ -22,17 +22,17 @@ extends RefCounted
 const STRIKE := 50_000.0
 const STRIKE_ASIDE := 300.0
 ## Where the scout watches from: this far out from the beacon, or this far short of the
-## other end of a short beam; aside of it, out of sight of the ships on it (they see a
+## other end of a short beam (within 15 km its gate would open for it); aside of it, out of sight of the ships on it (they see a
 ## fighter from 5 km), while a braking shuttle is seen from 12.
 const SCOUT_OUT := 240_000.0
-const SCOUT_SHORT := 30_000.0
+const SCOUT_SHORT := 16_000.0
 const SCOUT_ASIDE := 6000.0
 ## A carrier further from where its raid would wait than this sends none, m.
 const CARRIER_WITHIN := 50_000.0
-## The scout leaves this long before a raid may (7 minutes; it needs about 6), and a
-## carrier whose scout is shot down waits this long before it tries again (5 minutes).
-const SCOUT_AHEAD_TICKS := 25_200
+## After a scout is shot down no other goes for this long (5 minutes), and no raid for
+## this much longer (7 minutes: a new scout needs about 6 to its post).
 const SCOUT_LOST_TICKS := 18_000
+const SCOUT_AHEAD_TICKS := 25_200
 ## Time a carrier needs between one fighter and the next, and one to get up to speed and
 ## stop again on its way, s (measured).
 const LAUNCH_SECONDS := 8.0
@@ -57,24 +57,13 @@ static func think(galaxy: Galaxy, commander: Character, ship: Ship) -> Objective
 		if raid.params.anchor_ship_id == ship.ship_id or RaidDuty.home_of(galaxy, raid) == null:
 			_look_after(galaxy, raid)
 		return null
-	var scout := order_of(galaxy, side, Objective.Type.SCOUT)
-	if scout:
-		# Another carrier's turn, once that scout is home.
-		var home := RaidDuty.home_of(galaxy, scout)
-		if home == null or scout.params.has("ended"):
-			RaidDuty.finish(galaxy, scout)
-		elif home != ship and not _can_raid(galaxy, side, home):
-			RaidDuty.finish(galaxy, scout, "carrier can't raid")
-		if scout.is_closed():
-			scout = null
-	if now < clock.next_tick - SCOUT_AHEAD_TICKS:
-		if scout and scout.params.anchor_ship_id == ship.ship_id:
-			RaidDuty.finish(galaxy, scout, "watch is over")  # After the raid it was out for.
-		return null
+	var scout := _scout_of(galaxy, side, ship)
 	if scout and scout.params.has("ended"):
-		return null  # On its way home.
-	# The one whose scout is out, else the first that can: the others leave it to them.
-	if (scout.params.anchor_ship_id if scout else _first_carrier(galaxy, side)) != ship.ship_id:
+		RaidDuty.finish(galaxy, scout)
+		if not scout.is_closed():
+			return null  # On its way home.
+		scout = null
+	if not CommanderProwl.may_launch(galaxy, ship) or _first_carrier_at(galaxy, side, ship) != ship.ship_id:
 		return null
 	var route := route_for(galaxy, ship)
 	if route.is_empty():
@@ -89,9 +78,34 @@ static func think(galaxy: Galaxy, commander: Character, ship: Ship) -> Objective
 				clock.made += 1
 				return raid
 	# One pilot stays for the scout only while the raid still has enough without.
-	if scout == null and free.size() > doctrine.raid_fighters:
+	if scout == null and free.size() > doctrine.raid_fighters and now >= _scouts_clock(galaxy, side).next_tick:
 		return _post_scout(galaxy, commander.pilot_id, ship, route, free.back())
 	return null
+
+
+## The scout [param ship] has out, or null. Those of carriers that can't raid any more (a
+## player commands it, or took it elsewhere) are called home, or they would stay out for good.
+static func _scout_of(galaxy: Galaxy, side: Faction, ship: Ship) -> Objective:
+	var out: Objective = null
+	for o in galaxy.state.objectives.all():
+		if o.type != Objective.Type.SCOUT or o.faction_id != side.faction_id:
+			continue
+		if o.params.anchor_ship_id == ship.ship_id:
+			out = o
+			continue
+		var home := RaidDuty.home_of(galaxy, o)
+		if home == null or not _npc_commands(home) or route_for(galaxy, home).is_empty():
+			RaidDuty.finish(galaxy, o, "carrier can't raid")
+	return out
+
+
+## When [param side]'s next scout may go: next_tick, set when one is shot down.
+static func _scouts_clock(galaxy: Galaxy, side: Faction) -> ArrivalClock:
+	var clocks := galaxy.state.arrivals
+	var title := "Scouts: " + side.resource_name
+	if not clocks.has(title):
+		clocks[title] = ArrivalClock.new()
+	return clocks[title]
 
 
 ## When [param side] may raid next, and how often it has: a new one starts a whole
@@ -120,45 +134,60 @@ static func is_scouting(character: Character, galaxy: Galaxy) -> bool:
 
 # Where -------------------------------------------------------------------------
 
-## Where [param carrier]'s raids go: {"beacon": the nearer end of the beam it is beside,
-## "out": the way along the beam from there, "strike", "scout": where the raid and the
-## scout wait}. Empty with no beam, or too far off to raid from.
-static func route_for(galaxy: Galaxy, carrier: Ship) -> Dictionary:
+## Every place a raid could wait, two a beam but for beams too short: {"key", "name": the
+## beacon's, "beacon": where cargo ships brake for, "far": the beam's other end, "out": the
+## way along the beam from the beacon, "on_beam", "scout_on_beam": the points on the beam
+## beside which the raid (and its carrier) and the scout wait}.
+static func routes(galaxy: Galaxy) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var hyperspace := galaxy.zones.hyperspace()
-	var at := carrier.global_position
-	var best := {}
-	var nearest := CARRIER_WITHIN
 	for beam in hyperspace.beams.list() if hyperspace and hyperspace.beams else ([] as Array[Array]):
 		if not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
 			continue
 		for end in 2:
 			var beacon: Vector3 = beam[end].global_position
-			var length := beacon.distance_to(beam[1 - end].global_position)
+			var far: Vector3 = beam[1 - end].global_position
+			var length := beacon.distance_to(far)
 			var scout_out := minf(SCOUT_OUT, length - SCOUT_SHORT)
 			if scout_out <= STRIKE:
 				continue
-			var out: Vector3 = (beam[1 - end].global_position - beacon) / length
-			var strike := beacon + out * STRIKE
-			if strike.distance_to(at) >= nearest:
-				continue
-			nearest = strike.distance_to(at)
-			# On the carrier's side of the beam.
-			var aside := at - beacon
-			aside = (aside - out * aside.dot(out)).normalized()
-			if aside == Vector3.ZERO:
-				aside = out.cross(Vector3.RIGHT if absf(out.y) > 0.9 else Vector3.UP).normalized()
-			best = {"beacon": beacon, "out": out, "strike": strike + aside * STRIKE_ASIDE,
-					"scout": beacon + out * scout_out + aside * SCOUT_ASIDE}
+			var way := (far - beacon) / length
+			out.append({"key": "%s from %s" % [beam[end].name, beam[1 - end].name], "name": String(beam[end].name),
+					"beacon": beacon, "far": far, "out": way, "on_beam": beacon + way * STRIKE,
+					"scout_on_beam": beacon + way * scout_out})
+	return out
+
+
+## Where [param carrier]'s raids go: the nearest of routes, with "strike" and "scout", where
+## the raid and the scout wait, on its side of the beam. Empty with no beam, or too far off to raid from.
+static func route_for(galaxy: Galaxy, carrier: Ship) -> Dictionary:
+	var at := carrier.global_position
+	var best := {}
+	var nearest := CARRIER_WITHIN
+	for route in routes(galaxy):
+		if at.distance_to(route.on_beam) < nearest:
+			best = route
+			nearest = at.distance_to(route.on_beam)
+	if best:
+		var out: Vector3 = best.out
+		var aside: Vector3 = at - best.beacon
+		aside = (aside - out * aside.dot(out)).normalized()
+		if aside == Vector3.ZERO:
+			aside = out.cross(Vector3.RIGHT if absf(out.y) > 0.9 else Vector3.UP).normalized()
+		best.strike = best.on_beam + aside * STRIKE_ASIDE
+		best.scout = best.scout_on_beam + aside * SCOUT_ASIDE
 	return best
 
 
-## The carrier whose turn it is: the first (lowest ID) an NPC commands, near enough to a
-## beacon and with pilots enough. 0 with none.
-static func _first_carrier(galaxy: Galaxy, side: Faction) -> int:
+## The carrier whose turn it is where [param ship] waits: the first (lowest ID) an NPC
+## commands there, with pilots enough. 0 with none.
+static func _first_carrier_at(galaxy: Galaxy, side: Faction, ship: Ship) -> int:
+	var here: String = route_for(galaxy, ship).get("key", "")
 	var first := 0
-	for ship in galaxy.zones.hyperspace().get_ships():
-		if (first == 0 or ship.ship_id < first) and _can_raid(galaxy, side, ship):
-			first = ship.ship_id
+	for other in galaxy.zones.hyperspace().get_ships():
+		if (first == 0 or other.ship_id < first) and _can_raid(galaxy, side, other) \
+				and route_for(galaxy, other).key == here and CommanderProwl.may_launch(galaxy, other):
+			first = other.ship_id
 	return first
 
 
@@ -171,6 +200,12 @@ static func _can_raid(galaxy: Galaxy, side: Faction, ship: Ship) -> bool:
 static func _npc_commands(ship: Ship) -> bool:
 	return ship.get_crew().any(func(c: Character) -> bool:
 			return not c.is_player() and not c.is_queued_for_deletion() and c.current_console != null \
+					and c.current_console.get_capability(CommandCapability) != null)
+
+
+static func player_commands(ship: Ship) -> bool:
+	return ship.get_crew().any(func(c: Character) -> bool:
+			return c.is_player() and not c.is_queued_for_deletion() and c.current_console != null \
 					and c.current_console.get_capability(CommandCapability) != null)
 
 
@@ -200,15 +235,16 @@ static func is_in_hyperspace(galaxy: Galaxy, ship_id: int) -> bool:
 
 
 ## The cargo ship [param carrier]'s raid of [param fighters] goes for: hostile, seen by its
-## side, on its way along the beam to [param route]'s beacon, and far enough out that the
-## raid is there first. Of those, the one that comes first. Null with none.
+## side, on its way along the beam to [param route]'s beacon, far enough out that the raid is
+## there first, and with no more guards seen than the raid has fighters. Of those, the one that comes first. Null with none.
 static func choose_prey(galaxy: Galaxy, carrier: Ship, route: Dictionary, fighters: int) -> Ship:
 	var needed := seconds_to_wait(carrier, route, fighters)
 	var best: Ship = null
 	var soonest := INF
 	for ship in seen_by(carrier.faction):
 		if not RaidDuty.is_cargo_ship(ship) or System.find_for(ship) != System.find_for(carrier) \
-				or not Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)):
+				or not Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)) \
+				or is_guarded(ship, carrier.faction, fighters):
 			continue
 		var left := seconds_left(ship.global_position, ship.linear_velocity, route)
 		if left >= needed and left < soonest:
@@ -217,16 +253,39 @@ static func choose_prey(galaxy: Galaxy, carrier: Ship, route: Dictionary, fighte
 	return best
 
 
+## Whether [param side] sees a warship, or more armed small craft than [param fighters], near
+## [param prey] to guard it.
+static func is_guarded(prey: Ship, side: Faction, fighters: int) -> bool:
+	var guards := 0
+	for s in seen_by(side):
+		if s == prey or s.is_station or System.find_for(s) != System.find_for(prey) \
+				or s.global_position.distance_to(prey.global_position) > RaidDuty.COVER \
+				or not Hostility.hostile(side, s.faction_to(side)) or not CargoAlarm.is_armed(s):
+			continue
+		if s.is_capital:
+			return true
+		guards += 1
+	return guards > fighters
+
+
+## Whether a ship at [param at] going at [param velocity] is on the beam, on its way to
+## [param route]'s beacon.
+static func is_coming(at: Vector3, velocity: Vector3, route: Dictionary) -> bool:
+	var from_beacon: Vector3 = at - route.beacon
+	var along := from_beacon.dot(route.out)
+	return along > 0.0 and at.distance_to(route.beacon) < (route.far as Vector3).distance_to(route.beacon) + ON_BEAM \
+			and -velocity.dot(route.out) >= UNDER_WAY and (from_beacon - route.out * along).length() <= ON_BEAM
+
+
 ## How long until a ship at [param at] going at [param velocity] is where [param route]'s
-## raid waits, s, braking evenly to stop at the beacon, as pilots plan it (within a tenth of
-## measured flights). -1 when it isn't on its way there along the beam.
+## raid waits, s, flying as cargo ships do (RaidDuty.course). -1 when it isn't on its way there along the beam.
 static func seconds_left(at: Vector3, velocity: Vector3, route: Dictionary) -> float:
 	var from_beacon: Vector3 = at - route.beacon
 	var along := from_beacon.dot(route.out)
 	var speed := -velocity.dot(route.out)
 	if along < STRIKE or speed < UNDER_WAY or (from_beacon - route.out * along).length() > ON_BEAM:
 		return -1.0
-	return 2.0 * along / speed * (1.0 - sqrt(STRIKE / along))
+	return RaidDuty.seconds_until(along, speed, STRIKE)
 
 
 ## How long until [param fighters] of [param carrier]'s have launched and got to where they
@@ -298,6 +357,7 @@ static func scout_lost(galaxy: Galaxy, order: Objective) -> void:
 	if doctrine:
 		var clock := clock_of(galaxy, side, doctrine)
 		clock.next_tick = maxi(clock.next_tick, NetworkTime.tick + SCOUT_LOST_TICKS + SCOUT_AHEAD_TICKS)
+		_scouts_clock(galaxy, side).next_tick = NetworkTime.tick + SCOUT_LOST_TICKS
 
 
 static func _ticks(seconds: float) -> int:

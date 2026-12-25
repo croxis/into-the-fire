@@ -4,7 +4,8 @@ Raider carriers waiting beside the tachyon beam send fighters at the cargo ships
 owner, 2026-12-24). They shoot until about half the cargo is out, then go home. Raider fighters have no hold, so the
 cargo stays in space (`dumped_cargo.md`).
 
-When and at whom: `ai/commander_raid.gd` (`CommanderRaid`), called by the commander tree's `SendRaids`. What a raid does
+Where the carrier waits, and when it hides: `ai/commander_prowl.gd` (`CommanderProwl`, `test_prowl.gd`). When and at
+whom: `ai/commander_raid.gd` (`CommanderRaid`), both called by the commander tree's `SendRaids`. What a raid does
 once sent: `ai/raid_duty.gd` (`RaidDuty`) and the trees `ai/trees/raid.tres` and `scout.tres`, for the objective types
 RAID and SCOUT. Tests: `test_raid.gd`, `test_raid_flight.gd` (a whole raid flown), `test_raid_save.gd`.
 
@@ -14,28 +15,49 @@ A cargo shuttle cruises at 1,350 m/s and nothing catches it. Only while it brake
 run up to its speed, and only one already waiting ahead of it. It must be done before the gate: from about 14 km in,
 pilots keep off its vortex. So:
 
-1. **Scout.** Seven minutes before a raid is due, one fighter goes 240 km out along the beam and waits 6 km beside it.
-   It sees a shuttle from about 12 km; ships on the beam see a fighter from 5.
+1. **Scout.** One fighter is always out, 240 km along the beam and 6 km beside it; on a shorter beam, 16 km short of the
+   other beacon (within 15 its gate would open for it). It sees a shuttle from about 12 km; ships on the beam see a fighter
+   from 5.
 2. **Launch.** When the scout, or any Raider, sees a hostile cargo ship coming that the raid can still get ahead of,
    three fighters launch, 7 s apart, and wait 50 km from the beacon. One waits 10 km further out as a lookout.
 3. **Run.** They must start when it is some 25 km off, and a fighter sees a braking shuttle only from 13. So they
-   work out where it should be from how the scout last saw it (`RaidDuty.expected`), and turn and run toward the
-   beacon. Shuttles brake at anything from 5.7 to 7 m/s², so that can be 5 km out: they start a little early, then
-   burn only while they must to be nearly as fast as it when it draws level, and coast otherwise (`must_burn`).
+   work out where it should be from how the scout last saw it (`RaidDuty.expected`: it speeds up out of its gate, cruises,
+   then brakes evenly, `course`; within 1.5 km of a measured flight), and turn and run toward the beacon. They start a
+   little early, then burn only while they must to be nearly as fast as it when it draws level, and coast otherwise
+   (`must_burn`). Beside it with nobody seeing it, they keep their speed (`keeps_pace`).
 4. **Fight.** Whoever has a shot takes it, one of them a tick, and only while every shot already on its way could hit
    and still leave the ship a fifth of its hull. The first pilot keeps to the prey; the others turn on armed ships
    within 5 km.
 5. **Home.** Each brakes, flies back, and asks to dock only when within 9 km of the carrier and slow. Its one
-   bay is held by whoever is cleared, so the scout too stays out until the raid is over.
+   bay is held by whoever is cleared.
 
 They act only on what their side's sensors see (`FogOfWar`).
+
+## Where the carrier waits
+
+The owner's design, 2026-12-25: the carrier prowls the beams with scouts out, hides from a larger force, raids when its
+commander sees a chance, and all of it is orders on the objective board. RAID and SCOUT are the pilots'; the helm has one
+standing HOLD_STATION order, which a player there sees too and an NPC flies (`KeepOffBeacons`).
+
+- **Raiding places**: 50 km from a beacon, two a beam (`CommanderRaid.routes`), but none on a beam under 66 km. The carrier
+  waits right beside, 3.3 km off the beam. It must: on the 127 km beam from Sol to Proxima a shuttle passes 75 s after the
+  scout sees it.
+- **Follows the trade**: 45 minutes with no cargo ship seen coming to that beacon, and it goes where its side last saw one,
+  else to the place it left longest ago. It is slow (about 100 m/s), so between beams that takes 10 to 30 minutes. Nobody
+  launches meanwhile. Two carriers never pick the same place; with all taken, one stays where it is.
+- **Hides** from an armed capital ship, or more armed small craft than it has fighters with pilots, seen within 50 km; from a
+  capital anywhere along its own beam, as the scout sees it come. The
+  scout and raid are called home, and it slides out to the far edge of the beam's signal (owner): 3.57 km off, where its own
+  sensor, half again as sensitive to tachyons, still reads the beam and nobody else's does. It comes back when nothing strong
+  has been seen for 10 minutes.
 
 ## Limits
 
 - A side raids if its doctrine says so: `raid_fighters` (0: never; the Sandbox's Raiders 3) and `raid_every_seconds`
   (1,800), counted from one raid's start to the next's, the first a whole interval into a new world.
-- One raid at a time for all the faction's carriers together, so the hourly carriers don't bring more raids. The
-  lowest-numbered one that an NPC commands, with pilots enough and within 50 km of where the raid would wait, sends it.
+- One raid at a time for all the faction's carriers together, so the hourly carriers don't bring more raids. Whichever sees
+  a chance first sends it; of several at one place, the lowest-numbered.
+- No raid on a ship with a warship beside it, or more armed guards in sight than the raid has fighters.
 - Four NPC pilots a carrier: three raid, one scouts.
 - A scout shot down: no other goes for five minutes, and no raid for twelve.
 
@@ -62,7 +84,7 @@ First raid on real dedicated servers in the Sandbox, 2026-12-24, a shuttle with 
 | With its two Starfuries | 4 | none | 175 to 200 | 2 or 3 of 3; no Starfury was hit |
 
 Again on 2026-12-25, once NPC shuttles ran when hit (`npc_cargo_runs.md`). A test copy, with the Proxima beam stretched to
-315 km and the carrier beside it (see the trap below). One raid a server, on 100 units of ore:
+315 km and the carrier beside it. One raid a server, on 100 units of ore:
 
 | | Servers | Shuttle hit in | Units lost there | Hull left of 200 there |
 |---|---|---|---|---|
@@ -73,9 +95,19 @@ Again on 2026-12-25, once NPC shuttles ran when hit (`npc_cargo_runs.md`). A tes
 Too few to tell whether running saves cargo. Of the seven raids on lone shuttles four never hit theirs, whether it could
 run or not: Raiders missing their prey is now the bigger limit.
 
-**Trap: in the Sandbox no raid comes at present.** Since Proxima was added (2026-12-25) Io's commander sent its shuttles only
-there, while the Raider carrier waits at Sol's end of the beam to Ran. Moving it beside the Proxima beam isn't enough: that is
-127 km long, a shuttle is through in under three minutes, and the raid needs as long to get into place.
+Since the carrier prowls and the raid times its prey better (both 2026-12-25), on eight real dedicated servers, unmodified
+Sandbox, one raid each in 69 minutes, all on a lone shuttle with 80 units of ore, about 65 minutes in:
+
+| | Servers | Units lost | Hull left of 200 |
+|---|---|---|---|
+| Gave up its cargo | 5 | 32 | under 40 (that is what ends the raid) |
+| Hit, but its gate got too near | 3 | none | not logged, over 40 |
+
+- **A raid needs trade to come by.** Shuttles left Sol for Proxima at 4, 14, 29 and 66 minutes. A new world's first raid is
+  due at 30, too late for the third, so it is the fourth that gets raided.
+  The next left at 79, inside the 30 minutes between raids: one raid a server in 105 minutes, all 24 Raiders home after.
+- **Why the carrier waits 45 minutes.** At 20, as first built, it left for the Sol end in that 37-minute gap, and eight
+  servers had no raid in 72 minutes: from there it raids only what is bound for Sol.
 
 ## What the other side does
 
@@ -87,6 +119,8 @@ there, while the Raider carrier waits at Sol's end of the beam to Ran. Moving it
 
 ## Saves
 
-The orders are saved like all objectives, and the clock in `WorldState.arrivals` as "Raids: Raiders", so a reload
-brings no raid sooner. Worlds saved before raids existed have no Raider pilots, so those carriers never raid; the
+The orders are saved like all objectives, the carrier's with where it is going and since when it hides or has seen no cargo.
+Which other places had cargo is not saved. The clock is in `WorldState.arrivals` as "Raids: Raiders", so a reload brings no
+raid sooner. In a world saved before 2026-12-25 the carrier starts at Sol's end of the beam to Ran, and finds the
+trade by itself. Worlds saved before raids existed have no Raider pilots, so those carriers never raid; the
 hourly ones that come later do.

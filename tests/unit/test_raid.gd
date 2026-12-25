@@ -35,7 +35,7 @@ func before_each() -> void:
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)
 	galaxy.zones.add_system(hyperspace)
 	NavBeacons.place_all(galaxy)
-	carrier = _carrier("Carrier", 18_000.0)
+	carrier = _carrier("Carrier", 50_000.0)
 	captain = _command(carrier)
 	_clock().next_tick = 0  # A raid may go.
 
@@ -153,10 +153,9 @@ func test_no_raid_before_its_time_nor_a_second_one() -> void:
 	assert_null(_think(), "one at a time")
 
 
-func test_a_scout_goes_out_shortly_before_a_raid_is_due() -> void:
-	_clock().next_tick = 1000 + CommanderRaid.SCOUT_AHEAD_TICKS + 1
-	assert_null(_think())
-	NetworkTime._tick += 1
+func test_a_scout_is_always_out() -> void:
+	# Owner, 2026-12-25: forward scouts, whether or not a raid is due.
+	_clock().next_tick = 1000 + 30 * 60 * 60
 	var scout := _think()
 	assert_eq(scout.type, Objective.Type.SCOUT)
 	assert_eq(scout.claims.size(), 1)
@@ -166,7 +165,7 @@ func test_a_scout_goes_out_shortly_before_a_raid_is_due() -> void:
 	assert_null(_think(), "one is enough")
 
 
-func test_the_scout_comes_home_after_the_raid() -> void:
+func test_the_scout_stays_out_after_the_raid() -> void:
 	var scout := _think()
 	var id := scout.claims[0]
 	_fly(scout, SOL + way * 100_000)
@@ -175,25 +174,41 @@ func test_the_scout_comes_home_after_the_raid() -> void:
 	assert_eq(raid.type, Objective.Type.RAID)
 	assert_false(id in raid.claims)
 	_think()
-	assert_false(RaidDuty.is_over(galaxy, scout), "it would take the bay the raid launches from")
 	galaxy.state.objectives.cancel(raid.id)
 	_think()
-	assert_true(RaidDuty.is_over(galaxy, scout))
+	assert_false(RaidDuty.is_over(galaxy, scout), "it watches for the next")
+	RaidDuty.finish(galaxy, scout, "called home")
 	assert_true(id in scout.claims, "it asks for the bay only near its carrier")
 	RaidDuty.leave(galaxy, scout, id)
 	assert_true(scout.is_closed())
 	assert_eq(galaxy.state.objectives.assigned_to(id)[0].type, Objective.Type.DOCK)
 
 
+func test_a_scout_on_a_short_beam_opens_no_gate() -> void:
+	# A ship within 15 km of a beacon has its gate open (BeaconRoute).
+	for route in CommanderRaid.routes(galaxy):
+		assert_gt((route.scout_on_beam as Vector3).distance_to(route.far), 16_000.0 - 1.0)
+
+
+func test_no_raid_on_a_ship_with_more_guards_than_raiders() -> void:
+	var shuttle := _shuttle()
+	for i in 4:
+		_see(_ship(STARFURY, ea, shuttle.global_position + Vector3(0, 300 * (i + 1), 0), shuttle.linear_velocity))
+	assert_ne(_think().type, Objective.Type.RAID, "four guards, three raiders")
+	carrier.detected_ships.pop_back()
+	assert_eq(_think().type, Objective.Type.RAID)
+
+
 func test_a_new_world_waits_a_whole_interval() -> void:
 	galaxy.state.arrivals.clear()
 	_shuttle()
+	assert_eq(_think().type, Objective.Type.SCOUT, "only a scout yet")
 	assert_null(_think())
 	assert_eq(_clock().next_tick, 1000 + 30 * 60 * 60)
 
 
 func test_more_carriers_do_not_mean_more_raids() -> void:
-	var second := _carrier("Second", 20_000.0)
+	var second := _carrier("Second", 52_000.0)
 	var other := _command(second)
 	_shuttle()
 	assert_null(_think(second, other), "the first one's turn")
@@ -202,11 +217,12 @@ func test_more_carriers_do_not_mean_more_raids() -> void:
 	NetworkTime._tick += 60 * 60 * 5
 	galaxy.state.objectives.cancel(CommanderRaid.order_of(galaxy, raiders, Objective.Type.RAID).id)
 	assert_null(_think(second, other), "nor just after it")
+	assert_eq(_think().type, Objective.Type.SCOUT)
 	assert_null(_think())
 
 
 func test_the_next_carrier_takes_over_when_the_first_is_gone() -> void:
-	var second := _carrier("Second", 20_000.0)
+	var second := _carrier("Second", 52_000.0)
 	var other := _command(second)
 	assert_eq(_think().type, Objective.Type.SCOUT)
 	carrier.queue_free()
@@ -377,7 +393,7 @@ func test_heavy_losses_send_the_last_one_home() -> void:
 
 
 func test_with_the_carrier_gone_they_dock_at_another() -> void:
-	var second := _carrier("Second", 20_000.0)
+	var second := _carrier("Second", 52_000.0)
 	var raid: Objective = _raid_out()[0]
 	var id := raid.claims[0]
 	carrier.queue_free()
@@ -399,9 +415,48 @@ func test_they_work_out_when_it_comes_from_how_the_scout_saw_it() -> void:
 	for row: Array in [[0, 216.3], [32, 172.8], [65, 129.4], [97, 92.4], [130, 61.6], [162, 36.9], [187, 22.5]]:
 		NetworkTime._tick = int(raid.params.seen) + row[0] * 60
 		var expected := RaidDuty.expected(raid)
-		assert_almost_eq((expected.at - SOL).dot(way) / 1000.0, row[1], 5.0, "%s s on" % row[0])
+		assert_almost_eq((expected.at - SOL).dot(way) / 1000.0, row[1], 1.5, "%s s on" % row[0])
 	NetworkTime._tick += 60 * 600
 	assert_almost_eq(RaidDuty.expected(raid).at, SOL, Vector3.ONE, "there, not beyond")
+
+
+func test_one_just_out_of_a_gate_still_speeds_up() -> void:
+	# Out of its gate at 800 m/s on a beam of 127 km (Sol to Proxima), as its pilot flew it.
+	var raid: Objective = _raid_out()[0]
+	raid.params.merge({"seen": NetworkTime.tick, "seen_at": SOL + way * 119_800, "seen_speed": 800.0}, true)
+	for row: Array in [[36, 84.5], [48, 73.0], [60, 62.4], [72, 52.5], [84, 43.3], [96, 34.9]]:
+		NetworkTime._tick = int(raid.params.seen) + row[0] * 60
+		assert_almost_eq((RaidDuty.expected(raid).at - SOL).dot(way) / 1000.0, row[1], 2.5, "%s s on" % row[0])
+	assert_almost_eq(CommanderRaid.seconds_left(SOL + way * 119_800, -way * 800.0,
+			{"beacon": SOL, "out": way}), 75.0, 4.0, "until it is where the raid waits")
+
+
+func test_a_runner_the_prey_is_hidden_from_keeps_its_speed() -> void:
+	# It should be right beside them by now, but nobody sees it: turning back for the
+	# waiting place would lose it for good.
+	var raid: Objective = _raid_out()[0]
+	var who := _pilot(raid.claims[1])
+	var ship := who.current_ship
+	ship.place(Transform3D(Basis.looking_at(-way), SOL + way * 40_000))
+	ship.linear_velocity = -way * 650.0
+	raid.params.merge({"seen": NetworkTime.tick, "seen_at": SOL + way * 41_000, "seen_speed": 690.0}, true)
+	assert_true(RaidDuty.keeps_pace(ship, SOL + way * 41_000, -way * 690.0))
+	assert_false(RaidDuty.keeps_pace(ship, SOL + way * 41_000, -way * 1100.0), "it only flies past")
+	assert_false(RaidDuty.keeps_pace(ship, SOL + way * 60_000, -way * 690.0))
+	assert_eq(_wait(who), BT.RUNNING)
+	assert_false(who.ai_pilot.has_orders(), "coasts with it, not back to its place")
+	ship.linear_velocity = Vector3.ZERO
+	raid.params.seen_speed = 100.0
+	_wait(who)
+	assert_true(who.ai_pilot.has_orders(), "one that never ran goes to its place")
+	assert_false(who.ai_pilot.following_beam_to(SOL), "and doesn't start a run each tick")
+
+
+## One tick of [param who]'s WaitForPrey.
+func _wait(who: Character) -> int:
+	var tree := BehaviorTree.new()
+	tree.root_task = preload("res://ai/tasks/raid/wait_for_prey.gd").new()
+	return TreeRunner.of(tree, who).tick()
 
 
 func test_a_runner_burns_only_when_it_must_to_be_as_fast_in_time() -> void:
@@ -479,28 +534,48 @@ func test_with_no_carrier_left_in_hyperspace_they_go_to_one_elsewhere() -> void:
 	assert_eq(orders[-1].params.carrier_id, far.ship_id)
 
 
-func test_a_scout_whose_carrier_can_no_longer_raid_does_not_hold_up_the_others() -> void:
+func test_a_scout_whose_carrier_can_no_longer_raid_is_called_home() -> void:
 	var scout := _think()
 	_fly(scout, SOL + way * 100_000)
-	var second := _carrier("Second", 20_000.0)
+	var second := _carrier("Second", 52_000.0)
 	var other := _command(second)
 	assert_null(_think(second, other), "the first one's turn")
 	assert_false(RaidDuty.is_over(galaxy, scout))
 	carrier.place(Transform3D(Basis(), SOL + way * 150_000))
-	_think(second, other)
-	assert_true(RaidDuty.is_over(galaxy, scout), "called home")
-	assert_null(_think(second, other), "no second scout while it is on its way")
-	RaidDuty.leave(galaxy, scout, scout.claims[0])
-	assert_eq(_think(second, other).params.anchor_ship_id, second.ship_id)
+	var theirs := _think(second, other)
+	assert_true(RaidDuty.is_over(galaxy, scout))
+	assert_eq(theirs.params.anchor_ship_id, second.ship_id, "each carrier has its own")
 
 
-func test_a_scout_without_a_carrier_is_the_only_one_until_it_is_home() -> void:
+func test_a_scout_without_a_carrier_does_not_hold_up_the_others() -> void:
 	var scout := _think()
 	_fly(scout, SOL + way * 100_000)
-	var second := _carrier("Second", 20_000.0)
+	var second := _carrier("Second", 52_000.0)
 	carrier.queue_free()
-	assert_null(_think(second, _command(second)))
-	assert_eq(CommanderRaid.order_of(galaxy, raiders, Objective.Type.SCOUT), scout)
+	assert_eq(_think(second, _command(second)).params.anchor_ship_id, second.ship_id)
+	assert_true(RaidDuty.is_over(galaxy, scout))
+
+
+func test_a_scout_comes_home_when_a_player_takes_command() -> void:
+	var scout := _think()
+	_fly(scout, SOL + way * 100_000)
+	assert_false(RaidDuty.is_over(galaxy, scout))
+	captain._player_pilot_id = 7
+	assert_true(captain.is_player())
+	assert_true(RaidDuty.is_over(galaxy, scout))
+
+
+func test_no_raid_on_a_ship_with_a_warship_beside_it() -> void:
+	var shuttle := _shuttle()
+	_see(_ship(&"b5:hyperion", ea, shuttle.global_position + Vector3(0, 2000, 0)))
+	assert_eq(_think().type, Objective.Type.SCOUT)
+
+
+func test_a_prey_last_seen_turning_back_is_not_expected_beyond_the_beacon() -> void:
+	var raid: Objective = _raid_out()[0]
+	raid.params.merge({"seen": NetworkTime.tick, "seen_at": SOL + way * 50_000, "seen_speed": -400.0}, true)
+	NetworkTime._tick += 60 * 600
+	assert_between((RaidDuty.expected(raid).at - SOL).dot(way), -1.0, 50_000.0)
 
 
 func test_a_hurt_pilot_on_its_way_home_counts_as_lost() -> void:
@@ -525,7 +600,7 @@ func test_the_way_home_follows_a_new_point() -> void:
 func test_beside_its_carrier_a_pilot_flies_clear_before_it_follows_the_beam() -> void:
 	var raid: Objective = _raid_out()[0]
 	var who := _pilot(raid.claims[0])
-	var spot: Vector3 = raid.params.position
+	var spot := SOL + way * 80_000
 	who.current_ship.place(Transform3D(Basis(), carrier.global_position + Vector3.UP * 200))
 	RaidDuty.fly_along(who, raid, spot)
 	assert_eq(who.ai_pilot.current_target(), spot, "a route: it goes round hulls")
@@ -582,6 +657,22 @@ func test_the_sandboxs_raiders_raid() -> void:
 	for s in scenario.ships:
 		if s.faction == "Raiders":
 			assert_eq(s.crew.filter(func(c: ScenarioCrew) -> bool: return c.wing != "").size(), 4)
+
+
+func test_the_sandboxs_carrier_waits_where_the_ore_arrives() -> void:
+	# Io's shuttles take ore to Proxima, a beam of 127 km: only from right beside the raiding
+	# place is a raid in time.
+	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(world)
+	world.start_new_world()  # The Sandbox, the default.
+	var theirs: Ship = null
+	for ship in world.zones.hyperspace().get_ships():
+		if ship.is_capital and ship.faction.resource_name == "Raiders":
+			theirs = ship
+	var route := CommanderRaid.route_for(world, theirs)
+	assert_eq(route.key, "Proxima Beacon from Sol Beacon")
+	var prey := CommanderRaid.seconds_left(route.far - route.out * 6000, -route.out * 800, route)
+	assert_gt(prey, CommanderRaid.seconds_to_wait(theirs, route, 3), "in time once a scout sees it come out of Sol's gate")
 
 
 func test_the_carrier_sees_a_burning_shuttle_at_15_km() -> void:
