@@ -274,11 +274,11 @@ func entry_crossed(from: Vector3, to: Vector3, tick: int) -> VortexHazard:
 ## Returns the ride's data, numbered by the server's ticks (ride_tick).
 func begin_entry_ride(hazard: VortexHazard, at: Transform3D, velocity: Vector3, tick: int) -> Dictionary:
 	var entrance: JumpEntrance = hazard.object.get_component(JumpEntrance)
-	# The vortex's frame and speed where this machine has it at tick.
+	# The vortex's frame and motion where this machine has it at tick.
 	var ride := EntryRide.into(hazard, at, velocity, visual_radius(), tick,
 			roundi(entrance.entry_seconds / NetworkTime.ticktime),
 			roundi(entrance.smooth_seconds / NetworkTime.ticktime),
-			OrbitRails.velocity_of(hazard.object, tick))
+			OrbitRails.velocity_of(hazard.object, tick), OrbitRails.acceleration_of(hazard.object, tick))
 	var shift := ride_tick(tick) - tick
 	ride.start_tick += shift
 	ride.end_tick += shift

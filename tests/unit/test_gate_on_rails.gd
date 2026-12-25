@@ -95,3 +95,74 @@ func test_the_approach_cue_reads_speed_relative_to_the_moving_vortex() -> void:
 	cues = VortexCue.cues_for(fighter, tick)
 	if cues.size() == 1:
 		assert_almost_eq(cues[0].prediction.crosses, 5.0, 0.1, "1 km at 200 m/s")
+
+
+## Proxima's gate, its vortex open: Proxima Station's orbit turns the gate's way
+## at 0.9 m/s², 1.8 m over the 2 s ride, more than the 1 m the ride ends past
+## the transition. Taken as a straight line, the ride fell short of the
+## transition from about minute 54 and every ship was lost (bug 2026-12-25).
+func _open_proxima_gate(from_tick: int) -> SpaceObject:
+	galaxy.scenario_id = &"b5:sandbox"
+	assert_true(galaxy.start_new_world())
+	var drive := _gate_drive(galaxy.zones.system_for_content(&"b5:proxima"))
+	assert_not_null(drive)
+	if drive == null:
+		return null
+	assert_true(drive.open(from_tick))
+	var tick := from_tick
+	while drive.jump_point() == null and tick < from_tick + 900:
+		await Ticks.run(10, tick, 10)
+		tick += 10
+	assert_not_null(drive.jump_point(), "the gate's vortex opened")
+	return drive.jump_point()
+
+
+func test_a_ride_ends_past_the_transition_all_round_the_gates_orbit() -> void:
+	var point: SpaceObject = await _open_proxima_gate(0)
+	if point == null:
+		return
+	var hazard: VortexHazard = point.get_component(VortexHazard)
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	System.find_for(point).add_ship(ship)
+	var ephemeris := System.find_for(point).ephemeris
+	var orbit := ceili(ephemeris.period_of(&"proxima_station") / NetworkTime.ticktime)
+	assert_gt(orbit, 0)
+	var worst := 0.0
+	for i in 48:
+		var tick := orbit * i / 48
+		var frame := hazard.frame_at(tick).orthonormalized()
+		var at := Transform3D(frame.basis, frame * Vector3(100, 0, -5))
+		ship.entry_ride = null
+		ship.begin_entry_ride(hazard, at, OrbitRails.velocity_of(point, tick) + frame.basis * Vector3(0, 0, -200), tick)
+		for after in [0, EntryRide.LOST_TICKS]:  # Held at its end, it stays there.
+			var end: int = ship.entry_ride.end_tick + after
+			var depth := -(hazard.frame_at(end).affine_inverse() * ship.entry_ride.transform_at(end).origin).z
+			worst = maxf(worst, absf(depth - hazard.transition_depth - EntryRide.PAST_TRANSITION))
+	assert_lt(worst, 0.1, "metres off its place in the vortex, at worst")
+	ship.entry_ride = null
+
+
+func test_a_ship_rides_into_proximas_gate_after_an_hour() -> void:
+	var tick := 60 * 60 * 60
+	var point: SpaceObject = await _open_proxima_gate(tick)
+	if point == null:
+		return
+	var timeline: VortexTimeline = point.get_component(VortexTimeline)
+	while not timeline.is_open(tick) and tick < 60 * 60 * 60 + 1800:
+		tick += 10
+	await Ticks.run(1, tick)  # The world is at that tick.
+	tick += 1
+	var frame := (point.get_component(VortexHazard) as VortexHazard).frame_at(tick).orthonormalized()
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.name = "Jumper"
+	System.find_for(point).add_ship(fighter)
+	fighter.place(Transform3D(frame.basis, frame * Vector3(0, 0, 300)))
+	fighter.linear_velocity = OrbitRails.velocity_of(point, tick) + frame.basis * Vector3(0, 0, -200)
+	var arrived := false
+	for i in 40:
+		await Ticks.run(10, tick, 10)
+		tick += 10
+		arrived = galaxy.zones.hyperspace().get_ships().any(func(s: Ship) -> bool: return s.name == "Jumper")
+		if arrived:
+			break
+	assert_true(arrived, "it reached hyperspace, not lost at the end of its ride")

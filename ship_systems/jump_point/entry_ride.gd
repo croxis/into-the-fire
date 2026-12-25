@@ -52,16 +52,23 @@ var lane := Vector2.ZERO
 ## 2026-12-07): the path is worked out in the vortex's frame, from the ship's
 ## velocity relative to it, and carried along at it.
 var drift := Vector3.ZERO
+## The vortex's own acceleration then, m/s²: its rails curve. By Proxima's gate
+## (0.9 m/s²) that is 1.8 m over a ride, more than PAST_TRANSITION: taken as
+## straight, the ride never reached the transition (bug 2026-12-25).
+var drift_acceleration := Vector3.ZERO
 
 
 ## The ride into [param hazard]'s vortex for a ship of [param radius] at
 ## [param ship] moving at [param velocity] (world space) at [param from_tick]:
 ## [param ticks] long, its sideways drift gone after [param smooth].
-## [param vortex_velocity]: the vortex's own (OrbitRails.velocity_of).
+## [param vortex_velocity] and [param vortex_acceleration]: the vortex's own
+## (OrbitRails.velocity_of, acceleration_of).
 static func into(hazard: VortexHazard, ship: Transform3D, velocity: Vector3, radius: float,
-		from_tick: int, ticks: int, smooth: int, vortex_velocity := Vector3.ZERO) -> EntryRide:
+		from_tick: int, ticks: int, smooth: int, vortex_velocity := Vector3.ZERO,
+		vortex_acceleration := Vector3.ZERO) -> EntryRide:
 	var ride := EntryRide.new()
 	ride.drift = vortex_velocity
+	ride.drift_acceleration = vortex_acceleration
 	ride.frame = hazard.frame_at(from_tick).orthonormalized()
 	ride.length = hazard.length
 	ride.end_depth = hazard.transition_depth + PAST_TRANSITION
@@ -101,28 +108,39 @@ func transform_at(tick: int) -> Transform3D:
 	var u := _lane_at(t)
 	var across := u * (1.0 - d / length)
 	return Transform3D(_basis_at(t), frame * Vector3(across.x, across.y, -d)
-			+ drift * (tick - start_tick) * NetworkTime.ticktime)
+			+ _carried(tick))
 
 
 ## Its velocity at the start of [param tick], along its path (for snapshots);
 ## none once held at its end.
 func velocity_at(tick: int) -> Vector3:
 	if tick > end_tick or tick < start_tick:
-		return drift  # Held, moving with the vortex.
+		return _drift_at(tick)  # Held, moving with the vortex.
 	var t := (tick - start_tick) * NetworkTime.ticktime
 	var d := _depth_at(t)
 	var rate := _depth_rate_at(t)
 	var u := _lane_at(t)
 	# across = u (1 - d / L): across' = u' (1 - d / L) - u d' / L.
 	var across := _lane_rate_at(t) * (1.0 - d / length) - u * rate / length
-	return frame.basis * Vector3(across.x, across.y, -rate) + drift
+	return frame.basis * Vector3(across.x, across.y, -rate) + _drift_at(tick)
+
+
+## How far the vortex has carried the path by [param tick].
+func _carried(tick: int) -> Vector3:
+	var t := (tick - start_tick) * NetworkTime.ticktime
+	return drift * t + drift_acceleration * (0.5 * t * t)
+
+
+## The vortex's velocity at [param tick].
+func _drift_at(tick: int) -> Vector3:
+	return drift + drift_acceleration * (tick - start_tick) * NetworkTime.ticktime
 
 
 ## For the network: plain values.
 func to_data() -> Dictionary:
 	return {"start_tick": start_tick, "end_tick": end_tick, "smooth_ticks": smooth_ticks, "frame": frame,
 		"length": length, "end_depth": end_depth, "start": start, "start_velocity": start_velocity,
-		"lane": lane, "drift": drift}
+		"lane": lane, "drift": drift, "drift_acceleration": drift_acceleration}
 
 
 ## From to_data(), or null for an empty dictionary (no ride).
@@ -140,6 +158,7 @@ static func from_data(data: Dictionary) -> EntryRide:
 	ride.start_velocity = data.get("start_velocity", Vector3.ZERO)
 	ride.lane = data.get("lane", Vector2.ZERO)
 	ride.drift = data.get("drift", Vector3.ZERO)
+	ride.drift_acceleration = data.get("drift_acceleration", Vector3.ZERO)
 	return ride
 
 

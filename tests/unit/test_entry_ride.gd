@@ -443,3 +443,21 @@ func test_a_ride_into_a_moving_vortex_moves_with_it() -> void:
 	assert_almost_eq(moving.entry_speed(), still.entry_speed(), 1e-6, "its speed relative to the vortex")
 	var copy := EntryRide.from_data(moving.to_data())
 	assert_almost_eq(copy.transform_at(1060).origin, moving.transform_at(1060).origin, Vector3.ONE * 1e-6)
+
+
+## Rails curve: the ride keeps its place in a vortex that is speeding up, held
+## at its end too (Proxima's gate, bug 2026-12-25).
+func test_a_ride_follows_a_vortex_that_accelerates() -> void:
+	var drift := Vector3(0, 0, -2257.0)
+	var pull := Vector3(0.9, 0, 0.3)
+	var start := Transform3D(point.global_basis, _world(Vector3(20, -10, -1)))
+	var velocity := point.global_basis * Vector3(5, 0, -200)
+	var still := EntryRide.into(hazard, start, velocity, 10.0, 1000, TICKS, SMOOTH)
+	var ride := EntryRide.from_data(EntryRide.into(hazard, start, velocity + drift, 10.0, 1000, TICKS, SMOOTH,
+			drift, pull).to_data())  # As the pilot's client gets it.
+	for tick in [1000, 1015, 1060, 1120, 1180]:
+		var t: float = (tick - 1000) * DT
+		assert_almost_eq(ride.transform_at(tick).origin, still.transform_at(tick).origin + drift * t
+				+ pull * 0.5 * t * t, Vector3.ONE * 1e-6, "tick %d" % tick)
+		assert_almost_eq(ride.velocity_at(tick), still.velocity_at(tick) + drift + pull * t,
+				Vector3.ONE * 1e-6, "velocity at tick %d" % tick)

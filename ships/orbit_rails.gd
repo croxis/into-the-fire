@@ -123,6 +123,17 @@ static func velocity_of(target: SpaceObject, tick: int) -> Vector3:
 	return rails.velocity_at(rails.tick_here(tick))
 
 
+## The acceleration [param target] has on its rails at this machine's
+## [param tick], in m/s² (their curve), or zero when it rides none.
+static func acceleration_of(target: SpaceObject, tick: int) -> Vector3:
+	var rails := target.get_component(OrbitRails) as OrbitRails if target else null
+	if rails == null or not rails.is_active():
+		return Vector3.ZERO
+	var ephemeris := rails._ephemeris()
+	return ephemeris.acceleration_of(rails.body_id, System.seconds_at(rails.tick_here(tick))) if ephemeris \
+			else Vector3.ZERO
+
+
 func _on_tick(_dt: float, tick: int) -> void:
 	if _active:
 		_place(transform_after(tick_here(tick)))

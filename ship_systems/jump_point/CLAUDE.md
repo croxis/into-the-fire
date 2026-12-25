@@ -11,8 +11,10 @@ Rides in and out (`EntryRide`, `VortexRide`) carry a `drift`, the vortex's veloc
 (`OrbitRails.velocity_of`; zero for a still vortex, hyperspace's): the path is worked out in the vortex's
 frame and carried along at it, and a ride out ends at its exit speed relative to the vortex. A ship's
 exit speed is its speed relative to a moving vortex as it crossed the mouth (`JumpEntrance.exit_speed`;
-a still one: relative to `Ship.reference_velocity`, as before). The vortex's curve over a ride (1.5 to
-2 s) is taken as straight: centimetres at B5's orbit.
+a still one: relative to `Ship.reference_velocity`, as before). The ride in follows the rails' curve too
+(`drift_acceleration`): its end is only 1 m past the transition, and Proxima's gate curves 1.8 m in 2 s, so ships
+were lost there (bug 2026-12-25, `test_gate_on_rails.gd`). The ride out takes it as straight: about a metre at
+Proxima, centimetres at B5; nothing there depends on it.
 
 ## Looks
 
