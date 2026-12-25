@@ -317,6 +317,8 @@ func change_camera():
 		var now := views.find(get_viewport().get_camera_3d())
 		views[(now + 1) % views.size()].current = true  # Not one of them (-1): the first.
 		return
+	if not has_node("Camera3DPilot"):
+		return  # The ready room: its ship's camera is the only view.
 	if $Camera3DPilot.current:
 		$Camera3DChase.current = true
 	elif $Node3D/OrbitCamera.current:

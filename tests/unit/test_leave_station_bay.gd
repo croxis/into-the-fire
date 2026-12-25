@@ -63,3 +63,10 @@ func test_a_pilot_with_no_orders_stops_outside() -> void:
 	await Ticks.run(1500, 1, 3)
 	assert_gt(fighter.global_position.distance_to(bay.global_position), CargoRun.LEFT_BAY)
 	assert_lt(fighter.linear_velocity.length(), 5.0, "at rest")
+
+
+func test_the_ready_room_has_no_other_camera_to_change_to() -> void:
+	var room := preload("res://ship_systems/workstations/ready_room.tscn").instantiate() as Console
+	add_child_autofree(room)
+	room.change_camera()  # GUT fails this test on any error.
+	assert_false(room.has_node("Camera3DPilot"))
