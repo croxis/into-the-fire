@@ -97,11 +97,12 @@ func guns() -> Array[Gun]:
 	return out
 
 
-## Fires every gun of its ready at [param tick] (each has its own cooldown):
+## Fires every gun of its ready at [param tick] (each has its own cooldown),
+## for [param by] (Shot.sign):
 ## the turret is its console's weapons system (WeaponsCapability.trigger).
-func fire_at(tick: int, rewind := 0, client_tick := -1) -> void:
+func fire_at(tick: int, rewind := 0, client_tick := -1, by: Character = null) -> void:
 	for g in guns():
-		g.fire_at(tick, rewind, client_tick)
+		g.fire_at(tick, rewind, client_tick, by)
 
 
 ## Whether any of its guns still works (ConsoleCapability.is_available).

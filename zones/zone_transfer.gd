@@ -38,6 +38,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.survives_zero_hull = ship.survives_zero_hull  # Before its health: kept at 0.
 	moved.health = ship.health
 	moved.invulnerable = ship.invulnerable
+	moved.damage_log = ship.damage_log  # Who is owed for it (KillPay).
 	moved.system_points = ship.system_points
 	moved.component_state = ship.component_state
 	moved.priority_target_id = ship.priority_target_id

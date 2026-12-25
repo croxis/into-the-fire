@@ -114,6 +114,8 @@ var saver := WorldSaver.new(self)
 var absent := AbsentPlayers.new(self)
 ## Server: patrol shifts, counted and paid (economy slice 7b, #35).
 var patrol_shifts := PatrolShifts.new(self)
+## Server: minutes spent beside cargo ships, paid when they dock (#76).
+var escort_pay := EscortPay.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
 ## not a timer, decides when a lost game restarts (start_new_world).
 var listen_host := false
@@ -189,6 +191,7 @@ func _ready():
 	add_child(saver)
 	add_child(absent)
 	add_child(patrol_shifts)
+	add_child(escort_pay)
 	zones.stepper = zone_stepper
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
@@ -451,6 +454,7 @@ func _clear_world() -> void:
 	replicator.forget_world()
 	purse.forget_world()
 	patrol_shifts.forget_world()
+	escort_pay.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
 	state.arrivals = {}  # Counted from the new world's start.

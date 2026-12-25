@@ -55,6 +55,9 @@ restart, because the new world's factions reuse the old faction IDs.
   `ScenarioShip.keep_in_stock` (not saved: reapplied each boot) is for sale at `hull_price`; wallet: theirs,
   faction budget: the faction's. A ship with `Ship.sells_ships` (the Raider carrier) sells too, to its own side. Sold back for 75% less damage, the station's again. No salaries: patrol pay
   (`objectives/CLAUDE.md`).
+- **`KillPay`, `EscortPay`** (#76, owner 2026-12-24): the top faction's treasury pays for destroying hostiles, by damage done
+  (`Ship.damage_log`; NPCs' part sunk), and for minutes beside NPC shuttles. No farming limit, on purpose:
+  `documentation/combat_pay.md`.
 - **`MarketMemory`** (owner 2026-12-23): what a side knows of a market, for NPC commanders: its own side's live,
   others' as its sensors last saw them. Not saved.
 - **`Purse`** (`Galaxy.purse`): what each player's client is told about their own money and cargo, theirs alone.

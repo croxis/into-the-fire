@@ -41,6 +41,10 @@ var gun_index := 0
 ## Server: the tick of the input that fired it on its pilot's client (that
 ## client knows its own copy by this tick), or -1 (an NPC's, the host's).
 var client_tick := -1
+## Server: whose shot it is (sign), as they were when they fired: the player (0: an
+## NPC) and their faction. They may be dead by the time it hits.
+var player_id := 0
+var side: Faction
 
 
 func _init(from: Vector3, v: Vector3, tick: int, muzzle_damage: float, fired_by: Ship = null) -> void:
@@ -49,6 +53,13 @@ func _init(from: Vector3, v: Vector3, tick: int, muzzle_damage: float, fired_by:
 	fire_tick = tick
 	damage = muzzle_damage
 	shooter = fired_by
+
+
+## Notes who fired it, for the damage it does (DamageLog). Null: nobody known.
+## An absent player's character the AI flies counts as an NPC.
+func sign(by: Character) -> void:
+	player_id = by.get_player_id() if by and not by.ai_flies else 0
+	side = by.faction if by else null
 
 
 ## Where the shot is at [param tick] (fractional ticks between).

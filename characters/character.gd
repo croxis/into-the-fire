@@ -411,7 +411,7 @@ func _apply_input(_dt: float, tick: int) -> void:
 		# A remote player's shots are checked against what they saw (W4).
 		var system := System.find_for(self)
 		var rewind := system.shots.rewind_for(tick, r.tick, r.view_ticks) if source == InputSource.CHANNEL and system else 0
-		weapons.trigger(r.fire_primary, tick, rewind, r.tick if source == InputSource.CHANNEL else -1)
+		weapons.trigger(r.fire_primary, tick, rewind, r.tick if source == InputSource.CHANNEL else -1, self)
 
 
 ## Client: how many ticks behind [param tick] this machine is showing other

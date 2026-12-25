@@ -29,7 +29,8 @@ func cooldown_ticks() -> int:
 ## not frames, so the server and the shooter's client agree on when it fires.
 ## [param rewind]: ticks back its shot is checked against targets (W4).
 ## [param client_tick]: the remote pilot's input tick that fired it (Shot.client_tick).
-func fire_at(tick: int, rewind := 0, client_tick := -1) -> bool:
+## [param by]: who fires it (Shot.sign).
+func fire_at(tick: int, rewind := 0, client_tick := -1, by: Character = null) -> bool:
 	if tick < _ready_tick:
 		return false
 	# Damaged, it fires slower (linear: at half health, half as often); destroyed,
@@ -51,6 +52,7 @@ func fire_at(tick: int, rewind := 0, client_tick := -1) -> bool:
 		shot.predicted = predicting
 		shot.rewind_ticks = rewind
 		shot.client_tick = client_tick
+		shot.sign(by)
 		# Its place among the ship's guns, at any depth (a turret's): Ship.gun_list.
 		var index := ship.gun_index_of(self) if ship else get_index()
 		shot.gun_index = index

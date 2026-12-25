@@ -139,6 +139,7 @@ func dock_at(dock: CapitalDock, tick: int) -> void:
 	_station_id = at.ship_id
 	_station = weakref(at)
 	_dock = weakref(dock)
+	ship.damage_log = DamageLog.new()  # Mended here: old damage earns nothing (KillPay).
 	_dock_on_station = dock.on_station()
 	_caught = dock.global_transform.orthonormalized().affine_inverse() * ship.global_transform.orthonormalized()
 	_since = tick

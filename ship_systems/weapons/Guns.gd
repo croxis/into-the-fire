@@ -12,8 +12,9 @@ func is_operational() -> bool:
 	return false
 
 
-## Fires every gun ready at [param tick] (each has its own cooldown).
-func fire_at(tick: int, rewind := 0, client_tick := -1) -> void:
+## Fires every gun ready at [param tick] (each has its own cooldown),
+## for [param by] (Shot.sign).
+func fire_at(tick: int, rewind := 0, client_tick := -1, by: Character = null) -> void:
 	for gun in get_children():
 		if gun is Gun:
-			gun.fire_at(tick, rewind, client_tick)
+			gun.fire_at(tick, rewind, client_tick, by)

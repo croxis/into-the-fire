@@ -96,6 +96,8 @@ var comms_reply_usec := 0  # When it came.
 ## its player's request (_receive_escort_status); 0 for none.
 var escort_from := 0
 
+## Server: who took how much of its hull, and is owed for it (KillPay, #76).
+var damage_log := DamageLog.new()
 ## The ship the captain has named as the priority target (its ship_id; 0 for
 ## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
 ## each crew member may still target something else.
@@ -392,6 +394,8 @@ func _ready() -> void:
 	# No Galaxy when a ship runs on its own (tests, tools).
 	if galaxy:
 		destroyed.connect(galaxy.spawns.on_ship_destroyed)
+		destroyed.connect(KillPay.on_destroyed)
+		destroyed.connect(galaxy.escort_pay.lost)
 		snapshots.clock = galaxy.snapshot_clock
 
 
@@ -1314,6 +1318,13 @@ func cancel_escort() -> void:
 func _receive_escort_status(status: Dictionary) -> void:
 	escort_from = status.from
 	_receive_comms_reply(status.text)
+
+
+## Server: notes who did it (DamageLog), then takes it (SpaceObject.take_shot).
+func take_shot(damage: float, shot: Shot, at := Vector3.INF) -> void:
+	if shot and not invulnerable:
+		damage_log.note(shot, self, damage)
+	super(damage, shot, at)
 
 
 ## Server: calls [param method] with [param arg] for every connected player
