@@ -423,7 +423,8 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 
 ## Where it holds at the end of its route, keep its nose along [param direction] (system
 ## space, turning with its anchor): a heavy ship then needs no turn before it goes on.
-## Not for a ship without jets on every side (a Raider fighter), which must turn to stay in place.
+## A ship without jets on every side (a Raider fighter) does so once at rest, and turns
+## away again when it drifts.
 func face(direction: Vector3) -> void:
 	current_target()  # The anchor's frame as it is now.
 	_facing = (_last_anchor_frame.basis.inverse() if _anchor else Basis()) * direction.normalized()
@@ -437,8 +438,7 @@ func is_facing(ship: Ship) -> bool:
 
 
 func _nose_way(ship: Ship) -> Vector3:
-	var a := accelerations(ship)
-	if _facing == Vector3.ZERO or minf(a.reverse, minf(a.lateral, a.vertical)) <= 0.0:
+	if _facing == Vector3.ZERO:
 		return Vector3.ZERO
 	return (_last_anchor_frame.basis if _anchor else Basis()) * _facing
 
@@ -713,7 +713,8 @@ func steer(ship: Ship) -> Array[Vector3]:
 ## Flying to a point to hold, for a ship that must turn its main engines on its motion to
 ## stop (a Hyperion, a Raider): it turns in time, burns only once it points the right way,
 ## and does the last of it on its jets, if it has them all round, turning only to where face
-## wants its nose. Flown
+## wants its nose. Without them (a Raider fighter) it comes in slowly enough to turn about on
+## the way, and faces there once at rest. Flown
 ## as a ship that brakes at once, a Hyperion passed its point at speed and came back round
 ## for good, 10 km out: it takes a minute to turn about (2026-12-24).
 func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3]:
@@ -741,6 +742,10 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 	# had time to spare once turned, and swung round again to speed up.
 	var last := jets if jets > 0.0 else brake
 	var speed := minf(CRUISE_SPEED, _careful_speed(reach, brake, last))
+	if jets <= 0.0:
+		# Nothing but its turned engines stops it: no faster than it can turn about in the
+		# way left. A Raider with a strong engine passed its point for good otherwise.
+		speed = minf(speed, reach / _turn_about_seconds(ship))
 	var closing := moving.dot(way)
 	var retro := closing > SETTLE_SPEED \
 			and closing > _careful_speed(maxf(reach - closing * _turn_about_seconds(ship), 0.0), brake, last)
@@ -753,8 +758,11 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 	var aim := change if change.length() > drift else to_target
 	if retro and (jets > 0.0 or change.length() <= drift):
 		aim = -moving  # What little is across its way its side jets see to.
-	if distance < HOLD_RADIUS and change.length() <= drift:
-		aim = Vector3.ZERO  # There: it needn't point anywhere.
+	if distance < HOLD_RADIUS and moving.length() <= drift:
+		# There, at rest: it points where face wants it, if anywhere.
+		_steady_at = NetworkTime.tick
+		return [_throttle(to_local * (apart - moving), a, HOLD_RESPONSE),
+				_turn(ship, to_local, Vector3.ZERO, _nose_way(ship))]
 	return [_aligned_throttle(ship, change, aim, a), _turn(ship, to_local, aim, aim)]
 
 

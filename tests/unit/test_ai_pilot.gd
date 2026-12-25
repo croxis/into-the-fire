@@ -298,3 +298,39 @@ func test_a_big_ship_holding_turns_to_face_the_way_it_is_told() -> void:
 		assert_true(pilot.ai_pilot.is_facing(ship), "%s: and knows it" % ship.name)
 		assert_lt(ship.global_position.length(), 100.0, "%s: still at its point" % ship.name)
 		assert_lt(_speed(pilot), 3.0, "%s: at rest" % ship.name)
+
+
+func test_a_ship_without_side_jets_comes_to_rest_and_faces_the_way_it_is_told() -> void:
+	# A Raider fighter waited at a gate with its nose anywhere, then wove about as it turned
+	# and burned, and missed the vortex. With a stronger main engine it swung round its
+	# point for good, 60 to 100 m out: faster in than it could turn to stop (2026-12-24).
+	var pilots: Array[Character] = []
+	for push: float in [78453.2, 149061.08]:
+		var system: System = SystemScene.instantiate()
+		add_child_autofree(system)
+		stepper.add_zone(system)
+		var ship: Ship = Content.instantiate(&"b5:raider_fighter")
+		for engine in ["Thruster", "Thruster2", "Thruster3", "Thruster4"]:
+			ship.get_node("Engines/" + engine).max_force = push
+		system.add_ship(ship)
+		ship.place(Transform3D(Basis(), Vector3(-100, 60, 700)))
+		ship.linear_velocity = Vector3(12, 15, -40)
+		var pilot := ship.spawn_crew(Character.pilot_data("Helm %d" % pilots.size(), 0, 0, 1 + pilots.size()))
+		for helm in ship.find_children("*", "HelmCapability", true, false):
+			(helm.get_parent() as Console).occupy(pilot)
+		assert_not_null(pilot.current_console, "%.0f N: at the helm" % push)
+		pilot.ai_pilot.fly_to(Vector3.ZERO)
+		pilot.ai_pilot.face(Vector3.RIGHT)
+		pilots.append(pilot)
+	await Ticks.run(60 * 100, 0, 10)
+	var faced := [0, 0]
+	for i in 10:
+		await Ticks.run(120, 60 * 100 + i * 120, 10)
+		for k in 2:
+			var ship := pilots[k].current_ship
+			assert_lt(ship.global_position.length(), 100.0, "engine %d: at its point" % k)
+			if (-ship.global_basis.z).dot(Vector3.RIGHT) > 0.985 and _speed(pilots[k]) < 3.0:
+				faced[k] += 1
+	for k in 2:
+		assert_true(pilots[k].ai_pilot.is_done(), "engine %d: arrived" % k)
+		assert_gt(faced[k], 7, "engine %d: at rest, facing it, nearly all the time" % k)
