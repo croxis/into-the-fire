@@ -28,6 +28,10 @@ func before_each() -> void:
 	dock = b5.get_node("CapitalDock")
 
 
+func after_each() -> void:
+	NetworkTime._tick = 0
+
+
 ## A Hyperion with a pilot at the helm, its port [param off] m out of [param at],
 ## lined up but for [param turned] degrees, moving with the station.
 func _hyperion(at: CapitalDock, off: float, turned := 0.0) -> Ship:
@@ -95,6 +99,7 @@ func test_it_docks_and_stays_in_the_world_moving_with_the_station() -> void:
 	await Ticks.run(500, 40, 4)
 	assert_almost_eq(_gap(ship, dock), 0.0, 0.05, "its port is at the dock while the station rides on")
 	assert_almost_eq(ship.docking.angle_to(dock), 0.0, 0.01)
+	NetworkTime._tick = 539  # The station's velocity is read by the clock: at the last tick flown.
 	assert_almost_eq(ship.motion_velocity(), b5.motion_velocity(), Vector3.ONE * 0.01)
 
 
@@ -190,7 +195,7 @@ func test_leaving_backs_it_out_then_gives_it_its_engines() -> void:
 	assert_true(ship.is_docked(), "still held on the way out")
 	assert_gt(_gap(ship, dock), 20.0)
 	await Ticks.run(400, 840, 4)
-	NetworkTime._tick = 0
+	NetworkTime._tick = 1239  # The last tick flown: the station's velocity is read by the clock.
 	assert_false(ship.is_docked())
 	assert_false(ship.freeze)
 	assert_gt(_gap(ship, dock), CapitalDocking.CLEAR_DISTANCE - 1.0)
