@@ -4,6 +4,10 @@ image: registry.gitlab.com/croxis/godot-custom:4.8-itf.8
 # NOTE: the `cd` command in each build stage is not necessary if your
 # project.godot is at the repo root
 
+default:
+  tags:
+    - itf
+
 # Cache imported assets between runs
 cache:
   key: import-assets
