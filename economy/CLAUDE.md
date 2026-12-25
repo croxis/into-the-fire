@@ -52,6 +52,9 @@ restart, because the new world's factions reuse the old faction IDs.
   (`StoredHold`, #49). Docking fees go to the operating fund. It sells none of a good it has a goods contract
   out for: one load sold, bought back and sold again would drain the reward. NPC cargo runs (#63) use `trade_for`
   (the shuttle's home station's fund pays and earns) and `move_own` (its own goods at home: no money).
+- **The Raider carrier's `Market`** (#77, owner 2026-12-25): a flat half price (`pays_share`), a small `markup`, its own side
+  only, no reserve. Half is never above a station's lowest price: keep it so, or buying there to sell here makes money.
+  `documentation/cargo_design.md`.
 - **Ship sales** (#35 7c, owner 2026-12-22): `ShipSales` (`ships/`), in a station's ready room. Stock above
   `ScenarioShip.keep_in_stock` (not saved: reapplied each boot) is for sale at `hull_price`; wallet: theirs,
   faction budget: the faction's. A ship with `Ship.sells_ships` (the Raider carrier) sells too, to its own side. Sold back for 75% less damage, the station's again. No salaries: patrol pay

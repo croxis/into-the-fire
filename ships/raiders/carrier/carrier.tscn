@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="13_gunner"]
 [ext_resource type="PackedScene" path="res://ships/raiders/carrier/fighter_racks.tscn" id="14_racks"]
 [ext_resource type="Script" uid="uid://c7aocb1hkuvw7" path="res://ship_systems/cargo/cargo_dump.gd" id="cargo_dump"]
+[ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="market"]
 
 [sub_resource type="Resource" id="Resource_sensor"]
 script = ExtResource("6_sensor")
@@ -523,6 +524,11 @@ shape = SubResource("ConvexPolygonShape3D_Rack")
 
 [node name="CargoDump" type="Node3D" parent="."]
 script = ExtResource("cargo_dump")
+
+[node name="Market" type="Node3D" parent="."]
+script = ExtResource("market")
+pays_share = 0.5
+own_side_only = true
 
 [editable path="ra_carrier"]
 [editable path="Consoles/Bridge"]

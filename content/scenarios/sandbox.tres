@@ -696,6 +696,8 @@ faction = "Raiders"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raiderhelm"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4"), SubResource("Resource_raiderpilot1"), SubResource("Resource_raiderpilot2"), SubResource("Resource_raiderpilot3"), SubResource("Resource_raiderpilot4")])
 hangar_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
 hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth Alliance"})
+other_goods_target = 1000
+market_stock = Dictionary[StringName, int]({&"b5:foodstuffs": 2, &"b5:machined_parts": 200, &"b5:water": 4})
 operating_funds = 20000
 keep_in_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 12, &"b5:ea_shuttle_cargo": 2})
 

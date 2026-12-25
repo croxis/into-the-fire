@@ -12,8 +12,18 @@ extends SpaceObjectComponent
 ## The server answered this player's trade: why not, or "" when it was done.
 signal trade_answered(why: String)
 
+const OWN_SIDE_ONLY := "it trades with its own side only"
+
 ## Credits a ship with a cargo hold pays to dock here.
 @export var docking_fee := 0
+## Above 0: it pays this share of a good's base price, however much it holds, and
+## asks markup more for one (the Raider carrier, #77; owner, 2026-12-25: half).
+## Kept at or below every good's min_price / base_price, or goods bought at a
+## station would sell here at a gain. 0: by its stock, as a station.
+@export var pays_share := 0.0
+@export var markup := 0.1
+## Trades with members of its object's own side only, whoever may dock.
+@export var own_side_only := false
 
 ## Where goods are looked up. Null: its hold's (the game's Content by default).
 var content: ContentRegistry
@@ -81,9 +91,9 @@ func target(good_id: StringName) -> int:
 	return hold.target(good_id) if _deals() else _offer(good_id, 3)
 
 
-## The price of the next unit of [param good_id] at its stock now.
+## What the next unit of [param good_id] costs to buy at its stock now.
 func price(good_id: StringName) -> int:
-	return _price_at(good_id, stock(good_id))
+	return _asks_at(good_id, stock(good_id))
 
 
 ## How many units of [param good_id] it will sell: all it holds of a good it
@@ -117,7 +127,7 @@ func quote_buy(good_id: StringName, count: int) -> int:
 	var held := stock(good_id)
 	var total := 0
 	for k in count:
-		total += _price_at(good_id, held - k)
+		total += _asks_at(good_id, held - k)
 	return total
 
 
@@ -127,7 +137,7 @@ func quote_sell(good_id: StringName, count: int) -> int:
 	var held := stock(good_id)
 	var total := 0
 	for k in count:
-		total += _price_at(good_id, held + k + 1)
+		total += _pays_at(good_id, held + k + 1)
 	return total
 
 
@@ -204,9 +214,13 @@ func charge_docking(ship: Ship) -> void:
 ## Everything is checked before anything moves.
 func trade(trader: Character, good_id: StringName, count: int, selling: bool, quoted: int,
 		for_faction := false, craft_id := 0) -> String:
+	if object.is_queued_for_deletion():
+		return "%s is gone" % object.name
 	if craft_id == 0:
 		if trader == null or open_to(trader) != self:
 			return "not at the helm of a ship docked here"
+		if not _trades_with(trader.faction):
+			return OWN_SIDE_ONLY
 		var ship := trader.current_ship
 		if Hostility.hostile(ship.faction_to(object.faction), object.faction):
 			return "hostile ships don't trade here"
@@ -214,6 +228,8 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 	var found := StoredHold.find(object, trader, craft_id)
 	if found.has("why"):
 		return found.why
+	if not _trades_with(trader.faction):
+		return OWN_SIDE_ONLY
 	if Hostility.hostile(trader.faction_to(object.faction), object.faction):
 		return "hostile ships don't trade here"
 	var record: ObjectRecord = found.record
@@ -257,15 +273,28 @@ func _refusal(cargo: CargoHold, good_id: StringName, count: int, selling: bool) 
 		if count > cargo.units(good_id):
 			return "not that many aboard"
 		if count > buys_up_to(good_id):
-			return "the station wants %d at most" % buys_up_to(good_id)
+			return "%s wants %d at most" % [object.name, buys_up_to(good_id)]
 	else:
 		if not _contracts(good_id).is_empty():
-			return "the station is short of it and sells none"
+			return "%s is short of it and sells none" % object.name
 		if count > sells_up_to(good_id):
 			return "only %d in stock" % sells_up_to(good_id)
 		if count > cargo.units_that_fit(good_id):
 			return "room for only %d" % cargo.units_that_fit(good_id)
 	return ""
+
+
+## Whether it trades with members of [param side], by who they really are: a
+## cover fools the hostility check alone.
+func _trades_with(side: Faction) -> bool:
+	return not own_side_only or (side != null and object.faction != null
+			and side.top_faction == object.faction.top_faction)
+
+
+## Whether [param character], aboard, would be served here (StoredHold.rows_for).
+func serves(character: Character) -> bool:
+	return _trades_with(character.faction) \
+			and not Hostility.hostile(character.faction_to(object.faction), object.faction)
 
 
 ## Moves goods between this market's hold and [param cargo]; checked before.
@@ -290,6 +319,8 @@ static func _reason(good_id: StringName, count: int, selling: bool) -> String:
 func trade_for(owner: Ship, record: ObjectRecord, good_id: StringName, count: int, selling: bool) -> String:
 	if owner == null or owner == object:
 		return "not another station's"
+	if not _trades_with(owner.faction):
+		return OWN_SIDE_ONLY
 	if Hostility.hostile(owner.faction, object.faction):
 		return "hostile ships don't trade here"
 	var ledger := _economy().ledger
@@ -339,7 +370,7 @@ func count_to_buy(record: ObjectRecord, good_id: StringName, most: int, unit_lim
 	var held := stock(good_id)
 	var total := 0
 	for k in maxi(most, 0):
-		var each := _price_at(good_id, held - k)
+		var each := _asks_at(good_id, held - k)
 		total += each
 		if total > budget or (unit_limit > 0 and each > unit_limit):
 			return k
@@ -356,7 +387,7 @@ func count_to_sell(record: ObjectRecord, good_id: StringName, unit_floor: int) -
 	var budget := fund().balance
 	var total := 0
 	for k in maxi(most, 0):
-		var each := _price_at(good_id, held + k + 1)
+		var each := _pays_at(good_id, held + k + 1)
 		total += each
 		if total > budget or each < unit_floor:
 			return k
@@ -412,7 +443,8 @@ func _pay(trader: Character, total: int, selling: bool, for_faction: bool, reaso
 	var economy := _economy()
 	if selling:
 		var to := economy.treasury(trader.faction) if for_faction else economy.wallet_of(trader)
-		return "" if economy.ledger.transfer(fund(), to, total, reason) else "the station can't pay %d" % total
+		return "" if economy.ledger.transfer(fund(), to, total, reason) \
+				else _cannot_pay(total)
 	if not for_faction:
 		return "" if economy.ledger.transfer(economy.wallet_of(trader), fund(), total, reason) \
 				else "you can't pay %d" % total
@@ -428,6 +460,12 @@ func _pay(trader: Character, total: int, selling: bool, for_faction: bool, reaso
 		Economy.Spend.REFUSED_FUNDS:
 			return "%s can't pay %d" % [trader.faction.resource_name, total]
 	return "you may not spend %s's money" % trader.faction.resource_name
+
+
+## How much it has left is for its own side to know.
+func _cannot_pay(total: int) -> String:
+	var why := "%s can't pay %d" % [object.name, total]
+	return "%s: it has %d" % [why, fund().balance] if own_side_only else why
 
 
 func _economy() -> Economy:
@@ -448,11 +486,33 @@ func _is_server() -> bool:
 	return not is_inside_tree() or not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 
 
+## What it asks for a unit of [param good_id] while it holds [param at_stock]:
+## always more than it pays for one, or a trader could go round in circles.
+func _asks_at(good_id: StringName, at_stock: int) -> int:
+	if pays_share <= 0.0:
+		return _price_at(good_id, at_stock)
+	var pays := _pays_at(good_id, at_stock)
+	return maxi(ceili(pays * (1.0 + markup) - 0.0001), pays + 1)
+
+
+## What it pays for the unit of [param good_id] that brings it to [param at_stock].
+func _pays_at(good_id: StringName, at_stock: int) -> int:
+	if pays_share <= 0.0:
+		return _price_at(good_id, at_stock)
+	var good := _good(good_id)
+	return maxi(roundi(good.base_price * pays_share), 1) if good else 0
+
+
+## The price by stock (Good.price_at).
 func _price_at(good_id: StringName, at_stock: int) -> int:
+	var good := _good(good_id)
+	return good.price_at(at_stock, target(good_id)) if good else 0
+
+
+func _good(good_id: StringName) -> Good:
 	if not _goods.has(good_id):
 		_goods[good_id] = _registry().good(good_id)
-	var good: Good = _goods[good_id]
-	return good.price_at(at_stock, target(good_id)) if good else 0
+	return _goods[good_id]
 
 
 func _registry() -> ContentRegistry:

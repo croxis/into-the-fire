@@ -87,8 +87,8 @@ static func rows_for(character: Character) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var station := character.current_ship if character else null
 	var market := station.get_component(Market) as Market if station else null
-	if market == null or market.goods().is_empty() or Hostility.hostile(character.faction_to(station.faction), station.faction):
-		return out  # Hostile: Market.trade would refuse every trade.
+	if market == null or market.goods().is_empty() or not market.serves(character):
+		return out  # Market.trade would refuse every trade.
 	for hangar in ShipStorage.all_of(station):
 		for record in hangar.stored():
 			if record.object_id == 0 or ShipLaunch.craft_refusal(hangar, record, character) != "":

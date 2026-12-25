@@ -87,10 +87,19 @@ func _process(delta: float) -> void:
 	var market := Market.open_to(me) if me else null
 	if market:
 		refresh(market, _galaxy.purse, me)
-	elif me and not _galaxy.purse.holds.is_empty():
+	elif not _galaxy.purse.holds.is_empty() and may_show_aboard(me):
 		refresh(Market.aboard(me), _galaxy.purse, me, false)
 	else:
 		refresh(null, _galaxy.purse, me)
+
+
+## Whether [param me], aboard what sells, sees it there: anywhere on a station, but
+## on a carrier (#77) in the ready room or on foot, not over a helm's or turret's view.
+static func may_show_aboard(me: Character) -> bool:
+	if me == null or me.current_ship == null:
+		return false
+	return me.current_ship.is_station or me.current_console == null \
+			or me.current_console.get_capability(HangarCapability) != null
 
 
 ## Shows [param market] to [param me], who has [param purse]; null hides it.

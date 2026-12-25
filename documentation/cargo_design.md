@@ -11,11 +11,34 @@ Spoo is gone. In its place, for now:
   the ships stored in it, a station for a capital ship at its dock. A wrecked Starfury takes 10, a wrecked Hyperion 50. With none
   aboard, repairs wait. Repairs still cost credits as well. Arenas use neither.
 - A station or carrier its scenario says nothing about wants 200 and starts with them; Io starts with 150.
-  Babylon 5 wants 1,000 and starts with 100. The Raider carrier can't buy more: when its 200 are gone, its repairs stop.
+  Babylon 5 wants 1,000 and starts with 100. The Raider carrier has 200 and
+  gets more only when players sell it some (below).
 
 Amounts and prices are placeholders. Babylon 5 makes nothing now, so a trader starting there has nothing worth taking out: the first
 load is at Io. **Only repairs use parts up**, so once every station has its fill, sales fall to what battles damage, and Proxima's fund
 is what pays for ore. No simulation was made of this.
+
+## The Raider carrier's market (#77; owner, 2026-12-25)
+
+A Raider player docks at the carrier with a cargo ship (one of its hacked shuttles, say) and trades from the ready room, on
+the same screen as at a station. Code: `economy/market.gd`; tests: `test_carrier_market.gd`.
+
+- **Pays half**: a flat half of each good's normal price, whatever its stock, for every good there is (Machined Parts 75, Common
+  Ore 25). That is never more than a station's lowest price, so buying at a station to sell here earns nothing. Keep it so when prices
+  change; a test checks every good.
+- **Sells at a small markup**, a tenth (a placeholder): Machined Parts 83. Worth taking to a station under cover. That
+  includes its own repair parts, food and water.
+- **One fund**: the 20,000 credits it starts with also pay for replacement fighters and repairs, with no reserve (owner). One good
+  haul can empty it; then it buys nothing and replaces no fighters until somebody buys from it. The refusal says what it has left.
+- **Every carrier trades**, the hourly ones too, each from its own fund. So at most 20,000 new credits an hour reach players
+  this way, and only for cargo.
+- **Its own side only**, by who a player really is: a Raider under cover may trade, a visitor may not, even at peace.
+- It wants 1,000 of each good (a placeholder) and keeps what it isn't sold on. It uses parts, food and water itself. Shot below
+  half its hull it drops cargo of every kind, as any cargo ship does (`dumped_cargo.md`).
+- It deals in every good because its Sandbox entry says so (`ScenarioShip.other_goods_target`). PvE's carriers have no such entry,
+  and with unlimited supplies want nothing, so they don't trade.
+
+## The design of 2026-12-24
 
 What follows is the design of 2026-12-24, with Spoo in it, kept for its reasons and its other rules, which stand.
 
