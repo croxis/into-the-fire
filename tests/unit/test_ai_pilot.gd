@@ -334,3 +334,27 @@ func test_a_ship_without_side_jets_comes_to_rest_and_faces_the_way_it_is_told() 
 	for k in 2:
 		assert_true(pilots[k].ai_pilot.is_done(), "engine %d: arrived" % k)
 		assert_gt(faced[k], 7, "engine %d: at rest, facing it, nearly all the time" % k)
+
+
+func test_a_heavy_freighter_does_not_turn_side_on_as_it_brakes() -> void:
+	# Done speeding up, it swung its nose round to the last of its sideways drift, had no
+	# brakes for a while, and went past the gate's approach point by 2 km (2026-12-24).
+	var system: System = SystemScene.instantiate()
+	add_child_autofree(system)
+	stepper.add_zone(system)
+	var ship: Ship = Content.instantiate(&"b5:ea_freighter_medium")
+	system.add_ship(ship)
+	ship.place(Transform3D(Basis(), Vector3(5500, 0, 300)))
+	var pilot := ship.spawn_crew(Character.pilot_data("Hauler", 0, 0, 1))
+	for helm in ship.find_children("*", "HelmCapability", true, false):
+		(helm.get_parent() as Console).occupy(pilot)
+	assert_not_null(pilot.current_console, "at the helm")
+	pilot.ai_pilot.fly_to(Vector3.ZERO)
+	pilot.ai_pilot.face(Vector3.LEFT)
+	var past := 0.0
+	for i in 26:
+		await Ticks.run(300, i * 300, 10)
+		past = maxf(past, -ship.global_position.x)
+	assert_lt(past, 300.0, "hardly past it")
+	assert_lt(ship.global_position.length(), 100.0, "at its point in 130 s")
+	assert_lt(_speed(pilot), 3.0, "at rest")

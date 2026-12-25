@@ -281,6 +281,72 @@ func test_two_shuttles_waiting_for_the_gate_go_in_by_one_opening() -> void:
 		assert_not_null(_in_hyperspace(id), "in hyperspace by the first opening")
 
 
+## A medium freighter (217 m wide, 325 m long) at the controls of an NPC, at [param local]
+## before the mouth.
+func _freighter(local: Vector3) -> Character:
+	var ship: Ship = Content.instantiate(&"b5:ea_freighter_medium")
+	ship.ship_id = galaxy.ids.next_ship()
+	ship.faction_id = b5.faction_id
+	system.add_ship(ship)
+	ship.place(Transform3D(_mouth().basis, _mouth() * local))
+	ship.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+	var id := galaxy.ids.next_pilot()
+	var pilot := ship.spawn_crew(Character.pilot_data("Hauler %d" % id, b5.faction_id, 1, id))
+	for helm in ship.find_children("*", "HelmCapability", true, false):
+		(helm.get_parent() as Console).occupy(pilot)
+	assert_not_null(pilot.current_console, "at the helm")
+	return pilot
+
+
+func test_big_ships_wait_for_the_gate_clear_of_each_other() -> void:
+	var places: Array[Vector3] = []
+	for i in 9:
+		var pilot := _freighter(Vector3(900 * i - 1300, 0, 6000 + 400 * (i % 2)))
+		NpcTravel.fly_to_approach(pilot, gate)
+		places.append(_mouth().affine_inverse() * pilot.ai_pilot.current_target())
+		var size := 2.0 * pilot.current_ship.visual_radius()
+		for j in i:
+			assert_gt(places[i].distance_to(places[j]), size, "%d and %d" % [i, j])
+	assert_almost_eq(places[0], Vector3(0, 0, NpcTravel.APPROACH_DISTANCE), Vector3.ONE, "the first in the middle")
+	assert_lt(places[1].x, -300.0, "on the side it comes from")
+	assert_gt(places[2].x, 300.0, "and the other")
+
+
+func test_a_fighter_waits_as_near_as_before() -> void:
+	NpcTravel.fly_to_approach(_npc(Vector3(0, 0, 6000)), gate)
+	var second := _npc(Vector3(500, 0, 6000))
+	NpcTravel.fly_to_approach(second, gate)
+	var place := _mouth().affine_inverse() * second.ai_pilot.current_target()
+	assert_almost_eq(Vector2(place.x, place.y).length(), NpcTravel.SPOT_RING, 1.0)
+
+
+## They met on the way to places 140 to 200 m apart, and were thrown kilometres off
+## (2026-12-24).
+func test_three_freighters_go_in_by_one_opening_without_touching() -> void:
+	var pilots: Array[Character] = []
+	var ships: Array[Ship] = []
+	for i in 3:
+		pilots.append(_freighter(Vector3(500 * i - 500, 300 * i, 4500 + 500 * i)))
+		ships.append(pilots[i].current_ship)
+	var ids := ships.map(func(s: Ship) -> int: return s.ship_id)
+	assert_true(drive.open(0) and drive.close(30))  # Recharging: all get there first.
+	for pilot in pilots:
+		_travel(pilot)
+	var nearest := INF
+	var tick := 100
+	while tick < 60 * 230 and not ids.all(func(id: int) -> bool: return _in_hyperspace(id) != null) and _lost.is_empty():
+		tick = await _run(60, tick, 10)
+		var outside := ships.filter(func(s: Variant) -> bool:
+				return is_instance_valid(s) and not s.is_queued_for_deletion() and s.entry_ride == null)
+		for i in outside.size():
+			for j in i:
+				nearest = minf(nearest, outside[i].global_position.distance_to(outside[j].global_position))
+	assert_eq(_lost, [])
+	for id: int in ids:
+		assert_not_null(_in_hyperspace(id), "in hyperspace by the first opening")
+	assert_gt(nearest, 325.0, "never within a hull's length")
+
+
 func test_a_pilot_that_held_elsewhere_is_not_settled_at_the_gate_yet() -> void:
 	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE + 6000.0))
 	pilot.ai_pilot.fly_to(pilot.current_ship.global_position)

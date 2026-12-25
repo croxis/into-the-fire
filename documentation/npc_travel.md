@@ -38,7 +38,8 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
     system.
 - **Origin** (slices 1 and 2), in order:
   - fly to 2 km out on the `VortexMouth`'s +Z. The point is anchored to the gate, which may ride rails. Ships that
-    wait together take places 200 m round it (`NpcTravel.free_spot`).
+    wait together take places 200 m round it, big ones further out by their size (`NpcTravel.free_spot`), and
+    each goes in straight ahead of its own place.
   - wait there nose to the mouth (`AiPilot.face`), and ask only then: a cargo shuttle needs 10 s to turn and 21 s to
     go in, and the vortex is open for 30 s.
   - ask the gate to open: `RequestJump` in a RepeatUntilSuccess with a 2 s Cooldown, so a recharging gate is
@@ -59,7 +60,7 @@ Code: `AiPilot.thread_vortex`, `vortex_wanted`. Everything is worked in the vort
 because gates ride rails.
 
 - **Behind the mouth:** out beyond the rim, then forward.
-- **In front:** onto the axis, no nearer than 1.5 km. It goes in once it is within 300 m of the axis and
+- **In front:** onto the axis (or the line straight ahead of the place it waited at), no nearer than 1.5 km. It goes in once it is within 300 m of the axis and
   drifting less than 15 m/s.
   - From 1.5 km in, at 150 m/s.
   - Further out, as fast as it can still slow to 150 m/s by 1.5 km. A hyperspace exit opens when the ship is

@@ -77,6 +77,8 @@ const HOLD_RESPONSE := 1.0
 ## A ship whose turn needs more damping than this (turn_gains) is slow to turn: a Starfury
 ## has 1, a loaded cargo shuttle 8. It keeps its heading over the last DOCK_CAREFUL metres.
 const SLOW_TURN_DAMPING := 3.0
+## Further out, how far off its way such a ship leans its nose to correct its drift (rad).
+const SLOW_LEAN := 0.25
 ## Engaging (engage): the distance it keeps from its target, how fast it closes
 ## or opens it (share of the gap per second), the farthest it fires from, and
 ## how close to the target a bolt must pass, at the target's range, to fire.
@@ -133,7 +135,7 @@ const FORMATION_BRAKE_LEAST := 0.25
 ## Keeping escorts apart (_apart): how far ahead it looks (s), the most it pushes (m/s).
 const APART_LOOK := 5.0
 const APART_PUSH := 60.0
-## Going into a vortex beside another ship: no further from its axis than this share of
+## Going into a vortex off its axis (thread_vortex): no further from it than this share of
 ## its mouth's shorter half-width.
 const LANE_SHARE := 0.6
 
@@ -163,7 +165,7 @@ var _halting := false  # Braking to a stop (halt), then holding there.
 var _leader: WeakRef = null  # Escorting: the ship it keeps its place beside (escort).
 var _place := 0  # Escorting: which place (formation_offset).
 var _beside: WeakRef = null  # Threading: the ship it goes in beside, or null.
-var _lane := Vector2.INF  # Threading beside a ship: where on the mouth; kept once that ship is through.
+var _lane := Vector2.INF  # Threading off the axis: where on the mouth; beside a ship, kept once that is through.
 var _aside := Vector2.INF  # Threading beside a ship: its lane from that ship, across the mouth.
 var _clear_of: WeakRef = null  # On a route: the ship to keep clear of (keep_clear_of), or null.
 
@@ -339,11 +341,14 @@ static func approach_to(carrier: Ship, from: Vector3, lane: Area3D = null) -> Ar
 ## the axis), moving with the gate that made it, rather than coast on.
 ## Steering only: whether to go in, and when it is in, are the caller's.
 ## With [param beside], a ship going in too, it goes in at its place [param place] beside
-## it (formation_offset) instead of on the axis, and never ahead of it.
+## it (formation_offset) instead of on the axis, and never ahead of it. Without, one that
+## waited in front of the mouth, off the axis (NpcTravel.free_spot), goes in straight ahead
+## of its place there: ships that all closed on the axis met.
 func thread_vortex(point: SpaceObject, beside: Ship = null, place := 0) -> void:
+	var lane := _lane_ahead(point) if point and beside == null and has_route() else Vector2.INF
 	follow([], false)
 	_beside = weakref(beside) if beside else null
-	_lane = Vector2.INF
+	_lane = lane
 	_aside = Vector2.INF
 	_place = place
 	_vortex = weakref(point)
@@ -356,8 +361,21 @@ func thread_vortex(point: SpaceObject, beside: Ship = null, place := 0) -> void:
 	_vortex_maker = weakref(maker) if maker else null
 	if maker:
 		_vortex_stage = PatrolRoute.anchor_frame(maker).affine_inverse() \
-				* (point.global_transform.orthonormalized() * Vector3(0.0, 0.0, STAGE))
+				* (point.global_transform.orthonormalized() * (Vector3(lane.x, lane.y, STAGE) \
+				if lane.is_finite() else Vector3(0.0, 0.0, STAGE)))
 	_active = point != null
+
+
+## Where on [param point]'s mouth the place it flies to or waits at is straight in front
+## of, well inside the mouth; INF (the axis) for a place that isn't in front of it.
+func _lane_ahead(point: SpaceObject) -> Vector2:
+	var hazard := point.get_component(VortexHazard) as VortexHazard
+	var place := point.global_transform.orthonormalized().affine_inverse() * current_target()
+	var across := Vector2(place.x, place.y)
+	if hazard == null or place.z < STAGE \
+			or across.length() > minf(hazard.mouth_width, hazard.mouth_height) * LANE_SHARE:
+		return Vector2.INF
+	return across
 
 
 ## Keep place [param place] (formation_offset) beside [param leader], a ship under
@@ -703,10 +721,12 @@ func steer(ship: Ship) -> Array[Vector3]:
 		return [_throttle(to_local * change, a, response), _turn(ship, to_local, Vector3.ZERO, nose)]
 	var aim := to_target if settling else change
 	if holding and slow_to_turn and _stops_any_way(a) and not settling and change.length() > SETTLE_SPEED:
-		# Braking with its nose ahead, it stays so: its reverse thrust does it.
-		if change.dot(ship.linear_velocity - _anchor_velocity(ship)) < 0.0 and change.dot(ship.global_basis.z) > 0.0:
-			aim = -change
-		return [_aligned_throttle(ship, change, change, a), _turn(ship, to_local, aim, to_target)]
+		# Nose on its way, leaning a little to what is across it: it speeds up and brakes along
+		# that. Turned to the change itself, a freighter done speeding up swung side-on to the
+		# last of its drift, had no brakes, and passed its point by 2 km (2026-12-24).
+		var way := to_target / distance
+		aim = _lean(way, change if change.dot(way) >= 0.0 else -change)
+		return [_aligned_throttle(ship, change, aim, a), _turn(ship, to_local, aim * CRUISE_SPEED, to_target)]
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
 
 
@@ -773,6 +793,15 @@ static func _turn_about_seconds(ship: Ship) -> float:
 	var damping: Vector3 = turn_gains(ship).damping
 	var rate := 2.0 * TURN_DAMPING_RATIO / maxf(damping.x, damping.y)
 	return FLIP_TURN_ROOM * 2.0 * sqrt(PI / TURN_GAIN) / rate
+
+
+## The direction from [param way] (a unit vector) toward [param aim], no more than SLOW_LEAN off it.
+static func _lean(way: Vector3, aim: Vector3) -> Vector3:
+	var off := way.angle_to(aim)
+	var axis := way.cross(aim)
+	if off <= SLOW_LEAN or axis.length_squared() < 0.000001:
+		return aim.normalized() if off <= SLOW_LEAN else way
+	return way.rotated(axis.normalized(), SLOW_LEAN)
 
 
 ## _throttle toward [param change] (system space), its engines along its nose only once it

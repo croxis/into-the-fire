@@ -34,11 +34,14 @@ const SETTLED_WITHIN := 100.0
 ## beacon facing it, so it goes in from where it waits.
 const EXIT_HOLD_DISTANCE := 3000.0
 ## Ships waiting for the same vortex take places apart, or they jam together and miss
-## it (free_spot): the middle, then this many on a ring round it, this wide (m; within
-## AiPilot.LINED_UP, so they go straight in), none nearer another's than SPOT_GAP.
+## it (free_spot): the middle, then this many on a ring round it, this wide (m), none
+## nearer another's than SPOT_GAP. Big ships wait on a wider ring, SPOT_CLEAR (m) between
+## their hulls whichever way they turn; SPOT_NEAR: how near the middle one counts.
 const SPOTS := 8
 const SPOT_RING := 200.0
 const SPOT_GAP := 140.0
+const SPOT_CLEAR := 50.0
+const SPOT_NEAR := 1500.0
 ## A trip's time in hyperspace besides the cruise along the beam, s: both gates
 ## opening, the rides, speeding up and braking (measured with a cargo shuttle).
 const CROSSING_TIME := 150.0
@@ -170,10 +173,14 @@ static func approach_local(gate: SpaceObject) -> Vector3:
 	return in_gate * Vector3(0, 0, APPROACH_DISTANCE)
 
 
-## The first place no other ship waits at or flies to, for [param ship]: [param middle],
-## or on the ring round it, square to [param axis] (system space). All taken: the middle.
+## A place no other ship waits at or flies to, for [param ship]: [param middle], or the
+## nearest to it on the ring round that, square to [param axis] (system space), so ships
+## coming in side by side don't cross; that full (big ships have room for four or so), on
+## one twice as wide. All taken: the middle.
 static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 	var taken: Array[Vector3] = []
+	var gaps: Array[float] = []  # How far from each of those.
+	var ring := SPOT_RING
 	var system := System.find_for(ship)
 	# Its own escorts make room for it: beside the middle it would not be on the axis.
 	var galaxy := Galaxy.find_for(ship)
@@ -185,13 +192,24 @@ static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 			continue
 		var pilots := other.get_crew().filter(func(c: Character) -> bool:
 				return not c.is_player() and c.current_console != null and c.ai_pilot.has_route())
-		taken.append(pilots[0].ai_pilot.current_target() if pilots else other.global_position)
+		var at: Vector3 = pilots[0].ai_pilot.current_target() if pilots else other.global_position
+		var gap := maxf(SPOT_GAP, ship.visual_radius() + other.visual_radius() + SPOT_CLEAR)
+		taken.append(at)
+		gaps.append(gap)
+		if gap > ring and at.distance_to(middle) < SPOT_NEAR:
+			ring = gap
 	var side := axis.cross(Vector3.UP if absf(axis.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
 	var spots: Array[Vector3] = [middle]
-	for i in SPOTS:
-		spots.append(middle + side.rotated(axis.normalized(), TAU * i / SPOTS) * SPOT_RING)
+	for wide: float in [ring, 2.0 * ring]:
+		var round_it: Array[Vector3] = []
+		for i in SPOTS:
+			round_it.append(middle + side.rotated(axis.normalized(), TAU * i / SPOTS) * wide)
+		round_it.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+				return a.distance_squared_to(ship.global_position) < b.distance_squared_to(ship.global_position))
+		spots.append_array(round_it)
 	for spot in spots:
-		if taken.all(func(at: Vector3) -> bool: return at.distance_to(spot) >= SPOT_GAP):
+		# 1 m of play: a place on the ring is just that far from the middle.
+		if range(taken.size()).all(func(i: int) -> bool: return taken[i].distance_to(spot) > gaps[i] - 1.0):
 			return spot
 	return middle
 
