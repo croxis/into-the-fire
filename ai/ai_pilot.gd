@@ -18,6 +18,8 @@ const HOLD_RADIUS := 50.0
 const PASS_RADIUS := 200.0
 ## Cruise speed, in m/s.
 const CRUISE_SPEED := 250.0
+## And while it hurries (a cargo shuttle running from a threat).
+const HURRY_SPEED := 1000.0
 ## Share of the reverse thrust it plans its braking with.
 const BRAKE_MARGIN := 0.8
 ## A ship without reverse thrust brakes with its main engines after a turn:
@@ -170,6 +172,8 @@ var _place := 0  # Escorting: which place (formation_offset).
 var _beside: WeakRef = null  # Threading: the ship it goes in beside, or null.
 var _lane := Vector2.INF  # Threading off the axis: where on the mouth; beside a ship, kept once that is through.
 var _aside := Vector2.INF  # Threading beside a ship: its lane from that ship, across the mouth.
+## On the route it has (until the next one), it flies up to HURRY_SPEED.
+var hurries := false
 var _clear_of: WeakRef = null  # On a route: the ship to keep clear of (keep_clear_of), or null.
 
 
@@ -222,6 +226,11 @@ func follow_beam(beacon: Vector3, short: float) -> void:
 ## Whether it is following a beam (follow_beam).
 func following_beam() -> bool:
 	return _active and _beam_to.is_finite()
+
+
+## Following a beam, the way it is told to fly it, from [param ship]; else zero.
+func beam_way(ship: Ship) -> Vector3:
+	return ship.global_position.direction_to(_beam_to) if following_beam() else Vector3.ZERO
 
 
 ## Whether it is following a beam to [param point] (follow_beam), not to
@@ -431,6 +440,7 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_loop = loop
 	_final_speed = 0.0
 	_waiting = false
+	hurries = false
 	_stopping = false
 	_anchor = weakref(anchor) if anchor else null
 	if anchor:
@@ -696,12 +706,13 @@ func steer(ship: Ship) -> Array[Vector3]:
 	# Holding, it stops a little short rather than overshoot.
 	var short := HOLD_RADIUS * 0.5 if holding else 0.0
 	var reach := maxf(distance - short, 0.0)
-	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * brake * reach))
+	var cruise := HURRY_SPEED if hurries else CRUISE_SPEED
+	var speed := minf(cruise, sqrt(end_speed * end_speed + 2.0 * brake * reach))
 	# Slow to turn, or told where to point: it can't count on its engines to stop it there.
 	var slow_to_turn: bool = turn_gains(ship).damping.x > SLOW_TURN_DAMPING
 	var careful := holding and _stops_any_way(a) and (slow_to_turn or _facing != Vector3.ZERO)
 	if docking_approach or _waiting:
-		speed = minf(CRUISE_SPEED, near_station_speed(reach, brake, a))
+		speed = minf(cruise, near_station_speed(reach, brake, a))
 	elif careful and distance > 0.01:
 		speed = minf(speed, _careful_speed(reach, brake, _brake_along(ship, to_target / distance, a)))
 	if holding or docking_approach:
@@ -919,7 +930,8 @@ func _steer_round(ship: Ship, detour: Vector3) -> Array[Vector3]:
 	var reverse: float = a.reverse if a.reverse >= a.forward * HelmCapability.FLIP_SHARE \
 			else a.forward * FLIP_BRAKE_SHARE
 	var end_speed := CRUISE_SPEED * 0.5
-	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * reverse * BRAKE_MARGIN * distance))
+	var cruise := HURRY_SPEED if hurries else CRUISE_SPEED
+	var speed := minf(cruise, sqrt(end_speed * end_speed + 2.0 * reverse * BRAKE_MARGIN * distance))
 	if _way_round.get("stop", false):
 		speed = _closing_speed(distance, reverse * BRAKE_MARGIN)
 	var hull: SpaceObject = _way_round.hull

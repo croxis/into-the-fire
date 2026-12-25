@@ -22,7 +22,10 @@ func _tick(_delta: float) -> Status:
 		return FAILURE  # Docked: its pilot is aboard the station already, a new character.
 	var why := CargoRun.trouble(ship, run, galaxy)
 	var station := CargoRun.destination(galaxy, run)
-	if why == "" and station and _waited_too_long(ship, station) and run.params.step != CargoRun.Step.HOME:
+	if CargoAlarm.is_running(run):
+		_near_since = -1  # Beside its shelter it waits for the threat, not for room.
+	elif why == "" and station and _waited_too_long(ship, station) \
+			and run.params.step != CargoRun.Step.HOME:
 		why = "no room for it at " + station.name
 	if why:
 		CargoRun.turn_back(galaxy, run, why)

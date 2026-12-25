@@ -145,10 +145,17 @@ static func held_by(character: Character, galaxy: Galaxy) -> Objective:
 	return held if held and held.type == Objective.Type.CARGO_RUN else null
 
 
-## Where [param run]'s shuttle docks next: the station of its step. HOME with
+## Where [param run]'s shuttle docks next: while it runs from a threat, its refuge
+## (CargoAlarm), else next_station.
+static func destination(galaxy: Galaxy, run: Objective) -> Ship:
+	var refuge := CargoAlarm.refuge_of(galaxy, run)
+	return refuge if refuge else next_station(galaxy, run)
+
+
+## Where [param run] goes next: the station of its step. HOME with
 ## home gone, or out of reach (find_way_home), is the run's other station, unless
 ## hostile. Null when that is gone.
-static func destination(galaxy: Galaxy, run: Objective) -> Ship:
+static func next_station(galaxy: Galaxy, run: Objective) -> Ship:
 	match int(run.params.step):
 		Step.BUY:
 			return _station(galaxy, run, "from_id")
@@ -174,7 +181,7 @@ static func _takes_us(galaxy: Galaxy, run: Objective, station: Ship) -> bool:
 ## or, before it buys, on from there to where it sells: home's money would be spent
 ## on goods it can't deliver.
 static func _cut_off(galaxy: Galaxy, run: Objective, here: System) -> bool:
-	var next := System.find_for(destination(galaxy, run))
+	var next := System.find_for(next_station(galaxy, run))
 	if not NpcTravel.can_reach(galaxy, here, next):
 		return true
 	return int(run.params.step) == Step.BUY \
@@ -186,7 +193,7 @@ static func _cut_off(galaxy: Galaxy, run: Objective, here: System) -> bool:
 ## first of its stations it can reach, kept in the order as "shelter". False when
 ## there is none: it is stranded (strand).
 static func find_way_home(galaxy: Galaxy, run: Objective, here: System) -> bool:
-	var bound_for := destination(galaxy, run)
+	var bound_for := next_station(galaxy, run)
 	if bound_for and NpcTravel.can_reach(galaxy, here, System.find_for(bound_for)):
 		return true
 	for key: String in ["anchor_ship_id", "from_id", "to_id"]:
@@ -216,6 +223,8 @@ static func trouble(ship: Ship, run: Objective, galaxy: Galaxy) -> String:
 		return ""  # Just launched, or just docked: nothing would take it now.
 	if _station(galaxy, run, "anchor_ship_id") == null:
 		return "its home is gone"
+	if CargoAlarm.is_running(run):
+		return ""  # First it gets away: whether it can go on is looked at then.
 	var station := destination(galaxy, run)
 	if station == null:
 		return "its station is gone"
@@ -250,10 +259,10 @@ static func is_near(ship: Ship, station: Ship) -> bool:
 
 
 ## Whether [param ship] should ask [param station] for a bay: near, and there is
-## room for it. Without room it waits outside: in the bay, it would keep in the
-## launches that make room.
+## room for it in a hangar that takes it (without one, ship and goods would be gone).
+## Without room it waits outside: in the bay, it would keep in the launches that make room.
 static func may_ask(ship: Ship, station: Ship) -> bool:
-	return is_near(ship, station) and ShipStorage.refusal(station, ship) == ""
+	return is_near(ship, station) and ShipStorage.for_ship(station, ship) != null
 
 
 ## The bay [param ship] is still in, or not yet LEFT_BAY clear of, but one of
@@ -284,7 +293,8 @@ static func lost(galaxy: Galaxy, pilot_id: int) -> void:
 # Aboard a station -------------------------------------------------------------------
 
 ## [param character], aboard a station with [param run], does what its step
-## asks there. False when that is elsewhere: it launches (CrewOrders.launch_for_orders).
+## asks there. False when that is elsewhere: it launches (CrewOrders.launch_for_orders),
+## unless it ran here from a threat that isn't gone (CargoAlarm.waits_aboard).
 static func work_aboard(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 	var at := character.current_ship
 	if not _work(character, galaxy, run):
@@ -312,17 +322,17 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 		_end(galaxy, run, false, "no shuttle at " + at.name)
 		_bring_home(character, home)
 		return true
-	var next := destination(galaxy, run)
+	var next := next_station(galaxy, run)
 	if int(run.params.step) == Step.HOME:
 		if not find_way_home(galaxy, run, System.find_for(at)):
 			_end(galaxy, run, false, "nowhere to go")
 			return true
-		next = destination(galaxy, run)
+		next = next_station(galaxy, run)
 	elif next == null or _cut_off(galaxy, run, System.find_for(at)):
 		turn_back(galaxy, run, "its station is gone" if next == null else "no way there")
 		return true
 	if next != at:
-		return false
+		return CargoAlarm.waits_aboard(character, galaxy, run)
 	match int(run.params.step):
 		Step.BUY:
 			_buy(galaxy, run, home, at, record)

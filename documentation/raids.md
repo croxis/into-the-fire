@@ -61,11 +61,28 @@ First raid on real dedicated servers in the Sandbox, 2026-12-24, a shuttle with 
 | Alone | 6 | 3 or 4 | 24 to 48 | none |
 | With its two Starfuries | 4 | none | 175 to 200 | 2 or 3 of 3; no Starfury was hit |
 
+Again on 2026-12-25, once NPC shuttles ran when hit (`npc_cargo_runs.md`). A test copy, with the Proxima beam stretched to
+315 km and the carrier beside it (see the trap below). One raid a server, on 100 units of ore:
+
+| | Servers | Shuttle hit in | Units lost there | Hull left of 200 there |
+|---|---|---|---|---|
+| Alone, runs once hit | 4 | 1 | 30 | 56 |
+| Alone, doesn't run | 3 | 2 | 0 and 40 | 107 and 36 |
+| With its two Starfuries | 3 | none, but the fighters fought | - | - |
+
+Too few to tell whether running saves cargo. Of the seven raids on lone shuttles four never hit theirs, whether it could
+run or not: Raiders missing their prey is now the bigger limit.
+
+**Trap: in the Sandbox no raid comes at present.** Since Proxima was added (2026-12-25) Io's commander sent its shuttles only
+there, while the Raider carrier waits at Sol's end of the beam to Ran. Moving it beside the Proxima beam isn't enough: that is
+127 km long, a shuttle is through in under three minutes, and the raid needs as long to get into place.
+
 ## What the other side does
 
 - Hostile small ships seen in hyperspace are remembered for 20 minutes, and stations then escort the shuttles they send
   between systems (`npc_escorts.md`). The parked carrier doesn't count, or every shuttle would always be escorted.
-- Shuttles don't run from a raid yet (#75).
+- NPC shuttles run once they are hit, unless they have a guard near: they stop braking and fly past the gate
+  (`npc_cargo_runs.md`).
 - No protection for new players (owner).
 
 ## Saves

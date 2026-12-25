@@ -234,7 +234,7 @@ static func _why_over(galaxy: Galaxy, order: Objective) -> String:
 	if home == null:
 		return "home is gone"
 	var at := docked_at(galaxy, order)
-	if at == home:
+	if at == home and not _goes_on(galaxy, order):
 		return CHARGE_HOME
 	var charge := charge_of(galaxy, order)
 	if at == null and charge == null:
@@ -242,6 +242,16 @@ static func _why_over(galaxy: Galaxy, order: Objective) -> String:
 	if charge and order.params.has("asker") and Hostility.hostile(home.faction, charge.faction_to(home.faction)):
 		return "charge is hostile"
 	return "charge is left alone" if _left_alone(galaxy, order, charge if at == null else null) else ""
+
+
+## Whether [param order]'s charge, in its home's hangar, only shelters there (CargoAlarm):
+## its cargo run goes on elsewhere.
+static func _goes_on(galaxy: Galaxy, order: Objective) -> bool:
+	for run in galaxy.state.objectives.all():
+		if run.type == Objective.Type.CARGO_RUN and not run.is_closed() \
+				and int(run.params.get("craft_id", 0)) == int(order.params.charge_id):
+			return CargoRun.next_station(galaxy, run) != _home_of(galaxy, order)
+	return false
 
 
 ## Whether the ship a player asked [param order] for has been left alone for IDLE_TICKS.

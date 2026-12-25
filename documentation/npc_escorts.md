@@ -69,6 +69,7 @@ pilots by place in the formation). `EscortDuty.post` picks the pilots and they c
 | --- | --- |
 | The charge flies | Keep their places beside it (`KeepFormation`) |
 | It is docked, or within 3 km of a station's bay, its home's too | Hold off that station's bay (`WaitForCharge`) |
+| It shelters at their home from a threat (`npc_cargo_runs.md`) | Hold off that station's bay; the escort goes on |
 | It docks at their home | They finish any fight, then dock too; the order is COMPLETED |
 | Its player sends them home | They finish any fight, then dock; the order is COMPLETED |
 | It goes into a vortex | Go in beside it (`FollowThroughVortex`) |
@@ -87,6 +88,8 @@ pilots by place in the formation). `EscortDuty.post` picks the pilots and they c
   given a new escort. The last pilot to leave closes it.
 
 ## The charge waits
+
+A shuttle doesn't run from a threat while an escort is within 5 km (`npc_cargo_runs.md`); with none that near it does.
 
 A cargo shuttle leaving home stops about 3 km out, clear of the station, until every escort is within 1 km of it
 (`EscortDuty.charge_waits`, `WaitForEscorts` in the cargo tree). It waits a minute at most, once each launch, and not for

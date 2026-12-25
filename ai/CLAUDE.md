@@ -59,6 +59,9 @@ order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tre
 profit an hour; `CargoDesk` (a station's component) also does under a player, with their off switch. Owner's
 decisions, slices, failures and traps: `documentation/npc_cargo_runs.md`.
 
+A threatened one runs (`CargoAlarm`, #75): `CargoRun.destination` is its shelter then, `next_station` where the run goes on.
+In hyperspace only once hit (owner, 2026-12-25): running on sight, every raid came away with nothing.
+
 ## Escorts
 
 Fighters beside a ship until it is home, through gates too (#67 to #69): `EscortDuty` holds the rules, `trees/escort.tres` flies. Commanders

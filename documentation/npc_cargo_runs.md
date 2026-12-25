@@ -9,9 +9,10 @@ and `economy/market_memory.gd`, and everything runs on the server.
 Not built yet:
 
 - slice 4: a long-distance autopilot;
-- slice 5: running from threats;
 - slice 6: freighters, which dock as capital ships;
 - slice 7: ferrying fighters (parked). Its escorts are built: `npc_escorts.md`.
+
+Slice 5, running from threats, is built: see "Running from a threat".
 
 ## Who sends them
 
@@ -128,6 +129,41 @@ A run is a CARGO_RUN objective assigned to one pilot. Its `step` says what the s
 - **Saves.** The trade and the step change in one call, and all progress is in the order's parameters. So a save never
   has one without the other, and a run goes on after a restart. The save format did not change.
 
+## Running from a threat
+
+A shuttle in danger runs, then goes on with its run (#75; the owner decided all of this on 2026-12-25). The rules are in
+`ai/cargo_alarm.gd` (`CargoAlarm`).
+
+| | In a star system | In hyperspace |
+| --- | --- | --- |
+| Runs when | An armed hostile is within 10 km | It is hit, with an armed hostile within 10 km |
+| Where to | The nearest station or warship of its side, at up to 1,000 m/s instead of 250 | On past the gate at full speed, 45 degrees off its way, away from them |
+| There | Docks and stays aboard; without room it waits beside it | Flies on, then turns back to the beam |
+
+- **Goes on** a minute after a threat was last seen near, and after 10 minutes in any case, so nobody stops trade by
+  staying near. Alarms less than 10 minutes apart share those 10 minutes: else a Raider waiting on the route would turn it
+  back each time it set out.
+- **Only what its side's sensors see** counts. A hacked transponder fools it until the cover is blown. Unarmed ships
+  and stations are no threat.
+  A trade station's own sensors are a fifth as sensitive as a shuttle's: aboard, it knows less of what waits outside, unless
+  a patrol sees it.
+- **Trusts its guards**: it doesn't run, or stops running, while a fighter of its escort, or a player's armed small craft of
+  its side, is within 5 km (4 km to stop
+  running, so one at the edge doesn't turn it round and round). A patrol that passes by is no guard.
+- **Goods and money** stay as they are: only the place it docks at next changes (`CargoRun.destination`), not the run's
+  step. If the shelter is the station it was bound for, it trades there first.
+- **Guards' pay**: docking at a shelter ends a trip for `combat_pay.md`, so the minutes until then are paid.
+- **An escort** whose charge shelters at home isn't over: it waits outside.
+- **Saves**: the order holds it all, so a shuttle goes on running, or waiting, after a restart.
+- It doesn't run while it goes into a vortex, nor within 15 km of the beacon it is bound for: the gate opens for it.
+
+**Why only once hit in hyperspace**: Raiders catch a shuttle there because it brakes for the beacon. In a test raid one that
+stopped braking on sight, 5.8 km off, or at 2.5 km, kept all its cargo four times out of four; turning back up the beam cost
+as much as flying on. Running once hit still costs 3 or 4 of 10 containers. To let it run on sight, first make Raiders able
+to catch a ship that doesn't brake.
+
+It never drops cargo on purpose to be let go (owner).
+
 ## When something goes wrong
 
 | What | Then |
@@ -167,8 +203,8 @@ how it went.
 - The travel tree's legs can fail and start again. The cargo tree wraps it in an always-succeed, or a failed leg would
   fall through to flying at the station's place, in another system's coordinates.
 
-Tests: `test_cargo_run.gd`, `test_commander_cargo.gd`, `test_cargo_run_systems.gd`, `test_cargo_run_save.gd`, and with real
-flight `test_cargo_run_flight.gd`, `test_cargo_run_systems_flight.gd`.
+Tests: `test_cargo_alarm.gd`, `test_cargo_run.gd`, `test_commander_cargo.gd`, `test_cargo_run_systems.gd`, `test_cargo_run_save.gd`, and with real
+flight `test_cargo_alarm_flight.gd`, `test_cargo_run_flight.gd`, `test_cargo_run_systems_flight.gd`.
 
 ## Still open
 

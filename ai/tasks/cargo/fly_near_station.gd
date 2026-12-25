@@ -21,6 +21,8 @@ func _tick(_delta: float) -> Status:
 		return FAILURE
 	if not character.ai_pilot.has_orders():
 		_go()
+	var run := CargoRun.held_by(character, Galaxy.find_for(character))
+	character.ai_pilot.hurries = run != null and CargoAlarm.is_running(run)
 	return RUNNING
 
 

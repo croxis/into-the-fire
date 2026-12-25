@@ -77,7 +77,8 @@ var claims: Array[int] = []
 ## station "from_id" (in "from_system") to "to_id" ("to_system"), one of them its
 ## home "anchor_ship_id" (in "system"), within "buy_limit" and "sell_floor"; and how
 ## far it is: "step", "craft_id", "craft_type", "due", "sold", "spent", "earned"
-## (CargoRun.assign), "shelter" (CargoRun.find_way_home).
+## (CargoRun.assign), "shelter" (CargoRun.find_way_home), and while it runs from a
+## threat "alarm", "refuge_id" and the like (CargoAlarm).
 ## ESCORT (a posting its pilots claim as it is made) has "charge_id" (the ship to
 ## stay beside), "anchor_ship_id" (their home, and where it ends), "system", "places"
 ## (its pilots' IDs, by place in the formation), and once over "ended" (why) and

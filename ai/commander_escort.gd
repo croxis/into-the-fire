@@ -38,7 +38,7 @@ static func send(galaxy: Galaxy, station: Ship) -> Array[Objective]:
 ## [param run]'s shuttle if it is to be escorted: out flying, not on its way back to
 ## [param station], and never escorted on this run. Else null.
 static func _shuttle_of(galaxy: Galaxy, station: Ship, run: Objective) -> Ship:
-	if run.params.get("escorted", false) or CargoRun.destination(galaxy, run) == station:
+	if run.params.get("escorted", false) or CargoRun.next_station(galaxy, run) == station:
 		return null
 	var craft_id := int(run.params.craft_id)
 	var shuttle := CrewOrders.ship_by_id(galaxy, run.params.system, craft_id) if craft_id else null
@@ -49,7 +49,7 @@ static func _shuttle_of(galaxy: Galaxy, station: Ship, run: Objective) -> Ship:
 ## Whether [param side] remembers hostiles in [param here], or in the system of the station
 ## [param run]'s shuttle goes to next.
 static func _is_threatened(galaxy: Galaxy, side: Faction, here: System, run: Objective) -> bool:
-	var bound_for := CargoRun.destination(galaxy, run)
+	var bound_for := CargoRun.next_station(galaxy, run)
 	var there := System.find_for(bound_for) if bound_for else null
 	for system: System in [here, there]:
 		if system and not ThreatMemory.threats_in(side, String(system.name)).is_empty():

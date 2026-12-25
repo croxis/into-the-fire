@@ -31,9 +31,9 @@ func _look(now: int) -> void:
 	var galaxy := Galaxy.find_for(character) if character else null
 	var run := CargoRun.held_by(character, galaxy) if galaxy else null
 	var ship := character.current_ship if character else null
-	var bound_for := CargoRun.destination(galaxy, run) if run else null
+	var bound_for := CargoRun.next_station(galaxy, run) if run else null
 	var outward := bound_for != null and bound_for.ship_id != int(run.params.anchor_ship_id)  # Not coming home.
-	var waits := outward and ship != null and EscortDuty.charge_waits(galaxy, ship)
+	var waits := outward and ship != null and not CargoAlarm.is_running(run) and EscortDuty.charge_waits(galaxy, ship)
 	if _since < 0:
 		if waits:
 			_since = now

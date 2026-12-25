@@ -35,6 +35,7 @@ own are small or empty. It starts at a trillion credits, and the payments are in
 ## Guarding a cargo ship
 
 50 credits for each whole minute beside it, 20 minutes a trip at most, paid when it docks. Destroyed on the way: nothing.
+It may only shelter from a threat there (`npc_cargo_runs.md`): that pays too, and a new trip starts.
 
 - **Which ships**: NPC shuttles of your side on a cargo run (`npc_cargo_runs.md`), out or back. Not players' ships: two
   friends could fly to and fro for the pay.
