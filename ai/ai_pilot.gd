@@ -423,7 +423,7 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 
 ## Where it holds at the end of its route, keep its nose along [param direction] (system
 ## space, turning with its anchor): a heavy ship then needs no turn before it goes on.
-## Not for a ship without side jets or reverse thrust, which must turn to stay in place.
+## Not for a ship without jets on every side (a Raider fighter), which must turn to stay in place.
 func face(direction: Vector3) -> void:
 	current_target()  # The anchor's frame as it is now.
 	_facing = (_last_anchor_frame.basis.inverse() if _anchor else Basis()) * direction.normalized()
@@ -437,7 +437,8 @@ func is_facing(ship: Ship) -> bool:
 
 
 func _nose_way(ship: Ship) -> Vector3:
-	if _facing == Vector3.ZERO or not _stops_any_way(accelerations(ship)):
+	var a := accelerations(ship)
+	if _facing == Vector3.ZERO or minf(a.reverse, minf(a.lateral, a.vertical)) <= 0.0:
 		return Vector3.ZERO
 	return (_last_anchor_frame.basis if _anchor else Basis()) * _facing
 
@@ -711,7 +712,8 @@ func steer(ship: Ship) -> Array[Vector3]:
 
 ## Flying to a point to hold, for a ship that must turn its main engines on its motion to
 ## stop (a Hyperion, a Raider): it turns in time, burns only once it points the right way,
-## and does the last of it on its jets, if it has them all round, without turning. Flown
+## and does the last of it on its jets, if it has them all round, turning only to where face
+## wants its nose. Flown
 ## as a ship that brakes at once, a Hyperion passed its point at speed and came back round
 ## for good, 10 km out: it takes a minute to turn about (2026-12-24).
 func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3]:
@@ -730,8 +732,10 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 		if distance < DOCK_CAREFUL and moving.length() < sqrt(2.0 * jets * distance) * FLIP_JETS_OVER + SETTLE_SPEED:
 			if other and System.find_for(other) == System.find_for(ship):
 				apart = _apart(ship, other, way * slow + anchor, true)
+			_steady_at = NetworkTime.tick
+			var nose := _nose_way(ship)  # Its jets hold it whichever way it turns.
 			return [_throttle(to_local * (way * slow + apart - moving), a, HOLD_RESPONSE),
-					_turn(ship, to_local, Vector3.ZERO, Vector3.ZERO)]
+					_turn(ship, to_local, Vector3.ZERO, nose)]
 	# The speed it can still stop from once turned, and whether it must turn for that now. It
 	# always allows for turning right about: counting only the turn still to do, it found it
 	# had time to spare once turned, and swung round again to speed up.

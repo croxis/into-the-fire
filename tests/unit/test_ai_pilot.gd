@@ -270,3 +270,31 @@ func test_ships_that_must_turn_to_stop_settle_on_their_point() -> void:
 	for k in pilots.size():
 		assert_lt(farthest[k], 110.0, "%s: holds its point" % starts.keys()[k])
 		assert_lt(_speed(pilots[k]), 3.0, "%s: at rest" % starts.keys()[k])
+
+
+func test_a_big_ship_holding_turns_to_face_the_way_it_is_told() -> void:
+	# A Hyperion waited at a gate with its nose anywhere, and was still turning when the
+	# vortex closed 30 s later (2026-12-24).
+	var pilots: Array[Character] = []
+	for id: StringName in [&"b5:hyperion", &"b5:raider_carrier"]:
+		var system: System = SystemScene.instantiate()
+		add_child_autofree(system)
+		stepper.add_zone(system)
+		var ship: Ship = Content.instantiate(id)
+		system.add_ship(ship)
+		ship.place(Transform3D(Basis(), Vector3(0, 0, 500)))
+		var pilot := ship.spawn_crew(Character.pilot_data("Helm %d" % pilots.size(), 0, 0, 1 + pilots.size()))
+		for helm in ship.find_children("*", "HelmCapability", true, false):
+			(helm.get_parent() as Console).occupy(pilot)
+		assert_not_null(pilot.current_console, "%s: at the helm" % id)
+		pilot.ai_pilot.fly_to(Vector3.ZERO)
+		pilot.ai_pilot.face(Vector3.BACK)  # Right about.
+		assert_false(pilot.ai_pilot.is_facing(ship), "%s: not yet" % id)
+		pilots.append(pilot)
+	await Ticks.run(60 * 150, 0, 10)
+	for pilot in pilots:
+		var ship := pilot.current_ship
+		assert_gt((-ship.global_basis.z).dot(Vector3.BACK), 0.985, "%s: faces it" % ship.name)
+		assert_true(pilot.ai_pilot.is_facing(ship), "%s: and knows it" % ship.name)
+		assert_lt(ship.global_position.length(), 100.0, "%s: still at its point" % ship.name)
+		assert_lt(_speed(pilot), 3.0, "%s: at rest" % ship.name)
