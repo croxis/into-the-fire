@@ -161,3 +161,23 @@ func test_the_star_shader_leaves_stars_at_the_depth_its_vertex_gave_them() -> vo
 	# through Io and Jupiter. Headless can't render, so this reads the shader.
 	var code := (load("res://addons/star_field/star.gdshader") as Shader).code
 	assert_eq(RegEx.create_from_string("(?m)^[^/\n]*\\bDEPTH\\s*=").search(code), null)
+
+
+func test_the_stars_stay_round_the_eye_of_a_ship_drawn_small_in_a_vortex() -> void:
+	# In a vortex the view is drawn nearer the ship's origin than its camera is
+	# (ZoneView.eye_of). The stars are a parsec per metre: left on the camera, they
+	# were metres, so parsecs, out of place (2026-12-25).
+	var system := Content.instantiate(&"b5:proxima") as System
+	add_child_autofree(system)
+	var ship := Content.instantiate(&"b5:aurora_starfury") as Ship
+	ship.freeze = true
+	system.get_node("ships").add_child(ship)
+	ship.global_position = Vector3(9.1e9, 1.2e6, 5.3e9)
+	var chase := ship.get_node("Consoles/Cockpit/Camera3DChase") as Camera3D
+	chase.current = true
+	var field := system.get_node("StarField")
+	for drawn: float in [1.0, 0.2]:
+		ship.view_scale = drawn
+		field._process(0.0)
+		var centre: Vector3 = field.star_render.global_position + field.celestial_coords
+		assert_almost_eq(centre, ZoneView.eye_of(chase).origin, Vector3.ONE * 1e-4, "drawn at %s" % drawn)

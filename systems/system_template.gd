@@ -81,6 +81,9 @@ func _ready():
 			push_error("System %s: %s is not a CelestialSystem" % [name, celestial_system_id])
 	# The sky is placed by $StarField itself (anchor_star "Ran", 1.058 AU out:
 	# Epsilon 3's distance from Ran) once the star catalogue has loaded.
+	var star_field := get_node_or_null(^"StarField")
+	if star_field:
+		star_field.eye_of = ZoneView.eye_of  # Nearer the ship's origin in a vortex's tunnel.
 	if multiplayer.is_server():
 		ship_scan_timer.wait_time = 0.5
 		ship_scan_timer.autostart = true

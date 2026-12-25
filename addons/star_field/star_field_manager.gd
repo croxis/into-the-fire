@@ -64,6 +64,10 @@ var catalog_service: StarCatalogService
 ## The catalogue shown, or null until it has loaded.
 var catalog: StarCatalog
 var star_render: MultiMeshInstance3D
+## Optional, func(camera: Camera3D) -> Transform3D: where the active camera's view is
+## really drawn from, when that isn't at the camera. The stars are a parsec per metre,
+## so a metre's difference moves the near ones.
+var eye_of := Callable()
 var camera: Camera3D
 
 
@@ -95,7 +99,9 @@ func _process(_delta: float) -> void:
 	if use_active_camera:
 		var active_camera := get_viewport().get_camera_3d()
 		if active_camera:
-			star_render.position = active_camera.global_position - celestial_coords
+			var eye: Vector3 = (eye_of.call(active_camera) as Transform3D).origin if eye_of.is_valid() \
+					else active_camera.global_position
+			star_render.position = eye - celestial_coords
 	elif camera:
 		star_render.position = camera.global_position - celestial_coords
 
