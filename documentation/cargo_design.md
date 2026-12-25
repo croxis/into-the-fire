@@ -1,4 +1,23 @@
-# Cargo between Io and Babylon 5
+# Cargo between Io, Proxima and Babylon 5
+
+## Ore and Machined Parts (owner, 2026-12-25)
+
+Spoo is gone. In its place, for now:
+
+- **Io's station makes Common Ore** out of nothing, 240 an hour (`b5:make_common_ore`), and starts with 900.
+- **Proxima Station makes Machined Parts** from it: 20 ore to 10 parts, 120 an hour (`b5:make_machined_parts`), and
+  starts with 1,000 parts, so shuttles have a load to fetch from the first minute.
+- **Stations and capital ships use Machined Parts to repair ships** (`RepairParts`), out of their own hold: a hangar's owner for
+  the ships stored in it, a station for a capital ship at its dock. A wrecked Starfury takes 10, a wrecked Hyperion 50. With none
+  aboard, repairs wait. Repairs still cost credits as well. Arenas use neither.
+- A station or carrier its scenario says nothing about wants 200 and starts with them; Io starts with 150.
+  Babylon 5 wants 1,000 and starts with 100. The Raider carrier can't buy more: when its 200 are gone, its repairs stop.
+
+Amounts and prices are placeholders. Babylon 5 makes nothing now, so a trader starting there has nothing worth taking out: the first
+load is at Io. **Only repairs use parts up**, so once every station has its fill, sales fall to what battles damage, and Proxima's fund
+is what pays for ore. No simulation was made of this.
+
+What follows is the design of 2026-12-24, with Spoo in it, kept for its reasons and its other rules, which stand.
 
 Approved by the owner 2026-12-24 (#73) and built the same day. Goal: goods worth carrying both ways for as long as the
 server runs, and a new trader who earns from the first run.
@@ -6,7 +25,7 @@ server runs, and a new trader who earns from the first run.
 ## The owner's decisions, 2026-12-24
 
 - New traders run cargo between star systems, by the gates and hyperspace, in a borrowed shuttle.
-- Babylon 5 sells Spoo. For now it makes it out of nothing.
+- Babylon 5 sells Spoo. For now it makes it out of nothing. (Until 2026-12-25.)
 - Moon goods travel as **timed deliveries nobody sees**.
 - **Io's station buys and sells every good**, even ones it neither needs nor makes, so players can sell anything there. NPCs
   take it on to the other moons.
@@ -15,7 +34,7 @@ server runs, and a new trader who earns from the first run.
 
 ## How it works
 
-- **Spoo**: 64 to 96 credits, 1 m³. Babylon 5 makes 120 an hour and starts with 1,000. Io's people eat 100 an hour. Out of
+- **Spoo** (until 2026-12-25): 64 to 96 credits, 1 m³. Babylon 5 makes 120 an hour and starts with 1,000. Io's people eat 100 an hour. Out of
   water, Babylon 5 works at half speed like any station (`LifeSupport`).
 - **Borrowing**: no rank, no deposit. Earth Alliance players at Babylon 5 or Io, Jovian Colonies players at Io
   (`tests/unit/test_starting_trader.gd`).
@@ -27,10 +46,10 @@ server runs, and a new trader who earns from the first run.
   the buyer. Io keeps its last 20,000 credits for traders. In the Testbox the moons are by the gate and shuttles fly.
 - **Room for players** (`CommanderCargo.leave_room`): on runs between systems NPCs fill a buyer to a quarter of its target, leave
   a seller half of its own, and leave 20,000 credits.
-- **Targets**: Io's water 6,000, luxury foods 400, Spoo 1,000. Europa's water is 3,000 in the Testbox (15,000 in the
+- **Targets**: Io's water 6,000, luxury foods 400. Europa's water is 3,000 in the Testbox (15,000 in the
   Sandbox), so it can spare some for Babylon 5.
 
-A world saved before this gets the trillion once (`content/migrations/fund_earth_alliance.gd`), and starts with no Spoo.
+A world saved before this gets the trillion once (`content/migrations/fund_earth_alliance.gd`).
 
 ## What the simulation gives
 
@@ -58,6 +77,6 @@ starts with 1,000 credits (in the Testbox too, where players really get 10,000),
 
 ## Open
 
-- Nothing makes ore or quantium-40 yet, so Io buys them but has none to sell.
-- The moons buy only what they want themselves, so ore sold at Io stays there.
+- Nothing makes rare ore or quantium-40 yet, so Io buys them but has none to sell.
+- Nothing makes up for the credits Spoo brought in: only planets bring in lasting money, and no planet buys ore or parts.
 - Visible freighters on the moon routes need the long-haul travel of #66.

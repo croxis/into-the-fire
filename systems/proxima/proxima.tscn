@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://btt7noi2uii48"]
+
+[ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
+[ext_resource type="Script" uid="uid://po22jo1evwsh" path="res://systems/system_sky.gd" id="2_sky"]
+[ext_resource type="PackedScene" uid="uid://dciucpkuyenhm" path="res://systems/proxima/bodies/proxima_centauri_star.tscn" id="3_star"]
+[ext_resource type="Script" uid="uid://c4342yi2igwww" path="res://systems/body_look.gd" id="4_look"]
+[ext_resource type="Resource" uid="uid://b2cl8v52flro6" path="res://systems/proxima/proxima_d_look.tres" id="5_d"]
+[ext_resource type="Resource" uid="uid://dn1xja18qeu56" path="res://systems/proxima/proxima_b_look.tres" id="6_b"]
+[ext_resource type="Resource" uid="uid://cuqruibs8exmm" path="res://systems/proxima/proxima_iii_look.tres" id="7_iii"]
+[ext_resource type="Resource" uid="uid://cuhel5ame5qe0" path="res://systems/proxima/proxima_c_look.tres" id="8_c"]
+
+[node name="Proxima" unique_id=418206735 instance=ExtResource("1_tmpl")]
+celestial_system_id = &"b5:proxima_centauri"
+display_name = "Proxima"
+star_name = "Proxima Centauri"
+
+[node name="StarField" parent="." index="4" unique_id=780805089]
+celestial_coords = Vector3(-0.474, -0.363, -1.157)
+anchor_star = "Proxima Centauri"
+anchor_offset_au = Vector3(0, 0, 0)
+
+[node name="SystemSky" type="Node3D" parent="." index="5" unique_id=962350174]
+script = ExtResource("2_sky")
+body_scenes = Dictionary[StringName, PackedScene]({
+&"proxima_centauri": ExtResource("3_star")
+})
+body_looks = Dictionary[StringName, ExtResource("4_look")]({
+&"proxima_d": ExtResource("5_d"),
+&"proxima_b": ExtResource("6_b"),
+&"proxima_iii": ExtResource("7_iii"),
+&"proxima_c": ExtResource("8_c")
+})
+sun_color = Color(1, 0.8, 0.56, 1)

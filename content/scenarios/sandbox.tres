@@ -155,12 +155,11 @@ system = &"b5:ran"
 faction = "Babylon 5"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3")])
 rails_body = &"babylon_5"
-market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000, &"b5:spoo": 1000})
-market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100, &"b5:spoo": 1000})
+market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000, &"b5:machined_parts": 1000})
+market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100, &"b5:machined_parts": 100})
 operating_funds = 100000
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 2, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 28, &"b5:ea_shuttle_cargo": 3})
-production_recipes = Array[StringName]([&"b5:make_spoo"])
 economy_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_deckhy"]
@@ -315,14 +314,15 @@ rotation_degrees = Vector3(0, 200, 0)
 faction = "Jovian Colonies"
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3"), SubResource("Resource_iop4"), SubResource("Resource_iop5"), SubResource("Resource_ioshuttle1"), SubResource("Resource_ioshuttle2"), SubResource("Resource_ioshuttle3")])
 rails_body = &"io_station"
-market_targets = Dictionary[StringName, int]({&"b5:water": 6000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 400, &"b5:spoo": 1000})
+market_targets = Dictionary[StringName, int]({&"b5:water": 6000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 400, &"b5:machined_parts": 200})
 other_goods_target = 1000
-market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200})
+market_stock = Dictionary[StringName, int]({&"b5:water": 2000, &"b5:foodstuffs": 400, &"b5:luxury_foods": 200, &"b5:common_ore": 900, &"b5:machined_parts": 150})
 operating_funds = 100000
 grant_from = "Earth Alliance"
 grant_credits = 20000
 timed_freight = true
 kept_credits = 20000
+production_recipes = Array[StringName]([&"b5:make_common_ore"])
 economy_body = &"io"
 hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 6})
 keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 3})
@@ -355,25 +355,22 @@ script = ExtResource("6_body")
 body_id = &"europa"
 civilian_population = 500000
 resource_tags = Array[StringName]([&"water_ice"])
-unmodelled = Array[StringName]([&"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_body_ganymede"]
 script = ExtResource("6_body")
 body_id = &"ganymede"
 civilian_population = 1000000
 resource_tags = Array[StringName]([&"farmland"])
-unmodelled = Array[StringName]([&"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_body_callisto"]
 script = ExtResource("6_body")
 body_id = &"callisto"
 civilian_population = 5000
-unmodelled = Array[StringName]([&"b5:spoo"])
 
 [sub_resource type="Resource" id="Resource_body_babylon_5"]
 script = ExtResource("6_body")
 body_id = &"babylon_5"
-unmodelled = Array[StringName]([&"b5:foodstuffs", &"b5:spoo"])
+unmodelled = Array[StringName]([&"b5:foodstuffs"])
 
 [sub_resource type="Resource" id="Resource_europacmd"]
 script = ExtResource("5_tgw0d")
@@ -677,14 +674,121 @@ script = ExtResource("7_arrival")
 name = "Raider carrier"
 ship = SubResource("Resource_raidercarrier")
 
+[sub_resource type="Resource" id="Resource_proximadoctrine"]
+script = ExtResource("2_4xcc8")
+minimum_patrol_fighters = 3
+escort_fighters = 2
+fighters_per_contact = 2
+retreat_when_hull_percent = 0.25
+
+[sub_resource type="Resource" id="Resource_proximafaction"]
+script = ExtResource("1_aa56t")
+name = "Proxima Colony"
+parent = "Earth Alliance"
+accept_players = true
+doctrine = SubResource("Resource_proximadoctrine")
+ranks = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_body_proxima_iii"]
+script = ExtResource("6_body")
+body_id = &"proxima_iii"
+civilian_population = 130000000
+unmodelled = Array[StringName]([&"b5:water", &"b5:foodstuffs", &"b5:luxury_foods"])
+
+[sub_resource type="Resource" id="Resource_proximacmd"]
+script = ExtResource("5_tgw0d")
+name = "Cmdr Nathaniel Osgood"
+rank = "Commander"
+console = NodePath("Consoles/StationCommand")
+
+[sub_resource type="Resource" id="Resource_proximadeck"]
+script = ExtResource("5_tgw0d")
+name = "Lt Ingrid Falk"
+rank = "Lieutenant"
+console = NodePath("Consoles/DeckControl")
+
+[sub_resource type="Resource" id="Resource_proximap1"]
+script = ExtResource("5_tgw0d")
+name = "Lt Tessa Marchetti"
+rank = "Lieutenant"
+wing = "Proxima Wing"
+
+[sub_resource type="Resource" id="Resource_proximap2"]
+script = ExtResource("5_tgw0d")
+name = "Lt Obi Nwachukwu"
+rank = "Lieutenant"
+wing = "Proxima Wing"
+
+[sub_resource type="Resource" id="Resource_proximap3"]
+script = ExtResource("5_tgw0d")
+name = "Lt Pavel Dvorak"
+rank = "Lieutenant"
+wing = "Proxima Wing"
+
+[sub_resource type="Resource" id="Resource_proximap4"]
+script = ExtResource("5_tgw0d")
+name = "Lt Sunita Rao"
+rank = "Lieutenant"
+wing = "Proxima Wing"
+
+[sub_resource type="Resource" id="Resource_proximap5"]
+script = ExtResource("5_tgw0d")
+name = "Lt Cormac Doyle"
+rank = "Lieutenant"
+wing = "Proxima Wing"
+
+[sub_resource type="Resource" id="Resource_proximashuttle1"]
+script = ExtResource("5_tgw0d")
+name = "Ens Wren Castellan"
+rank = "Ensign"
+wing = "Proxima Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_proximashuttle2"]
+script = ExtResource("5_tgw0d")
+name = "Ens Bilal Qureshi"
+rank = "Ensign"
+wing = "Proxima Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_proximashuttle3"]
+script = ExtResource("5_tgw0d")
+name = "Ens Maja Novotna"
+rank = "Ensign"
+wing = "Proxima Cargo Flight"
+
+[sub_resource type="Resource" id="Resource_gate_proxima"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:jump_gate"
+ship_name = "Proxima Jump Gate"
+system = &"b5:proxima"
+rotation_degrees = Vector3(0, 180, 0)
+faction = "Earth Alliance"
+rails_body = &"jump_gate"
+
+[sub_resource type="Resource" id="Resource_proximastation"]
+script = ExtResource("4_jdg3x")
+content_id = &"b5:ea_trade_station"
+ship_name = "Proxima Station"
+system = &"b5:proxima"
+rotation_degrees = Vector3(0, 200, 0)
+faction = "Proxima Colony"
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_proximacmd"), SubResource("Resource_proximadeck"), SubResource("Resource_proximap1"), SubResource("Resource_proximap2"), SubResource("Resource_proximap3"), SubResource("Resource_proximap4"), SubResource("Resource_proximap5"), SubResource("Resource_proximashuttle1"), SubResource("Resource_proximashuttle2"), SubResource("Resource_proximashuttle3")])
+rails_body = &"proxima_station"
+market_targets = Dictionary[StringName, int]({&"b5:water": 1000, &"b5:foodstuffs": 1000, &"b5:luxury_foods": 400, &"b5:common_ore": 2000, &"b5:machined_parts": 1000})
+market_stock = Dictionary[StringName, int]({&"b5:water": 500, &"b5:foodstuffs": 500, &"b5:luxury_foods": 100, &"b5:common_ore": 400, &"b5:machined_parts": 1000})
+operating_funds = 100000
+production_recipes = Array[StringName]([&"b5:make_machined_parts"])
+economy_body = &"proxima_iii"
+hangar_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 6})
+keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_shuttle_cargo": 3})
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
 starting_money = 1000
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction")])
-systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system"])
-ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction"), SubResource("Resource_proximafaction")])
+systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5:proxima"])
+ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier"), SubResource("Resource_gate_proxima"), SubResource("Resource_proximastation")])
 arrivals = Array[ExtResource("7_arrival")]([SubResource("Resource_raiderarrival")])
-bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5")])
+bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5"), SubResource("Resource_body_proxima_iii")])
 any_console_systems = Array[StringName]([&"b5:ran"])
 undercover_starts = Dictionary[String, StringName]({"Raiders": &"b5:raider_fighter"})

@@ -241,6 +241,7 @@ static func place_arrival(galaxy: Galaxy, scenario: Scenario, entry: ScenarioShi
 	_stock(galaxy, entry, ship)
 	_set_up_entry(galaxy, scenario, entry, ship)
 	galaxy.life_support.provision(ship)
+	RepairParts.provision(ship)
 	return ship
 
 
@@ -284,6 +285,7 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 				break
 	for object in placed:
 		_galaxy.life_support.provision(object)  # After the scenario's own stock and targets.
+		RepairParts.provision(object)
 
 
 ## What [param entry] of [param scenario] says of [param object]'s trade, on

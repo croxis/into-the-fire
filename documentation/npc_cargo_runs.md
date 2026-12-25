@@ -68,7 +68,7 @@ duration.
   5 sends a shuttle there every 10 to 35 minutes. It wants 125,000 water, so it never stops buying: its fund is
   nearly empty after 12 hours, and from then on the loads shrink to what it can pay (100 to 200 a run).
 
-**Out of date since #73 (2026-12-24)**: Babylon 5 sells Spoo, Io deals in every good and is given money, and moon goods
+**Out of date since #73 (2026-12-24)**: Io deals in every good and is given money, and moon goods
 reach it as timed freight. Trade now lasts both ways: [cargo_design.md](cargo_design.md).
 
 The same with slice 2, runs within one system only:

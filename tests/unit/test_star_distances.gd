@@ -74,7 +74,8 @@ func test_the_exit_into_hyperspace_faces_the_nearest_beacon() -> void:
 	assert_true(galaxy.start_new_world())
 	var ran := galaxy.zones.system_for_content(&"b5:ran")
 	var sol := galaxy.zones.system_for_content(&"b5:sol_system")
-	for pair: Array in [[ran, sol], [sol, ran]]:
+	var proxima := galaxy.zones.system_for_content(&"b5:proxima")
+	for pair: Array in [[ran, sol], [sol, proxima], [proxima, sol]]:
 		var drive: JumpDrive
 		for o: SpaceObject in pair[0].get_objects():
 			if o.get_component(JumpGateControl):

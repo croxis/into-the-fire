@@ -9,6 +9,7 @@ extends GutTest
 
 const STARFURY := &"b5:aurora_starfury"
 const MINUTE := 60.0
+const PARTS := &"b5:machined_parts"
 
 var galaxy: Galaxy
 var system: System
@@ -25,7 +26,8 @@ func before_each() -> void:
 	galaxy.zones.add_system(system)
 
 
-## A Hyperion with one hangar for Starfuries holding [param stock] of them.
+## A Hyperion with one hangar for Starfuries holding [param stock] of them, and 100
+## Machined Parts for repairs.
 func _carrier(capacity := 4, stock := 0) -> Ship:
 	var carrier: Ship = Content.instantiate(&"b5:hyperion")
 	for node in carrier.find_children("*", "", true, false):
@@ -42,6 +44,7 @@ func _carrier(capacity := 4, stock := 0) -> Ship:
 	carrier.add_child(hangar)
 	system.add_ship(carrier)
 	carrier.faction_id = ea.faction_id
+	carrier.cargo.add(PARTS, 100)
 	return carrier
 
 
@@ -244,6 +247,75 @@ func test_repairs_wait_for_money() -> void:
 	_pay_in(carrier, 100_000)
 	_minutes(1)
 	assert_gt(record.health.hull, 40, "mending once paid in")
+
+
+func test_a_wrecked_starfury_takes_ten_parts_from_its_carriers_hold() -> void:
+	# Owner, 2026-12-25: stations and capital ships use Machined Parts to repair ships.
+	var carrier := _carrier(4, 1)
+	_pay_in(carrier, 100_000)
+	var record := _damaged(carrier, 1, 0.0)
+	for i in record.health.system_points.size():
+		var points := record.health.system_points
+		points[i] = 0.0
+		record.health.system_points = points
+	_minutes(20)
+	assert_eq(record.health.hull, 200, "whole")
+	assert_eq(carrier.cargo.units(PARTS), 90, "10 parts, however many minutes it took")
+	_minutes(5)
+	assert_eq(carrier.cargo.units(PARTS), 90, "nothing more once whole")
+
+
+func test_repairs_wait_for_parts_and_cost_nothing_meanwhile() -> void:
+	var carrier := _carrier(4, 1)
+	_pay_in(carrier, 100_000)
+	carrier.cargo.remove(PARTS, 100)
+	var record := _damaged(carrier, 40, 5.0)
+	_minutes(5)
+	assert_eq(record.health.hull, 40, "nothing to mend it with")
+	assert_eq(_fund(carrier).balance, 100_000, "nor charged for it")
+	carrier.cargo.add(PARTS, 10)
+	_minutes(1)
+	assert_gt(record.health.hull, 40, "mending once some are aboard")
+
+
+func test_repairs_that_cant_be_paid_use_no_parts() -> void:
+	var carrier := _carrier(4, 1)
+	_damaged(carrier, 40, 5.0)
+	_minutes(5)
+	assert_eq(carrier.cargo.units(PARTS), 100)
+
+
+func test_stations_and_carriers_start_with_parts_and_want_more() -> void:
+	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(world)
+	world.scenario_id = &"b5:sandbox"
+	assert_true(world.start_new_world())
+	var seen := 0
+	for zone in world.zones.systems():
+		for object: SpaceObject in zone.get_objects():
+			if object is Ship and ShipStorage.all_of(object).size() > 0:
+				seen += 1
+				assert_gt(object.cargo.target(PARTS), 0, "%s wants them" % object.name)
+				assert_gt(object.cargo.units(PARTS), 0, "%s has some" % object.name)
+	assert_gte(seen, 8, "Babylon 5, five trade stations, the Hyperion and the Raider carrier")
+
+
+func test_a_station_saved_before_parts_existed_gets_some() -> void:
+	# Babylon 5's scenario sets a target, but its stock is not given to a saved hold.
+	var station := _carrier()
+	station.cargo.remove(PARTS, 100)
+	station.cargo.set_target(PARTS, 1000)
+	station.cargo.restore({&"b5:water": 10} as Dictionary[StringName, int])
+	RepairParts.provision(station)
+	assert_eq(station.cargo.units(PARTS), RepairParts.WANTED)
+	assert_eq(station.cargo.target(PARTS), 1000, "the scenario's")
+
+
+func test_a_station_saved_with_no_parts_left_gets_none() -> void:
+	var station := _carrier()
+	station.cargo.restore({PARTS: 0} as Dictionary[StringName, int])
+	RepairParts.provision(station)
+	assert_eq(station.cargo.units(PARTS), 0)
 
 
 func test_a_private_ship_is_repaired_at_its_owners_cost() -> void:

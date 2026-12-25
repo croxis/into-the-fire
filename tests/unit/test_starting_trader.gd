@@ -2,14 +2,16 @@ extends GutTest
 ## What a new trader can do in the Sandbox (#73; owner, 2026-12-24): join the
 ## Earth Alliance or the Jovian Colonies, borrow a station's cargo shuttle with
 ## no rank and no money down, and find a load worth taking to the other end of
-## the gate route. Babylon 5 makes Spoo out of nothing for now and Io buys it.
+## the gate route. Io digs Common Ore out of nothing for now, and Proxima Station
+## buys it to make Machined Parts (owner, 2026-12-25; it was Spoo from Babylon 5).
 
 const SHUTTLE := &"b5:ea_shuttle_cargo"
-const SPOO := &"b5:spoo"
+const ORE := &"b5:common_ore"
 
 var galaxy: Galaxy
 var io: Ship
 var b5: Ship
+var proxima: Ship
 var me: Character
 
 
@@ -20,6 +22,7 @@ func before_each() -> void:
 	assert_true(galaxy.start_new_world())
 	io = galaxy.zones.system_for_content(&"b5:sol_system").get_node("ships/Io Trade Station")
 	b5 = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")
+	proxima = galaxy.zones.system_for_content(&"b5:proxima").get_node("ships/Proxima Station")
 
 
 ## A new player of [param faction_name] starts aboard [param station], as the join menu asks.
@@ -76,12 +79,12 @@ func _borrow_load_and_launch(station: Ship, good: StringName) -> void:
 
 func test_an_earth_alliance_trader_borrows_a_shuttle_at_babylon_5() -> void:
 	_join("Earth Alliance", b5)
-	_borrow_load_and_launch(b5, SPOO)
+	_borrow_load_and_launch(b5, &"b5:luxury_foods")
 
 
 func test_an_earth_alliance_trader_borrows_a_shuttle_at_io() -> void:
 	_join("Earth Alliance", io)
-	_borrow_load_and_launch(io, &"b5:luxury_foods")
+	_borrow_load_and_launch(io, ORE)
 
 
 func test_a_jovian_trader_borrows_a_shuttle_at_io() -> void:
@@ -89,36 +92,31 @@ func test_a_jovian_trader_borrows_a_shuttle_at_io() -> void:
 	_borrow_load_and_launch(io, &"b5:luxury_foods")
 
 
-func test_a_first_load_of_spoo_pays_at_io() -> void:
-	var made := _affordable(_market(b5), SPOO, 1000)
-	assert_gt(made, 0)
-	assert_lte(made, _market(io).buys_up_to(SPOO), "Io takes it all")
-	var profit := _market(io).quote_sell(SPOO, made) - _market(b5).quote_buy(SPOO, made)
+func test_a_first_load_of_ore_pays_at_proxima() -> void:
+	var count := _affordable(_market(io), ORE, 1000)
+	assert_gt(count, 0)
+	assert_lte(count, _market(proxima).buys_up_to(ORE), "Proxima takes it all")
+	var profit := _market(proxima).quote_sell(ORE, count) - _market(io).quote_buy(ORE, count)
 	assert_gte(profit, 250, "a first run with 1,000 credits is worth flying")
 
 
-func test_babylon_5_makes_spoo_from_nothing() -> void:
+func test_io_makes_ore_from_nothing() -> void:
 	for id: StringName in [&"b5:sandbox", &"b5:testbox"]:
 		var entry: ScenarioShip = (load(Content.path_of(id)) as Scenario).ships.filter(
-				func(e: ScenarioShip) -> bool: return e.content_id == &"b5:babylon_5")[0]
-		assert_eq(entry.production_recipes, [&"b5:make_spoo"] as Array[StringName], id)
-	var recipe := Content.registry.recipe(&"b5:make_spoo")
+				func(e: ScenarioShip) -> bool: return e.ship_name == "Io Trade Station")[0]
+		assert_eq(entry.production_recipes, [&"b5:make_common_ore"] as Array[StringName], id)
+	var recipe := Content.registry.recipe(&"b5:make_common_ore")
 	assert_not_null(recipe)
 	if recipe == null:
 		return
 	assert_eq(recipe.inputs, {} as Dictionary[StringName, int])
-	var before := b5.cargo.units(SPOO)
-	(b5.get_component(Production) as Production).run(3600.0)
-	assert_gt(b5.cargo.units(SPOO), before, "an hour makes some")
-	assert_true(_market(b5).trades(SPOO), "and it sells it")
+	var before := io.cargo.units(ORE)
+	(io.get_component(Production) as Production).run(3600.0)
+	assert_gt(io.cargo.units(ORE), before, "an hour makes some")
+	assert_true(_market(io).trades(ORE), "and it sells it")
 
 
-func test_babylon_5s_people_leave_the_spoo_for_traders() -> void:
-	assert_false(_market(b5).planet.goods().has(SPOO), "what they eat isn't modelled")
-	assert_true(_market(io).planet.goods().has(SPOO), "Io's people buy it: that pays for it, again and again")
-
-
-func test_only_io_buys_spoo_for_now() -> void:
-	for id: StringName in [&"b5:sandbox", &"b5:testbox"]:
-		for body in (load(Content.path_of(id)) as Scenario).bodies:
-			assert_eq(body.models(SPOO), body.body_id == &"io", "%s: %s" % [id, body.body_id])
+func test_spoo_is_gone() -> void:
+	for id: StringName in [&"b5:spoo", &"b5:make_spoo"]:
+		assert_false(Content.registry.has(id), id)
+	assert_eq((b5.get_component(Production) as Production).recipe_id, &"", "Babylon 5 makes nothing")

@@ -203,12 +203,21 @@ func test_leaving_backs_it_out_then_gives_it_its_engines() -> void:
 			"drifting out")
 
 
-func test_it_is_repaired() -> void:
+func test_it_is_not_repaired_without_parts() -> void:
+	var ship := await _docked(dock)
+	ship.health = ship.max_health / 2
+	await Ticks.run(120, 40, 4)
+	assert_eq(ship.health, ship.max_health / 2, "the station has none")
+
+
+func test_it_is_repaired_with_the_stations_parts() -> void:
+	b5.cargo.add(&"b5:machined_parts", 100)
 	var ship := await _docked(dock)
 	ship.health = ship.max_health / 2
 	await Ticks.run(120, 40, 4)
 	assert_gt(ship.health, ship.max_health / 2)
 	assert_lte(ship.health, ship.max_health)
+	assert_lt(b5.cargo.units(&"b5:machined_parts"), 100)
 
 
 func test_a_lost_station_lets_it_go() -> void:

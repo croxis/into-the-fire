@@ -319,7 +319,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	# The whole chain with an air group: Babylon 5's commander posts a patrol of
 	# 3 and a hyperspace patrol of 2 (slice 5), and five pilots of its four wings
 	# (in Babylon 5's faction) claim them, launch and fly them; the rest stay aboard,
-	# but for those flying its shuttles to Io (#63 slice 3): one at once, more later.
+	# but for those flying its shuttles to other systems (#63 slice 3): one at once, more later.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	world.scenario_id = &"b5:sandbox"
 	add_child_autofree(world)
@@ -353,7 +353,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 		assert_true(pilot.ai_pilot.has_orders(), "%s is flying the patrol" % pilot.name)
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
 	var shuttles := _patrol_fighters(world, ran).filter(in_shuttle).size()
-	assert_gt(shuttles, 0, "a shuttle for Io")
+	assert_gt(shuttles, 0, "a cargo shuttle")
 	assert_eq(staff.size() + shuttles, 10,
 			"its other 4 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor")
 

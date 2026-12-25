@@ -204,7 +204,7 @@ func _host_dies_with_no_carrier(game_over: bool) -> void:
 
 # Starting under cover --------------------------------------------------------
 
-const STATIONS := ["Babylon 5", "Callisto Trade Station", "Europa Trade Station", "Ganymede Trade Station", "Io Trade Station"]
+const STATIONS := ["Babylon 5", "Callisto Trade Station", "Europa Trade Station", "Ganymede Trade Station", "Io Trade Station", "Proxima Station"]
 
 
 func _loaners(player_id := 7) -> Array:

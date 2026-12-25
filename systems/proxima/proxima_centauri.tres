@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="CelestialSystem" format=3 uid="uid://b068rbu8kaanf"]
+
+[ext_resource type="Script" uid="uid://psh704va0rga" path="res://addons/kepler/celestial_body.gd" id="1_body"]
+[ext_resource type="Script" uid="uid://bjt04i04g0xte" path="res://addons/kepler/orbit_elements.gd" id="2_orbit"]
+[ext_resource type="Script" uid="uid://cb53li22qtsvc" path="res://addons/kepler/celestial_system.gd" id="3_system"]
+
+[sub_resource type="Resource" id="Resource_proxima_centauri"]
+script = ExtResource("1_body")
+id = &"proxima_centauri"
+mass = 0.1221
+mass_unit = 1
+radius_km = 112700.0
+pulls_ships = false
+
+[sub_resource type="Resource" id="Resource_proxima_d_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 0.02881
+mean_anomaly_deg = 90.4
+
+[sub_resource type="Resource" id="Resource_proxima_d"]
+script = ExtResource("1_body")
+id = &"proxima_d"
+parent_id = &"proxima_centauri"
+mass = 0.26
+mass_unit = 2
+radius_km = 4409.0
+time_scale = 0.0
+tidal_lock = true
+orbit = SubResource("Resource_proxima_d_orbit")
+
+[sub_resource type="Resource" id="Resource_proxima_b_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 0.04848
+
+[sub_resource type="Resource" id="Resource_proxima_b"]
+script = ExtResource("1_body")
+id = &"proxima_b"
+parent_id = &"proxima_centauri"
+mass = 1.055
+mass_unit = 2
+radius_km = 6499.0
+time_scale = 0.0
+tidal_lock = true
+orbit = SubResource("Resource_proxima_b_orbit")
+
+[sub_resource type="Resource" id="Resource_proxima_iii_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 0.07
+mean_anomaly_deg = -140.0
+
+[sub_resource type="Resource" id="Resource_proxima_iii"]
+script = ExtResource("1_body")
+id = &"proxima_iii"
+parent_id = &"proxima_centauri"
+mass = 0.9
+mass_unit = 2
+radius_km = 6200.0
+time_scale = 0.0
+tidal_lock = true
+orbit = SubResource("Resource_proxima_iii_orbit")
+
+[sub_resource type="Resource" id="Resource_proxima_c_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 1.6
+inclination_deg = 26.0
+mean_anomaly_deg = 60.0
+
+[sub_resource type="Resource" id="Resource_proxima_c"]
+script = ExtResource("1_body")
+id = &"proxima_c"
+parent_id = &"proxima_centauri"
+mass = 5.2
+mass_unit = 2
+radius_km = 13400.0
+time_scale = 0.0
+orbit = SubResource("Resource_proxima_c_orbit")
+
+[sub_resource type="Resource" id="Resource_proxima_station_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 20000.0
+distance_unit = 1
+mean_anomaly_deg = 85.0
+
+[sub_resource type="Resource" id="Resource_proxima_station"]
+script = ExtResource("1_body")
+id = &"proxima_station"
+parent_id = &"proxima_iii"
+radius_km = 0.5
+reference_radius_km = 450.0
+orbit = SubResource("Resource_proxima_station_orbit")
+
+[sub_resource type="Resource" id="Resource_jump_gate"]
+script = ExtResource("1_body")
+id = &"jump_gate"
+parent_id = &"proxima_station"
+radius_km = 0.5
+offset = Vector3(300000, 0, 0)
+reference_radius_km = 100.0
+
+[resource]
+script = ExtResource("3_system")
+bodies = Array[ExtResource("1_body")]([SubResource("Resource_proxima_centauri"), SubResource("Resource_proxima_d"), SubResource("Resource_proxima_b"), SubResource("Resource_proxima_iii"), SubResource("Resource_proxima_c"), SubResource("Resource_proxima_station"), SubResource("Resource_jump_gate")])

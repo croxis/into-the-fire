@@ -13,7 +13,7 @@ extends Area3D
 ## and only the one it cleared.
 
 ## How much of its hull, and of each of its systems, a docked ship gets back
-## each second (placeholder: free of charge until the economy prices it).
+## each second (placeholder): no credits, but Machined Parts from its station's hold (RepairParts).
 @export var repair_per_second := 0.01
 
 

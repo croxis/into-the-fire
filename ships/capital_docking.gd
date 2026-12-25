@@ -7,7 +7,8 @@ extends SpaceObjectComponent
 ## Cleared by deck control as any ship is, the ship flies in lined up and slow;
 ## when its hull touches the dock (DockingPolicy.check_bays) it is held: drawn in
 ## until its port meets the dock's, its engines off, moving with the station. It
-## stays in the world. While docked it is repaired, and its crew and the
+## stays in the world. While docked it is repaired with the station's parts
+## (RepairParts), and its crew and the
 ## station's may cross (request_crossing). Leaving (request_departure) brings its
 ## crew back, backs it out CLEAR_DISTANCE and gives it its engines again.
 ##
@@ -352,7 +353,23 @@ func _serve(tick: int) -> void:
 	if dock == null or tick % REPAIR_TICKS != 0:
 		return
 	var share := dock.repair_per_second * REPAIR_TICKS * NetworkTime.ticktime
-	if ship.health < ship.max_health:
-		ship.health = mini(ship.max_health, ship.health + ceili(ship.max_health * share))
+	var hull := mini(ship.max_health, ship.health + ceili(ship.max_health * share))
+	var points := PackedFloat32Array()
+	var mended := PackedFloat32Array()
+	var maxima := PackedFloat32Array()
 	for system in ship.system_healths:
-		system.points += system.max_points * share
+		points.append(system.points)
+		mended.append(minf(system.max_points, system.points + system.max_points * share))
+		maxima.append(system.max_points)
+	if hull == ship.health and mended == points:
+		return  # Whole.
+	var station := dock.station()
+	var parts := RepairParts.needed(station, ship.max_health,
+			RepairParts.damage(ship.health, ship.max_health, points, maxima),
+			RepairParts.damage(hull, ship.max_health, mended, maxima))
+	if parts < 0:
+		return  # It waits for parts.
+	RepairParts.use(station, parts)
+	ship.health = hull
+	for i in ship.system_healths.size():
+		ship.system_healths[i].points = mended[i]

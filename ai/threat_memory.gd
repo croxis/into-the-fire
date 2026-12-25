@@ -17,8 +17,9 @@ extends RefCounted
 
 ## How long a hostile nobody has seen since still matters, seconds.
 const FORGET_SECONDS := 1200.0
-## How far from the gate reinforcements go, m.
-const REACH := 100000.0
+## How far from the gate reinforcements go, m: Proxima Station is 300 km from its
+## gate, and what attacks it may be 100 km further out.
+const REACH := 400000.0
 
 
 ## [param contact], hostile to [param side], is seen in [param where] at [param now].

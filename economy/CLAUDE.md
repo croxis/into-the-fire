@@ -39,6 +39,7 @@ restart, because the new world's factions reuse the old faction IDs.
   formula (farmland tag), Callisto's luxury foods a station recipe, Io's station a depot with people.
 - **`TimedFreight`, `StationGrants`** (#73, owner 2026-12-24): goods between the Sandbox's moons with no ship to see,
   and the Earth Alliance's money for Io, which deals in every good. Why and numbers: `documentation/cargo_design.md`.
+- **`RepairParts`** (`ships/`, owner 2026-12-25): repairs use Machined Parts from the repairer's own hold, and wait without.
 - **`Good`, `Recipe`** (#30): content in `content/goods/` and `content/recipes/`, read with
   `Content.registry.good(id)` / `.recipe(id)`. IDs are shared by every kind, so recipes are `make_*`.
 - **`CargoHold`** (#30): one pool of m³ on every `SpaceObject` (`object.cargo`), a node in

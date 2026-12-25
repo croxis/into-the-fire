@@ -14,11 +14,13 @@ extends RefCounted
 ## - Repairs: every stored ship that is hurt mends repair_per_minute of its
 ##   hull and of each system's points a minute, paid by its owner (payer_for):
 ##   its home base's operating fund for a faction ship, its owner's wallet for a
-##   private one. A faction ship with no home (a visitor's) is not repaired.
+##   private one. A faction ship with no home (a visitor's) is not repaired. It
+##   uses up Machined Parts from the carrier's hold too (RepairParts).
 ##
 ## Money goes out of the world (Ledger.sink): nobody builds or mends ships for
 ## pay yet. With too little in the paying account, a replacement doesn't start
-## and a minute's repair isn't done: both wait until there is. The state is the
+## and a minute's repair isn't done: both wait until there is, as repairs do
+## without parts. The state is the
 ## hangar's (its queue, saved with its carrier) and the stored records' own
 ## health (saved with them), so this keeps none, apart from a cache of scene
 ## facts. Prices and rates are placeholders.
@@ -95,20 +97,22 @@ func _replace(hangar: ShipStorage, seconds: float) -> void:
 
 func _repair(hangar: ShipStorage, seconds: float) -> void:
 	var ledger := _ledger()
+	var carrier := SpaceObject.owning(hangar)
 	var step := hangar.repair_per_minute * seconds / 60.0
-	if step <= 0.0:
+	if step <= 0.0 or carrier == null:
 		return
 	for record in hangar.stored():
 		if record.health == null or not Content.registry.has(record.content_id):
 			continue  # Never hurt, or its mod is gone.
 		var payer := payer_for(hangar.ownership_of(record))
 		if payer:
-			_repair_one(record, step, payer, ledger)
+			_repair_one(record, step, payer, ledger, carrier)
 
 
 ## A minute's repair of [param record], up to [param step] of each part's max,
-## paid by [param payer]; nothing when it can't pay it all.
-func _repair_one(record: ObjectRecord, step: float, payer: Account, ledger: Ledger) -> void:
+## paid by [param payer], with parts from [param carrier]'s hold; nothing when
+## either is short.
+func _repair_one(record: ObjectRecord, step: float, payer: Account, ledger: Ledger, carrier: SpaceObject) -> void:
 	var full_hull := int(Content.registry.scene_property(record.content_id, &"max_health", 100))
 	var hull := full_hull if record.health.hull < 0 else record.health.hull
 	var hull_gain := mini(full_hull - hull, ceili(step * full_hull))
@@ -126,9 +130,14 @@ func _repair_one(record: ObjectRecord, step: float, payer: Account, ledger: Ledg
 		return
 	var hull_done := float(hull_gain) / maxf(full_hull, 1.0)
 	var done := hull_done if maxima.is_empty() else 0.5 * hull_done + 0.5 * systems_done / maxima.size()
+	var before := RepairParts.damage(hull, full_hull, points, maxima)
+	var parts := RepairParts.needed(carrier, full_hull, before, before - done)
+	if parts < 0:
+		return  # It waits for parts.
 	var cost := maxi(1, ceili(replacement_price(record.content_id) * REPAIR_SHARE * done - 0.0001))
 	if not ledger.sink(payer, cost, "repair %s %d" % [record.content_id, record.object_id]):
 		return  # It waits for the money.
+	RepairParts.use(carrier, parts)
 	record.health.hull = hull + hull_gain
 	record.health.system_points = mended
 

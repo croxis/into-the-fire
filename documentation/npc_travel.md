@@ -148,7 +148,7 @@ Code: `ai/threat_memory.gd` (`ThreatMemory`), `ai/commander_reinforce.gd` (`Comm
   - Only what its side's ship sensors saw goes in. Gates have no sensors.
   - Places are kept relative to the system's jump gate. Sol's gate and stations ride round Jupiter with Io at
     kilometres a second, so a point in the system's own space is left behind at once.
-  - Nothing more than 100 km from the gate is remembered: nobody could get there. In the Sandbox that leaves
+  - Nothing more than 400 km from the gate is remembered: nobody could get there. In the Sandbox that leaves
     out Europa, Ganymede and Callisto, which are hours from the gate.
   - It is not saved (the posting is). After a restart the pilots out are sent home, unless the hostiles are seen again.
 - **When help is sent.** Only when the hostiles outnumber the fighters there (owner, 2026-12-22): armed ships

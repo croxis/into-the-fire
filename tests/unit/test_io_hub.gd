@@ -294,14 +294,16 @@ func test_the_economy_tick_runs_both() -> void:
 
 # Room for players --------------------------------------------------------------------
 
-func test_babylon_5s_shuttles_fill_io_to_a_quarter_with_spoo() -> void:
-	var spoo := &"b5:spoo"
-	var b5: Ship = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")
+func test_proximas_shuttles_fill_io_to_a_quarter_with_parts() -> void:
+	var parts := &"b5:machined_parts"
+	var proxima: Ship = galaxy.zones.system_for_content(&"b5:proxima").get_node("ships/Proxima Station")
 	galaxy.state.economy.ledger.mint(_market(io).fund(), 1_000_000, "test")
-	b5.cargo.add(spoo, 1000)
-	_only(io, spoo, 50)
-	var run := CommanderCargo.best_run(galaxy, b5, CargoRun.free_pilot(galaxy, b5))
-	assert_eq(run.get("good"), spoo)
+	proxima.cargo.add(parts, 1000)
+	io.cargo.set_target(parts, 1000)
+	galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5").cargo.add(parts, 1000)  # Wants none.
+	_only(io, parts, 50)
+	var run := CommanderCargo.best_run(galaxy, proxima, CargoRun.free_pilot(galaxy, proxima))
+	assert_eq(run.get("good"), parts)
 	assert_eq(run.get("units"), 200, "up to a quarter of Io's 1,000")
-	io.cargo.add(spoo, 200)
-	assert_ne(CommanderCargo.best_run(galaxy, b5, CargoRun.free_pilot(galaxy, b5)).get("good"), spoo, "and no more")
+	io.cargo.add(parts, 200)
+	assert_ne(CommanderCargo.best_run(galaxy, proxima, CargoRun.free_pilot(galaxy, proxima)).get("good"), parts, "and no more")

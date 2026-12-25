@@ -139,8 +139,8 @@ func test_sols_moons_ride_rails_and_their_stations_trade_for_them() -> void:
 		assert_not_null(_market(station).planet, "%s's station trades for its people" % moon)
 		assert_eq(_market(station).planet.body.body_id, StringName(moon.to_lower()))
 	assert_true(_market(_station("Europa Trade Station")).trades(&"b5:water"))
-	assert_null(_station("Io Trade Station").get_component(Production).recipe,
-			"Io is a depot by the gate now: Ganymede makes the food")
+	assert_eq(_station("Io Trade Station").get_component(Production).recipe_id, &"b5:make_common_ore",
+			"ore (owner, 2026-12-25), no food: Ganymede makes that")
 	assert_null(_station("Ganymede Trade Station").get_component(Production).recipe, "its food is its people's")
 	assert_eq(_station("Callisto Trade Station").get_component(Production).recipe_id, &"b5:make_luxury_foods")
 	var b5: Ship = galaxy.zones.system_for_content(&"b5:ran").get_node("ships/Babylon 5")

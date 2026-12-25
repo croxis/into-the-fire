@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Good" format=3 uid="uid://diwcq5w82q0uy"]
+
+[ext_resource type="Script" uid="uid://w3k62p3cpf0h" path="res://economy/good.gd" id="1_good"]
+
+[resource]
+script = ExtResource("1_good")
+display_name = "Machined Parts"
+volume_m3 = 1.0
+base_price = 150
+min_price = 120
+max_price = 180

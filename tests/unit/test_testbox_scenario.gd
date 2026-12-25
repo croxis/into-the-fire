@@ -5,7 +5,7 @@ extends GutTest
 ## -> Sol and back: each is at its star's place in hyperspace, 105 km apart
 ## (test_star_distances.gd, test_hyperspace_routes.gd).
 
-const ZONES: Array[StringName] = [&"b5:ran", &"b5:hyperspace", &"b5:sol_system"]
+const ZONES: Array[StringName] = [&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5:proxima"]
 const WINGS: Array[String] = ["Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing"]
 
 var galaxy: Galaxy
@@ -51,16 +51,16 @@ func test_testbox_scenario_is_valid() -> void:
 	assert_has(ScenarioLoader.choices(registry), [&"b5:testbox", "Testbox"], "a game type")
 
 
-func test_it_builds_ran_hyperspace_and_sol() -> void:
+func test_it_builds_ran_hyperspace_sol_and_proxima() -> void:
 	_build()
 	for id in ZONES:
 		assert_not_null(galaxy.zones.system_for_content(id), id)
-	assert_eq(galaxy.zones.systems().size(), 3)
+	assert_eq(galaxy.zones.systems().size(), 4)
 
 
 func test_each_system_has_a_gate() -> void:
 	_build()
-	for id in [&"b5:ran", &"b5:sol_system"]:
+	for id in [&"b5:ran", &"b5:sol_system", &"b5:proxima"]:
 		assert_not_null(_gate_in(galaxy.zones.system_for_content(id)), id)
 
 

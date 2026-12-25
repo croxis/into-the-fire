@@ -188,7 +188,7 @@ func test_the_spawner_sends_beacons_to_clients() -> void:
 	assert_true(listed, "a content object: listed by every system's spawner")
 
 
-func test_testbox_has_ran_and_sol_beacons() -> void:
+func test_testbox_has_a_beacon_for_each_system() -> void:
 	var box: Galaxy = load("res://Galaxy.tscn").instantiate()
 	add_child_autofree(box)
 	box.scenario_id = &"b5:testbox"
@@ -197,7 +197,7 @@ func test_testbox_has_ran_and_sol_beacons() -> void:
 	for b in _beacons_in(box.zones.hyperspace()):
 		names.append(String(b.name))
 	names.sort()
-	assert_eq(names, ["Ran Beacon", "Sol Beacon"])
+	assert_eq(names, ["Proxima Beacon", "Ran Beacon", "Sol Beacon"])
 
 
 func test_nothing_leaves_a_ghost_in_hyperspace() -> void:

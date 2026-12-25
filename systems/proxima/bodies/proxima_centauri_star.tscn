@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://dciucpkuyenhm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_star"]
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.36, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_star"]
+material = SubResource("StandardMaterial3D_star")
+radial_segments = 32
+rings = 16
+
+[node name="proxima centauri" type="MeshInstance3D" unique_id=731540982]
+mesh = SubResource("SphereMesh_star")

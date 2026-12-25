@@ -144,9 +144,9 @@ func test_a_freed_beacon_reveals_nothing() -> void:
 	assert_false(ship.sensor_check(_beacon("Sol")), "its beam went with it")
 
 
-func test_testbox_has_a_beam_from_ran_to_sol() -> void:
+func test_testbox_has_a_beam_between_each_two_systems() -> void:
 	var box: Galaxy = load("res://Galaxy.tscn").instantiate()
 	add_child_autofree(box)
 	box.scenario_id = &"b5:testbox"
 	assert_true(box.start_new_world())
-	assert_eq(box.zones.hyperspace().beams.list().size(), 1)
+	assert_eq(box.zones.hyperspace().beams.list().size(), 3)

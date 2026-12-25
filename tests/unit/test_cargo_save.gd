@@ -135,8 +135,8 @@ func test_a_sold_out_good_stays_sold_out() -> void:
 	var galaxy := _continue()
 	assert_eq(_market(galaxy).stock(WATER), 0, "not filled again")
 	assert_gt(_market(galaxy).stock(&"b5:foodstuffs"), 0, "the rest as it was")
-	_market(galaxy).hold.remove(&"b5:foodstuffs", 1_000_000)
-	_market(galaxy).hold.remove(&"b5:luxury_foods", 1_000_000)
+	for good in _market(galaxy).hold.goods():
+		_market(galaxy).hold.remove(good, 1_000_000)
 	assert_eq(galaxy.saver.save_now(), OK)
 	_stop(galaxy)
 	assert_eq(_market(_continue()).hold.goods().size(), 0, "nor when it holds nothing at all")

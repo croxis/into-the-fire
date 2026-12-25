@@ -278,6 +278,32 @@ Jupiter, Io, and the Sol jump gate. Only these four so far.
   broadphase spacing is about 65 km there (16 km at Ran). Shot hits already go through `HullProbe`, but
   area overlaps (docking, bays) at this distance are untested: `test_far_areas.gd` checks only Ran's.
 
+## Proxima (owner 2026-12-24)
+
+`b5:proxima` (`systems/proxima/proxima.tscn`) with bodies in `b5:proxima_centauri`
+(`systems/proxima/proxima_centauri.tres`), in the Sandbox and Testbox. Tests: `tests/unit/test_proxima_system.gd`.
+
+| Body | Orbit | Mass, radius | From |
+| --- | --- | --- | --- |
+| Proxima Centauri | - | 0.1221 suns, 112,700 km | Suárez Mascareño 2025 (arXiv 2507.21751); radius Anugu 2026 (2610.33373) |
+| Proxima d | 0.02881 AU, 5.12 days | 0.26 Earths, 4,409 km | Suárez Mascareño 2025 |
+| Proxima b | 0.04848 AU, 11.18 days | 1.055 Earths, 6,499 km | Suárez Mascareño 2025 |
+| Proxima III | 0.07 AU, 19.4 days | 0.9 Earths, 6,200 km | fiction (Babylon 5; orbit and mass: owner) |
+| Proxima c | 1.60 AU, 5.8 years | 5.2 Earths, 13,400 km | Kervella 2026, Gaia DR4 (2612.03619) |
+
+- **What is measured**: the orbits and masses of d and b (the masses are minimums). Their radii are modelled from the mass, as
+  nobody has seen them cross the star, and how d, b and c look is made up. Proxima III follows a still from the show (owner): dry, tan and brown with blue-grey patches. c is still disputed: a long-period signal is there, its orbit and mass are
+  not settled, and its radius is a guess for a planet with much gas or ice.
+- **Phases**: d and b stand as they did relative to each other on 25 September 2024, when b passed between its star and us. The others' are free
+  choices. The planets are held (`time_scale` 0), as everywhere. c's 26 degree tilt is the difference between its measured inclination (73) and
+  the one assumed for the others (47); the true angle could be larger.
+- **d, b and III are tidally locked**, which is likely this near the star, but not measured.
+- **Proxima Station and the gate** share a 20,000 km orbit of Proxima III (8.2 h), 300 km apart (owner). The gate rides the station at a fixed
+  offset, as Babylon 5's does, so the two never drift. The station's frame is 450 km, so a ship "stopped" anywhere between them keeps up
+  with both; with the usual 100 km each it would be left behind at 4.2 km/s in the middle. A cargo shuttle takes 20 minutes to cross.
+- The gate is not at an L4 point, as some say of it: that of the planet and its star is 10.5 million km away, 6 days at 20 km/s.
+- **Sky**: the star field is anchored on `Proxima Centauri`. Alpha Centauri's two stars, 0.2 light years off, are the brightest in it.
+
 ## Rules worth knowing
 
 - **Time is the tick.** `System.seconds_at(tick)` is the Ephemeris clock: tick 0 is the epoch. Never sum
