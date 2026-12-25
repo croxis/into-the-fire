@@ -11,7 +11,7 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
 - 32 t; centre of mass set at the origin (`center_of_mass_mode` custom), near the delta's centroid.
   Jolt's automatic one, the collision box's centre, sits 0.14 m above the engines and pitched it on
   every burn.
-- Hot engines (`Thruster.tscn`, red, `steers` off): two aft engines give 0.5 g (78,453.2 N each at
+- Hot engines (`Thruster.tscn`, red, `steers` off): two aft engines give 0.95 g (149,061 N each at
   scale 1); the two forward engines share that `max_force`, so at scale 0.15 they push 0.15 of it.
   A main engine sits off the centre line, so any turn it made would push the ship along too.
 - Cold jets (`Thruster_Cold.tscn`, scale 0.1, `max_force` 392,266 N: 39 kN each, half a main
@@ -21,7 +21,7 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
   (z = -6.2) and tail (z = 3.5); nose and tail sit 6.2 and 3.5 m from the centre of mass so that
   climbing or diving with the wingtip jets (1.35 m aft) doesn't pitch it.
 - About 15 deg/s² yaw (180 degrees from rest in about 7 s), 23 pitch, 19 roll (the test prints them). Fore/aft jets join straight burns,
-  so a full forward burn is about 0.75 g. No sideways jets: it can't strafe.
+  so a full forward burn is 1.2 g (owner, 2026-12-24, to catch cargo ships; players' and PvE's too). No sideways jets: it can't strafe.
 - Partners are mirror images to the millimetre: an asymmetry turns it on straight burns.
 - The pilot looks out from the ship's `Camera3D` in the nose and switches to `Consoles/Cockpit/Camera3DChase`. There
   is no cockpit model, so the cockpit's `hud_scene` is the capital helm HUD, `helm_hud.tscn` (owner, 2026-12-23). The cockpit's `Helm` and `Weapons` are bound to
@@ -62,6 +62,8 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
 - The Sandbox's waits in hyperspace, 18 km from Sol's beacon and 3.3 km off the beam to Ran. Never within 15 km of
   the beacon: a gate opens only for a ship that comes in from outside (`BeaconRoute`), so its own fighters could not
   leave. Its helmsman holds it there against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
+- Raids on the beam (#74; owner, 2026-12-24): four NPC pilots, three fighters every 30 minutes for all carriers
+  together: `documentation/raids.md`. Its `em_sensitive` (133) sees a burning cargo shuttle at 15 km in hyperspace.
 - Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room and turrets none. PvE's Raiders have no rank
   ladder, and a side with none has no rank bar (`Console.refusal`): its wave crews still sit.
 - Below half its hull it dumps cargo, as cargo ships do (#62): `documentation/dumped_cargo.md`.

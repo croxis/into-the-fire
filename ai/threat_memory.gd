@@ -24,6 +24,11 @@ const REACH := 100000.0
 ## [param contact], hostile to [param side], is seen in [param where] at [param now].
 static func remember(side: Faction, contact: Ship, where: System, now: float) -> void:
 	_forget(side, contact.ship_id)
+	var galaxy := Galaxy.find_for(contact)
+	if where and galaxy and where == galaxy.zones.hyperspace():
+		if not contact.is_capital:
+			side.hyperspace_threats[contact.ship_id] = now
+		return
 	var gate := gate_of(where) if where else null
 	if gate == null:
 		return
@@ -46,6 +51,15 @@ static func forget_old(side: Faction, now: float, alive: Variant) -> void:
 				threats.erase(id)
 		if threats.is_empty():
 			side.system_threats.erase(system)
+	for id: int in side.hyperspace_threats.keys():
+		var age: float = now - side.hyperspace_threats[id]
+		if age > FORGET_SECONDS or (alive != null and not alive.has(id) and age <= ThreatAssessment.MEMORY_SECONDS):
+			side.hyperspace_threats.erase(id)
+
+
+## Whether [param side] remembers hostile small craft in hyperspace.
+static func in_hyperspace(side: Faction) -> bool:
+	return not side.hyperspace_threats.is_empty()
 
 
 ## The hostiles [param side] remembers in the system named [param system], by
@@ -74,6 +88,7 @@ static func gate_of(system: System) -> SpaceObject:
 
 
 static func _forget(side: Faction, id: int) -> void:
+	side.hyperspace_threats.erase(id)
 	for system: String in side.system_threats.keys():
 		side.system_threats[system].erase(id)
 		if side.system_threats[system].is_empty():

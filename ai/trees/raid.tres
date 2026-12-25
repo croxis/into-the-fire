@@ -1,0 +1,50 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://bvg2g0u1udrsb"]
+
+[ext_resource type="Script" uid="uid://ddkfu7700cfgu" path="res://ai/tasks/raid/raid_is_over.gd" id="1_over"]
+[ext_resource type="Script" uid="uid://bff760t564nfb" path="res://ai/tasks/raid/leave_raid.gd" id="2_leave"]
+[ext_resource type="Script" uid="uid://dtnvfxjon64hv" path="res://ai/tasks/crew/is_retreating.gd" id="3_retreat"]
+[ext_resource type="Script" uid="uid://duvluvrr2kyjh" path="res://ai/tasks/raid/wait_for_prey.gd" id="4_wait"]
+[ext_resource type="Script" uid="uid://cpa2yxw1ic0fg" path="res://ai/tasks/raid/head_home.gd" id="5_home"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_raid"]
+
+[sub_resource type="BTCondition" id="BTCondition_over"]
+script = ExtResource("1_over")
+
+[sub_resource type="BTAction" id="BTAction_all_home"]
+script = ExtResource("2_leave")
+everyone = true
+
+[sub_resource type="BTAction" id="BTAction_home"]
+script = ExtResource("5_home")
+
+[sub_resource type="BTAction" id="BTAction_dock"]
+script = ExtResource("2_leave")
+
+[sub_resource type="BTSequence" id="BTSequence_over"]
+custom_name = "The prey gave up its cargo, or is gone: everyone home"
+children = [SubResource("BTCondition_over"), SubResource("BTAction_all_home"), SubResource("BTAction_home"), SubResource("BTAction_dock")]
+
+[sub_resource type="BTCondition" id="BTCondition_retreat"]
+script = ExtResource("3_retreat")
+
+[sub_resource type="BTAction" id="BTAction_leave"]
+script = ExtResource("2_leave")
+
+[sub_resource type="BTAction" id="BTAction_limp"]
+script = ExtResource("5_home")
+
+[sub_resource type="BTSequence" id="BTSequence_retreat"]
+custom_name = "Too damaged: home alone"
+children = [SubResource("BTCondition_retreat"), SubResource("BTAction_limp"), SubResource("BTAction_leave")]
+
+[sub_resource type="BTAction" id="BTAction_wait"]
+script = ExtResource("4_wait")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_raid"]
+custom_name = "Home when it is over, else wait beside the beam and run with the prey (the fight tree shoots)"
+children = [SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_wait")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_raid")
+root_task = SubResource("BTDynamicSelector_raid")

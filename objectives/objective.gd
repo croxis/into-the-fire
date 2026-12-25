@@ -9,7 +9,7 @@ extends RefCounted
 ## 50 food here, fly this route) are the same record; what differs is the type
 ## and whether any NPC has behaviour for it. NPCs carry out PATROL, INTERCEPT,
 ## DOCK (CrewOrders), TRAVEL (NpcTravel), HYPERSPACE_PATROL (HyperspacePatrol) and
-## REINFORCE (CommanderReinforce), CARGO_RUN (CargoRun) and ESCORT (EscortDuty) so far.
+## REINFORCE (CommanderReinforce), CARGO_RUN (CargoRun), ESCORT (EscortDuty), RAID (RaidDuty) and SCOUT (CommanderRaid) so far.
 
 enum Type {
 	CAPTURE,
@@ -34,6 +34,8 @@ enum Type {
 	REINFORCE,
 	CARGO_RUN,
 	ESCORT,
+	RAID,
+	SCOUT,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -80,6 +82,15 @@ var claims: Array[int] = []
 ## stay beside), "anchor_ship_id" (their home, and where it ends), "system", "places"
 ## (its pilots' IDs, by place in the formation), and once over "ended" (why) and
 ## "got_home"; EscortDuty.
+## RAID (a posting its pilots claim as it is made) has "prey_id" (the cargo ship),
+## "anchor_ship_id" (their carrier), "system" (hyperspace), "beacon" and "out" (where the
+## prey is bound, and the way back along the beam), "places" (its pilots' IDs; the first
+## keeps to the prey), "sent" (how many went), "since" and "seen" (ticks), "seen_at" and
+## "seen_speed" (where, and how fast toward the beacon), and once over
+## "ended" (why), "hurt" (pilots too damaged to go on),
+## "turned" (those that had to turn back before the gate); RaidDuty.
+## SCOUT (claimed the same way) has "anchor_ship_id", "system", "beacon", "out" and
+## "position" (where to watch the beam from); CommanderRaid.
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

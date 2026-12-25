@@ -6,6 +6,8 @@
 [ext_resource type="BehaviorTree" uid="uid://c3sq5fyfemse" path="res://ai/trees/dock.tres" id="8_dock_tree"]
 [ext_resource type="BehaviorTree" uid="uid://ddoivprbcko2" path="res://ai/trees/cargo_run.tres" id="9_cargo_tree"]
 [ext_resource type="BehaviorTree" uid="uid://c7esc0rtduty1" path="res://ai/trees/escort.tres" id="10_escort_tree"]
+[ext_resource type="BehaviorTree" uid="uid://bvg2g0u1udrsb" path="res://ai/trees/raid.tres" id="11_raid_tree"]
+[ext_resource type="BehaviorTree" uid="uid://c8pwelhn7gv5o" path="res://ai/trees/scout.tres" id="12_scout_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_fly"]
 
@@ -72,9 +74,37 @@ subtree = ExtResource("10_escort_tree")
 custom_name = "Escort: beside its charge"
 children = [SubResource("BTCondition_escort"), SubResource("BTSubtree_escort")]
 
+[sub_resource type="BTCondition" id="BTCondition_raid"]
+script = ExtResource("1_held")
+type = 22
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_raid"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_raid"]
+blackboard_plan = SubResource("BlackboardPlan_raid")
+subtree = ExtResource("11_raid_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_raid"]
+custom_name = "Raid: a cargo ship on the beam"
+children = [SubResource("BTCondition_raid"), SubResource("BTSubtree_raid")]
+
+[sub_resource type="BTCondition" id="BTCondition_scout"]
+script = ExtResource("1_held")
+type = 23
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_scout"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_scout"]
+blackboard_plan = SubResource("BlackboardPlan_scout")
+subtree = ExtResource("12_scout_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_scout"]
+custom_name = "Scout: watch the beam"
+children = [SubResource("BTCondition_scout"), SubResource("BTSubtree_scout")]
+
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_fly"]
 custom_name = "Fly the order it holds"
-children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol"), SubResource("BTDynamicSequence_cargo"), SubResource("BTDynamicSequence_escort")]
+children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol"), SubResource("BTDynamicSequence_cargo"), SubResource("BTDynamicSequence_escort"), SubResource("BTDynamicSequence_raid"), SubResource("BTDynamicSequence_scout")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_fly")

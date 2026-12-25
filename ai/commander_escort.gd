@@ -3,8 +3,8 @@ extends RefCounted
 ## Server: a station commander sending fighters with its cargo shuttles (escorts, step
 ## 4, #70; owner, 2026-12-23), without nodes of its own (CargoDesk calls this).
 ##
-## Only while its side remembers hostiles in a system on the run's way (ThreatMemory: here,
-## or where the shuttle goes; nothing is remembered of hyperspace),
+## Only while its side remembers hostiles on the run's way (ThreatMemory: here, where the
+## shuttle goes, or in hyperspace between them),
 ## and as many as doctrine's escort_fighters at most. The station's patrols come first
 ## (CommanderReinforce.spare_pilots): with nobody free the shuttle goes alone, and is
 ## looked at again while it is outward bound.
@@ -54,4 +54,5 @@ static func _is_threatened(galaxy: Galaxy, side: Faction, here: System, run: Obj
 	for system: System in [here, there]:
 		if system and not ThreatMemory.threats_in(side, String(system.name)).is_empty():
 			return true
-	return false
+	# Between two systems the way is through hyperspace (owner, 2026-12-24).
+	return there != null and there != here and ThreatMemory.in_hyperspace(side)

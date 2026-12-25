@@ -17,7 +17,8 @@ extends RefCounted
 
 ## The postings a carrier's own air group may claim whatever their faction (_in_scope).
 const AIR_GROUP_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.INTERCEPT,
-		Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.ESCORT]
+		Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.ESCORT,
+		Objective.Type.RAID, Objective.Type.SCOUT]
 
 ## Emitted whenever [param objective] is posted, assigned or changes state or
 ## claims. One that is over has already left the board.

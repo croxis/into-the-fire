@@ -188,14 +188,14 @@ func test_the_fly_orders_tree_has_a_branch_for_each_order_it_flies() -> void:
 	var tree: BehaviorTree = load(FlyOrders.TREE)
 	var root: BTTask = tree.root_task
 	assert_true(root is BTDynamicSelector)
-	assert_eq(root.get_child_count(), 5)
+	assert_eq(root.get_child_count(), 7)
 	var types := []
 	for i in root.get_child_count():
 		var branch: BTTask = root.get_child(i)
 		assert_true(branch is BTDynamicSequence, "a branch ends when its order is no longer held")
 		types.append(branch.get_child(0).type)
 	assert_eq(types, [Objective.Type.INTERCEPT, Objective.Type.DOCK, Objective.Type.PATROL, Objective.Type.CARGO_RUN,
-			Objective.Type.ESCORT])
+			Objective.Type.ESCORT, Objective.Type.RAID, Objective.Type.SCOUT])
 	var dock_order: BTTask = (root.get_child(1).get_child(1) as BTSubtree).subtree.root_task
 	assert_eq(dock_order.get_script(), preload("res://ai/tasks/crew/dock_order.gd"), "it gives its place up on leaving")
 

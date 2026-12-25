@@ -103,6 +103,11 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
 character (`ZoneTransfer`), so only plain blackboard data survives. Tests: `test_npc_vortex_entry.gd`,
 `test_npc_crossing.gd`.
 
+## Raids on the beam
+
+`commander_raid.gd`, `raid_duty.gd`, `tasks/raid/`: `documentation/raids.md`. When the fight tree has a target the
+order's tree doesn't tick, so `RaidDuty.target_for` must give none once a raid is over.
+
 ## Trees
 
 A console's BTPlayer sits inside the brain HSM, so tasks find their character with

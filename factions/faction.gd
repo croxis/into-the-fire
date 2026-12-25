@@ -54,6 +54,9 @@ var contact_memory := {}
 ## contact_memory lets them go: system name -> ship ID -> {"seen", "local"}
 ## (ThreatMemory, which alone changes it).
 var system_threats := {}
+## Server only: the hostile small craft this faction remembers in hyperspace: ship ID ->
+## when it was last seen, seconds (ThreatMemory, which alone changes it).
+var hyperspace_threats := {}
 ## Server only: other sides' markets as this side last saw them, a top-level
 ## faction's: station ID -> Market.offers (MarketMemory, which alone changes it).
 var market_memory := {}

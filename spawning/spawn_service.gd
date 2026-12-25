@@ -349,6 +349,7 @@ func on_ship_destroyed(ship: Ship) -> void:
 	for old_pilot: Character in ship.get_crew():
 		CargoRun.lost(_galaxy, old_pilot.pilot_id)  # Its shuttle went too, flying or in a hangar here.
 		EscortDuty.lost(_galaxy, old_pilot.pilot_id)
+		RaidDuty.lost(_galaxy, old_pilot.pilot_id)
 		var respawned: Character = null
 		if rules.respawns(old_pilot):
 			#TODO: Generalize this to a multicrew craft

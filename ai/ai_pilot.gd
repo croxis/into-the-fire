@@ -91,9 +91,12 @@ const FIRE_MISS := 15.0
 ## Engaging: the aim also corrects for how long it has been off (an integral of
 ## the aim error, per second, capped), cancelling a steady push that would
 ## hold it off target: the side thrusters matching the target's velocity also
-## turn the ship a little (the Starfury's engines sit 1.3 m behind its centre).
+## turn the ship a little (the Starfury's engines sit 1.3 m behind its centre). Only while
+## less than AIM_INTEGRAL_WITHIN (rad) off: built up over the turn toward its target, it
+## held a Raider fighter's nose 5 to 10 degrees wide for the next 20 s.
 const AIM_INTEGRAL_GAIN := 2.0
 const AIM_INTEGRAL_MAX := 0.25
+const AIM_INTEGRAL_WITHIN := 0.2
 ## Threading a jump vortex's mouth (thread_vortex), in the vortex's frame
 ## (mouth at its origin, the cone along -Z), relative to the vortex. It goes in
 ## at ENTRY_SPEED once within LINED_UP of the axis and drifting off it slower
@@ -1370,7 +1373,8 @@ func _steer_engaging(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	if aim_error.length() > 0.000001:
 		aim_error = aim_error.normalized() * Vector3.FORWARD.angle_to(want)
 	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) / 60.0).clamp(
-			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX)
+			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX) \
+			if aim_error.length() < AIM_INTEGRAL_WITHIN else Vector3.ZERO
 	rotation = (rotation + _aim_integral * (turn_gains(ship).integral as Vector3)).clamp(-Vector3.ONE, Vector3.ONE)
 	if guns.speed > 0.0 and distance <= FIRE_RANGE + reach and lead.length() > 0.01:
 		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
