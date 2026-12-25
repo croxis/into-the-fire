@@ -530,8 +530,8 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var wings := {}
 	for ship in sandbox.ships:
-		if ship.content_id in [&"b5:ea_trade_station", &"b5:hyperion"]:
-			continue  # Their own wings: test_station_shuttles.gd, and the Hyperion's below.
+		if ship.content_id in [&"b5:ea_trade_station", &"b5:hyperion", &"b5:raider_carrier"]:
+			continue  # Their own wings: test_station_shuttles.gd, the Hyperion below, test_raid_save.gd.
 		for crew in ship.crew:
 			if crew.wing and crew.wing != "B5 Cargo Flight":  # Shuttle pilots: test_station_shuttles.gd.
 				assert_eq(ship.content_id, &"b5:babylon_5", "%s is aboard Babylon 5" % crew.name)

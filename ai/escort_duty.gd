@@ -351,6 +351,14 @@ static func _send_home(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 		HyperspacePatrol.send_home(galaxy, order, pilot_id)
 		return
 	galaxy.state.objectives.release(order.id, pilot_id)
+	dock_anywhere(galaxy, order, pilot_id)
+
+
+## Orders for [param pilot_id], out flying and off [param order], whose home is gone: dock at
+## the nearest carrier of its side here, or one in a system it can get to. None with none.
+static func dock_anywhere(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
+	var pilot := galaxy.zones.character_by_pilot_id(pilot_id)
+	var ship := pilot.current_ship
 	var here := System.find_for(ship)
 	var system := here
 	var carrier := here.nearest_carrier_for(pilot, ship) if here else null

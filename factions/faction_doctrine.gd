@@ -14,6 +14,11 @@ class_name FactionDoctrine
 ## The most fighters a station's commander sends with each of its cargo shuttles
 ## while its side remembers hostiles in the system (CommanderEscort); 0 sends none.
 @export var escort_fighters: int = 0
+## Fighters a carrier in hyperspace sends to raid a cargo ship on the beam
+## (CommanderRaid); 0 never raids.
+@export var raid_fighters: int = 0
+## The least time between two raids, of all the faction's carriers together, seconds.
+@export var raid_every_seconds: float = 1800.0
 ## Extra fighters wanted per unit of threat (ThreatAssessment).
 @export var fighters_per_threat: int = 0
 ## How far from their ship a commander's patrol flies, and fighters within it

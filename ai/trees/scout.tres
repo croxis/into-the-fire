@@ -1,0 +1,46 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://c8pwelhn7gv5o"]
+
+[ext_resource type="Script" uid="uid://bff760t564nfb" path="res://ai/tasks/raid/leave_raid.gd" id="1_leave"]
+[ext_resource type="Script" uid="uid://dtnvfxjon64hv" path="res://ai/tasks/crew/is_retreating.gd" id="2_retreat"]
+[ext_resource type="Script" uid="uid://dfmiur7wcvqod" path="res://ai/tasks/raid/watch_beam.gd" id="3_watch"]
+[ext_resource type="Script" uid="uid://ddkfu7700cfgu" path="res://ai/tasks/raid/raid_is_over.gd" id="4_over"]
+[ext_resource type="Script" uid="uid://cpa2yxw1ic0fg" path="res://ai/tasks/raid/head_home.gd" id="5_home"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_scout"]
+
+[sub_resource type="BTCondition" id="BTCondition_over"]
+script = ExtResource("4_over")
+
+[sub_resource type="BTAction" id="BTAction_home"]
+script = ExtResource("5_home")
+
+[sub_resource type="BTAction" id="BTAction_dock"]
+script = ExtResource("1_leave")
+
+[sub_resource type="BTSequence" id="BTSequence_over"]
+custom_name = "Called home"
+children = [SubResource("BTCondition_over"), SubResource("BTAction_home"), SubResource("BTAction_dock")]
+
+[sub_resource type="BTCondition" id="BTCondition_retreat"]
+script = ExtResource("2_retreat")
+
+[sub_resource type="BTAction" id="BTAction_leave"]
+script = ExtResource("1_leave")
+
+[sub_resource type="BTAction" id="BTAction_limp"]
+script = ExtResource("5_home")
+
+[sub_resource type="BTSequence" id="BTSequence_retreat"]
+custom_name = "Too damaged: home"
+children = [SubResource("BTCondition_retreat"), SubResource("BTAction_limp"), SubResource("BTAction_leave")]
+
+[sub_resource type="BTAction" id="BTAction_watch"]
+script = ExtResource("3_watch")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_scout"]
+custom_name = "Home when called or too damaged, else watch the beam"
+children = [SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_watch")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_scout")
+root_task = SubResource("BTDynamicSelector_scout")

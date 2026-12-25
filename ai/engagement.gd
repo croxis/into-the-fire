@@ -42,7 +42,8 @@ static func pick_target(character: Character, current: Ship = null) -> Ship:
 
 ## The nearest hostile in the pilot's side's picture within doctrine
 ## intercept_range of its ship, in its system; [param current] while it still
-## qualifies. For an escort, only near its charge (EscortDuty.LEASH). Null with
+## qualifies. For an escort, only near its charge (EscortDuty.LEASH); on a raid, what
+## the raid is after (RaidDuty.target_for). Null with
 ## none, or without a doctrine, system or galaxy.
 static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var ship := character.current_ship
@@ -51,6 +52,10 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var galaxy := Galaxy.find_for(ship) if ship else null
 	if doctrine == null or system == null or galaxy == null:
 		return null
+	var raid := RaidDuty.held_by(character, galaxy)
+	if raid:
+		return RaidDuty.target_for(character, galaxy, raid, current)
+	var scouting := CommanderRaid.is_scouting(character, galaxy)
 	var guarded := EscortDuty.guards(character, galaxy)
 	var best: Ship = null
 	var best_distance := INF
@@ -60,6 +65,8 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 		var d := ship.global_position.distance_to(seen.global_position)
 		if d > doctrine.intercept_range:
 			continue
+		if scouting and RaidDuty.is_cargo_ship(seen):
+			continue  # It watches them; the raid does the shooting.
 		if guarded and (System.find_for(guarded) != system \
 				or seen.global_position.distance_to(guarded.global_position) > EscortDuty.LEASH):
 			continue

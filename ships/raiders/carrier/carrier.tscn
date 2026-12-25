@@ -20,7 +20,7 @@
 [sub_resource type="Resource" id="Resource_sensor"]
 script = ExtResource("6_sensor")
 name = "Raider Capital Suite"
-em_sensitive = 10.0
+em_sensitive = 133.0
 neutrino_sensitive = 5.0
 leak_sensitive = 0.25
 tachyon_sensitive = 1.5

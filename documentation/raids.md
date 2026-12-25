@@ -1,0 +1,75 @@
+# Raids on the hyperspace beam
+
+Raider carriers waiting beside the tachyon beam send fighters at the cargo ships that pass, players' included (#74;
+owner, 2026-12-24). They shoot until about half the cargo is out, then go home. Raider fighters have no hold, so the
+cargo stays in space (`dumped_cargo.md`).
+
+When and at whom: `ai/commander_raid.gd` (`CommanderRaid`), called by the commander tree's `SendRaids`. What a raid does
+once sent: `ai/raid_duty.gd` (`RaidDuty`) and the trees `ai/trees/raid.tres` and `scout.tres`, for the objective types
+RAID and SCOUT. Tests: `test_raid.gd`, `test_raid_flight.gd` (a whole raid flown), `test_raid_save.gd`.
+
+## Why it works the way it does
+
+A cargo shuttle cruises at 1,350 m/s and nothing catches it. Only while it brakes for a beacon can a fighter, at 1.2 g,
+run up to its speed, and only one already waiting ahead of it. It must be done before the gate: from about 14 km in,
+pilots keep off its vortex. So:
+
+1. **Scout.** Seven minutes before a raid is due, one fighter goes 240 km out along the beam and waits 6 km beside it.
+   It sees a shuttle from about 12 km; ships on the beam see a fighter from 5.
+2. **Launch.** When the scout, or any Raider, sees a hostile cargo ship coming that the raid can still get ahead of,
+   three fighters launch, 7 s apart, and wait 50 km from the beacon. One waits 10 km further out as a lookout.
+3. **Run.** They must start when it is some 25 km off, and a fighter sees a braking shuttle only from 13. So they
+   work out where it should be from how the scout last saw it (`RaidDuty.expected`), and turn and run toward the
+   beacon. Shuttles brake at anything from 5.7 to 7 m/s², so that can be 5 km out: they start a little early, then
+   burn only while they must to be nearly as fast as it when it draws level, and coast otherwise (`must_burn`).
+4. **Fight.** Whoever has a shot takes it, one of them a tick, and only while every shot already on its way could hit
+   and still leave the ship a fifth of its hull. The first pilot keeps to the prey; the others turn on armed ships
+   within 5 km.
+5. **Home.** Each brakes, flies back, and asks to dock only when within 9 km of the carrier and slow. Its one
+   bay is held by whoever is cleared, so the scout too stays out until the raid is over.
+
+They act only on what their side's sensors see (`FogOfWar`).
+
+## Limits
+
+- A side raids if its doctrine says so: `raid_fighters` (0: never; the Sandbox's Raiders 3) and `raid_every_seconds`
+  (1,800), counted from one raid's start to the next's, the first a whole interval into a new world.
+- One raid at a time for all the faction's carriers together, so the hourly carriers don't bring more raids. The
+  lowest-numbered one that an NPC commands, with pilots enough and within 50 km of where the raid would wait, sends it.
+- Four NPC pilots a carrier: three raid, one scouts.
+- A scout shot down: no other goes for five minutes, and no raid for twelve.
+
+## When it ends
+
+| Why | How it closes |
+|---|---|
+| The prey is under a fifth of its hull: four tenths of its cargo is out (`CargoDump`) | Completed |
+| All had to turn back while they could still stop before the gate (each does so alone) | Cancelled |
+| The prey is gone: through the gate, or destroyed | Cancelled |
+| Not seen for 4 minutes, or 10 minutes after launch even if seen | Cancelled |
+| Two of the three lost, or gone home damaged (under a quarter of their hull) | Cancelled |
+| The carrier is gone | Cancelled; they dock at another, in another system if need be |
+
+The order stays open until the last one is near home, so the next raid waits for them.
+
+## How raids went
+
+First raid on real dedicated servers in the Sandbox, 2026-12-24, a shuttle with 10 containers of Spoo:
+
+| | Servers | Containers lost | Hull left of 200 | Raiders lost |
+|---|---|---|---|---|
+| Alone | 6 | 3 or 4 | 24 to 48 | none |
+| With its two Starfuries | 4 | none | 175 to 200 | 2 or 3 of 3; no Starfury was hit |
+
+## What the other side does
+
+- Hostile small ships seen in hyperspace are remembered for 20 minutes, and stations then escort the shuttles they send
+  between systems (`npc_escorts.md`). The parked carrier doesn't count, or every shuttle would always be escorted.
+- Shuttles don't run from a raid yet (#75).
+- No protection for new players (owner).
+
+## Saves
+
+The orders are saved like all objectives, and the clock in `WorldState.arrivals` as "Raids: Raiders", so a reload
+brings no raid sooner. Worlds saved before raids existed have no Raider pilots, so those carriers never raid; the
+hourly ones that come later do.

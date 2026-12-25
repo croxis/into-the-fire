@@ -91,7 +91,7 @@ func test_it_is_stocked_and_crewed_like_the_first() -> void:
 	assert_eq(_fit(second), first)
 	assert_eq(first.stored, {&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
 	assert_eq(first.covers.size(), 2, "both shuttles hacked")
-	assert_eq(first.seats.size(), 7)
+	assert_eq(first.seats.size(), 11, "seven at their consoles, four fighter pilots (#74)")
 	assert_eq(first.fund, 20_000)
 
 

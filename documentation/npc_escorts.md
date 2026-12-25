@@ -14,7 +14,8 @@ A station's commander looks once a second (`CommanderEscort`, called by `CargoDe
 shuttles gets an escort when all of this holds:
 
 - its side remembers a hostile in the station's system or the one the shuttle goes to (`ThreatMemory`: for 20 minutes
-  after it was last seen, within 400 km of the system's gate; so nothing is remembered of hyperspace);
+  after it was last seen, within 400 km of the system's gate), or, for a run between systems, a hostile small ship in
+  hyperspace for as long (raids: `raids.md`);
 - the shuttle is out flying in the station's system, not on its way home or in a vortex, and had no escort yet on this run;
 - a pilot and a fighter are free. Patrols and reinforcements come first, and fighters promised to pilots waiting to
   launch don't count. With none free the shuttle goes alone, unless one comes free while it is outward bound.

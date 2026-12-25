@@ -103,7 +103,9 @@ func test_a_knocked_craft_stops_spinning_and_flies_on() -> void:
 			(seats[0] as Console).occupy(pilot)
 			pilot.ai_pilot.fly_to(ship.global_position + Vector3(0, 0, 40_000))
 			flights.append({"ship": ship, "what": "%s, spin %s" % [craft, spin]})
-	await Ticks.run(60 * 90, 0, 10)
+	# A shuttle takes 36 to 108 s, by which way it happens to face as the spin ends (24
+	# random spins, 2026-12-24).
+	await Ticks.run(60 * 110, 0, 10)
 	for f in flights:
 		assert_lt(f.ship.angular_velocity.length(), 0.1, "%s: steady" % f.what)
 		assert_gt(f.ship.linear_velocity.z, 240.0, "%s: on its way" % f.what)

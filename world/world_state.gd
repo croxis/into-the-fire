@@ -41,7 +41,7 @@ var migrations: Array[StringName] = []
 ## Not sent to clients yet.
 var economy := Economy.new()
 ## Server: when the scenario's recurring ships come next (ShipArrivals), by
-## ScenarioArrival.name.
+## ScenarioArrival.name, and when a side may raid next (CommanderRaid.clock_of).
 var arrivals: Dictionary[String, ArrivalClock] = {}
 ## Server: goods on their way between stations with no ship (TimedFreight).
 var freight: Array[TimedFreight.Load] = []

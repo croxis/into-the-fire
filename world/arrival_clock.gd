@@ -1,6 +1,6 @@
 class_name ArrivalClock
 extends RefCounted
-## Where one of a world's ScenarioArrivals has got to (WorldState.arrivals):
+## Where one of a world's ScenarioArrivals, or a side's raids, has got to (WorldState.arrivals):
 ## kept in saves, so a reload neither delays the next nor reuses a name.
 
 ## The server tick the next ship is due.

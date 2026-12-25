@@ -1,6 +1,6 @@
 extends GutTest
-## The Raider fighter's balance (owner, 2026-12-08): its two aft engines give
-## it 0.5 g; its two forward engines push in proportion to their size (a
+## The Raider fighter's balance (owner, 2026-12-08; 2026-12-24 for raids, #74): flat out
+## forwards, its two aft engines and the cold jets give it 1.2 g; its two forward engines push in proportion to their size (a
 ## thruster pushes max_force x its scale); its cold jets, half a main engine
 ## each, turn it in pairs whose pushes cancel, so a turn never drifts it. Its
 ## hot engines don't steer (Thruster.steers) and burn red.
@@ -36,11 +36,8 @@ func test_it_is_the_raider_model() -> void:
 	assert_eq(_cold().size(), 12)
 
 
-func test_its_aft_engines_give_half_a_g() -> void:
-	var aft := 0.0
-	for t in _hot():
-		aft += maxf(0.0, t.max_force_vector.dot(Vector3.FORWARD))
-	assert_almost_eq(aft / ship.mass, 0.5 * G, 0.001)
+func test_flat_out_it_accelerates_at_1_2_g() -> void:
+	assert_almost_eq(AiPilot.accelerations(ship).forward / G, 1.2, 0.005)
 
 
 func test_its_forward_engines_push_in_proportion_to_their_size() -> void:

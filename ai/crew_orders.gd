@@ -11,7 +11,7 @@ extends RefCounted
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel);
 ## HYPERSPACE_PATROL and REINFORCE as PATROL, each flown by its own tree
 ## (HyperspacePatrol, CommanderReinforce); CARGO_RUN (assigned) for a station's
-## NPC pilots (CargoRun); ESCORT for the air group's pilots picked for it (EscortDuty). A character holds at most one
+## NPC pilots (CargoRun); ESCORT for the air group's pilots picked for it (EscortDuty); RAID and SCOUT the same (RaidDuty, CommanderRaid). A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
 
@@ -22,7 +22,8 @@ const FAR_KM := 50.0
 ## Whether [param character] has behaviour for [param objective].
 static func can_do(character: Character, objective: Objective) -> bool:
 	match objective.type:
-		Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.ESCORT:
+		Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.ESCORT, \
+				Objective.Type.RAID, Objective.Type.SCOUT:
 			return given_to(character, objective) or flies_for(character, objective)
 		Objective.Type.INTERCEPT:
 			# Given to this pilot outright, it is followed wherever; taken on its
@@ -186,11 +187,14 @@ static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
 	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT,
 			Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.CARGO_RUN,
-			Objective.Type.ESCORT]:
+			Objective.Type.ESCORT, Objective.Type.RAID, Objective.Type.SCOUT]:
 		return "nothing to fly out for"
 	if held[0].type == Objective.Type.ESCORT and EscortDuty.is_over(galaxy, held[0]):
 		EscortDuty.finish(galaxy, held[0])
 		return "its charge is home, or gone"
+	if held[0].type == Objective.Type.RAID and RaidDuty.is_over(galaxy, held[0]):
+		RaidDuty.finish(galaxy, held[0])
+		return "the raid is over"
 	if held[0].type == Objective.Type.CARGO_RUN:
 		craft_id = held[0].params.craft_id
 		if craft_id == 0:

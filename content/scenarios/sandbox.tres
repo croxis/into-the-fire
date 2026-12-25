@@ -50,10 +50,16 @@ spend_min_rank = 0
 spend_allowance = 2000
 spend_approval_over = 1000
 
+[sub_resource type="Resource" id="Resource_raiderdoctrine"]
+script = ExtResource("2_4xcc8")
+raid_fighters = 3
+retreat_when_hull_percent = 0.25
+
 [sub_resource type="Resource" id="Resource_raid1"]
 script = ExtResource("1_aa56t")
 name = "Raiders"
 accept_players = true
+doctrine = SubResource("Resource_raiderdoctrine")
 ranks = PackedStringArray("Recruit", "Raider", "Lieutenant", "Captain")
 relations = Dictionary[String, int]({
 "Earth Alliance": -10
@@ -656,6 +662,30 @@ script = ExtResource("5_tgw0d")
 name = "Raider Gunner 4"
 console = NodePath("Consoles/Turret4")
 
+[sub_resource type="Resource" id="Resource_raiderpilot1"]
+script = ExtResource("5_tgw0d")
+name = "Raider Pilot 1"
+rank = "Raider"
+wing = "Raider Wing"
+
+[sub_resource type="Resource" id="Resource_raiderpilot2"]
+script = ExtResource("5_tgw0d")
+name = "Raider Pilot 2"
+rank = "Raider"
+wing = "Raider Wing"
+
+[sub_resource type="Resource" id="Resource_raiderpilot3"]
+script = ExtResource("5_tgw0d")
+name = "Raider Pilot 3"
+rank = "Raider"
+wing = "Raider Wing"
+
+[sub_resource type="Resource" id="Resource_raiderpilot4"]
+script = ExtResource("5_tgw0d")
+name = "Raider Pilot 4"
+rank = "Raider"
+wing = "Raider Wing"
+
 [sub_resource type="Resource" id="Resource_raidercarrier"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:raider_carrier"
@@ -663,7 +693,7 @@ ship_name = "Raider Carrier"
 system = &"b5:hyperspace"
 position = Vector3(13092, 12006, -2911)
 faction = "Raiders"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raiderhelm"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raiderhelm"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4"), SubResource("Resource_raiderpilot1"), SubResource("Resource_raiderpilot2"), SubResource("Resource_raiderpilot3"), SubResource("Resource_raiderpilot4")])
 hangar_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
 hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth Alliance"})
 operating_funds = 20000
