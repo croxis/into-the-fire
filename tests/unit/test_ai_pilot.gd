@@ -202,3 +202,37 @@ func test_small_craft_use_babylon_5s_own_port() -> void:
 	var small_port := station.get_node("rotation/Area3DDockRotate/CollisionShape3D") as Node3D
 	assert_almost_eq(way[1], small_port.global_position, Vector3.ONE * 0.5, "into the sub-capital port")
 	assert_lt(way[0].z, way[1].z, "from out ahead, on -Z")
+
+
+func test_a_heavy_ship_beside_its_point_settles_on_it_without_circling() -> void:
+	# Its side jets have a tenth of its engines' push. It planned its speed with the engines,
+	# came past too fast to stop and circled for good, 500 m out (2026-12-24).
+	var starts: Array[Vector3] = [Vector3(0, 200, 0), Vector3(0, -400, 0), Vector3(400, 0, 0),
+			Vector3(0, 0, 400)]
+	var pilots: Array[Character] = []
+	for held: bool in [false, true]:  # Any heading, then one it must turn to, as at a gate.
+		for start in starts:
+			var system: System = SystemScene.instantiate()
+			add_child_autofree(system)
+			stepper.add_zone(system)
+			var ship: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+			system.add_ship(ship)
+			ship.place(Transform3D(Basis(), start))
+			var pilot := ship.spawn_crew(Character.pilot_data("Hauler %d" % pilots.size(), 0, 0, 1 + pilots.size()))
+			(ship.get_node("Consoles/ConsoleHelm") as Console).occupy(pilot)
+			pilot.ai_pilot.fly_to(Vector3.ZERO)
+			if held:
+				pilot.ai_pilot.face(Vector3.RIGHT)
+			pilots.append(pilot)
+	var farthest: Array[float] = []
+	farthest.resize(pilots.size())
+	for i in 14:
+		await Ticks.run(300, i * 300, 10)
+		for k in pilots.size():
+			if i >= 6:  # From 35 s on: past its point, if it goes past.
+				farthest[k] = maxf(farthest[k], pilots[k].current_ship.global_position.length())
+	for k in pilots.size():
+		var at := "start %s%s" % [starts[k % starts.size()], ", nose held" if k >= starts.size() else ""]
+		assert_lt(farthest[k], 300.0, "%s: no swinging out" % at)
+		assert_lt(pilots[k].current_ship.global_position.length(), 60.0, "%s: there" % at)
+		assert_lt(_speed(pilots[k]), 2.0, "%s: at rest" % at)

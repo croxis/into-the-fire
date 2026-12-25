@@ -70,6 +70,9 @@ const HOLD_RING_STEP := 100.0
 ## moving anchor.
 const SETTLE_DISTANCE := 300.0
 const HOLD_RESPONSE := 1.0
+## A ship whose turn needs more damping than this (turn_gains) is slow to turn: a Starfury
+## has 1, a loaded cargo shuttle 8. It keeps its heading over the last DOCK_CAREFUL metres.
+const SLOW_TURN_DAMPING := 3.0
 ## Engaging (engage): the distance it keeps from its target, how fast it closes
 ## or opens it (share of the gap per second), the farthest it fires from, and
 ## how close to the target a bolt must pass, at the target's range, to fire.
@@ -120,6 +123,9 @@ const FORMATION_GAP := 200.0
 const FORMATION_PASS := 100.0
 const FORMATION_SWING := 0.08
 const FORMATION_SLOW := 10.0
+## However hard its leader can brake, an escort plans its last stretch with this share of
+## its own reverse thrust.
+const FORMATION_BRAKE_LEAST := 0.25
 ## Keeping escorts apart (_apart): how far ahead it looks (s), the most it pushes (m/s).
 const APART_LOOK := 5.0
 const APART_PUSH := 60.0
@@ -137,6 +143,7 @@ var _last_anchor_frame := Transform3D()
 var _facing := Vector3.ZERO  # Holding: where its nose points (face), in the anchor's frame; zero: anywhere.
 var _active := false
 var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
+var _steady_at := -10  # The last tick it turned to, or kept, the heading to hold at its point (face).
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
 var _stopping := false  # Docking: at the approach point, stopping there before it goes in.
 var _target: WeakRef = null  # Engaging: the ship it fights; its route waits.
@@ -426,11 +433,15 @@ func is_facing(ship: Ship) -> bool:
 
 
 func _nose_way(ship: Ship) -> Vector3:
-	var a := accelerations(ship)
-	if _facing == Vector3.ZERO or minf(a.lateral, a.vertical) <= 0.0 \
-			or a.reverse < a.forward * HelmCapability.FLIP_SHARE:
+	if _facing == Vector3.ZERO or not _stops_any_way(accelerations(ship)):
 		return Vector3.ZERO
 	return (_last_anchor_frame.basis if _anchor else Basis()) * _facing
+
+
+## Whether a ship with accelerations [param a] can stop whichever way it points: it has side
+## jets and reverse thrust, so it needn't turn to stay in place.
+static func _stops_any_way(a: Dictionary) -> bool:
+	return minf(a.lateral, a.vertical) > 0.0 and a.reverse >= a.forward * HelmCapability.FLIP_SHARE
 
 
 ## Hands off: no orders.
@@ -658,8 +669,13 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var short := HOLD_RADIUS * 0.5 if holding else 0.0
 	var reach := maxf(distance - short, 0.0)
 	var speed := minf(CRUISE_SPEED, sqrt(end_speed * end_speed + 2.0 * brake * reach))
+	# Slow to turn, or told where to point: it can't count on its engines to stop it there.
+	var slow_to_turn: bool = turn_gains(ship).damping.x > SLOW_TURN_DAMPING
+	var careful := holding and _stops_any_way(a) and (slow_to_turn or _facing != Vector3.ZERO)
 	if docking_approach or _waiting:
 		speed = minf(CRUISE_SPEED, near_station_speed(reach, brake, a))
+	elif careful and distance > 0.01:
+		speed = minf(speed, _careful_speed(reach, brake, _brake_along(ship, to_target / distance, a)))
 	if holding or docking_approach:
 		speed = minf(speed, distance * APPROACH_RATE)
 	var wanted := to_target.normalized() * speed if distance > 0.01 else Vector3.ZERO
@@ -672,8 +688,11 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	var settling := holding and distance < SETTLE_DISTANCE
 	var response := HOLD_RESPONSE if settling else RESPONSE
-	var nose := _nose_way(ship) if settling else Vector3.ZERO
-	if nose != Vector3.ZERO:
+	# It keeps the heading it has, or the one wanted: turning a heavy ship to the point as it
+	# passed by swung its engines about, and it circled.
+	if careful and distance < (DOCK_CAREFUL if slow_to_turn else SETTLE_DISTANCE):
+		_steady_at = NetworkTime.tick
+		var nose := _nose_way(ship)
 		return [_throttle(to_local * change, a, response), _turn(ship, to_local, Vector3.ZERO, nose)]
 	var aim := to_target if settling else change
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
@@ -724,8 +743,37 @@ static func near_station_speed(distance: float, brake: float, a: Dictionary) -> 
 	for jets: float in [a.lateral, a.vertical]:
 		if jets > 0.0:
 			weakest = minf(weakest, jets * BRAKE_MARGIN)
+	return _careful_speed(distance, brake, weakest)
+
+
+## The speed to stop from in [param distance], braking at [param brake] down to the last
+## DOCK_CAREFUL metres and at [param last] over those.
+static func _careful_speed(distance: float, brake: float, last: float) -> float:
 	var careful := minf(distance, DOCK_CAREFUL)
-	return sqrt(2.0 * weakest * careful + 2.0 * brake * (distance - careful))
+	return sqrt(2.0 * last * careful + 2.0 * brake * (distance - careful))
+
+
+## The deceleration [param ship] plans with, moving along [param way] (a unit vector) to a
+## point it holds: its engines' with its nose along it, only its side jets' across it, both
+## as its nose is now and as face wants it there. Planning with its engines whatever its
+## heading, a loaded cargo shuttle beside its point circled it for good at 50 m/s: its jets
+## have a tenth of their push (2026-12-24). For a ship that _stops_any_way.
+func _brake_along(ship: Ship, way: Vector3, a: Dictionary) -> float:
+	var noses: Array[Vector3] = [-ship.global_basis.z.normalized()]
+	var wanted := _nose_way(ship)
+	if wanted != Vector3.ZERO:
+		noses.append(wanted)
+	var jets := minf(a.lateral, a.vertical)
+	var least: float = maxf(a.reverse, a.forward)
+	for nose in noses:
+		var along := nose.dot(way)
+		var across := sqrt(maxf(0.0, 1.0 - along * along))
+		var engines: float = a.reverse if along > 0.0 else a.forward  # Backing in, the main ones brake.
+		if absf(along) > 0.01:
+			least = minf(least, engines / absf(along))
+		if across > 0.01:
+			least = minf(least, jets / across)
+	return least * BRAKE_MARGIN
 
 
 ## Keeping station: the velocity that closes [param to_point]
@@ -852,8 +900,15 @@ func _steer_formation(ship: Ship) -> Array[Vector3]:
 	var distance := from.distance_to(by) + by.distance_to(to)
 	var reverse: float = a.reverse if a.reverse >= a.forward * HelmCapability.FLIP_SHARE \
 			else a.forward * FLIP_BRAKE_SHARE
+	# Its leader may brake at any moment (a charge that waits for it): an escort closing at
+	# 200 m/s that didn't allow for it, close in, overshot its place, 54 m from the shuttle.
+	var its := accelerations(leader)
+	var its_brake := maxf(its.reverse, its.forward * FLIP_BRAKE_SHARE)
+	var spare := maxf(reverse * BRAKE_MARGIN - its_brake, reverse * FORMATION_BRAKE_LEAST)
 	var wanted := leader.motion_velocity() + formation_spin(leader).cross(to) \
-			+ (by - from).normalized() * _closing_speed(distance, reverse * BRAKE_MARGIN)
+			+ (by - from).normalized() * minf(
+					_closing_speed(distance, reverse * BRAKE_MARGIN),
+					_careful_speed(distance, reverse * BRAKE_MARGIN, spare))
 	wanted += _apart(ship, leader, wanted, true)
 	var change := wanted - ship.linear_velocity
 	# In place: nose the way the leader goes, corrections on its jets.
@@ -875,8 +930,10 @@ static func formation_offset(place: int, radii: float) -> Vector3:
 ## Which way [param leader]'s formation faces: the way it flies, not its nose (which
 ## it turns about to brake), level with the system, swinging round no faster than
 ## FORMATION_SWING; as it was when it (nearly) stops, or, held facing a way by its NPC
-## pilot (face: before a vortex), that way. Kept on the leader, one for all
-## its escorts, or two that joined at different times could want the same side.
+## pilot (face: before a vortex), that way, from when it turns to it on its way in: left
+## until it stopped, its escorts were still ahead and astern when the gate opened. Kept on
+## the leader, one for all its escorts, or two that joined at different times could want
+## the same side.
 static func formation_frame(leader: Ship) -> Basis:
 	var tick := NetworkTime.tick
 	var kept: Dictionary = leader.get_meta(&"formation", {})
@@ -885,8 +942,8 @@ static func formation_frame(leader: Ship) -> Basis:
 	var way := leader.motion_velocity() - leader.reference_velocity()
 	var basis: Basis = kept.get("basis", Basis())
 	var before := basis
-	var moving := way.length() > FORMATION_SLOW
-	var facing := Vector3.ZERO if moving else _holds_facing(leader)
+	var facing := _holds_facing(leader)
+	var moving := way.length() > FORMATION_SLOW and facing == Vector3.ZERO
 	if moving or facing != Vector3.ZERO or kept.is_empty():
 		var ahead := way.normalized() if moving else facing if facing != Vector3.ZERO \
 				else -leader.global_basis.orthonormalized().z
@@ -912,11 +969,18 @@ static func formation_spin(leader: Ship) -> Vector3:
 	return (leader.get_meta(&"formation") as Dictionary).get("spin", Vector3.ZERO)
 
 
-## The way [param leader]'s NPC pilot holds its nose, waiting at the end of its route
-## (face), or zero.
+## Whether it is turning to the heading to hold at its point now: by the tick, so it ends
+## when the pilot leaves the helm too.
+func _is_steady() -> bool:
+	return absi(NetworkTime.tick - _steady_at) <= 1
+
+
+## The way [param leader]'s NPC pilot holds its nose, stopping at the end of its route or
+## waiting there (face), or zero.
 static func _holds_facing(leader: Ship) -> Vector3:
+	var slow := (leader.motion_velocity() - leader.reference_velocity()).length() <= FORMATION_SLOW
 	for c in leader.get_crew():
-		if not c.is_player() and c.current_console and c.ai_pilot.is_done():
+		if not c.is_player() and c.current_console and (c.ai_pilot._is_steady() or (slow and c.ai_pilot.is_done())):
 			return c.ai_pilot._nose_way(leader)
 	return Vector3.ZERO
 

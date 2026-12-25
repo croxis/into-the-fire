@@ -187,9 +187,9 @@ func test_an_npc_flies_to_the_approach_point_and_the_gate_opens() -> void:
 		if opened_at < 0 and drive.target == TimedEffect.Target.OPEN:
 			opened_at = tick
 			assert_lt(ship.global_position.distance_to(approach), 300.0, "asked from the approach point")
+			assert_lt(ship.linear_velocity.length(), 15.0, "settled")
 	assert_true(_vortex_open(tick), "the gate's vortex is open")
 	assert_lt(ship.global_position.distance_to(approach), 300.0, "holding at the approach point")
-	assert_lt(ship.linear_velocity.length(), 15.0, "settled")
 	assert_eq(order.state, Objective.State.FILLED, "still travelling: it goes in next (test_npc_vortex_entry.gd)")
 
 
