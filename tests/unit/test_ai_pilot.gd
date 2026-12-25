@@ -236,3 +236,37 @@ func test_a_heavy_ship_beside_its_point_settles_on_it_without_circling() -> void
 		assert_lt(farthest[k], 300.0, "%s: no swinging out" % at)
 		assert_lt(pilots[k].current_ship.global_position.length(), 60.0, "%s: there" % at)
 		assert_lt(_speed(pilots[k]), 2.0, "%s: at rest" % at)
+
+
+func test_ships_that_must_turn_to_stop_settle_on_their_point() -> void:
+	# They burned while still turning, and left no time to turn about before braking: from
+	# these starts a Hyperion circled 10 km out, for good (2026-12-24).
+	var starts: Dictionary[StringName, Vector3] = {
+		&"b5:hyperion": Vector3(0, 0, 3000),
+		&"b5:raider_carrier": Vector3(0, -500, 0),
+		&"b5:raider_fighter": Vector3(-400, 0, 0),
+		&"b5:ea_freighter_medium": Vector3(-300, -900, 3000),
+	}
+	var pilots: Array[Character] = []
+	for id in starts:
+		var system: System = SystemScene.instantiate()
+		add_child_autofree(system)
+		stepper.add_zone(system)
+		var ship: Ship = Content.instantiate(id)
+		system.add_ship(ship)
+		ship.place(Transform3D(Basis(), starts[id]))
+		var pilot := ship.spawn_crew(Character.pilot_data("Helm %d" % pilots.size(), 0, 0, 1 + pilots.size()))
+		for helm in ship.find_children("*", "HelmCapability", true, false):
+			(helm.get_parent() as Console).occupy(pilot)
+		assert_not_null(pilot.current_console, "%s: at the helm" % id)
+		pilot.ai_pilot.fly_to(Vector3.ZERO)
+		pilots.append(pilot)
+	await Ticks.run(60 * 130, 0, 10)
+	var farthest: Array[float] = [0.0, 0.0, 0.0, 0.0]
+	for i in 6:  # And stay there.
+		await Ticks.run(300, 60 * 130 + i * 300, 10)
+		for k in pilots.size():
+			farthest[k] = maxf(farthest[k], pilots[k].current_ship.global_position.length())
+	for k in pilots.size():
+		assert_lt(farthest[k], 110.0, "%s: holds its point" % starts.keys()[k])
+		assert_lt(_speed(pilots[k]), 3.0, "%s: at rest" % starts.keys()[k])

@@ -49,8 +49,8 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 - The pilot tree: Wait 1 s, then a dynamic selector: fight, else travel, else hyperspace patrol, else reinforce,
   else claim and fly, else `KeepOffBeacons`. So orders wait while it fights.
 - `KeepOffBeacons` (owner, 2026-12-22): a capital's helmsman in hyperspace with nothing else to do keeps it where it
-  is, on its jets, and 18 km or more from any beacon (`AiPilot.keep_station`). Not `fly_to`: a big ship turns too
-  slowly and swung round its point for good. `System.beams` is never null: ask `Zones.hyperspace()` where it is.
+  is, on its jets, and 18 km or more from any beacon (`AiPilot.keep_station`). Not `fly_to`: a big ship turns
+  right about to brake, and its bay with it. `System.beams` is never null: ask `Zones.hyperspace()` where it is.
 
 ## Cargo runs
 

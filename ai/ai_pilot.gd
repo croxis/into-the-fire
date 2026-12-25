@@ -23,6 +23,10 @@ const BRAKE_MARGIN := 0.8
 ## A ship without reverse thrust brakes with its main engines after a turn:
 ## it plans with this share of their acceleration.
 const FLIP_BRAKE_SHARE := 0.5
+## Turning about to brake (_steer_flip): how much longer it allows than the quickest turn,
+## and how far over the speed its jets can stop from it still goes in on them.
+const FLIP_TURN_ROOM := 1.4
+const FLIP_JETS_OVER := 1.1
 ## Close in, it slows to this share of the remaining distance per second, so it
 ## settles on a point instead of circling it (the braking curve alone is too
 ## fast for a pilot that must turn first).
@@ -173,8 +177,8 @@ func fly_to(point: Vector3) -> void:
 ## faster than its weakest jets can stop it, against whatever carries it off
 ## (hyperspace's currents): a big ship others dock with (KeepOffBeacons), whose
 ## bay would swing about if its nose followed every correction. Slow over a
-## distance (4 km in some 4 minutes). fly_to can't: a carrier turns so slowly
-## that it swung round its point for good, a kilometre off at 90 m/s.
+## distance (4 km in some 4 minutes). fly_to turns such a ship right about to
+## brake (_steer_flip).
 func keep_station(point: Vector3) -> void:
 	follow([point], false)
 	_keeping = true
@@ -654,6 +658,8 @@ func steer(ship: Ship) -> Array[Vector3]:
 	if detour.is_finite():
 		return _steer_round(ship, detour)
 	var a := accelerations(ship)
+	if holding and not _waiting and not _stops_any_way(a):
+		return _steer_flip(ship, to_target, a)
 	# The speed it can still brake from (to a stop when holding, to half cruise
 	# when passing through).
 	# Docking, it stops at the approach point, then goes in: passing it at speed, a ship
@@ -695,7 +701,77 @@ func steer(ship: Ship) -> Array[Vector3]:
 		var nose := _nose_way(ship)
 		return [_throttle(to_local * change, a, response), _turn(ship, to_local, Vector3.ZERO, nose)]
 	var aim := to_target if settling else change
+	if holding and slow_to_turn and _stops_any_way(a) and not settling and change.length() > SETTLE_SPEED:
+		# Braking with its nose ahead, it stays so: its reverse thrust does it.
+		if change.dot(ship.linear_velocity - _anchor_velocity(ship)) < 0.0 and change.dot(ship.global_basis.z) > 0.0:
+			aim = -change
+		return [_aligned_throttle(ship, change, change, a), _turn(ship, to_local, aim, to_target)]
 	return [_throttle(to_local * change, a, response), _turn(ship, to_local, aim, to_target)]
+
+
+## Flying to a point to hold, for a ship that must turn its main engines on its motion to
+## stop (a Hyperion, a Raider): it turns in time, burns only once it points the right way,
+## and does the last of it on its jets, if it has them all round, without turning. Flown
+## as a ship that brakes at once, a Hyperion passed its point at speed and came back round
+## for good, 10 km out: it takes a minute to turn about (2026-12-24).
+func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3]:
+	var to_local := ship.global_basis.orthonormalized().transposed()
+	var distance := to_target.length()
+	var way := to_target / distance if distance > 0.01 else Vector3.ZERO
+	var anchor := _anchor_velocity(ship)
+	var moving := ship.linear_velocity - anchor
+	var jets := minf(a.reverse, minf(a.lateral, a.vertical)) * BRAKE_MARGIN
+	var brake: float = a.forward * FLIP_BRAKE_SHARE
+	var reach := maxf(distance - HOLD_RADIUS * 0.5, 0.0)
+	var other: Ship = _clear_of.get_ref() if _clear_of else null
+	var apart := Vector3.ZERO
+	if jets > 0.0:
+		var slow := minf(sqrt(2.0 * jets * reach), distance * APPROACH_RATE)
+		if distance < DOCK_CAREFUL and moving.length() < sqrt(2.0 * jets * distance) * FLIP_JETS_OVER + SETTLE_SPEED:
+			if other and System.find_for(other) == System.find_for(ship):
+				apart = _apart(ship, other, way * slow + anchor, true)
+			return [_throttle(to_local * (way * slow + apart - moving), a, HOLD_RESPONSE),
+					_turn(ship, to_local, Vector3.ZERO, Vector3.ZERO)]
+	# The speed it can still stop from once turned, and whether it must turn for that now. It
+	# always allows for turning right about: counting only the turn still to do, it found it
+	# had time to spare once turned, and swung round again to speed up.
+	var last := jets if jets > 0.0 else brake
+	var speed := minf(CRUISE_SPEED, _careful_speed(reach, brake, last))
+	var closing := moving.dot(way)
+	var retro := closing > SETTLE_SPEED \
+			and closing > _careful_speed(maxf(reach - closing * _turn_about_seconds(ship), 0.0), brake, last)
+	if retro:
+		speed = minf(speed, closing)  # Turning to brake: no more speed.
+	if other and System.find_for(other) == System.find_for(ship):
+		apart = _apart(ship, other, way * speed + anchor, true)
+	var change := way * speed + apart - moving
+	var drift := SETTLE_SPEED if jets > 0.0 else DOCK_DRIFT
+	var aim := change if change.length() > drift else to_target
+	if retro and (jets > 0.0 or change.length() <= drift):
+		aim = -moving  # What little is across its way its side jets see to.
+	if distance < HOLD_RADIUS and change.length() <= drift:
+		aim = Vector3.ZERO  # There: it needn't point anywhere.
+	return [_aligned_throttle(ship, change, aim, a), _turn(ship, to_local, aim, aim)]
+
+
+## About how long [param ship]'s pilot takes to turn right about and stop turning (s): from
+## its jets' turning acceleration, back out of the damping it was given (turn_gains), with
+## room for a turn that isn't flat out.
+static func _turn_about_seconds(ship: Ship) -> float:
+	var damping: Vector3 = turn_gains(ship).damping
+	var rate := 2.0 * TURN_DAMPING_RATIO / maxf(damping.x, damping.y)
+	return FLIP_TURN_ROOM * 2.0 * sqrt(PI / TURN_GAIN) / rate
+
+
+## _throttle toward [param change] (system space), its engines along its nose only once it
+## is within FLIP_ALIGNED of [param along], the way they should push: burning while it still turned, a
+## heavy ship pushed itself off its way faster than its side jets could undo.
+static func _aligned_throttle(ship: Ship, change: Vector3, along: Vector3, a: Dictionary) -> Vector3:
+	var throttle := _throttle(ship.global_basis.orthonormalized().transposed() * change, a, RESPONSE)
+	var off := along.angle_to(-ship.global_basis.z)
+	if along != Vector3.ZERO and minf(off, PI - off) > HelmCapability.FLIP_ALIGNED:
+		throttle.z = 0.0
+	return throttle
 
 
 ## Docking: stop at the approach point, wherever near it that is, nose the way in when
