@@ -1,0 +1,84 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dv7sendra1ds2"]
+
+[ext_resource type="Script" uid="uid://du3bq18eyvnwe" path="res://ai/tasks/command/raids_cargo_ships.gd" id="1_raidscargosh"]
+[ext_resource type="Script" uid="uid://vee6slsk5h8g" path="res://ai/tasks/send_raids/keep_raid_clock.gd" id="2_keepraidcloc"]
+[ext_resource type="Script" uid="uid://exdwiebbr8d0" path="res://ai/tasks/send_raids/raid_is_out.gd" id="3_raidisout"]
+[ext_resource type="Script" uid="uid://cntygjr882vri" path="res://ai/tasks/send_raids/look_after_raid.gd" id="4_lookafterrai"]
+[ext_resource type="Script" uid="uid://btde6kmdxrdy" path="res://ai/tasks/send_raids/call_scouts_home.gd" id="5_callscoutsho"]
+[ext_resource type="Script" uid="uid://b45nsrdhha1vv" path="res://ai/tasks/send_raids/scout_is_coming_home.gd" id="6_scoutiscomin"]
+[ext_resource type="Script" uid="uid://cqhyn4345aws0" path="res://ai/tasks/send_raids/may_send_fighters.gd" id="7_maysendfight"]
+[ext_resource type="Script" uid="uid://bevyl3j7s2f5f" path="res://ai/tasks/send_raids/raid_is_due.gd" id="8_raidisdue"]
+[ext_resource type="Script" uid="uid://bxsmxnnvmrllc" path="res://ai/tasks/send_raids/send_raid.gd" id="9_sendraid"]
+[ext_resource type="Script" uid="uid://dh1sf38amhe76" path="res://ai/tasks/send_raids/scout_is_needed.gd" id="10_scoutisneede"]
+[ext_resource type="Script" uid="uid://b7uo4ro7gs34e" path="res://ai/tasks/send_raids/send_scout.gd" id="11_sendscout"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_raids"]
+
+[sub_resource type="BTCondition" id="BTCondition_raids_cargo_ships"]
+script = ExtResource("1_raidscargosh")
+
+[sub_resource type="BTAction" id="BTAction_keep_raid_clock"]
+script = ExtResource("2_keepraidcloc")
+
+[sub_resource type="BTCondition" id="BTCondition_raid_is_out"]
+script = ExtResource("3_raidisout")
+
+[sub_resource type="BTAction" id="BTAction_look_after_raid"]
+script = ExtResource("4_lookafterrai")
+
+[sub_resource type="BTSequence" id="BTSequence_out"]
+custom_name = "A raid is out: one at a time"
+children = [SubResource("BTCondition_raid_is_out"), SubResource("BTAction_look_after_raid")]
+
+[sub_resource type="BTAction" id="BTAction_call_scouts_home"]
+script = ExtResource("5_callscoutsho")
+
+[sub_resource type="BTCondition" id="BTCondition_scout_is_coming_home"]
+script = ExtResource("6_scoutiscomin")
+
+[sub_resource type="BTSequence" id="BTSequence_scouts"]
+custom_name = "Its scout is on its way home: wait for it"
+children = [SubResource("BTAction_call_scouts_home"), SubResource("BTCondition_scout_is_coming_home")]
+
+[sub_resource type="BTCondition" id="BTCondition_may_send_fighters"]
+script = ExtResource("7_maysendfight")
+
+[sub_resource type="BTCondition" id="BTCondition_raid_is_due"]
+script = ExtResource("8_raidisdue")
+
+[sub_resource type="BTAction" id="BTAction_send_raid"]
+script = ExtResource("9_sendraid")
+
+[sub_resource type="BTSequence" id="BTSequence_raid"]
+custom_name = "A raid, when due and there is prey"
+children = [SubResource("BTCondition_raid_is_due"), SubResource("BTAction_send_raid")]
+
+[sub_resource type="BTCondition" id="BTCondition_scout_is_needed"]
+script = ExtResource("10_scoutisneede")
+
+[sub_resource type="BTAction" id="BTAction_send_scout"]
+script = ExtResource("11_sendscout")
+
+[sub_resource type="BTSequence" id="BTSequence_scout"]
+custom_name = "A scout, always one out"
+children = [SubResource("BTCondition_scout_is_needed"), SubResource("BTAction_send_scout")]
+
+[sub_resource type="BTSelector" id="BTSelector_whom"]
+custom_name = "A raid, else a scout"
+children = [SubResource("BTSequence_raid"), SubResource("BTSequence_scout")]
+
+[sub_resource type="BTSequence" id="BTSequence_send"]
+custom_name = "Its turn to send fighters"
+children = [SubResource("BTCondition_may_send_fighters"), SubResource("BTSelector_whom")]
+
+[sub_resource type="BTSelector" id="BTSelector_one"]
+custom_name = "A raid out, a scout coming home, or send fighters"
+children = [SubResource("BTSequence_out"), SubResource("BTSequence_scouts"), SubResource("BTSequence_send")]
+
+[sub_resource type="BTSequence" id="BTSequence_raids"]
+custom_name = "Raids on cargo ships"
+children = [SubResource("BTCondition_raids_cargo_ships"), SubResource("BTAction_keep_raid_clock"), SubResource("BTSelector_one")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_raids")
+root_task = SubResource("BTSequence_raids")

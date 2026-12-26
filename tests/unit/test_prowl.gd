@@ -104,7 +104,19 @@ func _unsee(s: Ship) -> void:
 
 
 func _think(c := carrier, who := captain) -> Objective:
-	return CommanderProwl.think(galaxy, who, c)
+	assert_eq(who.current_ship, c)
+	TreeRunner.of(preload("res://ai/trees/prowl.tres"), who).tick()
+	return CommanderProwl.order_of(galaxy, c)
+
+
+## The commander looks at its raids: the order it posted, or null (as in test_raid.gd).
+func _raid() -> Objective:
+	var before := galaxy.state.objectives.all()
+	TreeRunner.of(preload("res://ai/trees/send_raids.tres"), captain).tick()
+	for o in galaxy.state.objectives.all():
+		if not o in before:
+			return o
+	return null
 
 
 func _wait(minutes: float) -> void:
@@ -184,12 +196,12 @@ func test_it_does_not_leave_a_raid_behind() -> void:
 func test_the_scout_is_called_home_when_it_moves() -> void:
 	_think()
 	CommanderRaid.clock_of(galaxy, raiders, raiders.doctrine)
-	var scout := CommanderRaid.think(galaxy, captain, carrier)
+	var scout := _raid()
 	assert_eq(scout.type, Objective.Type.SCOUT)
 	_wait(46)
 	_think()
 	assert_true(scout.is_closed(), "still aboard, so done at once")
-	assert_null(CommanderRaid.think(galaxy, captain, carrier), "none on the way")
+	assert_null(_raid(), "none on the way")
 
 
 # The helmsman ------------------------------------------------------------------
@@ -232,7 +244,7 @@ func _off_the_beam(order: Objective) -> float:
 
 func test_it_hides_from_a_warship_at_the_edge_of_the_signal() -> void:
 	_think()
-	var scout := CommanderRaid.think(galaxy, captain, carrier)
+	var scout := _raid()
 	var warship := _seen(&"b5:hyperion", carrier.global_position + to_sol * 40_000)
 	var order := _think()
 	assert_true(order.params.hiding)
@@ -242,7 +254,7 @@ func test_it_hides_from_a_warship_at_the_edge_of_the_signal() -> void:
 	assert_eq(TachyonBeams.strength_at(off, 1.0), 0.0, "no other's does")
 	assert_true(scout.is_closed(), "nobody out to lead them to it")
 	assert_false(CommanderProwl.may_launch(galaxy, carrier))
-	assert_null(CommanderRaid.think(galaxy, captain, carrier))
+	assert_null(_raid())
 	_unsee(warship)
 	_wait(9)
 	assert_true(_think().params.hiding)
@@ -265,7 +277,7 @@ func test_it_hides_from_more_fighters_than_it_has_ready() -> void:
 
 func test_its_own_raiders_out_flying_count_as_ready() -> void:
 	_think()
-	var scout := CommanderRaid.think(galaxy, captain, carrier)
+	var scout := _raid()
 	assert_eq(scout.claims.size(), 1)
 	for i in 4:
 		_seen(STARFURY, carrier.global_position + Vector3(5000, 200 * i, 0))
@@ -328,11 +340,12 @@ func test_with_every_place_taken_it_stays_where_it_is() -> void:
 					"quiet_since": 1, "hiding": false, "alarm": 0}, "")
 	var extra := _carrier("Extra", PROXIMA + to_sol * 60_000 + Vector3.UP * 3300)
 	_seat(extra, "Helm")
-	var theirs := _think(extra, _seat(extra, "Bridge"))
+	var other := _seat(extra, "Bridge")
+	var theirs := _think(extra, other)
 	assert_eq(theirs.params.position, extra.global_position)
 	assert_eq(theirs.params.spot, "")
 	_wait(46)
-	assert_eq(_think(extra).params.position, extra.global_position, "still none free")
+	assert_eq(_think(extra, other).params.position, extra.global_position, "still none free")
 
 
 # Flown -------------------------------------------------------------------------
@@ -354,7 +367,7 @@ func test_flown_it_gets_to_its_place_and_out_to_the_edge() -> void:
 	gut.p("%.0f m from its place, %.1f m/s" % [carrier.global_position.distance_to(order.params.position), carrier.linear_velocity.length()])
 	var warship := _ship(&"b5:hyperion", ea, carrier.global_position + Vector3(0, 9000, 0))
 	carrier.detected_ships.append(warship)
-	CommanderProwl.think(galaxy, captain, carrier)
+	_think()
 	warship.queue_free()
 	await _fly(120.0)
 	var off := hyperspace.beams.distance_from(carrier.global_position)

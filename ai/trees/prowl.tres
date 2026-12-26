@@ -1,0 +1,81 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://c4prow1carr1e"]
+
+[ext_resource type="Script" uid="uid://du3bq18eyvnwe" path="res://ai/tasks/command/raids_cargo_ships.gd" id="1_raidscargosh"]
+[ext_resource type="Script" uid="uid://c4o36nte1lmhl" path="res://ai/tasks/prowl/note_cargo_seen.gd" id="2_notecargosee"]
+[ext_resource type="Script" uid="uid://csrfp3v0ioxuu" path="res://ai/tasks/prowl/give_helm_order.gd" id="3_givehelmorde"]
+[ext_resource type="Script" uid="uid://bllgogrurm2hs" path="res://ai/tasks/prowl/is_threatened.gd" id="4_isthreatened"]
+[ext_resource type="Script" uid="uid://dhaft0kjpld82" path="res://ai/tasks/prowl/hide_carrier.gd" id="5_hidecarrier"]
+[ext_resource type="Script" uid="uid://bf1qlknb6tpb" path="res://ai/tasks/prowl/is_hiding.gd" id="6_ishiding"]
+[ext_resource type="Script" uid="uid://tphl0tf3kgqh" path="res://ai/tasks/prowl/danger_is_recent.gd" id="7_dangerisrece"]
+[ext_resource type="Script" uid="uid://dhf1x24nlby54" path="res://ai/tasks/prowl/come_out.gd" id="8_comeout"]
+[ext_resource type="Script" uid="uid://duo1iw024h171" path="res://ai/tasks/prowl/is_under_way.gd" id="9_isunderway"]
+[ext_resource type="Script" uid="uid://di1d3le388wcd" path="res://ai/tasks/prowl/note_quiet_time.gd" id="10_notequiettim"]
+[ext_resource type="Script" uid="uid://bnso61bub1fnr" path="res://ai/tasks/prowl/trade_is_quiet.gd" id="11_tradeisquiet"]
+[ext_resource type="Script" uid="uid://bmr1fpbqdrcex" path="res://ai/tasks/prowl/move_on.gd" id="12_moveon"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_prowl"]
+
+[sub_resource type="BTCondition" id="BTCondition_raids_cargo_ships"]
+script = ExtResource("1_raidscargosh")
+capitals_only = true
+
+[sub_resource type="BTAction" id="BTAction_note_cargo_seen"]
+script = ExtResource("2_notecargosee")
+
+[sub_resource type="BTAction" id="BTAction_give_helm_order"]
+script = ExtResource("3_givehelmorde")
+
+[sub_resource type="BTCondition" id="BTCondition_is_threatened"]
+script = ExtResource("4_isthreatened")
+
+[sub_resource type="BTAction" id="BTAction_hide_carrier"]
+script = ExtResource("5_hidecarrier")
+
+[sub_resource type="BTSequence" id="BTSequence_hide"]
+custom_name = "A stronger force is near: hide"
+children = [SubResource("BTCondition_is_threatened"), SubResource("BTAction_hide_carrier")]
+
+[sub_resource type="BTCondition" id="BTCondition_is_hiding"]
+script = ExtResource("6_ishiding")
+
+[sub_resource type="BTCondition" id="BTCondition_danger_is_recent"]
+script = ExtResource("7_dangerisrece")
+
+[sub_resource type="BTAction" id="BTAction_come_out"]
+script = ExtResource("8_comeout")
+
+[sub_resource type="BTSelector" id="BTSelector_wait"]
+custom_name = "Until nothing strong was seen for 10 minutes"
+children = [SubResource("BTCondition_danger_is_recent"), SubResource("BTAction_come_out")]
+
+[sub_resource type="BTSequence" id="BTSequence_hiding"]
+custom_name = "Hiding"
+children = [SubResource("BTCondition_is_hiding"), SubResource("BTSelector_wait")]
+
+[sub_resource type="BTCondition" id="BTCondition_is_under_way"]
+script = ExtResource("9_isunderway")
+
+[sub_resource type="BTAction" id="BTAction_note_quiet_time"]
+script = ExtResource("10_notequiettim")
+
+[sub_resource type="BTCondition" id="BTCondition_trade_is_quiet"]
+script = ExtResource("11_tradeisquiet")
+
+[sub_resource type="BTAction" id="BTAction_move_on"]
+script = ExtResource("12_moveon")
+
+[sub_resource type="BTSequence" id="BTSequence_quiet"]
+custom_name = "No cargo ship for 45 minutes: elsewhere"
+children = [SubResource("BTAction_note_quiet_time"), SubResource("BTCondition_trade_is_quiet"), SubResource("BTAction_move_on")]
+
+[sub_resource type="BTSelector" id="BTSelector_where"]
+custom_name = "Hide, else get there, else wait for the trade"
+children = [SubResource("BTSequence_hide"), SubResource("BTSequence_hiding"), SubResource("BTCondition_is_under_way"), SubResource("BTSequence_quiet")]
+
+[sub_resource type="BTSequence" id="BTSequence_prowl"]
+custom_name = "Where a raiding carrier waits"
+children = [SubResource("BTCondition_raids_cargo_ships"), SubResource("BTAction_note_cargo_seen"), SubResource("BTAction_give_helm_order"), SubResource("BTSelector_where")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_prowl")
+root_task = SubResource("BTSequence_prowl")

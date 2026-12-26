@@ -1,8 +1,8 @@
 class_name CommanderRaid
 extends RefCounted
 ## Server: a carrier's commander in hyperspace sending raids at cargo ships on the
-## tachyon beam (#74; owner, 2026-12-24), without nodes of its own (the command tree's
-## SendRaids calls this once a second). What a raid then does is RaidDuty's.
+## tachyon beam (#74; owner, 2026-12-24), without nodes of its own. This holds the rules; which
+## applies is decided by the tree ai/trees/send_raids.tres, once a second. What a raid then does is RaidDuty's.
 ##
 ## Cargo ships cruise faster than a fighter can catch up with, so only one still braking
 ## for a beacon can be raided: the raid must be waiting by the time it comes past. So a
@@ -40,63 +40,77 @@ const START_AND_STOP_SECONDS := 25.0
 ## A ship on the beam: no further from it than this, m, and going along it at least this fast, m/s.
 const ON_BEAM := 3000.0
 const UNDER_WAY := 100.0
-## How often a commander looks (SendRaids ticks once a second).
-const LOOK_TICKS := 60
 
 
-## [param commander] of [param ship] looks: sends a scout, or a raid. The order posted, or null.
-static func think(galaxy: Galaxy, commander: Character, ship: Ship) -> Objective:
-	var side := ship.faction
-	var doctrine := side.get_doctrine() if side else null
-	if doctrine == null or doctrine.raid_fighters <= 0 or System.find_for(ship) != galaxy.zones.hyperspace():
-		return null
-	var now := NetworkTime.tick
-	var clock := clock_of(galaxy, side, doctrine)
-	var raid := order_of(galaxy, side, Objective.Type.RAID)
-	if raid:
-		if raid.params.anchor_ship_id == ship.ship_id or RaidDuty.home_of(galaxy, raid) == null:
-			_look_after(galaxy, raid)
-		return null
-	var scout := _scout_of(galaxy, side, ship)
-	if scout and scout.params.has("ended"):
-		RaidDuty.finish(galaxy, scout)
-		if not scout.is_closed():
-			return null  # On its way home.
-		scout = null
-	if not CommanderProwl.may_launch(galaxy, ship) or _first_carrier_at(galaxy, side, ship) != ship.ship_id:
-		return null
+## Whether [param ship] is one that raids: its side's doctrine says so, and it is in hyperspace.
+static func raids(galaxy: Galaxy, ship: Ship) -> bool:
+	var doctrine := ship.faction.get_doctrine() if ship.faction else null
+	return doctrine != null and doctrine.raid_fighters > 0 and System.find_for(ship) == galaxy.zones.hyperspace()
+
+
+## Whether [param ship] may send fighters out now: it is where it waits, and first of its side's carriers there.
+static func is_its_turn(galaxy: Galaxy, ship: Ship) -> bool:
+	return CommanderProwl.may_launch(galaxy, ship) and _first_carrier_at(galaxy, ship.faction, ship) == ship.ship_id
+
+
+## Whether the time has come for a raid, and [param ship] has the pilots for it.
+static func raid_is_due(galaxy: Galaxy, ship: Ship) -> bool:
+	var doctrine := ship.faction.get_doctrine()
+	return NetworkTime.tick >= clock_of(galaxy, ship.faction, doctrine).next_tick \
+			and free_pilots(galaxy, ship).size() >= doctrine.raid_fighters
+
+
+## Sends a raid from [param ship] at the cargo ship it can best catch, and sets the time of the next
+## in the same call, so a save has both or neither. The order, or null with none to catch.
+static func send_raid(galaxy: Galaxy, commander: Character, ship: Ship) -> Objective:
+	var doctrine := ship.faction.get_doctrine()
 	var route := route_for(galaxy, ship)
-	if route.is_empty():
+	var prey := choose_prey(galaxy, ship, route, doctrine.raid_fighters)
+	if prey == null:
 		return null
-	var free := free_pilots(galaxy, ship)
-	if now >= clock.next_tick and free.size() >= doctrine.raid_fighters:
-		var prey := choose_prey(galaxy, ship, route, doctrine.raid_fighters)
-		if prey:
-			raid = _post_raid(galaxy, commander.pilot_id, ship, route, prey, free.slice(0, doctrine.raid_fighters))
-			if raid:
-				clock.next_tick = now + _ticks(doctrine.raid_every_seconds)
-				clock.made += 1
-				return raid
-	# One pilot stays for the scout only while the raid still has enough without.
-	if scout == null and free.size() > doctrine.raid_fighters and now >= _scouts_clock(galaxy, side).next_tick:
-		return _post_scout(galaxy, commander.pilot_id, ship, route, free.back())
+	var pilots := free_pilots(galaxy, ship).slice(0, doctrine.raid_fighters)
+	var raid := _post_raid(galaxy, commander.pilot_id, ship, route, prey, pilots)
+	if raid:
+		var clock := clock_of(galaxy, ship.faction, doctrine)
+		clock.next_tick = NetworkTime.tick + _ticks(doctrine.raid_every_seconds)
+		clock.made += 1
+	return raid
+
+
+## Whether [param ship] has no scout out, may send one, and has a pilot for it: only while the
+## raid still has enough without.
+static func scout_is_needed(galaxy: Galaxy, ship: Ship) -> bool:
+	return scout_of(galaxy, ship) == null \
+			and free_pilots(galaxy, ship).size() > ship.faction.get_doctrine().raid_fighters \
+			and NetworkTime.tick >= _scouts_clock(galaxy, ship.faction).next_tick
+
+
+static func send_scout(galaxy: Galaxy, commander: Character, ship: Ship) -> Objective:
+	return _post_scout(galaxy, commander.pilot_id, ship, route_for(galaxy, ship), free_pilots(galaxy, ship).back())
+
+
+## The scout [param ship] has out, on its way home too, or null.
+static func scout_of(galaxy: Galaxy, ship: Ship) -> Objective:
+	for o in galaxy.state.objectives.all():
+		if o.type == Objective.Type.SCOUT and o.faction_id == ship.faction_id and o.params.anchor_ship_id == ship.ship_id:
+			return o
 	return null
 
 
-## The scout [param ship] has out, or null. Those of carriers that can't raid any more (a
-## player commands it, or took it elsewhere) are called home, or they would stay out for good.
-static func _scout_of(galaxy: Galaxy, side: Faction, ship: Ship) -> Objective:
-	var out: Objective = null
+## [param ship]'s commander calls home the scouts of its side's carriers that can't raid any more (a
+## player commands them, or took them elsewhere), or they would stay out for good. Its own, once
+## called home, is done with if its pilot never left.
+static func call_scouts_home(galaxy: Galaxy, ship: Ship) -> void:
 	for o in galaxy.state.objectives.all():
-		if o.type != Objective.Type.SCOUT or o.faction_id != side.faction_id:
+		if o.type != Objective.Type.SCOUT or o.faction_id != ship.faction_id:
 			continue
 		if o.params.anchor_ship_id == ship.ship_id:
-			out = o
+			if o.params.has("ended"):
+				RaidDuty.finish(galaxy, o)
 			continue
 		var home := RaidDuty.home_of(galaxy, o)
 		if home == null or not _npc_commands(home) or route_for(galaxy, home).is_empty():
 			RaidDuty.finish(galaxy, o, "carrier can't raid")
-	return out
 
 
 ## When [param side]'s next scout may go: next_tick, set when one is shot down.
@@ -341,9 +355,12 @@ static func _give(galaxy: Galaxy, type: Objective.Type, issuer_id: int, carrier:
 	return order
 
 
-## The commander, each look: notes when the prey was last seen, and ends an order whose
-## pilots are all still aboard (in flight their own tree does).
-static func _look_after(galaxy: Galaxy, raid: Objective) -> void:
+## [param ship]'s commander, while a raid of its side is out: notes when the prey was last seen, and
+## ends the order when it is over (in flight the pilots' own tree does). Another carrier's only once that is gone.
+static func look_after_raid(galaxy: Galaxy, ship: Ship) -> void:
+	var raid := order_of(galaxy, ship.faction, Objective.Type.RAID)
+	if raid.params.anchor_ship_id != ship.ship_id and RaidDuty.home_of(galaxy, raid) != null:
+		return
 	RaidDuty.note_seen(galaxy, raid)
 	if RaidDuty.is_over(galaxy, raid):
 		RaidDuty.finish(galaxy, raid)

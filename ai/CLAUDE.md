@@ -12,7 +12,7 @@ an AI pilot flies the helm.
 
 `roles/command.tres`, on the Command capability: whoever sits at a Command console as an NPC (Babylon 5's
 `StationCommand`). Once a second: `AssessThreat`, `EvaluateFighterNeed` (doctrine), `PostPatrolObjective`,
-`PostInterceptObjectives`, `PostHyperspacePatrol`, `PostReinforcements`, `SendCargoRuns` (every 10 s). The logic is in classes without nodes (`ThreatAssessment`,
+`PostInterceptObjectives`, `PostHyperspacePatrol`, `PostReinforcements`, `SendCargoRuns` (every 10 s), then the raiding carriers' trees. The logic is in classes without nodes (`ThreatAssessment`,
 `CommanderPatrol`, `CommanderIntercept`, `CommanderReinforce`); the tasks are thin.
 
 - Only last known positions are used, never a contact's real one (fog of war).
@@ -111,8 +111,9 @@ character (`ZoneTransfer`), so only plain blackboard data survives. Tests: `test
 
 ## Raids on the beam
 
-`commander_prowl.gd` (where the carrier waits and hides), `commander_raid.gd`, `raid_duty.gd`, `tasks/raid/`:
-`documentation/raids.md`. When the fight tree has a target the
+The commander picks what to do in `trees/prowl.tres` (where the carrier waits and hides), then `trees/send_raids.tres`; the
+rules are in `commander_prowl.gd` and `commander_raid.gd`. Prowl stays first: nobody may launch in the thought that hides or moves
+the carrier. Pilots: `raid_duty.gd`, `tasks/raid/`. Detail: `documentation/raids.md`. When the fight tree has a target the
 order's tree doesn't tick, so `RaidDuty.target_for` must give none once a raid is over.
 
 ## Trees

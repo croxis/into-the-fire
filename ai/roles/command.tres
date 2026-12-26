@@ -8,7 +8,8 @@
 [ext_resource type="Script" uid="uid://bw1pgy1bjo6kv" path="res://ai/tasks/command/post_reinforcements.gd" id="6_reinforce"]
 [ext_resource type="Script" uid="uid://dn2xi8gvuqprh" path="res://ai/tasks/command/send_cargo_runs.gd" id="7_cargo"]
 [ext_resource type="Script" uid="uid://c5rwwvkop80vf" path="res://ai/tasks/command/send_escorts.gd" id="8_escort"]
-[ext_resource type="Script" uid="uid://b005id3kcuecw" path="res://ai/tasks/command/send_raids.gd" id="9_raids"]
+[ext_resource type="BehaviorTree" uid="uid://c4prow1carr1e" path="res://ai/trees/prowl.tres" id="9_prowl"]
+[ext_resource type="BehaviorTree" uid="uid://dv7sendra1ds2" path="res://ai/trees/send_raids.tres" id="10_raids"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_rl4ap"]
 
@@ -36,15 +37,32 @@ script = ExtResource("8_escort")
 [sub_resource type="BTAction" id="BTAction_cargo"]
 script = ExtResource("7_cargo")
 
-[sub_resource type="BTAction" id="BTAction_raids"]
-script = ExtResource("9_raids")
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_prowl"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_prowl"]
+blackboard_plan = SubResource("BlackboardPlan_prowl")
+subtree = ExtResource("9_prowl")
+
+[sub_resource type="BTAlwaysSucceed" id="BTAlwaysSucceed_prowl"]
+custom_name = "Where a raiding carrier waits (before its raids: none leave while it moves or hides)"
+children = [SubResource("BTSubtree_prowl")]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_raids"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_raids"]
+blackboard_plan = SubResource("BlackboardPlan_raids")
+subtree = ExtResource("10_raids")
+
+[sub_resource type="BTAlwaysSucceed" id="BTAlwaysSucceed_raids"]
+custom_name = "Raids on cargo ships"
+children = [SubResource("BTSubtree_raids")]
 
 [sub_resource type="BTWait" id="BTWait_think"]
 custom_name = "Think again in 1 s"
 
 [sub_resource type="BTSequence" id="BTSequence_ah7gn"]
 custom_name = "Maintain Patrol"
-children = [SubResource("BTAction_threat"), SubResource("BTAction_need"), SubResource("BTAction_post"), SubResource("BTAction_intercept"), SubResource("BTAction_hs_patrol"), SubResource("BTAction_reinforce"), SubResource("BTAction_escort"), SubResource("BTAction_cargo"), SubResource("BTAction_raids"), SubResource("BTWait_think")]
+children = [SubResource("BTAction_threat"), SubResource("BTAction_need"), SubResource("BTAction_post"), SubResource("BTAction_intercept"), SubResource("BTAction_hs_patrol"), SubResource("BTAction_reinforce"), SubResource("BTAction_escort"), SubResource("BTAction_cargo"), SubResource("BTAlwaysSucceed_prowl"), SubResource("BTAlwaysSucceed_raids"), SubResource("BTWait_think")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_rl4ap")

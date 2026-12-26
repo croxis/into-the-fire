@@ -4,10 +4,13 @@ Raider carriers waiting beside the tachyon beam send fighters at the cargo ships
 owner, 2026-12-24). They shoot until about half the cargo is out, then go home. Raider fighters have no hold, so the
 cargo stays in space (`dumped_cargo.md`).
 
-Where the carrier waits, and when it hides: `ai/commander_prowl.gd` (`CommanderProwl`, `test_prowl.gd`). When and at
-whom: `ai/commander_raid.gd` (`CommanderRaid`), both called by the commander tree's `SendRaids`. What a raid does
-once sent: `ai/raid_duty.gd` (`RaidDuty`) and the trees `ai/trees/raid.tres` and `scout.tres`, for the objective types
-RAID and SCOUT. Tests: `test_raid.gd`, `test_raid_flight.gd` (a whole raid flown), `test_raid_save.gd`.
+The commander decides once a second in two trees, run one after the other by its command tree: `ai/trees/prowl.tres` (where
+the carrier waits, and when it hides) and `ai/trees/send_raids.tres` (when to raid, and whom). Their tasks are in
+`ai/tasks/prowl/` and `ai/tasks/send_raids/`; the rules they ask are in `ai/commander_prowl.gd` (`CommanderProwl`,
+`test_prowl.gd`) and `ai/commander_raid.gd` (`CommanderRaid`, `test_raid.gd`). The tasks remember nothing
+between two thoughts: progress is in the orders, the clocks and the faction (see Saves for what is kept). The two together:
+`test_raid_commander.gd`. What a raid does once sent: `ai/raid_duty.gd` (`RaidDuty`) and the trees `ai/trees/raid.tres` and
+`scout.tres`, for the objective types RAID and SCOUT. Tests: `test_raid_flight.gd` (a whole raid flown), `test_raid_save.gd`.
 
 ## Why it works the way it does
 

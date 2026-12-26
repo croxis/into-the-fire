@@ -109,8 +109,16 @@ func _see(ship: Ship) -> void:
 	carrier.detected_ships.append(ship)
 
 
+## [param who], commander of [param c], looks at its raids: the order posted, or null.
 func _think(c := carrier, who: Character = null) -> Objective:
-	return CommanderRaid.think(galaxy, who if who else captain, c)
+	who = who if who else captain
+	assert_eq(who.current_ship, c)
+	var before := galaxy.state.objectives.all()
+	TreeRunner.of(preload("res://ai/trees/send_raids.tres"), who).tick()
+	for o in galaxy.state.objectives.all():
+		if not o in before:
+			return o
+	return null
 
 
 func _pilot(id: int) -> Character:

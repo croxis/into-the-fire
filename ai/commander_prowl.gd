@@ -1,8 +1,8 @@
 class_name CommanderProwl
 extends RefCounted
 ## Server: where the NPC commander of a carrier that raids (doctrine's raid_fighters) keeps
-## it in hyperspace (owner, 2026-12-25), without nodes of its own (the command tree's
-## SendRaids calls this once a second, before CommanderRaid).
+## it in hyperspace (owner, 2026-12-25), without nodes of its own. This holds the rules; which
+## applies is decided by the tree ai/trees/prowl.tres, once a second, before the raids' (CommanderRaid).
 ##
 ## It waits beside a beam at a raiding place (CommanderRaid.routes: STRIKE from a beacon,
 ## where raids wait too), with a scout out. With no cargo ship seen coming to that beacon for
@@ -39,51 +39,22 @@ const ON_ITS_BEAM := 20_000.0
 const THERE := 5000.0
 
 
-## [param commander] of [param carrier] looks: the order its helm has now, or null when it
-## has no say in where it is (no raider, not in hyperspace, nobody at the helm).
-static func think(galaxy: Galaxy, commander: Character, carrier: Ship) -> Objective:
-	var side := carrier.faction
-	var doctrine := side.get_doctrine() if side else null
-	if doctrine == null or doctrine.raid_fighters <= 0 or not carrier.is_capital \
-			or System.find_for(carrier) != galaxy.zones.hyperspace():
-		return null
-	var routes := CommanderRaid.routes(galaxy)
-	_note_cargo(galaxy, side, routes)
+## Gives whoever has [param carrier]'s helm its standing order, if they have none: to the nearest
+## free place, or what the last at the helm was told. Null when there is nobody at the helm, or no raiding place.
+static func give_order(galaxy: Galaxy, commander: Character, carrier: Ship) -> Objective:
 	var helm := _helmsman(carrier)
+	var routes := CommanderRaid.routes(galaxy)
 	if helm == null or routes.is_empty():
 		return null
-	var board := galaxy.state.objectives
 	var order := order_of(galaxy, carrier)
 	if order == null:
-		order = _go_to(galaxy, commander, carrier, helm, _nearest(galaxy, carrier, routes))
-	elif order.assignee_id != helm.pilot_id:
+		return _go_to(galaxy, commander, carrier, _nearest(galaxy, carrier, routes))
+	if order.assignee_id != helm.pilot_id:
 		var params := order.params
 		var text := order.description
+		var board := galaxy.state.objectives
 		board.cancel(order.id)
-		order = board.assign(Objective.Type.HOLD_STATION, commander.pilot_id, helm.pilot_id, side.faction_id, params, text)
-	var now := NetworkTime.tick
-	var here := _route(routes, order.params.spot)
-	if in_danger(galaxy, carrier, here):
-		if order.params.hiding:
-			board.set_params(order.id, {"alarm": now})
-			return order
-		return _hide(galaxy, commander, carrier, helm, order)
-	if order.params.hiding:
-		if now - int(order.params.alarm) <= HIDE_TICKS:
-			return order
-		return _go_to(galaxy, commander, carrier, helm, here if here else _nearest(galaxy, carrier, routes))
-	if int(order.params.quiet_since) == 0:
-		if not _is_there(carrier, order):
-			return order
-		board.set_params(order.id, {"quiet_since": now})
-	var seen: int = side.top_faction.cargo_seen.get(order.params.spot, 0)
-	if seen >= int(order.params.quiet_since) + SEEN_STEP:
-		board.set_params(order.id, {"quiet_since": seen})
-	if now - int(order.params.quiet_since) > QUIET_TICKS and not _raid_is_out(galaxy, carrier):
-		side.top_faction.prowled[order.params.spot] = now  # Left last, so tried again last.
-		var next := _next(galaxy, carrier, routes, order.params.spot)
-		if next:
-			return _go_to(galaxy, commander, carrier, helm, next)
+		return board.assign(Objective.Type.HOLD_STATION, commander.pilot_id, helm.pilot_id, carrier.faction_id, params, text)
 	return order
 
 
@@ -121,7 +92,7 @@ static func may_launch(galaxy: Galaxy, carrier: Ship) -> bool:
 # Danger ------------------------------------------------------------------------
 
 ## Whether [param carrier]'s side sees a stronger force within DANGER of it: an armed
-## capital ship (or one along the beam of [param route], where it waits), or more armed
+## capital ship (or one along the beam of [param route], where it waits: place_of), or more armed
 ## small craft than it has fighters with pilots.
 static func in_danger(galaxy: Galaxy, carrier: Ship, route := {}) -> bool:
 	var fighters := 0
@@ -153,22 +124,77 @@ static func _with_pilots(galaxy: Galaxy, carrier: Ship) -> int:
 	return out
 
 
-static func _hide(galaxy: Galaxy, commander: Character, carrier: Ship, helm: Character, was: Objective) -> Objective:
+## [param carrier] hides, everyone called home; already hiding, only when it last saw the danger changes.
+static func hide(galaxy: Galaxy, commander: Character, carrier: Ship) -> void:
+	var was := order_of(galaxy, carrier)
+	if was.params.hiding:
+		galaxy.state.objectives.set_params(was.id, {"alarm": NetworkTime.tick})
+		return
 	_call_home(galaxy, carrier, "carrier hides")
 	var middle := galaxy.zones.hyperspace().beams.nearest_point(carrier.global_position)
 	var aside := carrier.global_position - middle
 	aside = aside.normalized() if aside.length() > 1.0 else Vector3.UP
 	var reach := TachyonBeams.REACH_M * sqrt(carrier.sensor.tachyon_sensitive if carrier.sensor else 1.0)
-	return _order(galaxy, commander, carrier, helm, was.params.spot, middle + aside * maxf(ASIDE, reach - EDGE_MARGIN),
+	_order(galaxy, commander, carrier, was.params.spot, middle + aside * maxf(ASIDE, reach - EDGE_MARGIN),
 			"Hide from a stronger force at the edge of the beam's signal", true)
+
+
+## Whether something strong was seen within HIDE_TICKS, by [param order].
+static func danger_is_recent(order: Objective) -> bool:
+	return NetworkTime.tick - int(order.params.alarm) <= HIDE_TICKS
+
+
+## [param carrier] comes out of hiding: back to its place, or with none to the nearest free one.
+static func come_out(galaxy: Galaxy, commander: Character, carrier: Ship) -> void:
+	var here := place_of(galaxy, order_of(galaxy, carrier))
+	_go_to(galaxy, commander, carrier, here if here else _nearest(galaxy, carrier, CommanderRaid.routes(galaxy)))
 
 
 # Where -------------------------------------------------------------------------
 
+## The raiding place [param order] is for (CommanderRaid.routes), or empty.
+static func place_of(galaxy: Galaxy, order: Objective) -> Dictionary:
+	for route in CommanderRaid.routes(galaxy):
+		if route.key == order.params.spot:
+			return route
+	return {}
+
+
+## Whether [param carrier] has yet to get where [param order] sends it.
+static func is_under_way(carrier: Ship, order: Objective) -> bool:
+	return int(order.params.quiet_since) == 0 and not _is_there(carrier, order)
+
+
+## Notes in [param carrier]'s order since when no cargo ship has come: since it arrived, or one was last seen.
+static func note_quiet_time(galaxy: Galaxy, carrier: Ship) -> void:
+	var order := order_of(galaxy, carrier)
+	if int(order.params.quiet_since) == 0:
+		galaxy.state.objectives.set_params(order.id, {"quiet_since": NetworkTime.tick})
+	var seen: int = carrier.faction.top_faction.cargo_seen.get(order.params.spot, 0)
+	if seen >= int(order.params.quiet_since) + SEEN_STEP:
+		galaxy.state.objectives.set_params(order.id, {"quiet_since": seen})
+
+
+## Whether [param carrier] has waited long enough where it is: QUIET_TICKS without a cargo ship, and no raid out.
+static func trade_is_quiet(galaxy: Galaxy, carrier: Ship) -> bool:
+	return NetworkTime.tick - int(order_of(galaxy, carrier).params.quiet_since) > QUIET_TICKS \
+			and not _raid_is_out(galaxy, carrier)
+
+
+## [param carrier] goes to its next place. False, and it stays, when no other is free.
+static func move_on(galaxy: Galaxy, commander: Character, carrier: Ship) -> bool:
+	var spot: String = order_of(galaxy, carrier).params.spot
+	carrier.faction.top_faction.prowled[spot] = NetworkTime.tick  # Left last, so tried again last.
+	var next := _next(galaxy, carrier, CommanderRaid.routes(galaxy), spot)
+	if next:
+		_go_to(galaxy, commander, carrier, next)
+	return not next.is_empty()
+
+
 ## To the place [param route]; with none (all taken), it stays where it is.
-static func _go_to(galaxy: Galaxy, commander: Character, carrier: Ship, helm: Character, route: Dictionary) -> Objective:
+static func _go_to(galaxy: Galaxy, commander: Character, carrier: Ship, route: Dictionary) -> Objective:
 	if route.is_empty():
-		return _order(galaxy, commander, carrier, helm, "", carrier.global_position, "Keep the ship where it is", false)
+		return _order(galaxy, commander, carrier, "", carrier.global_position, "Keep the ship where it is", false)
 	var on_beam: Vector3 = route.on_beam
 	var at := carrier.global_position
 	if order_of(galaxy, carrier) or at.distance_to(on_beam) > THERE:
@@ -178,17 +204,17 @@ static func _go_to(galaxy: Galaxy, commander: Character, carrier: Ship, helm: Ch
 	aside -= route.out * aside.dot(route.out)
 	if aside.length() < 1.0:
 		aside = (route.out as Vector3).cross(Vector3.RIGHT if absf(route.out.y) > 0.9 else Vector3.UP)
-	return _order(galaxy, commander, carrier, helm, route.key, on_beam + aside.normalized() * ASIDE,
+	return _order(galaxy, commander, carrier, route.key, on_beam + aside.normalized() * ASIDE,
 			"Keep the ship beside the beam, %d km from %s" % [roundi(CommanderRaid.STRIKE / 1000.0), route.name], false)
 
 
-static func _order(galaxy: Galaxy, commander: Character, carrier: Ship, helm: Character, spot: String,
+static func _order(galaxy: Galaxy, commander: Character, carrier: Ship, spot: String,
 		position: Vector3, text: String, hiding: bool) -> Objective:
 	var was := order_of(galaxy, carrier)
 	if was:
 		galaxy.state.objectives.cancel(was.id)
 	Log.log([carrier.name, ": ", text], Log.MessageType.INFO)
-	return galaxy.state.objectives.assign(Objective.Type.HOLD_STATION, commander.pilot_id, helm.pilot_id,
+	return galaxy.state.objectives.assign(Objective.Type.HOLD_STATION, commander.pilot_id, _helmsman(carrier).pilot_id,
 			carrier.faction_id, {
 				"anchor_ship_id": carrier.ship_id,
 				"system": String(System.find_for(carrier).name),
@@ -250,17 +276,11 @@ static func _taken(galaxy: Galaxy, carrier: Ship) -> Dictionary:
 	return out
 
 
-static func _route(routes: Array[Dictionary], key: String) -> Dictionary:
-	for route in routes:
-		if route.key == key:
-			return route
-	return {}
-
-
 # What it sees ------------------------------------------------------------------
 
 ## Notes at which places [param side] sees hostile cargo ships on their way in.
-static func _note_cargo(galaxy: Galaxy, side: Faction, routes: Array[Dictionary]) -> void:
+static func note_cargo(galaxy: Galaxy, side: Faction) -> void:
+	var routes := CommanderRaid.routes(galaxy)
 	for ship in CommanderRaid.seen_by(side):
 		if not RaidDuty.is_cargo_ship(ship) or System.find_for(ship) != galaxy.zones.hyperspace() \
 				or not Hostility.hostile(side, ship.faction_to(side)):
