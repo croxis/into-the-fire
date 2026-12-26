@@ -12,6 +12,9 @@
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_escort"]
 
+[sub_resource type="BTAction" id="BTAction_ride"]
+script = ExtResource("6_ride")
+
 [sub_resource type="BTCondition" id="BTCondition_over"]
 script = ExtResource("1_over")
 
@@ -32,9 +35,6 @@ script = ExtResource("2_home")
 [sub_resource type="BTSequence" id="BTSequence_retreat"]
 custom_name = "Too damaged: home alone"
 children = [SubResource("BTCondition_retreat"), SubResource("BTAction_leave")]
-
-[sub_resource type="BTAction" id="BTAction_ride"]
-script = ExtResource("6_ride")
 
 [sub_resource type="BTAction" id="BTAction_through"]
 script = ExtResource("7_through")

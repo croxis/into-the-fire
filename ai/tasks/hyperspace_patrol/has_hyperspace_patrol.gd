@@ -1,3 +1,4 @@
+@tool
 extends CharacterCondition
 ## Hyperspace patrol: succeeds when the pilot holds a HYPERSPACE_PATROL claim
 ## (HyperspacePatrol.order_for), and puts what the travel tasks it shares read

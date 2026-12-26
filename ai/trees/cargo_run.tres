@@ -2,27 +2,27 @@
 
 [ext_resource type="Script" uid="uid://bda747cin0eep" path="res://ai/tasks/cargo/cargo_run_on_course.gd" id="1_course"]
 [ext_resource type="Script" uid="uid://bnu03c2mgs2ll" path="res://ai/tasks/cargo/fly_near_station.gd" id="2_near"]
+[ext_resource type="BehaviorTree" uid="uid://c3sq5fyfemse" path="res://ai/trees/dock.tres" id="3_dock"]
 [ext_resource type="Script" uid="uid://bvq5i2u66ln5v" path="res://ai/tasks/cargo/leave_bay.gd" id="4_leave"]
 [ext_resource type="Script" uid="uid://c0wbm5uuj6wu5" path="res://ai/tasks/cargo/wait_for_escorts.gd" id="5_wait"]
-[ext_resource type="BehaviorTree" uid="uid://c3sq5fyfemse" path="res://ai/trees/dock.tres" id="3_dock"]
 [ext_resource type="Script" uid="uid://mkoyyqccoyj6" path="res://ai/tasks/cargo/cargo_run_elsewhere.gd" id="6_elsewhere"]
 [ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="7_travel"]
 [ext_resource type="Script" uid="uid://jpaanqigmuh5" path="res://ai/tasks/cargo/watch_for_threats.gd" id="8_watch"]
-[ext_resource type="Script" uid="uid://a5by4o81ucal" path="res://ai/tasks/cargo/outrun_threat.gd" id="9_outrun"]
+[ext_resource type="Script" uid="uid://5by4o81ucal" path="res://ai/tasks/cargo/outrun_threat.gd" id="9_outrun"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_run"]
 
 [sub_resource type="BTAction" id="BTAction_watch"]
 script = ExtResource("8_watch")
 
-[sub_resource type="BTAction" id="BTAction_outrun"]
-script = ExtResource("9_outrun")
-
 [sub_resource type="BTCondition" id="BTCondition_course"]
 script = ExtResource("1_course")
 
 [sub_resource type="BTAction" id="BTAction_leave"]
 script = ExtResource("4_leave")
+
+[sub_resource type="BTAction" id="BTAction_outrun"]
+script = ExtResource("9_outrun")
 
 [sub_resource type="BTAction" id="BTAction_wait"]
 script = ExtResource("5_wait")

@@ -24,11 +24,11 @@ children = [SubResource("BTCondition_over"), SubResource("BTAction_home"), SubRe
 [sub_resource type="BTCondition" id="BTCondition_retreat"]
 script = ExtResource("2_retreat")
 
-[sub_resource type="BTAction" id="BTAction_leave"]
-script = ExtResource("1_leave")
-
 [sub_resource type="BTAction" id="BTAction_limp"]
 script = ExtResource("5_home")
+
+[sub_resource type="BTAction" id="BTAction_leave"]
+script = ExtResource("1_leave")
 
 [sub_resource type="BTSequence" id="BTSequence_retreat"]
 custom_name = "Too damaged: home"
