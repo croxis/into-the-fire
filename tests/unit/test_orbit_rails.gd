@@ -221,6 +221,10 @@ func test_the_pilots_client_holds_its_ship_with_babylon_5_tick_by_tick() -> void
 	fighter.prediction_forced = true  # The pilot's own client.
 	fighter.freeze = true  # As the server's first frozen state left it.
 	arm.set_process(false)  # This test runs its frames' update_to itself.
+	# B5's cylinder, which carries the arm, turns by the real time in each frame
+	# drawn (NetworkTime.tick_factor): up to 0.7 m at the arm between the two
+	# measurements here. Kept still, only B5's own movement is measured.
+	(station.get_node("rotation") as RotatingSection).set_process(false)
 	arm._deploy(1000, String(fighter.name))
 	var end: float = 1000.0 + arm.deploy_ticks()
 	arm.update_to(end - 0.01)  # The swing's last frame puts it on the arm.

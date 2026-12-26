@@ -30,6 +30,7 @@ func after_each() -> void:
 	if store:
 		store.close()
 		store = null
+	NetworkTime._tick = 0  # WorldClock moved the game's clock; tests share it.
 
 
 func _new_galaxy() -> Galaxy:
