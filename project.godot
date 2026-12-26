@@ -56,6 +56,7 @@ window/vsync/vsync_mode=2
 
 [editor]
 
+import/use_multiple_threads=false
 movie_writer/movie_file="/home/croxis/Videos/itf2.avi"
 version_control/plugin_name="GitPlugin"
 version_control/autoload_on_startup=true
