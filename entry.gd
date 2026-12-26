@@ -22,7 +22,7 @@ func _input(event):
 	if event.is_action_pressed("ui_cancel") and main_menu:
 		main_menu.visible = not main_menu.visible
 	if Input.is_action_pressed("ui_debug"):
-		print_debug("Debug UI")
+		Log.log(["Debug UI"], Log.MessageType.INFO)
 		$MonitorOverlay.visible = not $MonitorOverlay.visible
 
 
@@ -42,6 +42,7 @@ func register_console_commands(galaxy: Galaxy) -> void:
 func _ready():
 	options = LaunchOptions.parse(OS.get_cmdline_args(),
 			DisplayServer.get_name() == "headless", OS.has_feature("dedicated_server"))
+	Log.shown_detail = options.log_detail
 	Log.log(["Launch: ", options], Log.MessageType.INFO)
 	if not options.unknown.is_empty():
 		Log.log(["Ignored arguments: ", options.unknown], Log.MessageType.INFO)
@@ -156,7 +157,7 @@ func _start_dedicated() -> void:
 	_dedicated_server = true
 	$Galaxy.max_rewind_ticks = ShotField.ticks_for_ms(options.max_rewind_ms)
 	if not $network.start_server(options.game_name, options.password, options.port):
-		print("Failure to activate network. Is port in use?")
+		Log.log(["Failure to activate network. Is port in use?"], Log.MessageType.ERROR)
 		get_tree().quit(1)
 		return
 	$Galaxy.game_name = options.game_name
@@ -164,14 +165,14 @@ func _start_dedicated() -> void:
 		$Galaxy.scenario_id = options.scenario
 	$Galaxy.empty_pause.enabled = options.pause_when_empty
 	if not await _start_world(false):
-		print("No world to serve: the scenario is missing or invalid (see the log).")
+		Log.log(["No world to serve: the scenario is missing or invalid"], Log.MessageType.ERROR)
 		get_tree().quit(1)
 
 
 func _start_test_server() -> void:
 	$Galaxy.max_rewind_ticks = ShotField.ticks_for_ms(options.max_rewind_ms)
 	if not $network.host_server("Test Server", "Test Host", options.port):
-		print("Failure to activate network. Is port in use?")
+		Log.log(["Failure to activate network. Is port in use?"], Log.MessageType.ERROR)
 		get_tree().quit(1)
 		return
 	_show_role("Host", "Test Host")
@@ -184,7 +185,7 @@ func _start_test_server() -> void:
 	if options.scenario:
 		$Galaxy.scenario_id = options.scenario
 	if not await _start_world(true):
-		print("No world to host: the scenario or the save is missing or invalid (see the log).")
+		Log.log(["No world to host: the scenario or the save is missing or invalid"], Log.MessageType.ERROR)
 		get_tree().quit(1)
 
 
@@ -524,17 +525,17 @@ func _start_client() -> void:
 	var xr_running := interface != null and interface.is_initialized()
 	if xr_running or options.xr or VR_DEBUG:
 		if xr_running or (interface and interface.initialize()):
-			print("OpenXR initialised successfully")
+			Log.log(["OpenXR initialised successfully"], Log.MessageType.INFO)
 			_vr = true
 			get_viewport().use_xr = true
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		else:
-			print("OpenXR is not running. Start the game with --xr-mode on, ",
-					"with the headset connected and an OpenXR runtime (e.g. SteamVR) active.")
+			Log.log(["OpenXR is not running. Start the game with --xr-mode on,",
+					"with the headset connected and an OpenXR runtime (e.g. SteamVR) active."], Log.MessageType.ERROR)
 			get_tree().quit(1)
 			return
 	else:
-		print_debug("resolution:", PlayerConfig.get_config("graphics", "resolution_x"))
+		Log.log(["Resolution: ", PlayerConfig.get_config("graphics", "resolution_x")], Log.MessageType.INFO)
 	$loading.load_scene("res://title_screen.tscn", get_tree().root, true, true)
 	main_menu.visible = true
 

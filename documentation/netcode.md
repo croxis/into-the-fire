@@ -243,7 +243,7 @@ What the logs tell you:
 | `Prediction for X: N corrections, largest D m` | client, every 5 s, only when there were some | One at launch (the arm's release), then rare and small |
 | `Drawing X: N ticks behind the newest snapshot, M of F frames past it` | client, every 5 s | About 5 behind (6, less the time since the last arrival); few frames past it |
 | `Interest: peer X now knows N ships (+ more, leaving, gone)` | server, on change | Matches what that player's side can see |
-| `Traffic: sent S kB/s (P packets/s), received …; peer X: R ms, L% loss` | both, every 5 s (`TrafficReport`) | See below |
+| `Traffic: sent S kB/s (P packets/s), received …; peer X: R ms, L% loss` | both, every 5 s (`TrafficReport`); while nobody is connected only with `--log-detail` | See below |
 
 Measured at 75 ms latency, 15 ms jitter and 2% loss, one client near Babylon 5 and two other ships
 (November 2026): the client sends 7.8 kB/s (66 packets/s, its input) and the server sends that client

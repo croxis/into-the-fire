@@ -351,3 +351,31 @@ func test_no_save_wins_over_the_flags_that_say_where() -> void:
 	var o := LaunchOptions.parse(PackedStringArray(["--testserver", "--no-save", "--save-dir=/tmp/s", "--world=a"]))
 	assert_eq(o.save_path(), "")
 	assert_eq(o.worlds_dir(), "/tmp/s", "a dump, which only reads, still looks there")
+
+
+func test_log_detail_is_off_by_default() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--server"]))
+	assert_eq(o.log_detail.size(), 0)
+
+
+func test_log_detail_alone_shows_every_category() -> void:
+	for flag: String in ["--log-detail", "--log-detail="]:
+		var o := LaunchOptions.parse(PackedStringArray([flag]))
+		assert_eq_deep(o.log_detail, Log.Category.values())
+		assert_eq(o.unknown.size(), 0)
+
+
+func test_log_detail_takes_a_list_of_categories() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--log-detail=ships,crew"]))
+	assert_eq_deep(o.log_detail, [Log.Category.SHIPS, Log.Category.CREW])
+	assert_eq(o.unknown.size(), 0)
+
+
+func test_unknown_log_detail_category_is_reported_and_the_rest_kept() -> void:
+	var o := LaunchOptions.parse(PackedStringArray(["--log-detail=crew,bogus"]))
+	assert_eq_deep(o.log_detail, [Log.Category.CREW])
+	assert_eq(o.unknown, PackedStringArray(["--log-detail=bogus"]))
+
+
+func test_log_detail_is_not_a_test_flag() -> void:
+	assert_false(LaunchOptions.parse(PackedStringArray(["--log-detail"])).testing)

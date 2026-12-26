@@ -1,8 +1,34 @@
-## Liblast Logger
 extends Node
+## The game's log (autoload Log), from Liblast. Lines go to the standard output.
+##
+## There are three levels:
+## - [b]Warnings and errors[/b] (ALWAYS_SHOWN) show whatever the settings.
+## - [b]Ordinary lines[/b], from [method log], show too. Use it for what someone
+##   reading a server's log wants to know, and for lines the smoke tests wait for.
+## - [b]Detail[/b], from [method detail], is hidden unless its Category is in
+##   [member shown_detail] (--log-detail). Use it for routine steps that every
+##   crew member or ship goes through, which would bury the rest.
+##
+## Only detail has a category: a line that always shows needs no switch.
 
+## What a line is, which picks its symbol.
 enum MessageType {NONE, INFO, WARNING, QUESTION, ERROR, SUCCESS, PANIC, MAX}
 
+## The kinds of detail, each switched on by its name in lower case
+## (--log-detail=crew,ships).
+enum Category {
+	CREW,  ## Characters appearing, sitting down and taking up their work.
+	SHIPS,  ## Steps of adding and launching a ship that a later line sums up.
+	NETWORK,  ## Traffic reports while nobody is connected.
+}
+
+## Types that show even when logged as hidden detail.
+const ALWAYS_SHOWN: Array[MessageType] = [MessageType.WARNING, MessageType.ERROR, MessageType.PANIC]
+
+## The categories whose detail shows. entry.gd sets it from the launch options
+## in its _ready, so detail logged before then (by an autoload, or the _ready
+## of a node in entry.tscn) is always hidden.
+var shown_detail: Array[Category] = []
 
 ## Multiplayer API override; GameState should set this
 var _multiplayer : MultiplayerAPI
@@ -50,6 +76,14 @@ static func prefix(role: String, tick: int) -> String:
 	return "%s @%d" % [role, tick]
 
 
+## Logs routine detail: [method log], but only when [param category] is in
+## [member shown_detail], or for a warning or an error.
+func detail(category: Category, what: Variant, message_type := MessageType.INFO) -> void:
+	if category in shown_detail or message_type in ALWAYS_SHOWN:
+		self.log(what, message_type)
+
+
+## Logs a line. [param what] is its text, or an array of parts to join.
 func log(what : Variant, message_type := MessageType.NONE) -> void:
 	var pid : int
 
@@ -95,4 +129,9 @@ func log(what : Variant, message_type := MessageType.NONE) -> void:
 
 	args.append(msg)
 
-	print_rich("[color=%s]%c [b]%s[/b] [i]%s" % args)
+	_write("[color=%s]%c [b]%s[/b] [i]%s" % args)
+
+
+## Where finished lines go. Tests override it to read them.
+func _write(line: String) -> void:
+	print_rich(line)

@@ -78,7 +78,7 @@ func spawn_ship(_newship: Ship):
 		for peer in multiplayer.get_peers():
 			if station.interest.is_known_to(peer):
 				_deploy.rpc_id(peer, deploy_start_tick, String(ship.name))
-	Log.log(["Spawn Ship:", _newship], Log.MessageType.INFO)
+	Log.detail(Log.Category.SHIPS, ["Spawn Ship:", _newship])
 
 
 ## Clients: this arm launches [param ship_name], its deploy starting at server
@@ -139,7 +139,7 @@ func update_to(server_ticks: float) -> void:
 		var station_velocity := station.motion_velocity() if station else Vector3.ZERO
 		ship.linear_velocity = station_velocity - ship.global_transform.basis.z.normalized() * LAUNCH_SPEED
 		ship = null
-		Log.log(["Finish deploy animation"], Log.MessageType.INFO)
+		Log.detail(Log.Category.SHIPS, ["Finish deploy animation"])
 	if ticks < deploy_ticks() + return_ticks():
 		_pose("return", (ticks - deploy_ticks()) * tick_seconds)
 		return

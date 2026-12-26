@@ -15,7 +15,7 @@ const GROUP := &"characters"
 			return
 		faction_id = new_id
 		var f := faction
-		Log.log(["Character ", name, " faction: ", _faction_label(f), " (", faction_id, ")"], Log.MessageType.INFO)
+		Log.detail(Log.Category.CREW, ["Character ", name, " faction: ", _faction_label(f), " (", faction_id, ")"])
 ## The faction for faction_id, or null (no faction, or no registry reachable yet).
 var faction: Faction:
 	get:

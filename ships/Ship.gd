@@ -417,7 +417,7 @@ func spawn_crew(data: Dictionary) -> Character:
 		Log.log(["No room for ", data.get("name"), " on ", name], Log.MessageType.WARNING)
 		return null
 	var pilot: Character = $CrewMultiplayerSpawner.spawn(data)
-	Log.log(["Crew ", pilot.name, " spawned on ", name], Log.MessageType.INFO)
+	Log.detail(Log.Category.CREW, ["Crew ", pilot.name, " spawned on ", name])
 	if galaxy:
 		galaxy.fog.refresh()  # Their client may only now know this ship (N5a2).
 	if pilot.is_player():

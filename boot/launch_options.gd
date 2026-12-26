@@ -114,6 +114,9 @@ var fly_out := false
 ## --frame-log: print other ships' and shots' offsets from Babylon 5, as the
 ## server has them and as a client draws them (FrameProbe; frame_run.sh).
 var frame_log := false
+## --log-detail[=CATEGORY,...]: log routine detail too, of these categories
+## (Log.Category names in lower case) or, with none named, all of them.
+var log_detail: Array[Log.Category] = []
 ## The display server is "headless": no window, nothing on screen.
 var headless := false
 ## True when a developer's test flags are set (--testserver, --testplayer or
@@ -190,6 +193,15 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.jump = flags.has("jump")
 	options.fly_out = flags.has("fly-out")
 	options.frame_log = flags.has("frame-log")
+	if flags.has("log-detail"):
+		var names: PackedStringArray = flags["log-detail"].split(",", false)
+		if names.is_empty():
+			options.log_detail.assign(Log.Category.values())
+		for category in names:
+			if Log.Category.has(category.to_upper()):
+				options.log_detail.append(Log.Category[category.to_upper()])
+			else:
+				options.unknown.append("--log-detail=" + category)
 	for test_flag in TEST_FLAGS:
 		if flags.has(test_flag):
 			options.testing = true
@@ -243,7 +255,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 				options.unknown.append("--pause-when-empty=" + bad)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail"]:
 			options.unknown.append("--" + key)
 	return options
 

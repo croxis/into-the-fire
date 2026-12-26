@@ -157,13 +157,13 @@ func after_step(tick: int) -> void:
 
 
 func add_station(station: Ship):
-	Log.log(["Adding station ", station, station.ship_id, " to system ", name], Log.MessageType.QUESTION)
+	Log.detail(Log.Category.SHIPS, ["Adding station ", station, station.ship_id, " to system ", name], Log.MessageType.QUESTION)
 	$ships.add_child(station, true)
 	Log.log(["Added station ", station, station.ship_id, " to system ", name], Log.MessageType.SUCCESS)
 	
 
 func add_ship(ship: Ship):
-	Log.log(["Adding ship ", ship, ship.ship_id, " to system ", name], Log.MessageType.QUESTION)
+	Log.detail(Log.Category.SHIPS, ["Adding ship ", ship, ship.ship_id, " to system ", name], Log.MessageType.QUESTION)
 	$ships.add_child(ship, true)
 	ship.owner = $ships
 	Log.log(["Added ship ", ship, ship.ship_id, " to system ", name], Log.MessageType.SUCCESS)

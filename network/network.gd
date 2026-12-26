@@ -57,7 +57,10 @@ func _process(delta: float) -> void:
 		return
 	var line := _traffic.tick(enet, delta, multiplayer.get_peers())
 	if line:
-		Log.log([line], Log.MessageType.INFO)
+		if multiplayer.get_peers().is_empty():
+			Log.detail(Log.Category.NETWORK, [line])
+		else:
+			Log.log([line], Log.MessageType.INFO)
 
 
 # Server
@@ -277,7 +280,7 @@ func join_game(ip, port, new_player_name, s_password, p_password):
 	if err == OK:
 		err = secure_client(peer, ip, _joining_pin)
 	if err != OK:
-		print("Failed to join Game: ", ip, ":", port, " as " , new_player_name)
+		Log.log(["Failed to join Game: ", ip, ":", port, " as " , new_player_name], Log.MessageType.ERROR)
 		return
 	multiplayer.multiplayer_peer = peer
 
@@ -296,7 +299,7 @@ func on_connected():
 
 
 func on_connection_failed():
-	print("Failed to connect to server")
+	Log.log(["Failed to connect to server"], Log.MessageType.ERROR)
 	_go_offline()
 	auth_failed.emit(1, connection_failed_reason(_joining_address, _joining_port, _joining_pin != null,
 			KnownServers.new().path))
@@ -316,7 +319,7 @@ static func connection_failed_reason(address: String, port: int, pinned: bool, k
 
 
 func on_server_disconnected():
-	print("Disconnected from server")
+	Log.log(["Disconnected from server"], Log.MessageType.INFO)
 	_go_offline()
 	peer = null
 	server_lost.emit()

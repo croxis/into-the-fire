@@ -7,7 +7,7 @@ func _setup() -> void:
 
 
 func _enter() -> void:
-	Log.log([agent, "hsm entering operating console"], Log.MessageType.QUESTION)
+	Log.detail(Log.Category.CREW, [agent, "hsm entering operating console"], Log.MessageType.QUESTION)
 	var character: Character = agent
 	var console: Console = character.current_console
 	bt_player.restart()
@@ -15,12 +15,12 @@ func _enter() -> void:
 	
 	# Something went wrong
 	if console == null or console.capabilities.size() == 0:
-		print_debug("Error going to console: ", agent)
+		Log.log(["Error going to console: ", agent], Log.MessageType.WARNING)
 		dispatch(&"leave_console")
 	
 	for capability in console.capabilities:
 		blackboard.set_var("cap_" + capability.name, capability)
-	Log.log([agent, "hsm entered operating console"], Log.MessageType.SUCCESS)
+	Log.detail(Log.Category.CREW, [agent, "hsm entered operating console"], Log.MessageType.SUCCESS)
 
 
 func _on_tree_finished(status: int) -> void:

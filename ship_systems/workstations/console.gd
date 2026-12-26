@@ -197,7 +197,8 @@ func _reachable(character: Character) -> bool:
 func occupy(character: Character) -> bool:
 	if is_full() or character in occupants:
 		return false
-	Log.log([character.name, "trying to sit at", self.name, "on", character.current_ship], Log.MessageType.QUESTION)
+	Log.detail(Log.Category.CREW, [character.name, "trying to sit at", self.name, "on", character.current_ship],
+			Log.MessageType.QUESTION)
 	occupants.append(character)
 	character.seat = character.get_path_to(self)  # Also sets current_console; replicated.
 	# Only players get a view and a HUD. NPC crew carry the server's peer id, so
@@ -235,7 +236,8 @@ func occupy(character: Character) -> bool:
 	bt_player.active = true
 
 	character.hsm.dispatch(&"move_console")
-	Log.log([character.name, "sat at", self.name, "on", character.current_ship], Log.MessageType.SUCCESS)
+	Log.detail(Log.Category.CREW, [character.name, "sat at", self.name, "on", character.current_ship],
+			Log.MessageType.SUCCESS)
 	return true
 
 
