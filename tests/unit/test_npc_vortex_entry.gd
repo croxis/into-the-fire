@@ -255,6 +255,36 @@ func test_an_npc_on_a_travel_order_goes_into_hyperspace() -> void:
 	assert_eq(order.state, Objective.State.FILLED, "still travelling: it has yet to cross")
 
 
+## In an unattended Sandbox (2026-12-25) shuttles flew into the blue exit of a gate open for ships
+## arriving: nothing took them, the gate never closed with them in it, and nobody got through again.
+func test_it_keeps_out_of_a_gate_open_for_a_ship_arriving() -> void:
+	var ship: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	ship.ship_id = galaxy.ids.next_ship()
+	ship.faction_id = b5.faction_id
+	system.add_ship(ship)
+	ship.place(Transform3D(_mouth().basis, _mouth() * Vector3(0, 0, 2600)))
+	ship.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+	var pilot := ship.spawn_crew(Character.pilot_data("P", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_true((ship.get_node("Consoles/ConsoleHelm") as Console).occupy(pilot))
+	var id := ship.ship_id
+	_travel(pilot)
+	assert_true(drive.open_from_hyperspace(100, Transform3D(Basis(), Vector3(0, 0, 5000))))
+	var tick := 100
+	var nearest := INF
+	var control: JumpGateControl = gate.get_component(JumpGateControl)
+	while tick < 100 + 60 * 180 and drive.target == TimedEffect.Target.OPEN:
+		if tick < 100 + 60 * 60:
+			control.arrival(ship, Vector3(0, 0, 5000), tick)  # As if one is still on its way there.
+		tick = await _run(20, tick)
+		nearest = minf(nearest, (_mouth().affine_inverse() * ship.global_position).z)
+	assert_gt(nearest, 500.0, "waits outside")
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "so the gate closes, unused")
+	while tick < 100 + 60 * 400 and _in_hyperspace(id) == null and _lost.is_empty():
+		tick = await _run(60, tick)
+	assert_eq(_lost, [])
+	assert_not_null(_in_hyperspace(id), "and goes in once the gate opens for it")
+
+
 ## Two heavy, slow cargo shuttles that wait for the gate together (#63 slice 3): at one
 ## point they jammed, missed every opening, and were caught as it closed.
 func test_two_shuttles_waiting_for_the_gate_go_in_by_one_opening() -> void:

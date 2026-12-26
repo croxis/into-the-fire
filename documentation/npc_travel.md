@@ -46,6 +46,8 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
     go in, and the vortex is open for 30 s.
   - ask the gate to open: `RequestJump` in a RepeatUntilSuccess with a 2 s Cooldown, so a recharging gate is
     asked again;
+    A gate open for a ship arriving counts as busy: its vortex here is a blue exit that takes nobody in, and a ship that
+    flew into it held the gate open for good, with everyone after it stuck too (found in a long Sandbox run, 2026-12-25).
   - wait for the vortex to be fully open (`NetworkTime.tick`);
   - `EnterVortex` (`AiPilot.thread_vortex`), until the entry ride starts. It fails if the vortex closes or the
     order changes.

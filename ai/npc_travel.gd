@@ -304,11 +304,11 @@ static func gate_velocity(gate: SpaceObject) -> Vector3:
 
 ## Server: [param ship] asks [param gate] to open at [param tick]. "" when it is
 ## opening or open (for this ship or another: either will do), else why not
-## (recharging: ask again later).
+## (recharging, or open for a ship coming out: ask again later).
 static func request_jump(ship: Ship, gate: SpaceObject, tick: int) -> String:
 	var drive := gate.get_component(JumpDrive) as JumpDrive
 	if drive and drive.target == TimedEffect.Target.OPEN:
-		return ""
+		return "open for a ship arriving" if drive.is_inbound() else ""
 	var control := gate.get_component(JumpGateControl) as JumpGateControl
 	if control == null:
 		return "not a gate"
@@ -320,10 +320,11 @@ static func request_jump(ship: Ship, gate: SpaceObject, tick: int) -> String:
 
 
 ## Whether [param gate]'s vortex is fully open at [param tick] (ships may go
-## in); null when it is not opening at all (closed, or closing).
+## in); null when it is not opening at all (closed, or closing), or for a ship
+## arriving: a blue exit takes nobody in, and a ship in it holds the gate open for good.
 static func vortex_open(gate: SpaceObject, tick: int) -> Variant:
 	var drive := gate.get_component(JumpDrive) as JumpDrive
-	if drive == null or drive.target != TimedEffect.Target.OPEN:
+	if drive == null or drive.target != TimedEffect.Target.OPEN or drive.is_inbound():
 		return null
 	var point := drive.jump_point()
 	var timeline := point.get_component(VortexTimeline) as VortexTimeline if point else null
