@@ -20,7 +20,7 @@ Most folders have their own `CLAUDE.md`, loaded when you work there. Topics with
   `scene_get_hierarchy` / `node_get_properties` (editor running) or `rg -n` for the node you need; read a whole
   `.tscn` only when that isn't enough (meshes and materials make them long).
 - The README says no vibe coding; keep changes reviewable and small.
-- Search with `rg`, which honours `.ignore` (addons, `demo/`, `*.import`, `*.uid` and the action maps are
+- Search with `rg`, which honours `.ignore` (addons, `*.import`, `*.uid` and the action maps are
   skipped). To search an addon, name its path: `rg NetworkTime addons/netfox`.
 - Use the `researcher` agent for code lookups before reading files.
 - This file holds only what applies everywhere; it loads in every session. A feature's detail goes in the
@@ -86,7 +86,8 @@ machines; nothing on the server path may depend on rendering.
 - `characters/`: `Character` (crew, player or NPC), input, LimboAI state.
 - `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`). ID 0 is "no faction".
 - `objectives/`: `ObjectiveBoard` (`Galaxy.state.objectives`), how orders reach NPCs and players (its `CLAUDE.md`).
-  `ai/` (NPC AI, its `CLAUDE.md`), `demo/` (LimboAI demo, not game code).
+  `ai/` (NPC AI, its `CLAUDE.md`).
+- `source_art/`: source files the game does not load; Godot skips the folder (`.gdignore`).
 
 ## Netcode
 

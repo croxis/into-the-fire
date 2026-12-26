@@ -30,7 +30,7 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   then `get_rest_info_into`; radius 0 is a ray), rewound shots too, and `Bolt` is drawn at that size.
   Starfury: 765 m/s, 0.25 s cooldown, damage 10, radius 0.5 m, growth 0.5/s (1.5 km out: 1 m, damage 5).
 - `Bolt.tscn` only draws a shot (no collision, no synchronizer), at `Galaxy.shown_tick`; none on headless
-  machines. The system's `BoltSpawner` node is gone (`systems/BoltSpawner.gd` is unused).
+  machines.
 
 ## Fire events and prediction (W3)
 

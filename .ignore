@@ -2,10 +2,9 @@
 # Keeps project-wide searches to our own code. Search these on purpose by naming the path,
 # e.g. `rg NetworkTime addons/netfox`.
 
-# Third-party addons (except our own Kepler addon) and the LimboAI demo
+# Third-party addons (except our own Kepler addon)
 addons/*
 !addons/kepler/
-demo/
 
 # Godot sidecar files
 *.import

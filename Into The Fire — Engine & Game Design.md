@@ -574,7 +574,7 @@ Not proposed: splitting Galaxy into autoloads (a world must stay an instance, ne
 **Addons**
 
 - Keep: star\_field, netfox, Discord Social SDK (rich presence and join game), LimboAI module, LimboConsole.
-- Review: Maaack's options menus, RTS camera, orbit camera, camera preview, monitor overlay, Todo Manager, the LimboAI `demo/` folder.
+- Review: Maaack's options menus, RTS camera, orbit camera, camera preview, monitor overlay, Todo Manager.
 - Add: GUT.
 
 **Planned features** (future work, not part of the network refactor)

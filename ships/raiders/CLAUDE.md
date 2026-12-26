@@ -2,8 +2,6 @@
 
 Loaded when working here. Ships in general: `ships/CLAUDE.md`.
 
-`raider_fighter.tscn` here is the old tinted-Starfury stand-in, no longer in the manifest.
-
 ## Raider fighter (`raider_figher/raider_fighter.tscn`, `b5:raider_fighter`)
 
 The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_raider_fighter.gd`.
