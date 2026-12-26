@@ -108,13 +108,13 @@ static func _scouts_clock(galaxy: Galaxy, side: Faction) -> ArrivalClock:
 	return clocks[title]
 
 
-## When [param side] may raid next, and how often it has: a new one starts a whole
-## interval from now, as the arrivals' do.
+## When [param side] may raid next, and how often it has: a new one starts
+## first_raid_seconds (doctrine) from now.
 static func clock_of(galaxy: Galaxy, side: Faction, doctrine: FactionDoctrine) -> ArrivalClock:
 	var clocks := galaxy.state.arrivals
 	var title := "Raids: " + side.resource_name
 	if not clocks.has(title):
-		clocks[title] = ArrivalClock.new(NetworkTime.tick + _ticks(doctrine.raid_every_seconds))
+		clocks[title] = ArrivalClock.new(NetworkTime.tick + _ticks(doctrine.first_raid_seconds))
 	return clocks[title]
 
 

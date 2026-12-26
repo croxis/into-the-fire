@@ -199,12 +199,13 @@ func test_no_raid_on_a_ship_with_more_guards_than_raiders() -> void:
 	assert_eq(_think().type, Objective.Type.RAID)
 
 
-func test_a_new_world_waits_a_whole_interval() -> void:
+func test_a_new_worlds_first_raid_may_go_after_ten_minutes() -> void:
+	# Owner, 2026-12-25: at 30 it fell in a gap between shuttles, and came an hour in.
 	galaxy.state.arrivals.clear()
 	_shuttle()
 	assert_eq(_think().type, Objective.Type.SCOUT, "only a scout yet")
 	assert_null(_think())
-	assert_eq(_clock().next_tick, 1000 + 30 * 60 * 60)
+	assert_eq(_clock().next_tick, 1000 + 10 * 60 * 60)
 
 
 func test_more_carriers_do_not_mean_more_raids() -> void:
@@ -654,6 +655,7 @@ func test_the_sandboxs_raiders_raid() -> void:
 		if f.name == "Raiders":
 			assert_eq(f.doctrine.raid_fighters, 3)
 			assert_eq(f.doctrine.raid_every_seconds, 1800.0)
+			assert_eq(f.doctrine.first_raid_seconds, 600.0)
 	for s in scenario.ships:
 		if s.faction == "Raiders":
 			assert_eq(s.crew.filter(func(c: ScenarioCrew) -> bool: return c.wing != "").size(), 4)

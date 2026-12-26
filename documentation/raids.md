@@ -54,7 +54,8 @@ standing HOLD_STATION order, which a player there sees too and an NPC flies (`Ke
 ## Limits
 
 - A side raids if its doctrine says so: `raid_fighters` (0: never; the Sandbox's Raiders 3) and `raid_every_seconds`
-  (1,800), counted from one raid's start to the next's, the first a whole interval into a new world.
+  (1,800), counted from one raid's start to the next's. A new world's first may start after `first_raid_seconds` (600; owner,
+  2026-12-25: at 1,800 it fell in a gap between shuttles).
 - One raid at a time for all the faction's carriers together, so the hourly carriers don't bring more raids. Whichever sees
   a chance first sends it; of several at one place, the lowest-numbered.
 - No raid on a ship with a warship beside it, or more armed guards in sight than the raid has fighters.
@@ -103,8 +104,8 @@ Sandbox, one raid each in 69 minutes, all on a lone shuttle with 80 units of ore
 | Gave up its cargo | 5 | 32 | under 40 (that is what ends the raid) |
 | Hit, but its gate got too near | 3 | none | not logged, over 40 |
 
-- **A raid needs trade to come by.** Shuttles left Sol for Proxima at 4, 14, 29 and 66 minutes. A new world's first raid is
-  due at 30, too late for the third, so it is the fourth that gets raided.
+- **A raid needs trade to come by.** Shuttles left Sol for Proxima at 4, 14, 29 and 66 minutes. A new world's first raid was
+  due at 30 then (10 now), too late for the third, so it is the fourth that gets raided.
   The next left at 79, inside the 30 minutes between raids: one raid a server in 105 minutes, all 24 Raiders home after.
 - **Why the carrier waits 45 minutes.** At 20, as first built, it left for the Sol end in that 37-minute gap, and eight
   servers had no raid in 72 minutes: from there it raids only what is bound for Sol.

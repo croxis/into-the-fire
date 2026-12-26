@@ -19,6 +19,8 @@ class_name FactionDoctrine
 @export var raid_fighters: int = 0
 ## The least time between two raids, of all the faction's carriers together, seconds.
 @export var raid_every_seconds: float = 1800.0
+## How long into a new world its first raid may start, seconds (owner, 2026-12-25).
+@export var first_raid_seconds: float = 600.0
 ## Extra fighters wanted per unit of threat (ThreatAssessment).
 @export var fighters_per_threat: int = 0
 ## How far from their ship a commander's patrol flies, and fighters within it
