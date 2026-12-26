@@ -11,7 +11,8 @@ extends RefCounted
 ## - A faction ship: only characters of its side (the same top-level faction,
 ##   as consoles: Console.refusal). Assigned: its pilot only, whatever their
 ##   rank. Unassigned: those it allows, or anyone of at least the rank asked
-##   for, on the owning faction's ladder (Console.rank_on).
+##   for, on the owning faction's ladder (Console.rank_on). A trading company's
+##   (Faction.is_company): its own members only, or its side would borrow them all.
 ##
 ## What rank a ship asks for is the caller's (ShipLaunch.min_rank_for: a ship
 ## type's min_pilot_rank, unconfirmed), so changing that rule changes nothing here.
@@ -34,6 +35,8 @@ static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> 
 			# The words a private ship of their own side answers with: anything else
 			# would tell a pilot that a ship under a cover isn't theirs (Transponder).
 			return "not yours"
+		if owner.is_company() and mine != owner and not ownership.allows(who):
+			return "%s's" % owner.resource_name
 	if ownership.assigned_pilot_id != 0:
 		return "" if who.pilot_id == ownership.assigned_pilot_id else "assigned to another pilot"
 	if ownership.allows(who):

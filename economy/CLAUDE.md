@@ -51,7 +51,7 @@ restart, because the new world's factions reuse the old faction IDs.
   moves. A trader is at the helm of a ship docked there, or aboard with a stored ship they may use
   (`StoredHold`, #49). Docking fees go to the operating fund. It sells none of a good it has a goods contract
   out for: one load sold, bought back and sold again would drain the reward. NPC cargo runs (#63) use `trade_for`
-  (the shuttle's home station's fund pays and earns) and `move_own` (its own goods at home: no money).
+  (the shuttle's home station's fund pays and earns; a trading company's treasury: `trade_from`) and `move_own` (its own goods at home: no money).
 - **The Raider carrier's `Market`** (#77, owner 2026-12-25): a flat half price (`pays_share`), a small `markup`, its own side
   only, no reserve. Half is never above a station's lowest price: keep it so, or buying there to sell here makes money.
   `documentation/cargo_design.md`.

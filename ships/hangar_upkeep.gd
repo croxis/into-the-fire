@@ -38,6 +38,9 @@ var economy_of: Callable
 ## their wallet when found (a player's is by player ID), else from the
 ## pilot's own account (an NPC, or a player away).
 var find_pilot: Callable
+## The treasury of a trading company (Faction.is_company), which pays for its own ships
+## wherever they are based; null for any other faction: func(faction_id: int) -> Account.
+var company_fund: Callable
 
 ## Content ID -> each system's max points, in scene order (SystemHealth.equip).
 var _system_max: Dictionary[StringName, PackedFloat32Array] = {}
@@ -47,8 +50,12 @@ func _init(galaxy: Galaxy = null) -> void:
 	if galaxy:
 		economy_of = func() -> Economy: return galaxy.state.economy
 		find_pilot = func(id: int) -> Character: return galaxy.zones.character_by_pilot_id(id)
+		company_fund = func(id: int) -> Account:
+			var faction := galaxy.factions.get_by_id(id)
+			return galaxy.state.economy.treasury(faction) if faction and faction.is_company() else null
 	else:
 		find_pilot = func(_id: int) -> Character: return null
+		company_fund = func(_id: int) -> Account: return null
 
 
 ## What a new ship of [param content_id] costs: its scene's Ship.hull_price.
@@ -82,7 +89,9 @@ func _replace(hangar: ShipStorage, seconds: float) -> void:
 	while not hangar.replacements().is_empty():
 		var r: ObjectRecord.Replacement = hangar.replacements()[0]
 		if not r.paid:
-			var fund := _open(ledger, Account.Owner.STATION, carrier.ship_id, Account.FUND_OPERATING)
+			var fund: Account = company_fund.call(r.faction_id)
+			if fund == null:
+				fund = _open(ledger, Account.Owner.STATION, carrier.ship_id, Account.FUND_OPERATING)
 			if fund == null or not ledger.sink(fund, replacement_price(r.content_id),
 					"replacement %s" % r.content_id):
 				return  # It waits for the money.
@@ -143,7 +152,7 @@ func _repair_one(record: ObjectRecord, step: float, payer: Account, ledger: Ledg
 
 
 ## The account that pays for [param ownership]'s ship: a private ship's
-## owner's wallet; a faction ship's home base's operating fund; null for a
+## owner's wallet; a trading company's treasury; another faction ship's home base's operating fund; null for a
 ## faction ship with no home, or an account never opened (no money in it).
 func payer_for(ownership: ShipOwnership) -> Account:
 	var ledger := _ledger()
@@ -154,6 +163,9 @@ func payer_for(ownership: ShipOwnership) -> Account:
 		if c and c.is_player():
 			return economy_of.call().wallet_of(c)
 		return _open(ledger, Account.Owner.CHARACTER, ownership.owner_pilot_id)
+	var company: Account = company_fund.call(ownership.owner_faction_id)
+	if company:
+		return company
 	if ownership.home_id == 0:
 		return null
 	return _open(ledger, Account.Owner.STATION, ownership.home_id, Account.FUND_OPERATING)

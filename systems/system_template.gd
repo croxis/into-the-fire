@@ -294,12 +294,13 @@ func add_ghost(marker: GhostMarker) -> void:
 ## Whether [param ship] is on [param faction]'s side, as a place to start or
 ## come back to: its own faction or one above it, or a station of a faction
 ## below it (owner, 2026-12-22: the Sandbox's Earth Alliance players start at
-## any station in the alliance).
+## any station in the alliance), or the station a trading company is based at (Faction.base_id).
 static func _on_side(ship: Ship, faction: Faction) -> bool:
 	var side := ship.faction
 	if side == null:
 		return false
-	return side == faction or faction.is_a_parent(side) or (ship.is_station and side.is_a_parent(faction))
+	return side == faction or faction.is_a_parent(side) or (ship.is_station and side.is_a_parent(faction)) \
+			or (faction.is_company() and ship.ship_id == faction.base_id)
 
 
 ## Server: NPC crew aboard each ship here take its free consoles.

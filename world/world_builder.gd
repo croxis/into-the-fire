@@ -135,6 +135,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 			if r.hangars != null:
 				saved_hangars[r.object_id] = true
 	_stock_hangars(placed, saved_hangars)
+	_set_up_companies(placed, saved_hangars)
 	if from_save:
 		_saved.objects.note_built(placed, put)
 		_saved.objects.records.clear()  # Built: the nodes hold them now.
@@ -180,6 +181,28 @@ func _turn_as_scenario(records: Array[ObjectRecord]) -> void:
 			r.rails.turn = Quaternion.from_euler(_scenario.ships[i].rotation_degrees * PI / 180.0)
 
 
+## Bases the scenario's trading companies (ScenarioFaction.based_at) at their stations, on every
+## boot, and puts their ships there unless [param saved_hangars] says a save already knew it.
+func _set_up_companies(placed: Array[SpaceObject], saved_hangars: Dictionary) -> void:
+	for entry in _scenario.factions:
+		var company := _galaxy.factions.find_by_name(entry.name) if entry.based_at else null
+		if company == null:
+			continue
+		for i in _scenario.ships.size():
+			if _scenario.ships[i].ship_name != entry.based_at:
+				continue
+			for object in placed:
+				if object.ship_id != i + 1 or not _has_scene_of(object, _scenario.ships[i]):
+					continue
+				company.base_id = object.ship_id
+				for id in entry.fleet:
+					company.fleet_size += entry.fleet[id]
+				if not saved_hangars.has(object.ship_id):
+					_put_in_hangars(object, entry.fleet, func(record: ObjectRecord) -> void:
+							record.faction_id = company.faction_id
+							record.ownership = ShipOwnership.for_faction(company.faction_id, object.ship_id))
+
+
 ## Stocks the hangars of the scenario's ships, unless [param saved_hangars]
 ## (object ID -> true) says a save already knew them.
 func _stock_hangars(placed: Array[SpaceObject], saved_hangars: Dictionary) -> void:
@@ -195,14 +218,24 @@ func _stock_hangars(placed: Array[SpaceObject], saved_hangars: Dictionary) -> vo
 ## into the first that takes its type and has room). Stocked ships have no ID
 ## until saved or flown, as a scene's own stock (ShipStorage.number_stored).
 static func _stock(galaxy: Galaxy, entry: ScenarioShip, object: SpaceObject) -> void:
-	if entry.hangar_stock.is_empty():
+	_put_in_hangars(object, entry.hangar_stock, func(record: ObjectRecord) -> void:
+			var cover := galaxy.factions.find_by_name(entry.hangar_covers.get(record.content_id, ""))
+			if cover:
+				record.transponder = ObjectRecord.Cover.new()
+				record.transponder.faction_id = cover.faction_id)
+
+
+## Puts new ships, [param stock] (content ID: count), into [param object]'s hangars, each
+## [param finished] first.
+static func _put_in_hangars(object: SpaceObject, stock: Dictionary[StringName, int], finished: Callable) -> void:
+	if stock.is_empty():
 		return
 	var hangars := ShipStorage.all_of(object)
 	if hangars.is_empty():
 		Log.log([object.name, " has no hangar for its stock"], Log.MessageType.WARNING)
 		return
-	for id in entry.hangar_stock:
-		for n in entry.hangar_stock[id]:
+	for id in stock:
+		for n in stock[id]:
 			var into: ShipStorage = null
 			for h in hangars:
 				if h.takes_id(id) and h.spaces_used() < h.capacity:
@@ -214,10 +247,7 @@ static func _stock(galaxy: Galaxy, entry: ScenarioShip, object: SpaceObject) -> 
 			var record := ObjectRecord.new()
 			record.kind = &"ship"
 			record.content_id = id
-			var cover := galaxy.factions.find_by_name(entry.hangar_covers.get(id, ""))
-			if cover:
-				record.transponder = ObjectRecord.Cover.new()
-				record.transponder.faction_id = cover.faction_id
+			finished.call(record)
 			into.put(record)
 
 

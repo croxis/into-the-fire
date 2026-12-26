@@ -4,7 +4,8 @@ extends GutTest
 ## (three it keeps, three for sale: owner 2026-12-22, #35) and three pilots
 ## aboard to fly them (the commander will send them to buy and sell for the
 ## station, a later slice); Io's starts with its five
-## Starfuries and six shuttles. A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
+## Starfuries and six shuttles, and keeps the two of Interplanetary Expeditions,
+## the trading company based there (owner, 2026-12-25). A scenario stocks a hangar (ScenarioShip.hangar_stock) once: a
 ## continued world has what it saved.
 
 const SHUTTLE := &"b5:ea_shuttle_cargo"
@@ -68,8 +69,15 @@ func test_each_jovian_station_starts_with_six_shuttles_and_three_pilots() -> voi
 		var io := _station(galaxy, "Io Trade Station")
 		var io_kept := _kept(io)
 		assert_eq(io_kept.count(&"b5:aurora_starfury"), 5, "%s: Io's fighters" % id)
-		assert_eq(io_kept.count(SHUTTLE), 6, "%s: Io's shuttles" % id)
-		assert_eq(io_kept.size(), 11, "%s: nothing else at Io" % id)
+		var company := galaxy.factions.find_by_name("Interplanetary Expeditions")
+		var companys := 0
+		for hangar in ShipStorage.all_of(io):
+			for record in hangar.stored():
+				if record.content_id == SHUTTLE and record.faction_id == company.faction_id:
+					companys += 1
+		assert_eq(companys, 2, "%s: the company based at Io" % id)
+		assert_eq(io_kept.count(SHUTTLE) - companys, 6, "%s: Io's own shuttles" % id)
+		assert_eq(io_kept.size(), 13, "%s: nothing else at Io" % id)
 		remove_child(galaxy)
 		galaxy.free()
 

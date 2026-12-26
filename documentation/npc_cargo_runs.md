@@ -85,6 +85,27 @@ The same with slice 2, runs within one system only:
 station for as long as the station can pay (`PlanetMarket`), so Europa and Ganymede are nearly always broke within
 hours, shuttles or not, and seldom able to buy a lost shuttle again. Money piles up at Io.
 
+## Trading companies
+
+Interplanetary Expeditions (owner, 2026-12-25) lives by trade: a faction under the Earth Alliance that players may join, with 50,000 credits,
+two cargo shuttles and two NPC pilots, based at Io's trade station in the Sandbox and the Testbox. Code: `ai/company_trade.gd`
+(`CompanyTrade`, once a minute); the scenario's part is `ScenarioFaction.based_at` and `fleet`; tests: `test_company_trade.gd`.
+
+Its pilots fly the same CARGO_RUN orders, with `company_id` in the parameters. What differs from a station's:
+
+- **Money**: its treasury pays and is paid at every station, Io too. Pilots waiting at the same time share it, or the first to
+  leave would take it all.
+- **Where**: between any two stations it can reach, from wherever the shuttle is. A run ends where the hold is empty, and the
+  next starts there. What nobody would buy is sold at its base for what it fetches, or first thing on the next run.
+- **No room left for players** (owner: whatever pays best), so on Io, Proxima and Babylon 5 it competes with them.
+- **A lost shuttle** is bought again at Io from its treasury, and a new pilot hired for it. Never more than two shuttles for 0.3.0 (owner).
+- **Its players** start at Io, may take its shuttles (nobody else may), and trade with their own money. The NPCs go on with what is left.
+- Io doesn't send its pilots on patrols, count its runs as its own, sell its shuttles or send fighters with them.
+- Worlds saved before it don't have it.
+- **Measured** (Sandbox, two hours, 2026-12-25, against the version without it): 31 gate crossings by cargo shuttles instead of 26, and
+  no more server load. It took over Io's ore run to Proxima, which the stations then stopped sending their own shuttles on. Trips by
+  Proxima take 45 to 70 minutes.
+
 ## Trying one by hand
 
 On the host's console (the ` key, with `--testserver`):

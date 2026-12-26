@@ -319,12 +319,19 @@ static func _reason(good_id: StringName, count: int, selling: bool) -> String:
 func trade_for(owner: Ship, record: ObjectRecord, good_id: StringName, count: int, selling: bool) -> String:
 	if owner == null or owner == object:
 		return "not another station's"
-	if not _trades_with(owner.faction):
+	var theirs := _economy().ledger.account(Account.Owner.STATION, owner.ship_id, Account.FUND_OPERATING)
+	return trade_from(theirs, owner.faction, String(owner.name), record, good_id, count, selling)
+
+
+## trade_for with the account [param theirs] of whoever on [param side] owns the ship, called
+## [param trader]: a trading company's treasury (CompanyTrade), which buys and sells everywhere.
+func trade_from(theirs: Account, side: Faction, trader: String, record: ObjectRecord, good_id: StringName,
+		count: int, selling: bool) -> String:
+	if not _trades_with(side):
 		return OWN_SIDE_ONLY
-	if Hostility.hostile(owner.faction, object.faction):
+	if Hostility.hostile(side, object.faction):
 		return "hostile ships don't trade here"
 	var ledger := _economy().ledger
-	var theirs := ledger.account(Account.Owner.STATION, owner.ship_id, Account.FUND_OPERATING)
 	var cargo := StoredHold.hold_of(record)
 	var why := _refusal(cargo, good_id, count, selling)
 	if why == "":
@@ -334,9 +341,9 @@ func trade_for(owner: Ship, record: ObjectRecord, good_id: StringName, count: in
 		if ledger.transfer(payer, payee, total, _reason(good_id, count, selling)):
 			_swap(cargo, good_id, count, selling)
 			if selling:
-				_pay_contracts(theirs, owner.faction, null, String(owner.name), good_id, count)
+				_pay_contracts(theirs, side, null, trader, good_id, count)
 		else:
-			why = "%s can't pay %d" % [object.name if selling else owner.name, total]
+			why = "%s can't pay %d" % [object.name if selling else trader, total]
 	StoredHold.write_back(record, cargo)
 	return why
 

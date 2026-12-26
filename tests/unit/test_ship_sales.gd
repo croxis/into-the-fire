@@ -83,7 +83,11 @@ func test_babylon_5_and_the_trade_stations_are_stocked() -> void:
 	assert_eq(_count(_b5(), STARFURY), 30, "28 in the cobra bays, 2 in the main hangar")
 	assert_eq(_count(_b5(), SHUTTLE), 6)
 	for name in ["Io Trade Station", "Europa Trade Station", "Ganymede Trade Station", "Callisto Trade Station"]:
-		assert_eq(_count(_station(name), SHUTTLE), 6, name)
+		# Io also keeps a trading company's two (Interplanetary Expeditions), not its own.
+		assert_eq(_count(_station(name), SHUTTLE), 8 if name == "Io Trade Station" else 6, name)
+	assert_eq(ShipSales.offers(_station("Io Trade Station")), [
+		{"content_id": SHUTTLE, "available": 3, "price": HangarUpkeep.replacement_price(SHUTTLE)},
+	], "and doesn't sell them")
 
 
 func test_what_is_for_sale_is_the_stock_above_the_minimum() -> void:

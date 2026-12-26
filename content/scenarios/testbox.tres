@@ -165,6 +165,28 @@ name = "Ens Sofia Lindqvist"
 rank = "Ensign"
 wing = "Io Cargo Flight"
 
+[sub_resource type="Resource" id="Resource_ipxpilot1"]
+script = ExtResource("5_tgw0d")
+name = "Mira Castellane"
+faction = "Interplanetary Expeditions"
+rank = "Pilot"
+
+[sub_resource type="Resource" id="Resource_ipxpilot2"]
+script = ExtResource("5_tgw0d")
+name = "Dov Hartmann"
+faction = "Interplanetary Expeditions"
+rank = "Pilot"
+
+[sub_resource type="Resource" id="Resource_ipxfaction"]
+script = ExtResource("1_aa56t")
+name = "Interplanetary Expeditions"
+parent = "Earth Alliance"
+accept_players = true
+ranks = PackedStringArray("Trainee", "Pilot", "Senior Pilot", "Director")
+starting_money = 50000
+based_at = "Io Trade Station"
+fleet = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 2})
+
 [sub_resource type="Resource" id="Resource_iostation"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:ea_trade_station"
@@ -172,7 +194,7 @@ ship_name = "Io Trade Station"
 system = &"b5:sol_system"
 rotation_degrees = Vector3(0, 200, 0)
 faction = "Jovian Colonies"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3"), SubResource("Resource_iop4"), SubResource("Resource_iop5"), SubResource("Resource_ioshuttle1"), SubResource("Resource_ioshuttle2"), SubResource("Resource_ioshuttle3")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_iocmd"), SubResource("Resource_iodeck"), SubResource("Resource_iop1"), SubResource("Resource_iop2"), SubResource("Resource_iop3"), SubResource("Resource_iop4"), SubResource("Resource_iop5"), SubResource("Resource_ioshuttle1"), SubResource("Resource_ioshuttle2"), SubResource("Resource_ioshuttle3"), SubResource("Resource_ipxpilot1"), SubResource("Resource_ipxpilot2")])
 rails_body = &"io_station"
 market_targets = Dictionary[StringName, int]({&"b5:water": 6000, &"b5:foodstuffs": 500, &"b5:luxury_foods": 400, &"b5:machined_parts": 200})
 other_goods_target = 1000
@@ -592,7 +614,7 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_s
 script = ExtResource("3_sol30")
 title = "Testbox"
 starting_money = 10000
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_jovianfaction"), SubResource("Resource_earthforce"), SubResource("Resource_proximafaction")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_jovianfaction"), SubResource("Resource_earthforce"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5:proxima"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_gate_proxima"), SubResource("Resource_proximastation")])
 bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5"), SubResource("Resource_body_proxima_iii")])

@@ -68,7 +68,7 @@ static func consoles_of(ship: Ship) -> Array[Console]:
 
 
 ## The NPCs aboard [param ship] free to take a console: no console, no
-## objective but a MAN_CONSOLE order, and not a fighter pilot of an air group.
+## objective but a MAN_CONSOLE order, and not a fighter pilot of an air group or a trading company's.
 static func available_crew(ship: Ship, board: ObjectiveBoard) -> Array[Character]:
 	var out: Array[Character] = []
 	for c in ship.get_crew():
@@ -76,6 +76,8 @@ static func available_crew(ship: Ship, board: ObjectiveBoard) -> Array[Character
 			continue
 		if c.wing_carrier_id != 0:
 			continue  # A fighter pilot of an air group flies, never mans a console (Hyperion's helm).
+		if c.faction and c.faction.is_company():
+			continue  # A guest at its base, there to trade (CompanyTrade).
 		if board and _busy(c, board):
 			continue
 		out.append(c)

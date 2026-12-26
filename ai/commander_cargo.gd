@@ -64,10 +64,11 @@ static func fleet_limit(station: Ship) -> int:
 	return out
 
 
-## The runs of [param station]'s own ships, from any issuer.
+## The runs of [param station]'s own ships, from any issuer; not those of a company based there.
 static func runs_of(galaxy: Galaxy, station: Ship) -> Array[Objective]:
 	return galaxy.state.objectives.all().filter(func(o: Objective) -> bool:
-			return o.type == Objective.Type.CARGO_RUN and o.params.anchor_ship_id == station.ship_id)
+			return o.type == Objective.Type.CARGO_RUN and o.params.anchor_ship_id == station.ship_id \
+					and not CargoRun.is_companys(o))
 
 
 ## How long a run between them takes, out and back (s); INF when a shuttle can't
@@ -120,12 +121,13 @@ static func best_run(galaxy: Galaxy, station: Ship, pilot: Character) -> Diction
 
 
 ## The most units worth carrying of [param good] between two views (_view), at
-## most [param most], and what that earns: {"units", "profit", "limits"}. The
+## most [param most], and what that earns: {"units", "profit", "limits", "cost"}. The
 ## first unit earns most: each one costs more at `from` and fetches less at `to`.
 ## So the last that still pays is found by halving, not by counting to 1000.
-## [param budget]: what the side that pays has, INF when unknown.
+## [param budget]: what the side that pays has, INF when unknown. [param purse]: what a trader
+## who pays for the goods too has (CompanyTrade).
 static func _plan(from: Dictionary, to: Dictionary, good_id: StringName, most: int, budget: float,
-		selling: bool) -> Dictionary:
+		selling: bool, purse := INF) -> Dictionary:
 	var good := Content.registry.good(good_id)
 	var a: Dictionary = from.goods[good_id]
 	var b: Dictionary = to.goods[good_id]
@@ -138,16 +140,20 @@ static func _plan(from: Dictionary, to: Dictionary, good_id: StringName, most: i
 	var hi := mini(most, mini(a.sells, b.buys))
 	while lo < hi:
 		var mid := (lo + hi + 1) / 2
-		if worth.call(mid) > cost.call(mid) and paid.call(mid) <= budget:
+		if worth.call(mid) > cost.call(mid) and paid.call(mid) <= budget \
+				and total_cost.call(mid) <= purse:
 			lo = mid
 		else:
 			hi = mid - 1
 	if lo == 0:
-		return {"units": 0, "profit": 0, "limits": {}}
+		return {"units": 0, "profit": 0, "limits": {}, "cost": 0}
 	# Never for less than it is worth at home, nor for more.
 	var limits := {"sell_floor": cost.call(lo)} if selling else {"buy_limit": worth.call(lo)}
 	limits["due"] = roundi(paid.call(lo))
-	return {"units": lo, "profit": roundi(total_worth.call(lo) - total_cost.call(lo)), "limits": limits}
+	if purse != INF:
+		limits["buy_limit"] = worth.call(lo)
+	return {"units": lo, "profit": roundi(total_worth.call(lo) - total_cost.call(lo)), "limits": limits,
+			"cost": roundi(total_cost.call(lo))}
 
 
 ## The sum of [param price] (of the k-th unit) over units 1 to [param n]. Prices
@@ -213,10 +219,10 @@ static func _on_the_way(galaxy: Galaxy, side: Faction) -> Dictionary:
 		var home := int(p.anchor_ship_id)
 		if int(p.step) == CargoRun.Step.BUY:
 			_add(out.leaving, [int(p.from_id), good], units)
-			if int(p.from_id) != home:
+			if int(p.from_id) != home and not CargoRun.is_companys(o):
 				_add(out.money, home, int(p.get("due", 0)))
 		_add(out.coming, [int(p.to_id), good], units)
-		if int(p.to_id) != home:
+		if int(p.to_id) != home or CargoRun.is_companys(o):
 			_add(out.money, int(p.to_id), int(p.get("due", 0)))
 	return out
 

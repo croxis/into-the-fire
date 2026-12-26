@@ -26,3 +26,10 @@ extends Resource
 ## The most each of them may spend in a period, and the most at once.
 @export var spend_allowance := 0
 @export var spend_approval_over := 0
+## A trading company (CompanyTrade): the station (its ship_name) it is based at, which may be
+## another faction's. Its players start there. Empty: no company.
+@export var based_at := ""
+## With based_at: its own ships there in a new world, by content ID: count. Its NPCs (crew of that
+## station of this faction, in no wing) trade with them. Never more than these: a lost one is
+## bought again from its treasury.
+@export var fleet: Dictionary[StringName, int] = {}

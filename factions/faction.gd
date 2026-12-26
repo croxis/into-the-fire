@@ -65,11 +65,22 @@ var prowled := {}
 ## faction's: station ID -> Market.offers (MarketMemory, which alone changes it).
 var market_memory := {}
 
+## Server only: a trading company (ScenarioFaction.based_at; owner, 2026-12-25): the ship_id of
+## the station it is based at, another faction's, and how many ships its NPCs fly
+## (CompanyTrade). 0: no company. Not saved: the scenario's, on every boot, as the doctrine is.
+var base_id := 0
+var fleet_size := 0
+
 var owned_ships: Array[SpaceObject] = []:
 	get:
 		if parent_faction:
 			return parent_faction.owned_ships
 		return owned_ships
+
+
+## Server: whether it is a trading company (base_id).
+func is_company() -> bool:
+	return base_id != 0
 
 
 func is_a_parent(possible_parent_faction: Faction) -> bool:

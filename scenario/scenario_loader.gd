@@ -188,6 +188,16 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				if crew.rank not in ladder:
 					errors.append("crew '%s' on '%s': rank '%s' is not in its faction's ladder" % [
 							crew.name, label, crew.rank])
+	for f in scenario.factions:
+		if f.based_at.is_empty():
+			if not f.fleet.is_empty():
+				errors.append("faction '%s': has a fleet and no base" % f.name)
+			continue
+		if not scenario.ships.any(func(s: ScenarioShip) -> bool: return s.ship_name == f.based_at):
+			errors.append("faction '%s': based at '%s', which is not in the scenario" % [f.name, f.based_at])
+		for id in f.fleet:
+			if content.get_kind(id) != &"ship" or f.fleet[id] < 0:
+				errors.append("faction '%s': its fleet has %d of '%s'" % [f.name, f.fleet[id], id])
 	if scenario.waves:
 		if not names.has(scenario.waves.faction):
 			errors.append("waves: unknown faction '%s'" % scenario.waves.faction)

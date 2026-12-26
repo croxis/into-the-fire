@@ -24,6 +24,10 @@ extends RefCounted
 ## the travel tree (NpcTravel) until the shuttle is in the next station's. With
 ## the way home gone too (a gate lost), find_way_home picks where it ends.
 ##
+## A trading company's run (CompanyTrade; owner, 2026-12-25) has "company_id": its treasury pays and
+## earns at every station, home (its base) too, and neither end need be home. It ends wherever its
+## hold is empty, and the next one starts there.
+##
 ## Kept apart from TRADE, a goods contract nobody claims, open to any trader
 ## (ObjectiveBoard.post_delivery). A run may well fill one: the fund is paid.
 
@@ -49,7 +53,32 @@ static func assign(galaxy: Galaxy, issuer_id: int, home: Ship, pilot: Character,
 		good_id: StringName, units: int, limits := {}) -> Objective:
 	if refusal(galaxy, home, pilot, from, to, good_id, units):
 		return null
-	return galaxy.state.objectives.assign(Objective.Type.CARGO_RUN, issuer_id, pilot.pilot_id, home.faction_id, {
+	return _post(galaxy, issuer_id, home.faction_id, home, pilot, from, to, good_id, units, limits)
+
+
+## Gives [param pilot] a run for trading company [param company], in its ship [param craft] kept where
+## the pilot is. CompanyTrade picked it all, so nothing is checked again here.
+static func assign_company(galaxy: Galaxy, company: Faction, base: Ship, pilot: Character, craft: ObjectRecord,
+		from: Ship, to: Ship, good_id: StringName, units: int, limits: Dictionary) -> Objective:
+	if craft.object_id == 0:
+		craft.object_id = galaxy.ids.next_ship()
+	return _post(galaxy, 0, company.faction_id, base, pilot, from, to, good_id, units, limits, {
+		"company_id": company.faction_id,
+		"craft_id": craft.object_id,
+		"craft_type": String(craft.content_id),
+		"cost": int(limits.get("cost", 0)),
+		"step": int(limits.get("step", Step.BUY)),
+	})
+
+
+## Whether [param run] is a trading company's, not a station's.
+static func is_companys(run: Objective) -> bool:
+	return int(run.params.get("company_id", 0)) != 0
+
+
+static func _post(galaxy: Galaxy, issuer_id: int, faction_id: int, home: Ship, pilot: Character, from: Ship, to: Ship,
+		good_id: StringName, units: int, limits: Dictionary, more := {}) -> Objective:
+	var params := {
 		"anchor_ship_id": home.ship_id,
 		"system": String(System.find_for(home).name),  # Home's.
 		"from_id": from.ship_id,
@@ -67,7 +96,10 @@ static func assign(galaxy: Galaxy, issuer_id: int, home: Ship, pilot: Character,
 		"sold": 0,  # Units brought to `to`, and the fund's credits so far.
 		"spent": 0,
 		"earned": 0,
-	}, "Carry %d %s from %s to %s" % [units, good_id, from.name, to.name])
+	}
+	params.merge(more, true)
+	return galaxy.state.objectives.assign(Objective.Type.CARGO_RUN, issuer_id, pilot.pilot_id, faction_id, params,
+			"Carry %d %s from %s to %s" % [units, good_id, from.name, to.name])
 
 
 ## Why [param pilot] can't be given that run (assign), or "".
@@ -113,7 +145,7 @@ static func room_for(galaxy: Galaxy, home: Ship, pilot: Character, good_id: Stri
 static func away_from(station: Ship, content_id: StringName) -> int:
 	var out := 0
 	for o in station.galaxy.state.objectives.all():
-		if o.type == Objective.Type.CARGO_RUN and o.params.anchor_ship_id == station.ship_id \
+		if o.type == Objective.Type.CARGO_RUN and o.params.anchor_ship_id == station.ship_id and not is_companys(o) \
 				and StringName(o.params.get("craft_type", "")) == content_id and craft_in(station, o) == null:
 			out += 1
 	return out
@@ -311,7 +343,7 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 	if home == null and int(run.params.step) != Step.HOME:
 		turn_back(galaxy, run, "its home is gone")
 	var record := craft_in(at, run)
-	if record == null and at == home and int(run.params.step) == Step.BUY:
+	if record == null and at == home and int(run.params.step) == Step.BUY and not is_companys(run):
 		record = _pick_craft(galaxy, home, character, run.params.good)  # None yet, or taken before it was loaded.
 		if record:
 			if record.object_id == 0:
@@ -321,6 +353,10 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 	if record == null:
 		_end(galaxy, run, false, "no shuttle at " + at.name)
 		_bring_home(character, home)
+		return true
+	if is_companys(run) and int(run.params.step) == Step.HOME and _units_in(record, run) == 0 \
+			and not CargoAlarm.is_running(run):
+		_end(galaxy, run, int(run.params.sold) > 0, "")  # Its next one starts here.
 		return true
 	var next := next_station(galaxy, run)
 	if int(run.params.step) == Step.HOME:
@@ -339,7 +375,9 @@ static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
 		Step.SELL:
 			_sell(galaxy, run, home, at, record)
 		Step.HOME:
-			if at == home:
+			if at == home and is_companys(run):
+				_sell(galaxy, run, home, at, record, true)  # What is left, for what it fetches.
+			elif at == home:
 				_market(home).move_own(record, run.params.good, _units_in(record, run), true)
 			_end(galaxy, run, int(run.params.sold) > 0, "")
 			if at != home:
@@ -377,12 +415,13 @@ static func _buy(galaxy: Galaxy, run: Objective, home: Ship, at: Ship, record: O
 	var market := _market(at)
 	var want := maxi(int(run.params.units) - _units_in(record, run), 0)  # Some may be left from an earlier run.
 	var spent := 0
-	if at == home:
+	if at == home and not is_companys(run):
 		market.move_own(record, good, want, false)
 	else:
-		var count := market.count_to_buy(record, good, want, int(run.params.buy_limit), _market(home).fund().balance)
+		var count := market.count_to_buy(record, good, want, int(run.params.buy_limit),
+				_payer(galaxy, run, home).balance)
 		var price := market.quote_buy(good, count)
-		if count > 0 and market.trade_for(home, record, good, count, false) == "":
+		if count > 0 and _trade(galaxy, run, home, market, record, count, false) == "":
 			spent = price
 	var loaded := _units_in(record, run)
 	if loaded == 0:
@@ -392,22 +431,41 @@ static func _buy(galaxy: Galaxy, run: Objective, home: Ship, at: Ship, record: O
 	galaxy.state.objectives.set_params(run.id, {"step": Step.SELL, "spent": int(run.params.spent) + spent})
 
 
-static func _sell(galaxy: Galaxy, run: Objective, home: Ship, at: Ship, record: ObjectRecord) -> void:
+## [param any_price]: past the order's sell_floor.
+static func _sell(galaxy: Galaxy, run: Objective, home: Ship, at: Ship, record: ObjectRecord,
+		any_price := false) -> void:
 	var good: StringName = run.params.good
 	var market := _market(at)
 	var sold := 0
 	var earned := 0
-	if at == home:
+	if at == home and not is_companys(run):
 		sold = market.move_own(record, good, _units_in(record, run), true, true)
 	else:
-		var count := market.count_to_sell(record, good, int(run.params.sell_floor))
+		var count := market.count_to_sell(record, good, 0 if any_price else int(run.params.sell_floor))
 		var price := market.quote_sell(good, count)
-		if count > 0 and market.trade_for(home, record, good, count, true) == "":
+		if count > 0 and _trade(galaxy, run, home, market, record, count, true) == "":
 			sold = count
 			earned = price
 	Log.log([run, ": ", sold, " ", good, " delivered at ", at.name, ", ", earned, " credits, ",
 			_units_in(record, run), " left aboard"], Log.MessageType.INFO)
-	galaxy.state.objectives.set_params(run.id, {"step": Step.HOME, "sold": sold, "earned": earned})
+	galaxy.state.objectives.set_params(run.id, {"step": Step.HOME, "sold": int(run.params.sold) + sold,
+			"earned": int(run.params.earned) + earned})
+
+
+## Whose money [param run] trades with: its company's treasury, else its home's operating fund.
+static func _payer(galaxy: Galaxy, run: Objective, home: Ship) -> Account:
+	if is_companys(run):
+		return galaxy.state.economy.treasury(galaxy.factions.get_by_id(run.faction_id))
+	return _market(home).fund()
+
+
+static func _trade(galaxy: Galaxy, run: Objective, home: Ship, market: Market, record: ObjectRecord, count: int,
+		selling: bool) -> String:
+	if not is_companys(run):
+		return market.trade_for(home, record, run.params.good, count, selling)
+	var company := galaxy.factions.get_by_id(run.faction_id)
+	return market.trade_from(_payer(galaxy, run, home), company, company.resource_name, record, run.params.good,
+			count, selling)
 
 
 static func _end(galaxy: Galaxy, run: Objective, done: bool, why: String) -> void:
@@ -422,7 +480,7 @@ static func _end(galaxy: Galaxy, run: Objective, done: bool, why: String) -> voi
 
 ## The stored ship of [param home]'s own that [param pilot] takes for a run:
 ## the one with the most room for [param good_id], the oldest on a tie; null for
-## none. Never a visitor's or a private one, nor one another run has. With
+## none. Never a visitor's, a private one or a company's based there, nor one another run has. With
 ## [param spare], for a new order: also null when other pilots with orders, who
 ## haven't taken theirs yet, need every one there is.
 static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: StringName,
@@ -441,7 +499,8 @@ static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: S
 	for hangar in ShipStorage.all_of(home):
 		for record in hangar.stored():
 			var owner := hangar.ownership_of(record)
-			if owner.is_private() or owner.home_id != home.ship_id or StoredHold.capacity_of(record) < StoredHold.MIN_LISTED_M3 \
+			if owner.is_private() or owner.home_id != home.ship_id \
+					or owner.owner_faction_id != home.faction_id or StoredHold.capacity_of(record) < StoredHold.MIN_LISTED_M3 \
 					or (record.object_id != 0 and taken.has(record.object_id)) \
 					or ShipLaunch.craft_refusal(hangar, record, pilot) != "":
 				continue

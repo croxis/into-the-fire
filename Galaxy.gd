@@ -186,7 +186,8 @@ func _ready():
 	economy_tick.zone_ticked.connect(timed_freight.run_zone)
 	economy_tick.zone_ticked.connect(func(zone: Node, _seconds: float) -> void:
 			MarketMemory.observe(self, zone)
-			CargoDesk.run_zone(self, zone))
+			CargoDesk.run_zone(self, zone)
+			CompanyTrade.run_zone(self, zone))
 	add_child(freeze_guard)
 	add_child(saver)
 	add_child(absent)
