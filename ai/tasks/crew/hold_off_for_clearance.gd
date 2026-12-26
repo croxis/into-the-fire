@@ -4,7 +4,7 @@ extends CharacterAction
 ## approach point (AiPilot.hold_off, at a spot of its own) and asks deck
 ## control for a clearance, now and then every ASK_TICKS. Asking renews a
 ## clearance, so only an uncleared pilot asks; a granted one is acted on by the
-## tree next tick (HasDockClearance). RUNNING; FAILURE when the carrier has no
+## tree the next time it thinks (HasDockClearance). RUNNING; FAILURE when the carrier has no
 ## bay.
 
 ## Ticks between asks (a second).
@@ -33,7 +33,7 @@ func _tick(_delta: float) -> Status:
 	if carrier == null or ship == null:
 		return FAILURE
 	if carrier.deck.request_dock(ship) != null:
-		return RUNNING  # Cleared: the tree takes it in next tick.
+		return RUNNING  # Cleared: the tree takes it in when it thinks next.
 	if not _holding or not character.ai_pilot.has_orders():
 		if not character.ai_pilot.hold_off(carrier, ship.global_position, carrier.deck.hold_slot(ship)):
 			return FAILURE

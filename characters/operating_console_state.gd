@@ -1,5 +1,20 @@
 extends LimboState
+## An NPC at a console: runs the behaviour trees of its console's capabilities
+## (Console.occupy). The trees only decide, so they think every THINK_TICKS and
+## NPCs take turns; what they decided is flown and fired every tick (AiPilot, by
+## Character._apply_input). Thinking on every physics frame was the largest cost
+## of hosting on a Steam Deck (2026-12-26).
+
+## Netfox ticks from one thought to the next: 20 a second. At 6, some raids did far less
+## damage: their pilots time a run at a cargo ship (WaitForPrey, test_raid_flight.gd).
+const THINK_TICKS := 3
+
 @onready var bt_player: BTPlayer = $BTPlayer
+## Ticks since the last thought, the tick that was counted to, and the time the
+## trees have not been told of yet.
+var _waited := 0
+var _counted_to := 0
+var _untold := 0.0
 
 
 func _setup() -> void:
@@ -12,6 +27,10 @@ func _enter() -> void:
 	var console: Console = character.current_console
 	bt_player.restart()
 	bt_player.active = true
+	# The first thought at once; what is over sets whose turn it is from then on.
+	_waited = THINK_TICKS + character.pilot_id % THINK_TICKS
+	_counted_to = NetworkTime.tick
+	_untold = 0.0
 	
 	# Something went wrong
 	if console == null or console.capabilities.size() == 0:
@@ -30,9 +49,19 @@ func _on_tree_finished(status: int) -> void:
 		get_root().dispatch(&"console_failure")
 
 
+## Counts ticks, not frames: a server too slow for one tick a frame has NPCs as quick
+## as any other. At least one a frame, for a clock that stands still or was set back.
 func _update(delta: float) -> void:
+	_waited += maxi(NetworkTime.tick - _counted_to, 1)
+	_counted_to = NetworkTime.tick
+	_untold += delta
+	if _waited < THINK_TICKS:
+		return
+	_waited %= THINK_TICKS  # Not 0: after a slow frame they would all think at once from then on.
+	var passed := _untold
+	_untold = 0.0
 	if bt_player.behavior_tree:
-		bt_player.update(delta)
+		bt_player.update(passed)
 
 
 func _exit() -> void:
