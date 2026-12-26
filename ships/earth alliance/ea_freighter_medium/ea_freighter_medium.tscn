@@ -6,7 +6,7 @@
 
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_helm"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_bridge"]
-[ext_resource type="Script" uid="uid://6gti6ergmlbu" path="res://ships/capital_docking.gd" id="6_docking"]
+[ext_resource type="Script" uid="uid://6gti6ergmlbu" path="res://ship_systems/docks/capital_docking.gd" id="6_docking"]
 [ext_resource type="Resource" path="res://ship_systems/sensors/ea_shuttle_sensor.tres" id="7_sensor"]
 [ext_resource type="Script" uid="uid://c7aocb1hkuvw7" path="res://ship_systems/cargo/cargo_dump.gd" id="cargo_dump"]
 

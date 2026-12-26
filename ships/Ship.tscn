@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://da0l18jfnuw36" path="res://ships/space_object.tscn" id="1_space_object"]
 [ext_resource type="Script" uid="uid://dbkjlelura8tm" path="res://ships/Ship.gd" id="1_lh74f"]
 [ext_resource type="Script" uid="uid://dy87skygwj8j5" path="res://ship_systems/weapons/Guns.gd" id="2_b1wmj"]
-[ext_resource type="Script" uid="uid://1ihpd5wkcfij" path="res://ships/Engines.gd" id="4_ob5l3"]
+[ext_resource type="Script" uid="uid://1ihpd5wkcfij" path="res://ship_systems/flight/Engines.gd" id="4_ob5l3"]
 [ext_resource type="Script" uid="uid://d4gd45lh7saav" path="res://ships/crew.gd" id="5_tgeno"]
 [ext_resource type="Script" uid="uid://cgo6tfowdnsli" path="res://ships/crew_multiplayer_spawner.gd" id="6_1a8so"]
 [ext_resource type="PackedScene" uid="uid://b7targethud01" path="res://ui/hud/targeting_hud.tscn" id="7_target"]

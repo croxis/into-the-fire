@@ -3,7 +3,7 @@
 Loaded when working in `network/`. Project-wide rules are in the top-level `CLAUDE.md`. Fog of war is
 `fog_of_war.gd` (`FogOfWar`, `Galaxy.fog`: refresh, pictures, contacts; the RPC `Galaxy._contact_lost` stays
 on the Galaxy), with `Galaxy.interest`, `Galaxy.contacts` and `Ship.sensor_check`, each ship's side in
-`ships/ship_interest.gd` (`ShipInterest`, `SpaceObject.interest`) and the detection maths in `ships/ship_sensors.gd`.
+`ship_systems/netcode/ship_interest.gd` (`ShipInterest`, `SpaceObject.interest`) and the detection maths in `ships/ship_sensors.gd`.
 
 Not only ships: any `SpaceObject` under a system's `ships` node (`System.add_object`; a jump point, a gate)
 is spawned, filtered, detected and shown the same way. Each system's `ShipSpawner`

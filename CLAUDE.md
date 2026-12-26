@@ -80,10 +80,10 @@ machines; nothing on the server path may depend on rendering.
   a new flash reads it, and nothing may flash 3 times a second at full strength.
 - Orientation: every ship and station has its nose on -Z, top +Y (Godot's `Vector3.FORWARD`; forward is
   `-basis.z`). Turn a model that faces elsewhere in its scene, never in code; `test_ship_orientation.gd`.
-- `ships/`: `SpaceObject` (base; its node components keep the rules in `space_object_component.gd`), `Ship`,
-  flight (its `CLAUDE.md`).
-- `ship_systems/`: jump drives, system health; `workstations/` (`Console` and its capabilities), `weapons/` (guns
-  and shots). Each has a `CLAUDE.md`.
+- `ships/`: `SpaceObject` (base; its node components keep the rules in `space_object_component.gd`), `Ship`
+  and the assembled ships (its `CLAUDE.md`).
+- `ship_systems/`: jump drives, system health, `docks/`, `hangars/`, `netcode/` (its `CLAUDE.md`); with one of their
+  own: `flight/`, `workstations/` (`Console` and its capabilities), `weapons/` (guns and shots).
 - `characters/`: `Character` (crew, player or NPC), input, LimboAI state.
 - `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`). ID 0 is "no faction".
 - `objectives/`: `ObjectiveBoard` (`Galaxy.state.objectives`), how orders reach NPCs and players (its `CLAUDE.md`).

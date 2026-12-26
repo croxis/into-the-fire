@@ -16,7 +16,7 @@
 [ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="14_route"]
 [ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
 [ext_resource type="Script" uid="uid://dga8l07b5h3dp" path="res://economy/production.gd" id="52_production"]
-[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/ship_storage.tscn" id="53_storage"]
+[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/hangars/ship_storage.tscn" id="53_storage"]
 [ext_resource type="Script" uid="uid://dk3hkdjcs8y6o" path="res://ai/cargo_desk.gd" id="54_desk"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8fsea"]

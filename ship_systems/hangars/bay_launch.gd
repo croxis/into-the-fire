@@ -16,7 +16,7 @@ extends Node3D
 ##
 ## Prediction: no arm holds the ship, so its pilot's client takes it as for a
 ## Hyperion launch, held on the server's states until PredictionClock settles
-## (ships/CLAUDE.md). It leaves with the bay's own velocity: the station's (on
+## (.claude/rules/ship-netcode.md). It leaves with the bay's own velocity: the station's (on
 ## rails, Babylon 5 moves 2.3 km/s) and the turn of a rotating section it is on
 ## (none to speak of on Babylon 5's axis), so the station doesn't run it over.
 

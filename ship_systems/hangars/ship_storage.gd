@@ -40,7 +40,7 @@ extends SpaceObjectComponent
 ## Each hangar launches from its own bays (#47): launch_points, else the
 ## carrier's Spawner (Babylon 5's cobra bays: their 28 arms; its main hangar:
 ## the main bay, BayLaunch). Add one to a ship or station as an instance of
-## res://ship_systems/ship_storage.tscn (owner, 2026-12-21).
+## res://ship_systems/hangars/ship_storage.tscn (owner, 2026-12-21).
 ##
 ## Stopgap: a ship no hangar of its carrier takes docks as before hangars (its
 ## node freed, nothing kept). An empty hangar launches nothing (#48: the free

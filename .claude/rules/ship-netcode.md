@@ -1,9 +1,9 @@
 ---
 paths:
   - "ships/Ship.gd"
-  - "ships/ship_{reconciler,snapshots,prediction,interest}.gd"
-  - "ships/snapshot_*.gd"
-  - "ships/{correction_smoother,prediction_clock,flight_integrator,frame_shift,carried_hull,orbit_rails,rotating_section}.gd"
+  - "ships/{orbit_rails,rotating_section}.gd"
+  - "ship_systems/netcode/**"
+  - "ship_systems/flight/{flight_integrator,carried_hull}.gd"
   - "ships/**/cobra_bay_arm.gd"
   - "characters/input_*.gd"
   - "ship_systems/workstations/helm.gd"

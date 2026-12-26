@@ -47,7 +47,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	Transponder.carry_over(ship, moved)  # Before its crew board, who get their cover from it.
 	to.add_ship(moved)
 	moved.faction_id = ship.faction_id  # In the world: its faction owns the new node.
-	moved.place(at.orthonormalized())  # Position and rotation only (ships/CLAUDE.md).
+	moved.place(at.orthonormalized())  # Position and rotation only (ship_systems/flight/CLAUDE.md).
 	moved.linear_velocity = velocity
 	moved.angular_velocity = spin
 

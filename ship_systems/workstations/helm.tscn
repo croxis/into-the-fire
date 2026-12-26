@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://6u6jlqx8yil3"]
 
 [ext_resource type="Script" uid="uid://d4ihoccsinnvo" path="res://ship_systems/workstations/helm.gd" id="1_7xlpu"]
-[ext_resource type="PackedScene" uid="uid://hivg2o6wgagj" path="res://ships/PID.tscn" id="2_1f074"]
+[ext_resource type="PackedScene" uid="uid://hivg2o6wgagj" path="res://ship_systems/flight/PID.tscn" id="2_1f074"]
 [ext_resource type="BehaviorTree" path="res://ai/roles/pilot.tres" id="3_pilot"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_7xlpu"]

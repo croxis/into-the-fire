@@ -92,7 +92,7 @@ func test_babylon_5_has_a_main_hangar_of_50_for_any_small_ship_empty_at_the_star
 
 func test_hangars_are_instances_of_the_ship_storage_scene() -> void:
 	for hangar in ShipStorage.all_of(b5):
-		assert_eq(hangar.scene_file_path, "res://ship_systems/ship_storage.tscn", hangar.name)
+		assert_eq(hangar.scene_file_path, "res://ship_systems/hangars/ship_storage.tscn", hangar.name)
 
 
 func test_a_cargo_shuttle_docks_in_the_main_hangar_and_launches_from_the_main_bay_with_its_cargo() -> void:

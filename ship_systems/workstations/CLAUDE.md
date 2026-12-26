@@ -56,7 +56,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `Consoles/Helm` (`console_helm.tscn`: a Console with a Helm, min rank 3, priority 8, bound to `Engines`),
   both on the ship's `Camera3D`, switching to `Camera3DChase` and back (`Console.other_cameras`;
   empty: the Starfury cockpit's own three-camera switch), and the ready room. Min ranks are indices into the playtest ladder. Its
-  engines and flip-and-burn braking: `ships/CLAUDE.md`, Flight.
+  engines and flip-and-burn braking: `ship_systems/flight/CLAUDE.md`.
 - **Turret consoles** (`console_turret.tscn`: a `TurretCapability` and a `Weapons`; owner: one per
   turret, fires only with a gunner): the capability's system is a `Turret` (any ship's), which also
   becomes its Weapons' system; the console views through the turret's `camera` (`view_camera`). Each tick

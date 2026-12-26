@@ -11,7 +11,7 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="8_helm"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="9_deck"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="10_ready"]
-[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/ship_storage.tscn" id="11_hangar"]
+[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/hangars/ship_storage.tscn" id="11_hangar"]
 [ext_resource type="PackedScene" path="res://ships/raiders/carrier/raider_turret.tscn" id="12_turret"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="13_gunner"]
 [ext_resource type="PackedScene" path="res://ships/raiders/carrier/fighter_racks.tscn" id="14_racks"]

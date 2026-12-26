@@ -2,7 +2,8 @@
 
 How the game keeps a server and its clients in step: what each machine simulates, what crosses the
 network, when, and why. For the per-folder detail an agent needs while editing, see the `CLAUDE.md`
-files in `ships/`, `characters/` and `network/`; this page is the overview.
+files in `ships/`, `characters/` and `network/`, and `.claude/rules/ship-netcode.md` (the code:
+`ship_systems/netcode/`); this page is the overview.
 
 **Status:** the netcode step finished on 2026-11-27. Outside it: fog-of-war sharing, power-use signals and
 range tuning (paused); moving ships between systems and the map-level interest tier (waiting for more

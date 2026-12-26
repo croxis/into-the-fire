@@ -117,7 +117,7 @@ A capital ship at a dock is held there and stays in the world.
 the longest ship, and beside it for the widest. That is all: deck control finds it. `repair_per_second` is the
 share of its hull a ship gets back each second.
 
-**On the ship**: add a `Node3D` with `ships/capital_docking.gd` (`CapitalDocking`) at its docking port,
+**On the ship**: add a `Node3D` with `ship_systems/docks/capital_docking.gd` (`CapitalDocking`) at its docking port,
 usually the nose, with the node's -Z pointing out of the ship. A ship without one can't dock.
 
 What happens:

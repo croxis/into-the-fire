@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://ships/earth alliance/aurora_starfury/auora_starfury.scn" id="1_ship"]
-[ext_resource type="Script" path="res://ships/capital_docking.gd" id="3_docking"]
+[ext_resource type="Script" path="res://ship_systems/docks/capital_docking.gd" id="3_docking"]
 
 [node name="Trader" instance=ExtResource("1_ship")]
 is_capital = true

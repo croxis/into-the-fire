@@ -1,10 +1,10 @@
 ---
 paths:
-  - "ships/{deck_control,docking_policy,capital_docking,ship_storage,hangar_upkeep,ship_launch,bay_launch,ship_ownership,ship_captain}.gd"
+  - "ships/{ship_ownership,ship_captain}.gd"
   - "factions/access_rules.gd"
   - "ships/**/spawner.gd"
   - "ship_systems/docks/**"
-  - "ship_systems/ship_storage.tscn"
+  - "ship_systems/hangars/**"
   - "ship_systems/workstations/{hangar,deck_console}.gd"
   - "ui/hud/{comms_menu,deck_control_hud,docking_guide,dock_status_label,access_panel}.gd"
   - "ai/tasks/crew/*dock*.gd"
@@ -37,7 +37,7 @@ How each class works is in its doc comment; making bays and docks: `documentatio
   sat at the station's centre, so ships came out inside the hull (`test_trade_station.gd`).
 - **Hangars** (`ShipStorage`, #44; not `HangarCapability`, the ready room's Launch button): a docked small ship's
   record is kept and its node freed; `ShipLaunch.launch` builds it again from the hangar's `launch_points` (B5
-  main bay: `BayLaunch`), else `Spawner`. Add one as an instance of `ship_systems/ship_storage.tscn` (owner).
+  main bay: `BayLaunch`), else `Spawner`. Add one as an instance of `ship_systems/hangars/ship_storage.tscn` (owner).
   Upkeep: `HangarUpkeep`. Saves: `saves/CLAUDE.md`.
 - **Who may take a ship**: `Ship.ownership` (`ShipOwnership`, #46) and `AccessRules`. Captain and console access:
   `ShipCaptain` (#35). Buying and selling stored ships at a station's ready room: `ShipSales` (#35).
