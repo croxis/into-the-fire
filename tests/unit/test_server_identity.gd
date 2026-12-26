@@ -2,6 +2,7 @@ extends GutTest
 ## ServerIdentity: the server's key and certificate for DTLS, kept between runs,
 ## and a real encrypted connection over loopback.
 const Network := preload("res://network/network.gd")
+const Ticks := preload("res://tests/unit/ticks.gd")
 
 const DIR := "user://test_server_identity"
 const PORT := 2296
@@ -39,12 +40,7 @@ func test_a_client_connects_over_dtls() -> void:
 	var client := ENetMultiplayerPeer.new()
 	assert_eq(client.create_client("127.0.0.1", PORT), OK)
 	assert_eq(Network.secure_client(client, "127.0.0.1"), OK)
-	for i in 300:
-		server.poll()
-		client.poll()
-		if client.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-			break
-		await wait_physics_frames(1)
+	await Ticks.until_real(func() -> bool: return _connected(server, client), 5.0)
 	assert_eq(client.get_connection_status(), MultiplayerPeer.CONNECTION_CONNECTED)
 	client.close()
 	server.close()
@@ -58,14 +54,18 @@ func test_a_plain_client_cannot_join_an_encrypted_server() -> void:
 	Network.secure_server(server, identity)
 	var client := ENetMultiplayerPeer.new()
 	client.create_client("127.0.0.1", PORT + 1)
-	for i in 60:
-		server.poll()
-		client.poll()
-		await wait_physics_frames(1)
+	await Ticks.until_real(func() -> bool: return _connected(server, client), 1.0)
 	assert_ne(client.get_connection_status(), MultiplayerPeer.CONNECTION_CONNECTED)
 	assert_gt(_expect_errors("TLS handshake"), 0, "The server refuses the plain packets")
 	client.close()
 	server.close()
+
+
+## Lets both ends handle what arrived; whether the client is connected.
+func _connected(server: ENetMultiplayerPeer, client: ENetMultiplayerPeer) -> bool:
+	server.poll()
+	client.poll()
+	return client.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 
 ## Marks this test's engine errors containing [param text] as expected (they

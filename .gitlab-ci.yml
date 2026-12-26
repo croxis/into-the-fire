@@ -31,25 +31,37 @@ import-assets:
   script:
     - godot --verbose --headless --import --editor --quit
 
-# GUT unit tests through tests/run.sh, split into 3 parallel jobs (one shard each,
-# see SHARD in tests/run.sh) so no job nears its 15-minute limit. Each job has a
-# short log, and fails when a test script doesn't load (plain GUT skips it). The
-# full GUT logs are kept as gut-N.log. Results show on merge requests via the JUnit
-# reports.
-unit-tests:
+# GUT unit tests through tests/run.sh: the long flights (scripts of 10 s and more, by
+# tests/unit_times.txt) in three jobs of about equal time, all the others in one. Between
+# them they run every script, also one the times file doesn't know. Each job has a short
+# log, and fails when a test script doesn't load (plain GUT skips it). The full GUT logs
+# are kept. Results show on merge requests via the JUnit reports.
+.unit-tests:
   stage: test
-  parallel: 3
   before_script:
     - godot --headless --import
   script:
     - mkdir -p test-results
-    - SHARD="$CI_NODE_INDEX/$CI_NODE_TOTAL" TEST_LOG=test-results/gut-$CI_NODE_INDEX.log GODOT=godot tests/run.sh -gjunit_xml_file=res://test-results/junit-$CI_NODE_INDEX.xml
+    - export SHARD="${CI_NODE_INDEX:-1}/${CI_NODE_TOTAL:-1}"
+    - name="$FLIGHTS-${CI_NODE_INDEX:-1}"
+    - TEST_LOG=test-results/gut-$name.log GODOT=godot tests/run.sh -gjunit_xml_file=res://test-results/junit-$name.xml
   artifacts:
     when: always
     paths:
       - test-results/gut-*.log
     reports:
       junit: test-results/junit-*.xml
+
+unit-tests:
+  extends: .unit-tests
+  variables:
+    FLIGHTS: skip
+
+flight-tests:
+  extends: .unit-tests
+  parallel: 3
+  variables:
+    FLIGHTS: only
 
 # Boots the dedicated server headless and fails on unexpected errors.
 server-smoke:

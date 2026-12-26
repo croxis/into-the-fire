@@ -4,7 +4,7 @@ The project has three kinds of automated test:
 
 | Kind | What it checks | Where | Speed |
 | --- | --- | --- | --- |
-| **Unit tests** (GUT) | One class or scene at a time, with known inputs and expected outputs. | `tests/unit/test_*.gd` | A few seconds for all of them |
+| **Unit tests** (GUT) | One class or scene at a time, with known inputs and expected outputs. | `tests/unit/test_*.gd` | About 8 minutes in one process, 2 in eight slices |
 | **Smoke test** | The whole dedicated server boots and runs for 30 seconds without errors. | `tests/smoke/` | About 30 to 60 seconds |
 | **Join test** | A real client joins a real server, spawns and launches, with no errors on either side. | `tests/smoke/join_smoke.sh` | About 15 seconds |
 
@@ -37,7 +37,7 @@ GODOT=$GODOT tests/run.sh
 `tests/run.sh` runs GUT and prints a short report. When everything passes that is one line:
 
 ```
-PASS: Scripts 27, Tests 267, Passing Tests 267, Asserts 736, Time 16.179s
+PASS: Scripts 273, Tests 3003, Passing Tests 3003, Asserts 21455, Time 477.399s
 ```
 
 When something fails it prints each failing test's own output (its errors, backtraces and log lines,
@@ -59,6 +59,9 @@ GODOT=$GODOT tests/run.sh faction
 
 # Only tests whose name contains "rotation" (any GUT option is passed through)
 GODOT=$GODOT tests/run.sh -gunit_test_name=rotation
+
+# Everything but the long flights
+FLIGHTS=skip GODOT=$GODOT tests/run.sh
 ```
 
 The plain GUT command still works and shows everything, including the leak warnings printed after
@@ -76,10 +79,50 @@ error.
 `.gutconfig.json` holds the shared settings: tests live in `res://tests/unit/`, files start with
 `test_`, and the runner exits when finished.
 
-CI runs the unit tests as three parallel jobs (`parallel: 3` in `.gitlab-ci.yml`), each a shard:
-`SHARD=2/3 tests/run.sh` runs the second third of the scripts, dealt round-robin in file-name order.
-Run one shard locally the same way; the three together are the whole suite. Keep each job well under
-the 15-minute `timeout` in `tests/run.sh`; if one grows past that, add a shard rather than raise it.
+#### Slices and long flights
+
+A few scripts take most of the time: they fly ships for minutes of game time. `tests/unit_times.txt`
+says how long each slow script takes, and `tests/run.sh` uses it in two ways:
+
+- `SHARD=2/8` runs the second of eight slices, dealt so that each takes about as long. The slices
+  together are the whole suite. The deal is longest first, each script to the slice with the least to
+  do so far. (Dealt by file name, as before, the slow ones bunched up and one slice took twice as long
+  as another.) A script is never split, so the whole run
+  can be no quicker than its slowest script.
+- `FLIGHTS=only` runs just the scripts of 10 s and more, `FLIGHTS=skip` all the others.
+
+The times are only weights. The list of scripts always comes from the folder, so a new script runs even if
+nobody has measured it; it counts as a short one. `LIST=1` prints the scripts of a slice without running
+them.
+
+The whole suite in eight processes, on a machine with 16 threads (about 2 minutes):
+
+```bash
+for i in $(seq 8); do SHARD=$i/8 GODOT=$GODOT tests/run.sh & done; wait
+```
+
+CI runs `unit-tests` (`FLIGHTS=skip`) and three `flight-tests` jobs (`FLIGHTS=only`, a slice each). Keep each
+well under the 15-minute `timeout` in `tests/run.sh`; if one grows past half of it, measure again, then add a
+job rather than raise the limit. Give `tests/unit_times.py` the JUnit files of a whole run:
+
+```bash
+GODOT=$GODOT tests/run.sh -gjunit_xml_file=/tmp/unit.xml
+```
+
+```bash
+tests/unit_times.py /tmp/unit.xml
+```
+
+#### The fixed clock
+
+`tests/run.sh` starts Godot with `--fixed-fps 60`: each frame is exactly 1/60 s of game time, and the next
+one starts as soon as the last is done. Normally Godot waits for the wall clock between frames, so a test that
+flies for a minute takes a minute. It also makes tests more alike from machine to machine: without it a frame
+on a busy machine is longer, and code that counts `delta` sees that.
+
+The catch is that "300 frames" is no longer 5 seconds. For the game it still is, but not for what lives
+outside the game's clock: a network connection, a worker thread, another process. See
+[Waiting for the real world](#waiting-for-the-real-world).
 
 ### Smoke test
 
@@ -214,6 +257,40 @@ await wait_seconds(0.6)  # e.g. past a 0.5 s timer
 
 Prefer calling the method directly instead (see the Helm example below). Tests that wait are slower
 and can be flaky.
+
+#### Waiting for the real world
+
+These waits count game time, which runs as fast as the machine can (`--fixed-fps`, above). For a socket, a
+thread or another process, wait by the real clock:
+
+```gdscript
+const Ticks := preload("res://tests/unit/ticks.gd")
+
+assert_true(await Ticks.until_real(func() -> bool: return service.catalog != null, 10.0), "loaded in time")
+```
+
+Take most care when a test checks that something does **not** happen. "The client is not connected after 300
+frames" passes at once if those frames took 10 ms, even with the check it guards broken.
+
+### Building a small world
+
+Many tests need a galaxy with a system and a few ships. `tests/unit/build.gd` makes them:
+
+```gdscript
+const Build := preload("res://tests/unit/build.gd")
+
+func before_each() -> void:
+	galaxy = Build.galaxy(self)
+	ea = galaxy.factions.create("Earth Alliance", true)
+	system = Build.system(galaxy, "Here")
+	station = Build.station(galaxy, system, "Io", ea)
+	ann = Build.player(galaxy, Build.starfury(galaxy, system, ea, Vector3(1000, 0, 0)), "Ann")
+```
+
+It builds only what every such test repeats. What a test is *about* (a stocked market, a wing's orders) stays in
+the test, where the reader needs to see it. `test_escort_pay.gd` and `test_beam_signal.gd` are examples. Older files
+have their own `_ship()` or `_station()`: move one over when you change it for something else, not in bulk, so
+that a diff never mixes a changed test with a moved one.
 
 ## Rules specific to this project
 
@@ -396,8 +473,9 @@ loop in `tests/smoke/server_smoke.sh`.
 `.gitlab-ci.yml` has a `test` stage that runs after assets are imported and before the builds are
 exported:
 
-- **`unit-tests`** runs the GUT suite through `tests/run.sh` and writes a JUnit report. GitLab shows
-  that report on merge requests, test by test. The full GUT log is kept as `test-results/gut.log`.
+- **`unit-tests`** and the three **`flight-tests`** jobs run the GUT suite between them, through
+  `tests/run.sh`, and write JUnit reports. GitLab shows those on merge requests, test by test. The full GUT
+  logs are kept as `test-results/gut-*.log`.
 - **`server-smoke`** runs the smoke test and keeps `smoke.log` as a job artifact. Download it from
   the job page when the smoke test fails.
 - **`join-smoke`** runs the join test and keeps both logs in `join-logs/`.

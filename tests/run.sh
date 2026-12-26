@@ -7,8 +7,10 @@
 #   NAME          only scripts whose file name contains NAME (same as -gselect=NAME)
 #   GUT options   passed through, e.g. -gunit_test_name=rotation
 # Env:   GODOT (default: godot), TEST_LOG (default: temp file)
-#        SHARD=i/n runs only slice i of n of the test scripts (CI runs 3 in parallel).
-#        Scripts are dealt round-robin in file-name order, so the slow ones spread out.
+#        SHARD=i/n runs only slice i of n of the test scripts, dealt so that the slices
+#        take about as long as each other (times: tests/unit_times.txt).
+#        FLIGHTS=only runs just the long flight tests, FLIGHTS=skip all the others.
+#        LIST=1 prints the scripts of that slice, and runs nothing (it ignores NAME).
 # Exit:  GUT's exit code (0 when every test passed).
 set -uo pipefail
 
@@ -24,27 +26,61 @@ if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
 fi
 args+=("$@")
 
-# Without a shard, GUT reads .gutconfig.json (every script under tests/unit).
-# With one, the config is skipped and the shard's scripts are listed explicitly.
+# The scripts of slice $1 of $2, one a line. Every script under tests/unit is dealt to
+# exactly one slice: the list comes from the folder, and the times file only says how
+# heavy each one is. A script it doesn't know counts as a short one until it is measured.
+# Dealing: longest first, each to the slice with the least to do so far.
+LONG_FLIGHT=10   # Seconds from which a script counts as a long flight.
+scripts() {
+	(cd "$project" && find tests/unit -name 'test_*.gd') | LC_ALL=C sort |
+		awk -v times="$here/unit_times.txt" '
+			BEGIN { while ((getline line < times) > 0) if (split(line, f, " ") == 2 && f[1] ~ /^[0-9.]+$/) took[f[2]] = f[1] }
+			{ name = $0; sub(/^tests\/unit\//, "", name); print (name in took ? took[name] : 1), $0 }' |
+		LC_ALL=C sort -k1,1nr -k2,2 |
+		awk -v index_="$1" -v total="$2" -v flights="${FLIGHTS:-}" -v long="$LONG_FLIGHT" '
+			flights == "only" && $1 < long { next }
+			flights == "skip" && $1 >= long { next }
+			{
+				least = 1
+				for (i = 2; i <= total; i++) if (load[i] + 0 < load[least] + 0) least = i
+				load[least] += $1
+				if (least == index_) print $2
+			}' |
+		LC_ALL=C sort
+}
+
+# Without a slice, GUT reads .gutconfig.json (every script under tests/unit).
+# With one, the config is skipped and the slice's scripts are listed explicitly.
 config=(-gconfig=.gutconfig.json)
-if [ -n "${SHARD:-}" ]; then
-	index="${SHARD%/*}"
-	total="${SHARD#*/}"
+if [ -n "${FLIGHTS:-}" ] && [[ "$FLIGHTS" != only && "$FLIGHTS" != skip ]]; then
+	echo "FAIL: FLIGHTS must be only or skip, got: $FLIGHTS"
+	exit 2
+fi
+if [ -n "${SHARD:-}${FLIGHTS:-}${LIST:-}" ]; then
+	shard="${SHARD:-1/1}"
+	index="${shard%/*}"
+	total="${shard#*/}"
 	if ! [[ "$index" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ ]] || [ "$index" -lt 1 ] || [ "$index" -gt "$total" ]; then
-		echo "FAIL: SHARD must look like 2/3 (1 to 3 here), got: $SHARD"
+		echo "FAIL: SHARD must look like 2/3 (1 to 3 here), got: $shard"
 		exit 2
 	fi
-	mapfile -t all < <(cd "$project" && find tests/unit -name 'test_*.gd' | sort)
-	mine=()
-	for i in "${!all[@]}"; do
-		if [ $(( i % total )) -eq $(( index - 1 )) ]; then
-			mine+=("res://${all[$i]}")
-		fi
-	done
-	config=(-gconfig= -gexit -glog=1 "-gtest=$(IFS=,; echo "${mine[*]}")")
+	mapfile -t mine < <(scripts "$index" "$total")
+	if [ -n "${LIST:-}" ]; then
+		printf '%s\n' "${mine[@]}"
+		exit 0
+	fi
+	if [ "${#mine[@]}" -eq 0 ]; then
+		echo "FAIL: no test scripts in this slice"
+		exit 1
+	fi
+	config=(-gconfig= -gexit -glog=1 "-gtest=$(IFS=,; echo "${mine[*]/#/res://}")")
 fi
 
-timeout 900 "$godot" --headless --path "$project" -s addons/gut/gut_cmdln.gd \
+# --fixed-fps 60: every frame is exactly 1/60 s of game time and the next starts as soon
+# as it is done, instead of waiting for the wall clock. Flights stop costing their real
+# length, and a slow machine no longer gives them longer frames than a fast one.
+# What runs outside the game's clock (sockets, threads) needs Ticks.until_real.
+timeout 900 "$godot" --headless --fixed-fps 60 --path "$project" -s addons/gut/gut_cmdln.gd \
 	"${config[@]}" -gdisable_colors -ghide_orphans "${args[@]}" >"$log" 2>&1
 status=$?
 

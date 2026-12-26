@@ -2,6 +2,7 @@ extends GutTest
 ## StarCatalogService (sources, background loading) and the StarField node
 ## (sky placed on its anchor star, magnitudes as shader parameters).
 
+const Ticks := preload("res://tests/unit/ticks.gd")
 const DIR := "user://test_star_field"
 const CACHE := DIR + "/cache"
 const HEADER := "id,gaia,hyg,hip,bayer,flam,con,proper,x,y,z,absmag,ci,spect"
@@ -17,6 +18,14 @@ func after_each() -> void:
 		for f in DirAccess.get_files_at(dir):
 			DirAccess.remove_absolute(dir.path_join(f))
 		DirAccess.remove_absolute(dir)
+
+
+## Waits for [param done], a signal with the catalogue. A worker thread loads it, so by
+## the real clock.
+func _loaded(done: Signal) -> void:
+	var seen := [false]
+	done.connect(func(_catalog: StarCatalog) -> void: seen[0] = true, CONNECT_ONE_SHOT)
+	assert_true(await Ticks.until_real(func() -> bool: return seen[0], 10.0), "loaded in time")
 
 
 func _csv(file: String, rows: String) -> String:
@@ -38,7 +47,7 @@ func _service(sources: Array) -> StarCatalogService:
 func _ready_catalog(service: StarCatalogService) -> StarCatalog:
 	if service.catalog == null:
 		service.request()
-		await wait_for_signal(service.catalog_ready, 10)
+		await _loaded(service.catalog_ready)
 	return service.catalog
 
 
@@ -65,7 +74,7 @@ func test_request_loads_in_the_background() -> void:
 	assert_null(service.catalog)
 	service.request()
 	assert_true(service.is_loading())
-	await wait_for_signal(service.catalog_ready, 10)
+	await _loaded(service.catalog_ready)
 	assert_false(service.is_loading())
 	assert_eq(service.catalog.get_star_position("Ran"), Vector3(1, 0, 0))
 
@@ -81,7 +90,7 @@ func test_mod_can_add_remove_or_replace_sources() -> void:
 	service.remove_source(base)
 	assert_eq(service.get_sources(), PackedStringArray([mod]))
 	service.set_sources(PackedStringArray([base]))
-	await wait_for_signal(service.catalog_ready, 10)
+	await _loaded(service.catalog_ready)
 	assert_eq(service.catalog.get_star_position("Ran"), Vector3(1, 0, 0))
 	assert_eq(service.catalog.find("Babylon"), -1)
 
@@ -91,7 +100,7 @@ func test_changing_sources_after_loading_reloads() -> void:
 	await _ready_catalog(service)
 	service.add_source(_csv("b.csv", "1,,0,,,,,Ran,9,0,0,1,0.5,G2 V\n"))
 	assert_true(service.is_loading())
-	await wait_for_signal(service.catalog_ready, 10)
+	await _loaded(service.catalog_ready)
 	assert_eq(service.catalog.get_star_position("Ran"), Vector3(9, 0, 0))
 
 
@@ -107,7 +116,7 @@ func test_star_field_places_the_sky_on_its_anchor_star() -> void:
 	var field := _field(service)
 	field.anchor_star = "Ran"
 	field.anchor_offset_au = Vector3(0, 0, 1.058)
-	await wait_for_signal(field.catalog_applied, 10)
+	await _loaded(field.catalog_applied)
 	assert_almost_eq(field.celestial_coords,
 			Vector3(1, 2, 3 + 1.058 * StarFieldScript.AU_IN_PARSEC), Vector3.ONE * 1e-9)
 	assert_eq(field.get_star_position("Ran"), Vector3(1, 2, 3))
@@ -116,7 +125,7 @@ func test_star_field_places_the_sky_on_its_anchor_star() -> void:
 func test_star_field_shows_the_catalogue_stars() -> void:
 	var service := _service([_csv("a.csv", "1,,0,,,,,Ran,1,2,3,1,0.5,G2 V\n2,,1,,,,,,4,5,6,1,0.5,G2 V\n")])
 	var field := _field(service)
-	await wait_for_signal(field.catalog_applied, 10)
+	await _loaded(field.catalog_applied)
 	var render: MultiMeshInstance3D = field.star_render
 	assert_eq(render.multimesh.instance_count, 2)
 	assert_eq(render.multimesh.buffer, service.catalog.buffer)
@@ -139,7 +148,7 @@ func test_labels_are_made_only_for_named_stars_when_shown() -> void:
 	var service := _service([_csv("a.csv", "1,,0,,,,,Ran,1,2,3,1,0.5,G2 V\n2,,1,,,,,,4,5,6,1,0.5,G2 V\n")])
 	var field := _field(service)
 	field.star_labels_visible = false
-	await wait_for_signal(field.catalog_applied, 10)
+	await _loaded(field.catalog_applied)
 	var labels: Node = field.star_render.get_node("star_labels")
 	assert_eq(labels.get_child_count(), 0)
 	field.star_labels_visible = true
@@ -151,7 +160,7 @@ func test_two_star_fields_share_one_catalogue_load() -> void:
 	var service := _service([_csv("a.csv", "1,,0,,,,,Ran,1,2,3,1,0.5,G2 V\n")])
 	var a := _field(service)
 	var b := _field(service)
-	await wait_for_signal(b.catalog_applied, 10)
+	await _loaded(b.catalog_applied)
 	assert_eq(a.star_render.multimesh, b.star_render.multimesh, "one MultiMesh for both")
 
 

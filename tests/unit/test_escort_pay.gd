@@ -4,8 +4,8 @@ extends GutTest
 ## 20 minutes a trip at most, from their top faction's treasury when it docks. Destroyed
 ## first: nothing.
 
+const Build := preload("res://tests/unit/build.gd")
 const SHUTTLE := &"b5:ea_shuttle_cargo"
-const STARFURY := &"b5:aurora_starfury"
 const MINUTE := 3600  # Ticks.
 
 var galaxy: Galaxy
@@ -22,24 +22,17 @@ var _tick := 0
 
 func before_each() -> void:
 	_tick = 0
-	galaxy = preload("res://Galaxy.tscn").instantiate()
-	add_child_autofree(galaxy)
+	galaxy = Build.galaxy(self)
 	ea = galaxy.factions.create("Earth Alliance", true)
 	colonies = galaxy.factions.create("Jovian Colonies", true)
 	colonies.parent_faction = ea
-	system = preload("res://systems/system_template.tscn").instantiate()
-	system.name = "Here"
-	galaxy.zones.add_system(system)
+	system = Build.system(galaxy, "Here")
 	galaxy.state.economy.ledger.open_with(Account.Owner.FACTION, ea.faction_id, 100_000)
-	station = Content.instantiate(&"b5:ea_trade_station")
-	station.ship_id = galaxy.ids.next_ship()
-	station.name = "Io"
-	system.add_station(station)
-	station.faction_id = colonies.faction_id
-	shuttle = _ship(SHUTTLE, colonies, Vector3(0, 0, 50_000))
-	var npc := shuttle.spawn_crew(Character.pilot_data("Ens Fischer", colonies.faction_id, 0, galaxy.ids.next_pilot()))
+	station = Build.station(galaxy, system, "Io", colonies)
+	shuttle = Build.ship(galaxy, system, SHUTTLE, colonies, Vector3(0, 0, 50_000))
+	var npc := Build.npc(galaxy, shuttle, "Ens Fischer")
 	run = _run_for(shuttle, npc)
-	ann = _player("Ann", ea, Vector3(1000, 0, 50_000))
+	ann = Build.player(galaxy, Build.starfury(galaxy, system, ea, Vector3(1000, 0, 50_000)), "Ann")
 	pay = galaxy.escort_pay
 
 
@@ -48,26 +41,6 @@ func _run_for(ship: Ship, npc: Character) -> Objective:
 		"anchor_ship_id": station.ship_id, "system": "Here", "craft_id": ship.ship_id,
 		"from_id": station.ship_id, "from_system": "Here", "to_id": station.ship_id, "to_system": "Here",
 		"good": &"b5:water", "units": 1, "step": CargoRun.Step.HOME, "sold": 0, "spent": 0, "earned": 0}, "Carry")
-
-
-func _ship(content_id: StringName, side: Faction, at: Vector3) -> Ship:
-	var ship: Ship = Content.instantiate(content_id)
-	ship.ship_id = galaxy.ids.next_ship()
-	system.add_ship(ship)
-	ship.faction_id = side.faction_id
-	ship.place(Transform3D(Basis(), at))
-	return ship
-
-
-func _player(who: String, side: Faction, at: Vector3, content_id := STARFURY) -> Character:
-	var players: Players = galaxy.get_node("Players")
-	players.check_player(who, "pw", multiplayer.get_unique_id())
-	var ship := _ship(content_id, side, at)
-	var c: Character = ship.spawn_crew(Character.pilot_data(who, side.faction_id,
-			multiplayer.get_unique_id(), galaxy.ids.next_pilot(), (players.get_node(who) as Player).player_id, 0))
-	if c.current_console == null:
-		ShipLaunch.helm_console(ship).occupy(c)
-	return c
 
 
 func _wait(minutes: float) -> void:
@@ -130,7 +103,7 @@ func test_a_shuttle_destroyed_pays_nothing() -> void:
 
 
 func test_two_guards_are_each_paid_in_full() -> void:
-	var bob := _player("Bob", colonies, Vector3(-1000, 0, 50_000))
+	var bob := Build.player(galaxy, Build.starfury(galaxy, system, colonies, Vector3(-1000, 0, 50_000)), "Bob")
 	_wait(2)
 	DockingPolicy.bring_aboard(station, shuttle)
 	assert_eq(_wallet(ann), 100)
@@ -138,9 +111,8 @@ func test_two_guards_are_each_paid_in_full() -> void:
 
 
 func test_two_shuttles_at_once_are_not_paid_twice() -> void:
-	var second := _ship(SHUTTLE, colonies, Vector3(3000, 0, 50_000))
-	_run_for(second, second.spawn_crew(
-			Character.pilot_data("Ens Two", colonies.faction_id, 0, galaxy.ids.next_pilot())))
+	var second := Build.ship(galaxy, system, SHUTTLE, colonies, Vector3(3000, 0, 50_000))
+	_run_for(second, Build.npc(galaxy, second, "Ens Two"))
 	_wait(4)
 	DockingPolicy.bring_aboard(station, shuttle)
 	DockingPolicy.bring_aboard(station, second)
@@ -150,10 +122,10 @@ func test_two_shuttles_at_once_are_not_paid_twice() -> void:
 func test_only_a_small_craft_of_its_side_with_a_player_at_the_helm() -> void:
 	var raiders := galaxy.factions.create("Raiders", true)
 	raiders.relations[ea.faction_id] = -10
-	var spy := _player("Rae", raiders, Vector3(0, 1000, 50_000), SHUTTLE)
+	var spy := Build.player(galaxy, Build.ship(galaxy, system, SHUTTLE, raiders, Vector3(0, 1000, 50_000)), "Rae")
 	spy.current_ship.transponder.cover_faction_id = ea.faction_id
-	var captain := _player("Cap", ea, Vector3(0, -3000, 50_000), &"b5:hyperion")
-	var away := _player("Afk", ea, Vector3(0, 2000, 50_000))
+	var captain := Build.player(galaxy, Build.ship(galaxy, system, &"b5:hyperion", ea, Vector3(0, -3000, 50_000)), "Cap")
+	var away := Build.player(galaxy, Build.starfury(galaxy, system, ea, Vector3(0, 2000, 50_000)), "Afk")
 	away.player_connected = false
 	_wait(2)
 	DockingPolicy.bring_aboard(station, shuttle)

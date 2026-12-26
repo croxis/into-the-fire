@@ -2,6 +2,7 @@ extends GutTest
 ## KnownServers: the certificate each server showed the first time this client
 ## joined it (trust on first use), and the DTLS check against it.
 const Network := preload("res://network/network.gd")
+const Ticks := preload("res://tests/unit/ticks.gd")
 
 const PATH := "user://test_known_servers.cfg"
 const DIR := "user://test_known_servers_identity"
@@ -84,14 +85,11 @@ func _connect_with(pin: X509Certificate) -> int:
 	var client := ENetMultiplayerPeer.new()
 	client.create_client("127.0.0.1", PORT)
 	Network.secure_client(client, "127.0.0.1", pin)
-	var status := client.get_connection_status()
-	for i in 300:
+	await Ticks.until_real(func() -> bool:
 		server.poll()
 		client.poll()
-		status = client.get_connection_status()
-		if status != MultiplayerPeer.CONNECTION_CONNECTING:
-			break
-		await wait_physics_frames(1)
+		return client.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTING, 5.0)
+	var status := client.get_connection_status()
 	client.close()
 	server.close()
 	return status

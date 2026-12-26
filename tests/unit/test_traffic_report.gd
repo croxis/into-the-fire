@@ -2,6 +2,7 @@ extends GutTest
 ## TrafficReport: what a machine sends and receives, every 5 s, to measure
 ## before building a replication layer.
 
+const Ticks := preload("res://tests/unit/ticks.gd")
 const PORT := 2299
 
 
@@ -38,12 +39,10 @@ func test_counts_what_was_really_sent() -> void:
 	server.create_server(PORT + 1, 2)
 	var client := ENetMultiplayerPeer.new()
 	client.create_client("127.0.0.1", PORT + 1)
-	for i in 120:
+	await Ticks.until_real(func() -> bool:
 		server.poll()
 		client.poll()
-		if client.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-			break
-		await wait_physics_frames(1)
+		return client.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED, 2.0)
 	var data := PackedByteArray()
 	data.resize(1000)
 	client.set_target_peer(1)

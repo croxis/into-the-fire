@@ -28,3 +28,18 @@ static func run(count: int, first_tick := 0, per_frame := 1) -> void:
 		if (i + 1) % per_frame == 0 or i == count - 1:
 			await tree.physics_frame
 	NetworkTime._tick = clock
+
+
+## Waits until [param done] returns true, for at most [param seconds] of real time;
+## false if it ran out. For what the simulation doesn't drive: sockets, threads, other
+## processes. tests/run.sh runs frames as fast as the machine can (--fixed-fps), so
+## there "300 frames" or GUT's wait_until(..., 5.0) can be over in a few milliseconds.
+static func until_real(done: Callable, seconds: float) -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var deadline := Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while not done.call():
+		if Time.get_ticks_msec() >= deadline:
+			return false
+		OS.delay_msec(1)  # Leaves the processor to whoever we wait for.
+		await tree.physics_frame
+	return true
