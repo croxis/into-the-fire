@@ -52,3 +52,58 @@ func test_a_players_character_is_found_in_any_zone() -> void:
 	assert_eq(galaxy.zones.player_character(3), pilot)
 	assert_has(galaxy.zones.characters_of_peer(1), pilot)
 	assert_eq(galaxy.zones.characters_of_peer(2).size(), 0)
+
+
+## Two worlds can share one scene tree (a server and a client in tests).
+func test_a_character_of_another_world_is_not_found() -> void:
+	var other: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(other)
+	var system := SystemScene.instantiate() as System
+	other.zones.add_system(system)
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	system.add_ship(carrier)
+	var pilot := carrier.spawn_crew(Character.pilot_data("Player 3", 0, 1, 3, 3))
+	assert_eq(other.zones.player_character(3), pilot)
+	assert_null(galaxy.zones.player_character(3))
+	assert_null(galaxy.zones.character_by_pilot_id(3))
+	assert_eq(galaxy.zones.characters().size(), 0)
+
+
+func test_a_character_on_its_way_out_is_not_found() -> void:
+	var system := SystemScene.instantiate() as System
+	galaxy.zones.add_system(system)
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	system.add_ship(carrier)
+	var pilot := carrier.spawn_crew(Character.pilot_data("Player 3", 0, 1, 3, 3))
+	assert_eq(galaxy.zones.character_by_pilot_id(3), pilot)
+	pilot.queue_free()
+	assert_null(galaxy.zones.player_character(3))
+	assert_null(galaxy.zones.character_by_pilot_id(3))
+
+
+## The HUD asks for the player's character about ten times a frame. It once
+## walked every node of every zone each time: 5 ms a call in the Sandbox on a
+## Steam Deck (2026-12-25). So the cost must not grow with the world.
+func test_finding_a_character_does_not_walk_the_world() -> void:
+	var system := SystemScene.instantiate() as System
+	galaxy.zones.add_system(system)
+	var carrier: Ship = Content.instantiate(&"b5:hyperion")
+	system.add_ship(carrier)
+	carrier.spawn_crew(Character.pilot_data("Player 3", 0, 1, 3, 3))
+	var before := _lookup_usec()
+	var clutter := Node.new()
+	for i in 20000:
+		clutter.add_child(Node.new())
+	system.add_child(clutter)
+	assert_lt(_lookup_usec(), maxi(before, 20) * 5, "with 20,000 more nodes in the zone (us)")
+
+
+## The quickest of a few rounds of 10 lookups that find nobody (the worst case), in us.
+func _lookup_usec() -> int:
+	var best := 1 << 62
+	for round in 5:
+		var start := Time.get_ticks_usec()
+		for i in 10:
+			galaxy.zones.player_character(99)
+		best = mini(best, Time.get_ticks_usec() - start)
+	return best

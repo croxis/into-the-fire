@@ -36,9 +36,17 @@ var health := 1.0:
 		if new_power < 0.009:
 			new_power = 0.0
 		power = new_power
+		# Helms ask every tick, mostly for what they had: the light and plume are
+		# only touched when it changes.
+		if power == _shown_power:
+			return
+		_shown_power = power
 		if has_node(^"OmniLight3D"):
 			$OmniLight3D.light_energy = power * 4.0
 		calculate_force()
+## The power its light and plume were last set for. NAN until the first time, so
+## that one counts even at zero: the scene's plume starts shown.
+var _shown_power := NAN
 var requested_power := 0.0:
 	set(new_power):
 		if new_power < 0.0:

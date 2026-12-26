@@ -99,3 +99,50 @@ func test_autobreak_stops_the_starfury_without_turning_it() -> void:
 		assert_lt(ship.linear_velocity.length(), velocity.length() * 0.5, "really braked from %s" % velocity)
 		assert_lt(most_spin, 1e-4, "spin (rad/s) while braking from %s" % velocity)
 		ship.free()
+
+
+## Counts how often any of [param ship]'s plumes is shown or hidden from now on.
+func _watch_plumes(ship: Ship) -> Array:
+	var changes := []
+	for thruster in ship.get_node("Engines").thrusters:
+		var plume: Node3D = thruster.get_node("engine_plume")
+		plume.visibility_changed.connect(func() -> void: changes.append(thruster.name))
+	return changes
+
+
+## Helms ask for thrust every tick. Each request once switched every thruster
+## off and on again, light and plume too, for every ship in the world: a tenth
+## of a tick on a Steam Deck (2026-12-25).
+func test_holding_a_throttle_leaves_the_plumes_alone() -> void:
+	var ship := _starfury(Basis())
+	var engines: Node = ship.get_node("Engines")
+	engines.request_thrust(Vector3(0, 0, -1), Vector3.ZERO)
+	var changes := _watch_plumes(ship)
+	for i in 3:
+		engines.request_thrust(Vector3(0, 0, -1), Vector3.ZERO)
+	assert_eq(changes, [])
+	assert_true(engines.main_thrusters.all(func(t: Node) -> bool: return t.power == 1.0 and t.get_node("engine_plume").visible))
+
+
+func test_plumes_and_lights_follow_the_throttle() -> void:
+	var ship := _starfury(Basis())
+	var engines: Node = ship.get_node("Engines")
+	for throttle in [0.0, 1.0, 0.5, 0.0]:  # The first request hides plumes that start shown.
+		engines.request_thrust(Vector3(0, 0, -throttle), Vector3.ZERO)
+		for t in engines.main_thrusters:
+			assert_eq(t.get_node("engine_plume").visible, throttle > 0.0, "%s at %s" % [t.name, throttle])
+			var light := t.get_node_or_null("OmniLight3D") as OmniLight3D
+			if light:
+				assert_almost_eq(light.light_energy, throttle * 4.0, 1e-4, "%s at %s" % [t.name, throttle])
+
+
+## Damage changes the plume while the throttle is held.
+func test_a_destroyed_thruster_stops_burning_at_a_held_throttle() -> void:
+	var ship := _starfury(Basis())
+	var engines: Node = ship.get_node("Engines")
+	var thruster: Node = engines.main_thrusters[0]
+	var plume: Node3D = thruster.get_node("engine_plume")
+	for step in [[1.0, true], [0.0, false], [1.0, true]]:
+		thruster.health = step[0]
+		engines.request_thrust(Vector3(0, 0, -1), Vector3.ZERO)
+		assert_eq(plume.visible, step[1], "health %s" % step[0])

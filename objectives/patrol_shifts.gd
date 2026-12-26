@@ -104,12 +104,11 @@ func status_of(c: Character) -> Dictionary:
 			"next": s.next, "hits": s.hits, "unbroken": s.unbroken, "ends_tick": s.ends_tick}
 
 
-## Every living character in the world, by pilot ID: one walk of the tree.
+## Every living character in the world, by pilot ID.
 func _characters() -> Dictionary:
 	var out := {}
-	for node in _galaxy.zones.find_children("*", "Character", true, false):
-		var c := node as Character
-		if c and not c.is_queued_for_deletion():
+	for c: Character in _galaxy.zones.characters():
+		if not c.is_queued_for_deletion():
 			out[c.pilot_id] = c
 	return out
 

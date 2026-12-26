@@ -71,6 +71,11 @@ func hyperspace() -> System:
 	return system_for_content(HYPERSPACE)
 
 
+## Every character in any zone, those about to be freed too.
+func characters() -> Array[Character]:
+	return SpawnService.characters_under(self)
+
+
 ## The living character of player [param player_id] in any zone, or null.
 func player_character(player_id: int) -> Character:
 	return SpawnService.find_player_character(self, player_id)
@@ -78,9 +83,8 @@ func player_character(player_id: int) -> Character:
 
 ## The living character with pilot ID [param pilot_id] in any zone, or null.
 func character_by_pilot_id(pilot_id: int) -> Character:
-	for node in find_children("*", "", true, false):
-		var c := node as Character
-		if c and c.pilot_id == pilot_id and not c.is_queued_for_deletion():
+	for c in characters():
+		if c.pilot_id == pilot_id and not c.is_queued_for_deletion():
 			return c
 	return null
 
@@ -89,8 +93,7 @@ func character_by_pilot_id(pilot_id: int) -> Character:
 ## stays in the world while its player is away).
 func characters_of_peer(peer: int) -> Array[Character]:
 	var out: Array[Character] = []
-	for node in find_children("*", "", true, false):
-		var c := node as Character
-		if c and c.is_player() and c.multiplayer_id == peer:
+	for c in characters():
+		if c.is_player() and c.multiplayer_id == peer:
 			out.append(c)
 	return out

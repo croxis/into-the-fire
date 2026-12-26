@@ -1,6 +1,10 @@
 class_name Character
 extends Node
 
+## Every character in the tree is in this group: Zones.characters looks them up
+## here instead of walking every node of the world.
+const GROUP := &"characters"
+
 # This getter setter chain is attempting to automagically assign the player the correct resource for
 # network clients
 ## 0 (FactionRegistry.NO_FACTION) means no faction. Change membership with
@@ -298,6 +302,7 @@ func _resolve_seat() -> void:
 
 
 func _enter_tree() -> void:
+	add_to_group(GROUP)
 	_register_pilot()
 	_resolve_seat.call_deferred()  # The console may enter the tree after us.
 	NetworkTime.before_tick_loop.connect(_read_input)

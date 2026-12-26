@@ -100,11 +100,23 @@ static func resolve_spawn_point(points: Dictionary, system_name: String, spawner
 ## The living character of player [param player_id] anywhere under
 ## [param systems], or null. A player has at most one.
 static func find_player_character(systems: Node, player_id: int) -> Character:
-	for node in systems.find_children("*", "", true, false):
-		var c := node as Character
-		if c and c._player_pilot_id == player_id and not c.is_queued_for_deletion():
+	for c in characters_under(systems):
+		if c._player_pilot_id == player_id and not c.is_queued_for_deletion():
 			return c
 	return null
+
+
+## Every character under [param systems], in tree order, those about to be freed
+## too. By group, not a walk of the tree: a Sandbox has thousands of nodes and
+## the HUD asks for its player's character many times a frame.
+static func characters_under(systems: Node) -> Array[Character]:
+	var out: Array[Character] = []
+	if not systems.is_inside_tree():
+		return out
+	for c: Character in systems.get_tree().get_nodes_in_group(Character.GROUP):
+		if systems.is_ancestor_of(c):  # Another world can share the tree (tests).
+			out.append(c)
+	return out
 
 
 ## Server: where [param faction]'s players can spawn, as names a client can be
