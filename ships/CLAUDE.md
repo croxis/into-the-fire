@@ -21,6 +21,13 @@ emissions, size and detection maths for fog of war, `network/CLAUDE.md`). The re
 - `docks/`: docking and deck control. `hangars/`: stored ships, their upkeep, launch (`ship_launch.gd`: server, a
   player launching from a carrier, `request_launch`) and sale.
 
+## Shared textures
+
+`shared_textures/` holds the textures that more than one model uses. Their `.glb` files name them by a relative
+`uri`; Godot loads those as they are. An image embedded in a `.glb` is extracted again beside it at every import
+(`gltf/embedded_image_handling=1`), so a new or re-exported model with embedded copies brings the copies back:
+point its images at `shared_textures/` before adding it.
+
 ## Health
 
 `Ship.health` starts at the scene's `max_health` (set in `_ready`; a client's spawn carries the server's).

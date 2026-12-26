@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://dxsaeqhj4cv48" path="res://ships/raiders/carrier/ra_carrier.glb" id="2_v3d3q"]
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_rc18h"]
 
-[ext_resource type="Texture2D" path="res://ships/raiders/carrier/ra_carrier_ea_plates_red_light.png" id="4_walls"]
+[ext_resource type="Texture2D" path="res://ships/shared_textures/ea_plates_red_light.png" id="4_walls"]
 [ext_resource type="Script" uid="uid://cxlmehy0n2s54" path="res://ships/earth alliance/hyperion/spawner.gd" id="5_spawner"]
 [ext_resource type="Script" uid="uid://dd2r64u2pov0l" path="res://ship_systems/sensors/sensor.gd" id="6_sensor"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="7_bridge"]
