@@ -55,7 +55,8 @@ machines; nothing on the server path may depend on rendering.
 
 ## Code map
 
-- `entry.gd`: boot and run-mode dispatch, owns `network` and `Galaxy`. `boot/`: `LaunchOptions`.
+- `entry.gd`: boot and run-mode dispatch, owns `network` and `Galaxy`. `boot/`: `LaunchOptions`,
+  `TestPlayerRun` (what `--testplayer` does by itself: `--launch`, `--gun`, ...).
 - `content/`: `ContentRegistry` and the `Content` autoload. Game code asks for content by ID
   (`Content.instantiate(&"b5:aurora_starfury")`), never by `res://` path; IDs are in manifests such as
   `content/babylon5.cfg`.

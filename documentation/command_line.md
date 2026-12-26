@@ -1,7 +1,8 @@
 # Command-line flags
 
 The game reads its run mode from the command line. `boot/launch_options.gd` (`LaunchOptions`) parses
-the flags, and `entry.gd` starts the matching mode. Parsing uses no nodes, so
+the flags, and `entry.gd` starts the matching mode. What a test player does by itself (`--launch`, `--gun`
+and the flags that add to them) is in `boot/test_player_run.gd` (`TestPlayerRun`). Parsing uses no nodes, so
 `tests/unit/test_launch_options.gd` can test it.
 
 In the examples, `$GODOT` is the custom engine binary (see [testing.md](testing.md)). When running from
