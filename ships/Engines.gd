@@ -7,6 +7,10 @@ var left_lateral_thrusters: Array[Node]
 var right_lateral_thrusters: Array[Node]
 var dorsal_thrusters: Array[Node]
 var ventral_thrusters: Array[Node]
+## The thrusters fired to turn the ship: about its x, y and z axes, the positive
+## way then the negative way for each. Looked up when a turn is asked for, then kept
+## until a thruster says it changed (_turning_thrusters).
+var _turning: Array[Array] = []
 var thruster_vector_matrix: Array[Array]
 var thruster_control_vector: Array[float]
 var thruster_control_vectors: Array[Array]
@@ -47,7 +51,31 @@ func calculate_thrusters():
 	right_lateral_thrusters = thrusters.filter(func(thruster): return thruster.transform.basis.z.normalized().dot(transform.basis.x.normalized()) < -0.9)
 	
 	for thruster in thrusters:
+		if not thruster.turning_changed.is_connected(_forget_turning):
+			thruster.turning_changed.connect(_forget_turning)
 		thruster.calculate_vectors()
+	_forget_turning()
+
+
+func _forget_turning() -> void:
+	_turning = []
+
+
+## [member _turning], worked out if need be: a thruster that steers counts for each
+## way over 0.4 of its torque goes.
+func _turning_thrusters() -> Array[Array]:
+	if _turning.is_empty():
+		_turning = [[], [], [], [], [], []]
+		for thruster in thrusters:
+			if not thruster.steers:  # Main engines that would push it along too.
+				continue
+			var turns: Vector3 = thruster.max_torque_vector.normalized()
+			for axis in 3:
+				if turns[axis] > 0.4:
+					_turning[axis * 2].append(thruster)
+				elif turns[axis] < -0.4:
+					_turning[axis * 2 + 1].append(thruster)
+	return _turning
 
 
 ## Whether any of its thrusters still works (ConsoleCapability.is_available).
@@ -124,26 +152,20 @@ func request_thrust(linear_throttle: Vector3, rotation_throttle: Vector3):
 		for thruster in right_lateral_thrusters:
 			thruster.requested_power = -linear_throttle.x
 	
-	for thruster in thrusters:
-		if not thruster.steers:  # Main engines that would push it along too.
-			continue
-		var turns: Vector3 = thruster.max_torque_vector.normalized()
-		if rotation_throttle.x > 0 && turns.x > 0.4:
-			thruster.requested_power = abs(rotation_throttle.x)
-		elif rotation_throttle.x < 0 && turns.x < -0.4:
-			thruster.requested_power = abs(rotation_throttle.x)
-		if rotation_throttle.y < 0 && turns.y < -0.4:
-			thruster.requested_power = abs(rotation_throttle.y)
-		elif rotation_throttle.y > 0 && turns.y > 0.4:
-			thruster.requested_power = abs(rotation_throttle.y)
-		if rotation_throttle.z > 0 && turns.z > 0.4:
-			thruster.requested_power = abs(rotation_throttle.z)
-		elif rotation_throttle.z < 0 && turns.z < -0.4:
-			thruster.requested_power = abs(rotation_throttle.z)
+	# A thruster asked twice keeps the higher request (Thruster.requested_power).
+	if rotation_throttle != Vector3.ZERO:
+		var turning := _turning_thrusters()
+		for axis in 3:
+			var turn := rotation_throttle[axis]
+			if turn != 0.0:
+				for thruster in turning[axis * 2 if turn > 0.0 else axis * 2 + 1]:
+					thruster.requested_power = absf(turn)
 	
 	for thruster in thrusters:
-		thruster.power = thruster.requested_power
-		thruster.requested_power = 0
+		var asked: float = thruster.requested_power
+		thruster.power = asked
+		if asked != 0.0:
+			thruster.requested_power = 0
 
 
 # One of these days I'll properly simulate the thrusters

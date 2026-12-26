@@ -136,3 +136,59 @@ func test_a_synced_seat_tells_a_client_where_it_sits() -> void:
 func test_seats_are_replicated() -> void:
 	var config: SceneReplicationConfig = (CharacterScene.instantiate() as Node).get_node("CharacterSync").replication_config
 	assert_true(config.has_property(NodePath(".:seat")))
+
+
+# Its capabilities are remembered (every ship asks for them each tick, 2026-12-26)
+# and looked up again when its children change.
+
+## Notes what its console says it has as it is added.
+class Curious:
+	extends ConsoleCapability
+	var seen_entering: Array = []
+	var seen_ready: Array = []
+
+	func _enter_tree() -> void:
+		seen_entering = Array(get_parent().capabilities)
+
+	func _ready() -> void:
+		seen_ready = Array(get_parent().capabilities)
+
+
+func test_capabilities_follow_its_children() -> void:
+	var console := _console()
+	var helm: ConsoleCapability = console.get_node("Helm")
+	assert_eq(console.capabilities, [helm])
+	var command := CommandCapability.new()
+	console.add_child(command)
+	assert_eq(console.capabilities, [helm, command], "added")
+	console.move_child(command, 0)
+	assert_eq(console.capabilities, [command, helm], "in scene order")
+	console.remove_child(command)
+	assert_eq(console.capabilities, [helm], "removed")
+	assert_null(console.get_capability(CommandCapability))
+	var weapons := WeaponsCapability.new()
+	helm.replace_by(weapons)
+	assert_eq(console.capabilities, [weapons], "one for another")
+	helm.free()
+	weapons.free()
+	assert_eq(console.capabilities, [], "freed")
+	console.add_child(command)
+	assert_eq(console.capabilities, [command], "back again")
+
+
+func test_a_capability_finds_itself_as_it_is_added() -> void:
+	var console := _console()
+	var helm: ConsoleCapability = console.get_node("Helm")
+	assert_eq(console.capabilities, [helm])
+	var curious := Curious.new()
+	console.add_child(curious)
+	assert_eq(curious.seen_entering, [helm, curious])
+	assert_eq(curious.seen_ready, [helm, curious])
+
+
+func test_nobody_can_change_a_consoles_capabilities_by_accident() -> void:
+	var console := _console()
+	assert_true(console.capabilities.is_read_only())
+	var before := console.capabilities
+	console.add_child(CommandCapability.new())
+	assert_eq(before.size(), 1, "a list someone is going through stays as it was")

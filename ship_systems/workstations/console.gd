@@ -46,13 +46,34 @@ var occupant: Character:
 	get:
 		return occupants[0] if not occupants.is_empty() else null
 
+## Its children that are capabilities, in scene order. Read-only, and kept until its
+## children change: every ship asks several times a tick.
 var capabilities: Array[ConsoleCapability]:
 	get():
-		var c: Array[ConsoleCapability] = []
-		for child in get_children():
-			if child is ConsoleCapability:
-				c.append(child as ConsoleCapability)
-		return c
+		# The count too: a child being added runs its _enter_tree and _ready before
+		# child_order_changed is emitted, and may ask for itself.
+		if _children_changed or get_child_count() != _children_seen:
+			_find_capabilities()
+		return _capabilities
+var _capabilities: Array[ConsoleCapability] = []
+var _children_changed := true
+var _children_seen := 0
+
+
+func _init() -> void:
+	child_order_changed.connect(func() -> void: _children_changed = true)  # Added, removed or moved.
+
+
+## A new list each time, so whoever is going through the last one can finish.
+func _find_capabilities() -> void:
+	var found: Array[ConsoleCapability] = []
+	for child in get_children():
+		if child is ConsoleCapability:
+			found.append(child as ConsoleCapability)
+	found.make_read_only()
+	_capabilities = found
+	_children_seen = get_child_count()
+	_children_changed = false
 
 
 func _find_camera() -> Camera3D:

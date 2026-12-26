@@ -38,6 +38,11 @@ var _active := false
 var _basis := Basis.IDENTITY
 var _ephemeris_cache: Ephemeris  # Its system's, found once when it starts.
 var _hull: Array[PhysicsBody3D] = []  # Its hull bodies, kinematic while it rides.
+# velocity_at's last question and answer: many ships ask a station's in one tick.
+# By the exact (fractional) tick, so a client's eased clock offset counts.
+var _velocity_tick := NAN
+var _velocity_body: StringName
+var _velocity := Vector3.ZERO
 ## Tests: the client clock to place it by, instead of its Galaxy's.
 var prediction_clock_override: PredictionClock
 
@@ -54,6 +59,7 @@ func _exit_tree() -> void:
 	if NetworkTime.on_tick.is_connected(_on_tick):
 		NetworkTime.on_tick.disconnect(_on_tick)
 	_active = false  # Out of its system: no rails until it starts again.
+	_velocity_tick = NAN
 	_ephemeris_cache = null
 
 
@@ -102,8 +108,17 @@ func transform_after(tick: float) -> Transform3D:
 
 ## Its body's velocity at the start of server tick [param tick], in m/s.
 func velocity_at(tick: float) -> Vector3:
+	if tick == _velocity_tick and body_id == _velocity_body:
+		return _velocity
 	var ephemeris := _ephemeris()
-	return ephemeris.velocity_of(body_id, System.seconds_at(tick)) if ephemeris else Vector3.ZERO
+	if ephemeris == null:
+		return Vector3.ZERO
+	var velocity_then := ephemeris.velocity_of(body_id, System.seconds_at(tick))
+	if _active:  # Its system is settled (_ephemeris_cache).
+		_velocity_tick = tick
+		_velocity_body = body_id
+		_velocity = velocity_then
+	return velocity_then
 
 
 ## Its velocity now (this machine's tick, ahead as our own ship is on a client).

@@ -6,6 +6,8 @@ extends Control
 @onready var font:Font = Control.new().get_theme_font('font')
 var current_velocity:int = 0:
 	set(velocity):
+		if velocity == current_velocity:
+			return
 		current_velocity = velocity
 		#trigger redraw
 		queue_redraw()
@@ -22,17 +24,34 @@ var current_velocity:int = 0:
 @export var display_scale := 1.0
 
 	
+## The speeds that get a line, in the order they are drawn, and how far along the
+## bar each is. Steps only through multiples of the two steps, not every speed.
+func marks() -> Dictionary[int, float]:
+	var out: Dictionary[int, float] = {}
+	var each: float = size.x / (displayAbove + displayBelow)
+	var first: int = current_velocity - displayBelow
+	var end: int = current_velocity + displayAbove
+	var step := _common_step(displayStepText, displayStepSmallLines)
+	for velocity in range(first + posmod(-first, step), end, step):
+		if velocity % displayStepText == 0 or velocity % displayStepSmallLines == 0:
+			out[velocity] = (velocity - first + 1) * each
+	return out
+
+
+## The largest step that lands on every multiple of both.
+static func _common_step(a: int, b: int) -> int:
+	while b != 0:
+		var rest := a % b
+		a = b
+		b = rest
+	return absi(a)
+
+
 func _draw():
 	var localRect = Rect2(Vector2(0, 0), size)
 	if draw_outline:
 		draw_rect(localRect, Color.GREEN, false, 2.0)
 	
-	#scale display range to control size
-	var totalRange = displayAbove + displayBelow
-	#var height = localRect.size.y
-	var width = localRect.size.x
-	var altScale = width/totalRange
-
 	#outline	
 	var lineHeight = font.get_height() * display_scale
 	var cursorPosition = Vector2(localRect.position.x, 0)
@@ -49,8 +68,9 @@ func _draw():
 	
 	_text(Vector2(self.size.x/2 - label_size.x/2, 34 + lineHeight),  str(current_velocity) + " m/s")
 	
-	for velocity in range(  current_velocity - displayBelow, current_velocity + displayAbove, 1 ):
-		cursorPosition.x += altScale 
+	var places := marks()
+	for velocity in places:
+		cursorPosition.x = places[velocity]
 		
 		if velocity % displayStepText == 0:
 			#altitude Number

@@ -4,14 +4,24 @@ extends Node3D
 ## The plume's colour before a thruster picks its own (the shader's default).
 const DEFAULT_COLOR := Color(0.0, 0.714, 1.0)
 
+## Emitted when which way it turns the ship, or whether it does, may have changed:
+## Engines works out again which thrusters to fire for a turn.
+signal turning_changed
+
 var max_force_vector: Vector3
-var max_torque_vector: Vector3
+var max_torque_vector: Vector3:
+	set(new_torque):
+		max_torque_vector = new_torque
+		turning_changed.emit()
 # In newtons...
 @export var max_force := 0.0
 ## Whether it fires to turn the ship (Engines.request_thrust). Off for engines
 ## that can only turn it by pushing it along too (the Raider fighter's main and
 ## forward engines): its cold jets turn it in pairs that cancel, without drift.
-@export var steers := true
+@export var steers := true:
+	set(new_steers):
+		steers = new_steers
+		turning_changed.emit()
 ## A gyroscope holds the ship steady against this thruster's torque: it pushes
 ## the ship along its line but never turns it, wherever the model puts it (a
 ## freighter's engine sits 10 m off its centre of mass). For engines that can't

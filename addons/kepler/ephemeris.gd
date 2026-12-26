@@ -31,6 +31,12 @@ var _accelerations: Dictionary[StringName, Vector3] = {}
 var _other_time := NAN
 var _other_states: Dictionary[StringName, Kepler.State] = {}
 var _other_accelerations: Dictionary[StringName, Vector3] = {}
+# soi_body_at's last question and answer: a ship asks twice a tick from the same
+# place, for its reference body and for gravity. Only for exactly the same place
+# and time, so a replay's other places and ticks are worked out as ever.
+var _soi_position := Vector3.ZERO
+var _soi_time := NAN
+var _soi_body: StringName
 
 
 func _init(p_system: CelestialSystem) -> void:
@@ -137,6 +143,8 @@ func soi_radius_of(id: StringName) -> float:
 func soi_body_at(position: Vector3, t: float) -> StringName:
 	if not valid:
 		return &""
+	if t == _soi_time and position == _soi_position:
+		return _soi_body
 	var current := _root
 	while true:
 		var inside: CelestialBody = null
@@ -149,7 +157,10 @@ func soi_body_at(position: Vector3, t: float) -> StringName:
 		if inside == null:
 			break
 		current = inside
-	return current.id
+	_soi_position = position
+	_soi_time = t
+	_soi_body = current.id
+	return _soi_body
 
 
 ## The body whose velocity "stopped" means at [param position]: a body

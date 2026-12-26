@@ -24,7 +24,8 @@ static func thrust_now(ship: Node3D) -> float:
 		return 0.0
 	var total := 0.0
 	for thruster in ship.get_node("Engines").thrusters:
-		total += (thruster.force_vector as Vector3).length()
+		if thruster.power != 0.0:
+			total += (thruster.force_vector as Vector3).length()
 	return total
 
 

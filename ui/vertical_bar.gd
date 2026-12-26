@@ -6,6 +6,8 @@ extends Control
 @onready var font:Font = Control.new().get_theme_font('font')
 var current_velocity:int = 0:
 	set(velocity):
+		if velocity == current_velocity:
+			return
 		current_velocity = velocity
 		#trigger redraw
 		queue_redraw()
@@ -26,16 +28,34 @@ var current_velocity:int = 0:
 @export var text_down := Vector2.DOWN
 
 
+## The speeds that get a line, in the order they are drawn, and how far along the
+## bar each is. Steps only through multiples of the two steps, not every speed.
+func marks() -> Dictionary[int, float]:
+	var out: Dictionary[int, float] = {}
+	var each: float = size.y / (displayAbove + displayBelow)
+	var top: int = current_velocity + displayAbove
+	var bottom: int = current_velocity - displayBelow
+	var step := _common_step(displayStepText, displayStepSmallLines)
+	for velocity in range(top - posmod(top, step), bottom, -step):
+		if velocity % displayStepText == 0 or velocity % displayStepSmallLines == 0:
+			out[velocity] = (top - velocity + 1) * each
+	return out
+
+
+## The largest step that lands on every multiple of both.
+static func _common_step(a: int, b: int) -> int:
+	while b != 0:
+		var rest := a % b
+		a = b
+		b = rest
+	return absi(a)
+
+
 func _draw():
 	var localRect = Rect2(Vector2(0, 0), size)
 	if draw_outline:
 		draw_rect(localRect, Color.GREEN, false, 2.0)
 	
-	#scale display range to control size
-	var totalRange = displayAbove + displayBelow
-	var height = localRect.size.y
-	var altScale = height/totalRange 
-
 	var lineHeight = font.get_height(font_size) * display_scale * text_down.y
 	var cursorPosition = Vector2(localRect.position.x, 0)
 	if right_justify:
@@ -50,9 +70,10 @@ func _draw():
 		_text(Vector2(localRect.end.x - 50 - width, size.y/2 + lineHeight/4), readout)
 	
 	
-	for velocity in range(current_velocity + displayAbove, current_velocity - displayBelow, -1 ):
+	var places := marks()
+	for velocity in places:
 		
-		cursorPosition.y += altScale 
+		cursorPosition.y = places[velocity]
 		
 		if not right_justify:
 			if velocity % displayStepText == 0:

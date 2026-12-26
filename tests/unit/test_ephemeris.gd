@@ -182,3 +182,40 @@ func test_an_invalid_system_answers_safely_instead_of_crashing() -> void:
 	assert_eq(broken.position_of(&"a", 10.0), Vector3.ZERO)
 	assert_eq(broken.gravity_at(Vector3.ONE, 10.0), Vector3.ZERO)
 	assert_eq(broken.soi_body_at(Vector3.ONE, 10.0), &"")
+
+
+# soi_body_at remembers its last answer: a ship asks twice a tick from the same
+# place, for "stopped" and for gravity (2026-12-26).
+
+## One ephemeris is asked in the order ships ask, repeats included; a new one,
+## with nothing remembered, says what each answer should have been.
+func test_asking_again_gives_what_a_fresh_ephemeris_would() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 26
+	var wrong := 0
+	var bodies := {}
+	for i in 1500:
+		var t: float = [0.0, 1.0 / 60.0, 2 * HOUR, 9 * HOUR][rng.randi_range(0, 3)]
+		var near: StringName = [&"epsilon_iii", &"moon", &"babylon_5"][rng.randi_range(0, 2)]
+		var direction := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+		# From beside it to well outside every reach.
+		var place := ephemeris.position_of(near, t) + direction * pow(10.0, rng.randf_range(3.0, 11.0))
+		for time: float in [t, t + 1.0 / 60.0, t]:  # A replay asks for other ticks in between.
+			var fresh := Ephemeris.new(system)
+			var body := fresh.soi_body_at(place, time)
+			bodies[body] = true
+			if ephemeris.reference_body_at(place, time) != fresh.reference_body_at(place, time) \
+					or ephemeris.gravity_at(place, time) != fresh.gravity_at(place, time) \
+					or ephemeris.soi_body_at(place, time) != body \
+					or ephemeris.gravity_at(place, time) != fresh.gravity_at(place, time):
+				wrong += 1
+	assert_eq(wrong, 0, "answers that differ")
+	assert_eq(bodies.size(), 3, "places in every body's reach were tried")
+
+
+func test_the_same_place_at_another_time_is_another_question() -> void:
+	var place := ephemeris.position_of(&"moon", 0.0) + Vector3(2.0e6, 0, 0)
+	assert_eq(ephemeris.soi_body_at(place, 0.0), &"moon")
+	assert_eq(ephemeris.soi_body_at(place, 5 * HOUR), &"epsilon_iii", "the moon has moved on")
+	assert_eq(ephemeris.soi_body_at(place, 0.0), &"moon")
+	assert_eq(ephemeris.soi_body_at(place + Vector3(1.0e9, 0, 0), 0.0), &"epsilon_eridani")

@@ -32,6 +32,10 @@ var ids: WorldIds
 var world: WeakRef
 
 var _objectives := {}  # id -> Objective, in creation order; only those not over.
+# Pilot ID -> their claimed_by list, kept until any claim changes or an objective
+# comes or goes. Everything that does so is in this class and calls _claims_changed
+# before it tells anyone: change an Objective's claims nowhere else.
+var _claimed := {}
 var _contracts := {}  # Server: the goods contracts among them; markets ask each network frame.
 
 
@@ -129,6 +133,7 @@ func contracts_for(station_id: int, good_id: StringName) -> Array[Objective]:
 func apply(data: Dictionary) -> void:
 	var o := Objective.from_data(data)
 	_objectives[o.id] = o
+	_claims_changed()
 	changed.emit(o)
 
 
@@ -136,6 +141,7 @@ func apply(data: Dictionary) -> void:
 ## concerns this player).
 func forget(id: int) -> void:
 	_objectives.erase(id)
+	_claims_changed()
 
 
 ## Every objective on the board (none over), in creation order: for a save.
@@ -183,6 +189,7 @@ func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegi
 	if o.open_slots() == 0:
 		return "no slot left"
 	o.claims.append(pilot_id)
+	_claims_changed()
 	_update_state(o)
 	changed.emit(o)
 	return ""
@@ -195,6 +202,7 @@ func release(id: int, pilot_id: int) -> void:
 	if o == null or not pilot_id in o.claims:
 		return
 	o.claims.erase(pilot_id)
+	_claims_changed()
 	_update_state(o)
 	changed.emit(o)
 
@@ -260,9 +268,16 @@ func assigned_to(pilot_id: int) -> Array[Objective]:
 				and not o.is_closed())
 
 
-## The objectives [param pilot_id] has claimed that are not over.
+## The objectives [param pilot_id] has claimed that are not over, oldest first. The
+## list is the caller's own.
 func claimed_by(pilot_id: int) -> Array[Objective]:
-	return _where(func(o: Objective) -> bool: return pilot_id in o.claims and not o.is_closed())
+	if not _claimed.has(pilot_id):
+		_claimed[pilot_id] = _where(func(o: Objective) -> bool: return pilot_id in o.claims and not o.is_closed())
+	return (_claimed[pilot_id] as Array[Objective]).duplicate()
+
+
+func _claims_changed() -> void:
+	_claimed.clear()
 
 
 ## The objectives [param issuer_id] issued that are not over.
@@ -286,6 +301,7 @@ func _add(o: Objective) -> Objective:
 	_objectives[o.id] = o
 	if o.is_contract():
 		_contracts[o.id] = o
+	_claims_changed()
 	changed.emit(o)
 	return o
 
@@ -300,6 +316,7 @@ func _close(id: int, state: Objective.State) -> void:
 	o.state = state
 	_objectives.erase(id)
 	_contracts.erase(id)
+	_claims_changed()
 	if o.reward > 0:
 		_settle(o)
 	changed.emit(o)

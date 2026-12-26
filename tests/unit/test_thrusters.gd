@@ -146,3 +146,118 @@ func test_a_destroyed_thruster_stops_burning_at_a_held_throttle() -> void:
 		thruster.health = step[0]
 		engines.request_thrust(Vector3(0, 0, -1), Vector3.ZERO)
 		assert_eq(plume.visible, step[1], "health %s" % step[0])
+
+
+# Cheaper ticks, same flight (2026-12-26). Engines remembers which thrusters turn
+# the ship each way, and sums skip thrusters that are off. These work every answer
+# out the long way, as it was before, and ask for the same to the last bit: the
+# server and the pilot's prediction must agree.
+
+## The power each thruster must end up with, asking each one in turn.
+func _powers_the_long_way(engines: Node, linear: Vector3, rotation: Vector3) -> Array[float]:
+	var out: Array[float] = []
+	for t in engines.thrusters:
+		var asked := 0.0
+		for group: Array in [
+				[engines.reverse_thrusters, linear.z], [engines.main_thrusters, -linear.z],
+				[engines.ventral_thrusters, linear.y], [engines.dorsal_thrusters, -linear.y],
+				[engines.left_lateral_thrusters, linear.x], [engines.right_lateral_thrusters, -linear.x]]:
+			if t in group[0]:
+				asked = maxf(asked, group[1])
+		var turns: Vector3 = t.max_torque_vector.normalized()
+		for axis in 3:
+			if t.steers and ((rotation[axis] > 0 and turns[axis] > 0.4) or (rotation[axis] < 0 and turns[axis] < -0.4)):
+				asked = maxf(asked, absf(rotation[axis]))
+		out.append(asked if asked >= 0.009 else 0.0)  # Thruster.power's own floor.
+	return out
+
+
+## [force, torque, newtons burnt], every thruster counted, firing or not.
+func _push_the_long_way(ship: Ship, centre: Vector3, basis: Basis) -> Array:
+	var engines: Node3D = ship.get_node("Engines")
+	var force := Vector3.ZERO
+	var torque := Vector3.ZERO
+	var burnt := 0.0
+	for t in engines.thrusters:
+		var f: Vector3 = basis * t.force_vector
+		force += f
+		burnt += (t.force_vector as Vector3).length()
+		if not t.trimmed:
+			torque += (basis * (engines.transform * t.position) - centre).cross(f)
+	return [force, torque, burnt]
+
+
+## Every throttle on or off each way, alone and together, then some in between.
+func _throttles() -> Array:
+	var out := []
+	var each := []
+	for x in [-1.0, 0.0, 1.0]:
+		for y in [-1.0, 0.0, 1.0]:
+			for z in [-1.0, 0.0, 1.0]:
+				each.append(Vector3(x, y, z))
+	for linear: Vector3 in each:
+		for rotation: Vector3 in each:
+			out.append([linear, rotation * 0.6])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 26
+	for i in 200:
+		var v: Array[float] = []
+		for n in 6:
+			v.append(rng.randf_range(-1.0, 1.0) * [1.0, 0.02, 0.0][rng.randi_range(0, 2)])  # 0.02: about the floor.
+		out.append([Vector3(v[0], v[1], v[2]), Vector3(v[3], v[4], v[5])])
+	return out
+
+
+## How many of [param throttles] give [param ship] anything but the long way's answer.
+func _differences(ship: Ship, throttles: Array) -> int:
+	var engines: Node = ship.get_node("Engines")
+	var basis := ship.global_basis
+	var centre := basis * ship.center_of_mass
+	var wrong := 0
+	for t: Array in throttles:
+		var wanted := _powers_the_long_way(engines, t[0], t[1])
+		engines.request_thrust(t[0], t[1])
+		var got: Array[float] = []
+		got.assign(engines.thrusters.map(func(n: Node) -> float: return n.power))
+		var push := _push_the_long_way(ship, centre, basis)
+		var flown := ship.thrust(centre, basis)
+		if got != wanted or flown[0] != push[0] or flown[1] != push[1] or ShipSensors.thrust_now(ship) != push[2]:
+			wrong += 1
+	return wrong
+
+
+func test_every_ship_gets_the_same_thrust_to_the_last_bit() -> void:
+	var throttles := _throttles()
+	var flown := 0
+	for id in Content.registry.ids(&"ship"):
+		var ship: Ship = Content.instantiate(id)
+		if not ship.has_node("Engines") or ship.is_station:
+			ship.free()
+			continue
+		ship.transform = Transform3D(Basis.from_euler(Vector3(0.7, -2.1, 0.4)), Vector3(0, 0, 5000.0 * flown))
+		system.add_ship(ship)
+		assert_gt(ship.get_node("Engines").thrusters.size(), 0, id)
+		assert_eq(_differences(ship, throttles), 0, "%s: throttles that differ" % id)
+		ship.get_node("Engines").thrusters[0].health = 0.37  # Damaged.
+		assert_eq(_differences(ship, throttles.slice(0, 100)), 0, "%s damaged" % id)
+		flown += 1
+	assert_gt(flown, 4, "every flying type was tried")
+
+
+func test_a_thruster_that_changes_turns_the_ship_its_new_way() -> void:
+	var ship := _starfury(Basis())
+	var throttles := _throttles()
+	assert_eq(_differences(ship, throttles.slice(0, 100)), 0)
+	var side: Node = ship.get_node("Engines").thrusters.filter(func(t: Node) -> bool:
+			return absf(t.max_torque_vector.normalized().y) > 0.4)[0]
+	side.max_torque_vector = -side.max_torque_vector
+	assert_eq(_differences(ship, throttles), 0, "turning the other way")
+	side.steers = false
+	assert_eq(_differences(ship, throttles), 0, "no longer steering")
+	side.steers = true
+	side.position.x = -side.position.x
+	side.calculate_vectors()
+	assert_eq(_differences(ship, throttles), 0, "moved")
+	side.trimmed = true
+	side.calculate_vectors()
+	assert_eq(_differences(ship, throttles), 0, "trimmed")

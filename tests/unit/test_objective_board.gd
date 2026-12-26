@@ -186,3 +186,79 @@ func test_a_new_id_counter_reaches_the_board() -> void:
 	var state := WorldState.new()
 	state.ids = WorldIds.new()
 	assert_eq(state.objectives.ids, state.ids)
+
+
+# What a pilot has claimed is remembered between changes: NPCs ask every tick
+# (2026-12-26).
+
+## Compares claimed_by with a look through every objective on the board.
+func _assert_claims_right(of: ObjectiveBoard, when: String) -> void:
+	for pilot in [ALPHA_1, ALPHA_2, ALPHA_3, NARN_PILOT]:
+		var held := of.all().filter(func(o: Objective) -> bool: return pilot in o.claims and not o.is_closed())
+		assert_eq(of.claimed_by(pilot), held, "%s: pilot %d" % [when, pilot])
+
+
+func test_what_a_pilot_has_claimed_is_right_after_every_change() -> void:
+	_assert_claims_right(board, "empty")
+	var first := _patrol(3)
+	var second := _patrol(3)
+	var third := _patrol(3)
+	_assert_claims_right(board, "posted")
+	board.claim(third.id, ALPHA_1, aircrew, registry)
+	_assert_claims_right(board, "claimed")
+	board.claim(first.id, ALPHA_1, aircrew, registry)
+	board.claim(second.id, ALPHA_1, aircrew, registry)
+	board.claim(second.id, ALPHA_2, aircrew, registry)
+	assert_eq(board.claimed_by(ALPHA_1), [first, second, third], "oldest first, not as claimed")
+	_assert_claims_right(board, "more claimed")
+	board.release(first.id, ALPHA_1)
+	_assert_claims_right(board, "released")
+	board.set_slots(second.id, 5)
+	board.set_params(second.id, {"seen": 1})
+	_assert_claims_right(board, "changed")
+	board.complete(second.id)
+	_assert_claims_right(board, "completed")
+	board.cancel(third.id)
+	_assert_claims_right(board, "cancelled")
+	first.expires_tick = 10
+	board.claim(first.id, ALPHA_3, aircrew, registry)
+	_assert_claims_right(board, "claimed again")
+	board.expire(10)
+	_assert_claims_right(board, "expired")
+	assert_eq(board.size(), 0)
+
+
+## Those told of a change ask who holds what at once.
+func test_claims_are_right_as_a_change_is_told() -> void:
+	board.changed.connect(func(o: Objective) -> void: _assert_claims_right(board, "told of %s" % o))
+	var patrol := _patrol(2)
+	board.claim(patrol.id, ALPHA_1, aircrew, registry)
+	board.release(patrol.id, ALPHA_1)
+	board.claim(patrol.id, ALPHA_2, aircrew, registry)
+	board.complete(patrol.id)
+
+
+func test_claims_are_right_on_a_loaded_board_and_a_clients_mirror() -> void:
+	var patrol := _patrol(3)
+	board.claim(patrol.id, ALPHA_1, aircrew, registry)
+	var loaded := ObjectiveBoard.restored(WorldIds.new(), [Objective.from_data(patrol.to_data())])
+	assert_eq(loaded.claimed_by(ALPHA_1).size(), 1)
+	_assert_claims_right(loaded, "loaded")
+	var mirror := ObjectiveBoard.new(WorldIds.new())
+	_assert_claims_right(mirror, "empty")
+	mirror.apply(patrol.to_data())
+	assert_eq(mirror.claimed_by(ALPHA_1).size(), 1)
+	_assert_claims_right(mirror, "sent")
+	board.release(patrol.id, ALPHA_1)
+	board.claim(patrol.id, ALPHA_2, aircrew, registry)
+	mirror.apply(patrol.to_data())
+	_assert_claims_right(mirror, "sent again")
+	mirror.forget(patrol.id)
+	_assert_claims_right(mirror, "forgotten")
+
+
+func test_changing_the_list_you_were_given_changes_nothing_else() -> void:
+	var patrol := _patrol(3)
+	board.claim(patrol.id, ALPHA_1, aircrew, registry)
+	board.claimed_by(ALPHA_1).clear()
+	assert_eq(board.claimed_by(ALPHA_1), [patrol])

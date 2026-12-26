@@ -285,3 +285,52 @@ func test_a_fighter_bumping_b5_on_rails_leaves_at_about_its_own_speed() -> void:
 		fastest = maxf(fastest, (fighter.linear_velocity - b5.motion_velocity()).length())
 	assert_lt(fighter.global_position.distance_to(b5.global_position), 650.0, "it reached the hull")
 	assert_lt(fastest, 110.0, "no faster than its own 100 m/s relative to B5 (was 232; 1,353 seen)")
+
+
+# Its velocity is worked out once a tick, however many ships ask (2026-12-26) --
+
+func test_its_velocity_is_always_the_one_for_the_tick_asked() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	var rails := station.get_component(OrbitRails) as OrbitRails
+	var fresh := Ephemeris.new(system.ephemeris.system)
+	for tick: float in [0.0, 0.0, 500.0, 500.25, 500.0, 90000.0, 0.0]:
+		assert_eq(rails.velocity_at(tick), fresh.velocity_of(&"babylon_5", System.seconds_at(tick)), "tick %s" % tick)
+		assert_eq(rails.velocity_at(tick), fresh.velocity_of(&"babylon_5", System.seconds_at(tick)), "and again")
+
+
+## On a client the clock's offset eases between ticks: the same tick, another moment.
+func test_its_velocity_follows_the_clients_clock_within_a_tick() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	var rails := station.get_component(OrbitRails) as OrbitRails
+	var clock := PredictionClock.new()
+	rails.prediction_clock_override = clock
+	for offset: float in [0.0, 7.0, 7.5, 0.0]:
+		clock._offset = offset
+		assert_eq(station.motion_velocity(), system.ephemeris.velocity_of(&"babylon_5",
+				System.seconds_at(NetworkTime.tick + offset)), "offset %s" % offset)
+
+
+func test_its_velocity_is_its_new_bodys_once_it_rides_another() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	var rails := station.get_component(OrbitRails) as OrbitRails
+	var before := rails.velocity_at(100)
+	rails.apply_state(&"epsilon_iii")
+	assert_eq(rails.velocity_at(100), system.ephemeris.velocity_of(&"epsilon_iii", System.seconds_at(100)))
+	assert_ne(rails.velocity_at(100), before)
+
+
+## Another system's body of the same name moves its own way, even asked for the same tick.
+func test_its_velocity_is_the_new_systems_once_it_has_moved_there() -> void:
+	var station := _on_rails(&"b5:babylon_5", &"babylon_5") as Ship
+	var rails := station.get_component(OrbitRails) as OrbitRails
+	var before := rails.velocity_at(100)
+	var faster := system.ephemeris.system.duplicate(true) as CelestialSystem
+	faster.find(&"babylon_5").time_scale *= 2.0
+	var other: System = preload("res://systems/system_template.tscn").instantiate()
+	add_child_autofree(other)
+	other.ephemeris = Ephemeris.new(faster)
+	station.get_parent().remove_child(station)
+	other.add_station(station)
+	assert_true(rails.is_active(), "riding there")
+	assert_eq(rails.velocity_at(100), other.ephemeris.velocity_of(&"babylon_5", System.seconds_at(100)))
+	assert_ne(rails.velocity_at(100), before)
