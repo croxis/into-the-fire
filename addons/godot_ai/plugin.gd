@@ -133,7 +133,6 @@ var _post_update_replaced_version := ""
 ## plugin may replace without the user's click.
 var _post_update_owned_instance_id := ""
 var _pre_update_owned_instance_id := ""
-var _post_update_owned_recorded := false
 var _post_update_refusal_logged := ""
 ## Clients the post-update migration left unchanged (`{id, reason}`), named
 ## in the dock's completion banner so the user knows to click Configure.
@@ -159,6 +158,10 @@ var _post_update_banner_versions := {}
 const POST_UPDATE_BANNER_MIN_MSEC := 20000
 var _last_logged_block := ""
 var _last_reported_block_state := ""
+## The blocked episode the plugin is already recovering without a click: a
+## replacement or re-probe after an update. Telemetry reads it so a handoff
+## that resolves itself is not counted as one that needed the user.
+var _auto_recovery_episode := 0
 ## Bounded re-probes while that backend is still binding its port: a port
 ## that is bound but not yet answering status reads as merely occupied.
 const POST_UPDATE_REPROBE_LIMIT := 10
@@ -1315,12 +1318,11 @@ func _finish_post_update() -> void:
 
 
 ## What the update record says about the server this editor owned before
-## the update. Plugins with the field always write it ("" when they owned no
-## server); only a record from an older plugin lacks it entirely.
+## the update: "" when it owned none, or when the record is from a plugin
+## before 4.6.0, which did not say.
 func _adopt_post_update_identity(outcome: Dictionary) -> void:
 	_post_update_replaced_version = str(outcome.get("from_version", ""))
 	_post_update_owned_instance_id = str(outcome.get("owned_server_instance_id", ""))
-	_post_update_owned_recorded = outcome.has("owned_server_instance_id")
 
 
 func _present_post_update_failure() -> void:
@@ -1819,10 +1821,13 @@ func _on_lifecycle_snapshot_changed(snapshot: Dictionary) -> void:
 	_publish_dock_status_snapshots()
 
 
-## Count a blocked server start in telemetry, once per distinct state. Only
-## the state name leaves the editor. The event waits in EditorSettings until
-## an editor connects, because a blocked start usually has no server to send
-## it through.
+## Count a blocked server start in telemetry, once per distinct state and
+## reason. Only fixed vocabulary leaves the editor: the state, the lifecycle
+## reason, whether this is the start right after an update, and whether the
+## plugin is already recovering on its own (replacing the server the update
+## left behind, or re-probing a lost endpoint). The event waits in
+## EditorSettings until an editor connects, because a blocked start usually
+## has no server to send it through.
 func _report_lifecycle_block(snapshot: Dictionary) -> void:
 	if str(snapshot.get("episode_state", "")) != "BLOCKED":
 		_last_reported_block_state = ""
@@ -1830,10 +1835,25 @@ func _report_lifecycle_block(snapshot: Dictionary) -> void:
 	var state_name := ServerStateScript.name_of(
 		int(snapshot.get("state", ServerStateScript.UNINITIALIZED))
 	)
-	if state_name == _last_reported_block_state:
+	var reason := str(snapshot.get("reason", ""))
+	var block_key := "%s/%s" % [state_name, reason]
+	if block_key == _last_reported_block_state:
 		return
-	_last_reported_block_state = state_name
-	Telemetry.record_pending_server_start_blocked(state_name)
+	_last_reported_block_state = block_key
+	var episode_id := int(snapshot.get("episode_id", 0))
+	Telemetry.record_pending_server_start_blocked(state_name, {
+		"reason": reason,
+		## `_post_update_replaced_version` is set only once endpoint setup
+		## succeeds; the outcome record covers a block before that.
+		"after_update": (
+			not _post_update_replaced_version.is_empty()
+			or str(_post_update_outcome.get("outcome", "")) == "success"
+		),
+		"auto_recovery": (
+			(episode_id > 0 and episode_id == _auto_recovery_episode)
+			or bool(snapshot.get("recovery_pending", false))
+		),
+	})
 
 
 ## The dock shows why a server start blocked; the editor log should too, once
@@ -1875,6 +1895,7 @@ func _replace_server_left_by_update(snapshot: Dictionary) -> void:
 			return
 		if str(snapshot.get("blocked_hint", "")) == ServerLifecycleManager.STALE_PRE_V4_HINT:
 			if _post_update_stale_reprobes_left <= 0:
+				_auto_recovery_episode = 0
 				return
 			if _post_update_stale_reprobes_left == POST_UPDATE_STALE_REPROBE_LIMIT:
 				print(
@@ -1883,6 +1904,7 @@ func _replace_server_left_by_update(snapshot: Dictionary) -> void:
 				)
 			_post_update_stale_reprobes_left -= 1
 			_post_update_retry_episode = episode_id
+			_auto_recovery_episode = episode_id
 			get_tree().create_timer(POST_UPDATE_STALE_REPROBE_SECONDS).timeout.connect(
 				_reprobe_after_update.bind(episode_id), CONNECT_ONE_SHOT
 			)
@@ -1890,21 +1912,34 @@ func _replace_server_left_by_update(snapshot: Dictionary) -> void:
 		if _post_update_reprobes_left > 0:
 			_post_update_reprobes_left -= 1
 			_post_update_retry_episode = episode_id
+			_auto_recovery_episode = episode_id
 			get_tree().create_timer(1.0).timeout.connect(_reprobe_after_update.bind(episode_id), CONNECT_ONE_SHOT)
+		else:
+			_auto_recovery_episode = 0
 		return
 	var version := str(snapshot.get("conflict_version", ""))
 	if not _update_may_replace(snapshot):
+		## An episode can outlive a change of target: the server now on the
+		## port is one the plugin will not replace, so it is no longer
+		## recovering on its own.
+		_auto_recovery_episode = 0
 		var refusal := "%s:%s" % [version, str(snapshot.get("conflict_instance_id", ""))]
 		if refusal != _post_update_refusal_logged:
 			_post_update_refusal_logged = refusal
 			print(
-				"MCP | the v%s server on port %d was not started by this editor; leaving it running (use Replace Server… in the dock, or another port)"
-				% [version, int(snapshot.get("conflict_port", 0))]
+				"MCP | the v%s server on port %d %s; leaving it running (use Replace Server… in the dock, or another port)"
+				% [
+					version, int(snapshot.get("conflict_port", 0)),
+					"may be serving another editor" if bool(snapshot.get("conflict_shared", false))
+					else "was not started by this editor",
+				]
 			)
 		return
 	if _post_update_replacements_left <= 0:
+		_auto_recovery_episode = 0
 		return
 	_post_update_replacements_left -= 1
+	_auto_recovery_episode = int(snapshot.get("episode_id", 0))
 	print(
 		"MCP | replacing the v%s server left on port %d by the update"
 		% [version, int(snapshot.get("conflict_port", 0))]
@@ -1915,7 +1950,11 @@ func _replace_server_left_by_update(snapshot: Dictionary) -> void:
 		"version": version,
 		"port": int(snapshot.get("conflict_port", 0)),
 	}
-	if not _lifecycle.request_replacement(judged):
+	## Unless the record shows this editor owned the server on its port, the
+	## server goes only if no other editor uses it. A record from a plugin
+	## before 4.6.0 has no such field, which proves no ownership either.
+	var only_if_unshared := _post_update_owned_instance_id.is_empty()
+	if not _lifecycle.request_replacement(judged, only_if_unshared):
 		push_warning(
 			"MCP | could not replace the v%s server automatically; use Replace Server… in the dock"
 			% version
@@ -1945,9 +1984,11 @@ func _proven_owned_instance_id() -> String:
 ## Only two servers are ours to replace without a click:
 ## - the exact server this editor owned when it started the update (its
 ##   instance id is in the update marker), whatever its owner_type says;
-## - a backend an AI client's attach bridge spawned into the restart window
-##   (owner_type "attach"), at the version the update superseded or an older
-##   one of our major (a client pinned further back).
+## - a backend an AI client's attach bridge started (owner_type "attach"), at
+##   the version the update superseded or an older one of our major (a client
+##   pinned further back). Unless the record shows this editor owned a server
+##   before the update, that backend goes only when it reports no other editor
+##   connected.
 ## Another editor's server (owner_type "plugin" with another instance id), a
 ## hand-started one ("external"), one that does not say, and any newer server
 ## stay put: the dock's Restart Server, with its confirmation, decides there.
@@ -1963,12 +2004,11 @@ func _update_may_replace(snapshot: Dictionary) -> bool:
 		return true
 	if str(snapshot.get("conflict_owner_type", "")) != "attach":
 		return false
-	## An AI client's bridge respawned a backend on this editor's port. That
-	## is ours to replace only when this editor held the port before the
-	## update. An editor that only adopted a shared bridge backend owned
-	## nothing, and that backend may still serve other editors. A record from
-	## an older plugin cannot say, so it keeps the earlier rule.
-	if _post_update_owned_recorded and _post_update_owned_instance_id.is_empty():
+	## An AI client's bridge started this backend. When this editor only
+	## adopted it before the update, it may still serve other editors, so
+	## the replacement worker asks it first (#1449). A refusal comes back as
+	## a shared conflict and leaves the choice to the user.
+	if bool(snapshot.get("conflict_shared", false)):
 		return false
 	if conflict_version == _post_update_replaced_version:
 		return true
