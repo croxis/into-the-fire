@@ -256,6 +256,17 @@ func test_harmless_until_fully_open() -> void:
 	assert_false(_gone(ship))
 
 
+func test_once_closed_it_leaves_its_factions_list() -> void:
+	var registry := FactionRegistry.new()
+	var side := registry.create("Side")
+	point.faction_registry = registry
+	point.faction_id = side.faction_id
+	assert_has(side.owned_ships, point)
+	timeline.close(open_at + 10)
+	timeline.server_tick(open_at + 10 + timeline.ticks_for(&"close"))
+	assert_does_not_have(side.owned_ships, point)
+
+
 func test_closed_by_its_maker_it_goes() -> void:
 	var at := open_at + 100
 	assert_true(timeline.close(at))

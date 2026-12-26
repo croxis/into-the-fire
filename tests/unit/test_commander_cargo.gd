@@ -272,6 +272,18 @@ func test_a_neutral_market_is_known_as_last_seen() -> void:
 	assert_eq(_send().params.to_id, other.ship_id)
 
 
+## A freed ship can be listed for a while: what is after it in the list still counts.
+func test_a_freed_ship_of_its_side_does_not_blind_it() -> void:
+	var narn := galaxy.factions.create("Narn Regime")
+	other.faction_id = narn.faction_id
+	var gone := SpaceObject.new()
+	ea.owned_ships.push_front(gone)
+	gone.free()
+	assert_eq(MarketMemory.of(ea, other), {}, "nobody left sees it")
+	home.detected_ships.append(other)
+	assert_eq(MarketMemory.of(ea, other)[WATER][1], 0, "its live station sees it")
+
+
 func test_its_own_side_is_known_live() -> void:
 	var colonies := galaxy.factions.create("Jovian Colonies", true, false, ea)
 	other.faction_id = colonies.faction_id

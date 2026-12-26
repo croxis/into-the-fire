@@ -387,7 +387,7 @@ func destroy() -> void:
 
 
 ## Server: takes it out of the world without destroying it (it moved to
-## another zone, ZoneTransfer): no destroyed signal, so nobody counts it lost
+## another zone, ZoneTransfer; docked; a jump point closed): no destroyed signal, so nobody counts it lost
 ## and its crew don't respawn. Clients see it despawn.
 func leave() -> void:
 	_destroyed = true  # Never destroyed after this, by damage taken this frame.

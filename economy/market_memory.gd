@@ -42,5 +42,6 @@ static func _remember(side: Faction, station: Ship) -> void:
 
 
 static func _sees(side: Faction, station: Ship) -> bool:
-	return side.owned_ships.any(func(s: SpaceObject) -> bool:
+	# Untyped: a freed ship in the list can't be passed to a typed argument, which ends any() with false.
+	return side.owned_ships.any(func(s: Variant) -> bool:
 			return is_instance_valid(s) and s is Ship and station in (s as Ship).detected_ships)

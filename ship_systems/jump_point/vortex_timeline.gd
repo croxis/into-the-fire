@@ -39,4 +39,4 @@ func server_tick(tick: int) -> void:
 	if since_tick >= 0 and target == Target.CLOSED and is_closed(tick) and object \
 			and not object.is_queued_for_deletion():
 		Log.log(["Jump point ", object.name, " closed"], Log.MessageType.INFO)
-		object.queue_free()
+		object.leave()  # Not a bare queue_free: its faction would list it for good.

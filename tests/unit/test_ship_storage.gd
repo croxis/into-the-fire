@@ -75,6 +75,14 @@ func _launch(carrier: Ship, pilot: Character) -> Ship:
 	return null
 
 
+func test_a_docked_ship_leaves_its_factions_list() -> void:
+	var carrier := _carrier()
+	var fighter := _fighter()
+	assert_has(ea.owned_ships, fighter, "kept on the top faction")
+	assert_true(DockingPolicy.bring_aboard(carrier, fighter))
+	assert_does_not_have(ea.owned_ships, fighter, "its node is freed: only its record is kept")
+
+
 func test_a_damaged_starfury_docks_and_comes_back_out_the_same_ship() -> void:
 	var carrier := _carrier()
 	var fighter := _fighter()

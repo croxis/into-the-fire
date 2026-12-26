@@ -110,7 +110,7 @@ static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 		if aboard and carrier.galaxy:
 			# Players only (#41). A stow: the craft lives on in the hangar (#45).
 			carrier.galaxy.saver.note(aboard, PlayerJournal.STOW if hangar else &"dock", carrier, ship.ship_id)
-	ship.queue_free()
+	ship.leave()  # Not a bare queue_free: its faction would list it for good.
 	CrewOrders.docked(carrier, pilots)  # Orders to come home here are done.
 	return true
 
