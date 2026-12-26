@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## The helm of a capital ship in hyperspace with no other orders (owner,
 ## 2026-12-22: the Raider carrier's pilot "knows how to maintain distance in
 ## hyperspace"): keeps station where the ship is (AiPilot.keep_station), but
@@ -27,8 +27,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
+	var character := get_character()
+	var ship := get_ship()
 	var system := System.find_for(ship) if ship else null
 	if system == null or ship.galaxy == null or system != ship.galaxy.zones.hyperspace() \
 			or not ship.is_capital or ship.is_station:

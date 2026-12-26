@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Pilot, a CARGO_RUN: whether the shuttle can go on to its next station. When it
 ## can't (CargoRun.trouble, or no room or bay for it there in
 ## CargoRun.PATIENCE_TICKS), it turns back. FAILURE whenever where it goes
@@ -14,10 +14,10 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var run := CargoRun.held_by(character, galaxy) if galaxy else null
-	var ship := character.current_ship if character else null
+	var ship := get_ship()
 	if run == null or ship == null or ship.is_queued_for_deletion():
 		return FAILURE  # Docked: its pilot is aboard the station already, a new character.
 	var why := CargoRun.trouble(ship, run, galaxy)

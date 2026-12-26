@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Travel, hyperspace leg: follows the tachyon beam to the destination's beacon
 ## (AiPilot.follow_beam), aiming to stop NpcTravel.EXIT_HOLD_DISTANCE short of
 ## it. RUNNING until within the beacon's arrival range (15 km, the calm zone),
@@ -14,9 +14,9 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var ship := get_ship()
+	var galaxy := get_galaxy()
 	if ship == null or galaxy == null:
 		return FAILURE
 	var destination: String = blackboard.get_var(&"travel_destination", "", false)
@@ -35,6 +35,6 @@ func _tick(_delta: float) -> Status:
 func _exit() -> void:
 	if get_status() == SUCCESS:
 		return  # Done: it brakes on into the hold.
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character and character.ai_pilot.following_beam():
 		character.ai_pilot.halt()

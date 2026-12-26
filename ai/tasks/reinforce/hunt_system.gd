@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Reinforce, in the system to help: hunts the hostiles its side remembers
 ## there (ThreatMemory). RUNNING while there are any: it flies to where the one
 ## seen last was, then searches round about (HuntSearch); found, the fight tree
@@ -25,10 +25,10 @@ func _enter() -> void:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := CommanderReinforce.order_for(character, galaxy)
-	var ship := character.current_ship if character else null
+	var ship := get_ship()
 	var system := System.find_for(ship) if ship else null
 	var side := galaxy.factions.get_by_id(order.faction_id) if order else null
 	var gate := ThreatMemory.gate_of(system) if system else null

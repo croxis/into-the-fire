@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a CARGO_RUN with an escort: clear of its home station, stops until the
 ## escorts are with it (EscortDuty.charge_waits), for EscortDuty.CHARGE_WAIT_TICKS at
 ## most, once each time it launches. RUNNING while it waits, else FAILURE, so it
@@ -7,7 +7,6 @@ extends BTAction
 
 const LOOK_TICKS := 30
 
-var _looked_at := -1
 var _since := -1  # The tick it stopped at; -1: not yet.
 var _done := false
 
@@ -19,18 +18,16 @@ func _generate_name() -> String:
 func _tick(_delta: float) -> Status:
 	if _done:
 		return FAILURE
-	var now := NetworkTime.tick
-	if _looked_at < 0 or now < _looked_at or now - _looked_at >= LOOK_TICKS:
-		_looked_at = now
-		_look(now)
+	if look_due(LOOK_TICKS):
+		_look(NetworkTime.tick)
 	return RUNNING if _since >= 0 and not _done else FAILURE
 
 
 func _look(now: int) -> void:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var run := CargoRun.held_by(character, galaxy) if galaxy else null
-	var ship := character.current_ship if character else null
+	var ship := get_ship()
 	var bound_for := CargoRun.next_station(galaxy, run) if run else null
 	var outward := bound_for != null and bound_for.ship_id != int(run.params.anchor_ship_id)  # Not coming home.
 	var waits := outward and ship != null and not CargoAlarm.is_running(run) and EscortDuty.charge_waits(galaxy, ship)

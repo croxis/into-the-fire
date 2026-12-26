@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot: flies to the claimed INTERCEPT's last known position and holds there
 ## (no firing: the fight tree does that). RUNNING while it holds the order; the
 ## AI pilot is sent again only for another order or when the position moves.
@@ -14,8 +14,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var objective := CrewOrders.held_claim(character, galaxy) if galaxy else null
 	if objective == null:
 		return FAILURE

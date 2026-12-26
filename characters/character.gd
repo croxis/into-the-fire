@@ -138,6 +138,15 @@ var current_ship: Ship:
 var _brain_initialized := false
 
 
+## The character [param node] belongs to: itself or the nearest one above it, or
+## null. A console's BTPlayer sits inside the brain of whoever is at it.
+static func find_for(node: Node) -> Character:
+	var n := node
+	while n and not n is Character:
+		n = n.get_parent()
+	return n as Character
+
+
 ## Spawn data for a new crew member, in the format of [method serialize].
 ## Pass it to [method Ship.spawn_crew], which creates the character on the
 ## server and every client. [param pilot_id] comes from the world

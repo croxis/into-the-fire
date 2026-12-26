@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a CARGO_RUN, running in hyperspace (CargoAlarm): flies on past the gate at full
 ## speed, never braking. RUNNING until it no longer runs, then FAILURE: the travel tree
 ## brings it back to the beam. In a star system FAILURE: it flies to its refuge like to
@@ -13,8 +13,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var run := CargoRun.held_by(character, galaxy) if galaxy else null
 	if run == null or not CargoAlarm.is_running(run) or int(run.params.refuge_id) != 0 \
 			or character.current_ship == null:
@@ -34,6 +34,6 @@ func _exit() -> void:
 	if not _flies:
 		return
 	_flies = false
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character and character.ai_pilot.following_beam():
 		character.ai_pilot.halt()

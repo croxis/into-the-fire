@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a RAID or SCOUT: lets go of it and docks at its carrier (RaidDuty.leave). With
 ## [member everyone] it only marks the order as over, for all its pilots (RaidDuty.finish), if it is.
 
@@ -11,8 +11,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := RaidDuty.held_or_scouting(character, galaxy)
 	if order == null:
 		return FAILURE

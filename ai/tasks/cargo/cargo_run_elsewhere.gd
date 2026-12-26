@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Pilot, a CARGO_RUN: succeeds while its next station is in another system
 ## (CargoRun.system_to_reach), and puts what the travel tree reads on the
 ## blackboard as plain data (a jump makes a new character): the order's ID, that
@@ -11,8 +11,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var run := CargoRun.held_by(character, galaxy) if galaxy else null
 	var there := CargoRun.system_to_reach(galaxy, run, character.current_ship) \
 			if run and character.current_ship else null

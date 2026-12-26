@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a DOCK order, cleared: flies into the bay it is cleared for
 ## (AiPilot.dock); DockingPolicy takes the ship in and completes the order.
 ## RUNNING until then. FAILURE when the carrier has no bay.
@@ -18,11 +18,11 @@ func _generate_name() -> String:
 
 func _enter() -> void:
 	_renewed = false
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var held := CrewOrders.held_claim(character, galaxy) if galaxy else null
 	var carrier := CrewOrders.dock_carrier(galaxy, held) if held else null
-	var ship := character.current_ship if character else null
+	var ship := get_ship()
 	if carrier == null or ship == null:
 		return
 	var lane := carrier.deck.cleared_lane(ship)
@@ -31,12 +31,12 @@ func _enter() -> void:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character == null or not character.ai_pilot.has_orders():
 		return FAILURE
 	if not _renewed and character.ai_pilot.is_going_in():
 		_renewed = true
-		var galaxy := Galaxy.find_for(character)
+		var galaxy := get_galaxy()
 		var held := CrewOrders.held_claim(character, galaxy) if galaxy else null
 		var carrier := CrewOrders.dock_carrier(galaxy, held) if held else null
 		if carrier and character.current_ship:

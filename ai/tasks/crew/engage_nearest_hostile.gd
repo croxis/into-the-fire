@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, fight tree: hands the AI pilot the hostile it should fight
 ## (Engagement.nearest_hostile: its current target while that qualifies, else
 ## the nearest in its side's picture within doctrine intercept_range). SUCCESS
@@ -11,7 +11,7 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character == null:
 		return FAILURE
 	var pilot := character.ai_pilot

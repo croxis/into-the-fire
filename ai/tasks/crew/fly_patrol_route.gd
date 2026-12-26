@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot: flies the claimed PATROL's route round its anchor ship, looping.
 ## RUNNING while it holds the order; the AI pilot is sent only for another
 ## order or once it has no orders, so a fight in between doesn't restart the
@@ -13,8 +13,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var objective := CrewOrders.held_claim(character, galaxy) if galaxy else null
 	if objective == null:
 		return FAILURE

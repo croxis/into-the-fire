@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a CARGO_RUN: flies straight out of the bay it was launched from
 ## (AiPilot.leave_bay) before it turns for its next station: a cargo shuttle that
 ## turned inside a trade station's hangar wedged itself there (2026-12-23).
@@ -17,8 +17,8 @@ func _enter() -> void:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var run := CargoRun.held_by(character, galaxy) if galaxy else null
 	if run == null or character.current_ship == null:
 		return FAILURE

@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Reinforce: succeeds while the pilot holds a REINFORCE claim, and puts what
 ## the travel tree reads on the blackboard as plain data (a jump makes a new
 ## character): the order's id, the system to help, and no gate picked (the nearest).
@@ -10,8 +10,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := CommanderReinforce.order_for(character, galaxy)
 	if order == null:
 		return FAILURE

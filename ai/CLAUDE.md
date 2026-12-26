@@ -117,6 +117,10 @@ order's tree doesn't tick, so `RaidDuty.target_for` must give none once a raid i
 
 ## Trees
 
-A console's BTPlayer sits inside the brain HSM, so tasks find their character with
-`CommanderPatrol.character_of(agent)`. Trees are hand-edited `.tres` (keep the uid); the editor can save its
-cached copy of a tree over the file when it saves a scene using it: rescan after editing one.
+A task extends `CharacterAction`, `CharacterCondition` or `CharacterDecorator` (`ai/character_*.gd`), which give it
+`get_character()`, `get_ship()`, `get_galaxy()` and `look_due(ticks)` for looking only every so often. Three copies, as
+GDScript has no mixins: keep them alike. They stay out of `tasks/`, where LimboAI offers every script as a task.
+
+A console's BTPlayer sits inside the brain HSM, hence the walk up to the character (`Character.find_for`). Trees are
+hand-edited `.tres` (keep the uid); the editor can save its cached copy of a tree over the file when it saves a scene
+using it: rescan after editing one.

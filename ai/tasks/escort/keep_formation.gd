@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, an ESCORT: flies to its place beside the charge and keeps it
 ## (AiPilot.escort). RUNNING; FAILURE when the charge isn't out there.
 
@@ -9,8 +9,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := EscortDuty.held_by(character, galaxy)
 	var charge := EscortDuty.charge_of(galaxy, order) if order else null
 	if charge == null:

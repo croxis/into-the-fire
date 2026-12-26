@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Reinforce: the hunt is over. With no hostile remembered there any more (or no
 ## gate left) the whole posting is called off, everyone sent home: its open
 ## slots would draw the next pilots out for nothing, commander or not. Else only
@@ -11,8 +11,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := CommanderReinforce.order_for(character, galaxy)
 	if order == null:
 		return FAILURE

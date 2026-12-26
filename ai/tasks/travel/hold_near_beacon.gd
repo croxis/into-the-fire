@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Travel, hyperspace leg: within the destination beacon's arrival range, sends
 ## the pilot to hold NpcTravel.EXIT_HOLD_DISTANCE from the beacon, beside the beam
 ## (NpcTravel.exit_hold; in the calm zone: no current to hold against), and
@@ -12,9 +12,9 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var ship := get_ship()
+	var galaxy := get_galaxy()
 	if ship == null or galaxy == null:
 		return FAILURE
 	var hold := NpcTravel.exit_hold(galaxy, blackboard.get_var(&"travel_destination", "", false), ship)

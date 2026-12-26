@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Travel: flies into an open vortex by its mouth (AiPilot.thread_vortex: lined
 ## up on its axis, clear of the walls): the origin gate's (travel_gate_id), or
 ## with [member exit] the exit to the destination in hyperspace (the yellow
@@ -21,8 +21,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
+	var character := get_character()
+	var ship := get_ship()
 	if ship and ship.entry_ride:
 		return SUCCESS
 	if ship == null:
@@ -31,7 +31,7 @@ func _tick(_delta: float) -> Status:
 	var open: Variant = null
 	var maker := ""
 	if exit:
-		var galaxy := Galaxy.find_for(character)
+		var galaxy := get_galaxy()
 		point = NpcTravel.exit_vortex(galaxy, blackboard.get_var(&"travel_destination", "", false))
 		open = NpcTravel.point_open(point, NetworkTime.tick)
 		maker = "the exit"
@@ -55,7 +55,7 @@ func _tick(_delta: float) -> Status:
 
 
 func _exit() -> void:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
+	var character := get_character()
+	var ship := get_ship()
 	if ship and not ship.entry_ride:
 		character.ai_pilot.stop_threading(ship)

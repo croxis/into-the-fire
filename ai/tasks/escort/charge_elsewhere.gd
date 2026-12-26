@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Pilot, an ESCORT: succeeds while its charge is in another system than it is, out flying
 ## or docked (left behind at a gate), and puts what the travel tree reads on the blackboard
 ## as plain data (a jump makes a new character). With the charge in hyperspace, that is
@@ -9,7 +9,6 @@ extends BTCondition
 
 const LOOK_TICKS := 30
 
-var _looked_at := -1
 var _last := FAILURE
 
 
@@ -18,18 +17,16 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var now := NetworkTime.tick
-	if _looked_at >= 0 and now >= _looked_at and now - _looked_at < LOOK_TICKS:
+	if not look_due(LOOK_TICKS):
 		return _last
-	_looked_at = now
 	_last = _look()
 	return _last
 
 
 func _look() -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var ship := get_ship()
+	var galaxy := get_galaxy()
 	var order := EscortDuty.held_by(character, galaxy)
 	var there := EscortDuty.system_to_reach(galaxy, order, ship) if order and ship else null
 	if there == null:

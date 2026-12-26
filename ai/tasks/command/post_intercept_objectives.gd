@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Commander: keeps one INTERCEPT posting for each hostile contact its side
 ## remembers near its ship, with the doctrine's fighters_per_contact slots
 ## (CommanderIntercept.keep_intercepts_posted).
@@ -10,10 +10,10 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var commander := CommanderPatrol.character_of(agent)
-	var ship := commander.current_ship if commander else null
-	var galaxy := Galaxy.find_for(ship) if ship else null
-	if galaxy == null or ship.faction == null:
+	var commander := get_character()
+	var ship := get_ship()
+	var galaxy := get_galaxy()
+	if ship == null or galaxy == null or ship.faction == null:
 		return FAILURE
 	var doctrine: FactionDoctrine = ship.faction.doctrine
 	var radius := doctrine.patrol_radius if doctrine else 20000.0

@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Travel, origin leg: picks the gate to leave by (the order's via_gate_id,
 ## else the system's nearest; its ship_id goes on the blackboard as
 ## travel_gate_id) and flies to its approach point (NpcTravel.approach_point),
@@ -18,8 +18,8 @@ func _enter() -> void:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
+	var character := get_character()
+	var ship := get_ship()
 	if ship == null:
 		return FAILURE
 	# The gate picked for this order; a new order (another via_gate_id) picks again.

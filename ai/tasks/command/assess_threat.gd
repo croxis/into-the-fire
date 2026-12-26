@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Commander: remembers the hostile contacts its side sees, then rates the
 ## threat to its ship into the blackboard (ThreatAssessment).
 
@@ -11,10 +11,10 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var commander := CommanderPatrol.character_of(agent)
-	if commander == null or commander.current_ship == null:
+	var ship := get_ship()
+	if ship == null:
 		return FAILURE
 	var now := ThreatAssessment.now()
-	ThreatAssessment.observe(commander.current_ship, now)
-	blackboard.set_var(out_threat, ThreatAssessment.threat_to(commander.current_ship, now))
+	ThreatAssessment.observe(ship, now)
+	blackboard.set_var(out_threat, ThreatAssessment.threat_to(ship, now))
 	return SUCCESS

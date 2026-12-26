@@ -1,5 +1,5 @@
 @tool
-extends BTDecorator
+extends CharacterDecorator
 ## Pilot, a DOCK order (deck control, 2026-11-30): runs its child (cleared: go
 ## in; else hold off) and, however it ends (docked, the order changed, a fight
 ## or a travel order took over), gives up the ship's clearance or place in the
@@ -14,8 +14,8 @@ func _generate_name() -> String:
 
 
 func _enter() -> void:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var held := CrewOrders.held_claim(character, galaxy) if galaxy else null
 	var carrier := CrewOrders.dock_carrier(galaxy, held) if held else null
 	_carrier = weakref(carrier) if carrier else null

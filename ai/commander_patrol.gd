@@ -113,12 +113,3 @@ static func _crew_ids(ship: Ship) -> Array[int]:
 		if not c.is_queued_for_deletion():
 			ids.append(c.pilot_id)
 	return ids
-
-
-## The character a commander tree runs for: [param agent] or the nearest
-## node above it that is one (a console's BTPlayer sits inside its brain).
-static func character_of(agent: Node) -> Character:
-	var n := agent
-	while n and not n is Character:
-		n = n.get_parent()
-	return n as Character

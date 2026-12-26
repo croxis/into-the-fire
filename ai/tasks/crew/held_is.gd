@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Crew: the objective this character has claimed is of [member type].
 
 @export var type: Objective.Type = Objective.Type.PATROL
@@ -10,8 +10,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	if galaxy == null:
 		return FAILURE
 	var held := CrewOrders.held_claim(character, galaxy)

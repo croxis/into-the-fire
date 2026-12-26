@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Travel: succeeds when the ship is in hyperspace (NpcTravel.leg).
 
 
@@ -8,8 +8,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	if galaxy == null or character.current_ship == null:
 		return FAILURE
 	var destination: String = blackboard.get_var(&"travel_destination", "", false)

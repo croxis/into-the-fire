@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a RAID: waits beside the beam where the prey will come past, and as it does runs
 ## with it down the beam, to be as fast as it is when it draws level; then the fight tree
 ## takes over (RaidDuty.target_for). RUNNING while it holds the order.
@@ -20,8 +20,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := RaidDuty.held_by(character, galaxy)
 	if order == null:
 		return FAILURE

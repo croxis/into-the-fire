@@ -1,5 +1,5 @@
 @tool
-extends BTCondition
+extends CharacterCondition
 ## Hyperspace patrol: succeeds when there is no circuit left to fly (its beacon
 ## or beams have gone) or the last leg is flown; otherwise fails, having put
 ## the circuit (`patrol_legs`) and the leg to fly (`patrol_leg`) on the
@@ -12,9 +12,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
-	var galaxy := Galaxy.find_for(character) if character else null
+	var ship := get_ship()
+	var galaxy := get_galaxy()
 	if ship == null or galaxy == null:
 		return FAILURE
 	var order_id: int = blackboard.get_var(&"travel_objective_id", 0, false)

@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Hyperspace patrol: sends the pilot home (HyperspacePatrol.send_home: the
 ## claim let go, TRAVEL out by the exit, then DOCK) and succeeds.
 
@@ -9,8 +9,8 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	if galaxy == null:
 		return FAILURE
 	var order := galaxy.state.objectives.get_objective(blackboard.get_var(&"travel_objective_id", 0, false))

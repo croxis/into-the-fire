@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, fight tree: nothing to fight (or it may not): the AI pilot stops
 ## engaging, and its orders go on. Always FAILURE, so the pilot tree carries on
 ## with them.
@@ -10,7 +10,7 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character == null:
 		return FAILURE
 	var pilot := character.ai_pilot

@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, before anything else: one launched from a station flies straight out of its
 ## bay (AiPilot.leave_bay) before it turns for its orders or a fight. Fighters that
 ## turned at once wedged against a trade station's docking arm (2026-12-25), and one
@@ -19,7 +19,7 @@ func _generate_name() -> String:
 func _tick(_delta: float) -> Status:
 	if _done:
 		return FAILURE
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character == null or character.current_ship == null:
 		return FAILURE
 	var pilot := character.ai_pilot
@@ -42,7 +42,7 @@ func _finish(character: Character) -> void:
 	_done = true
 	if status != RUNNING:
 		return
-	var galaxy := Galaxy.find_for(character)
+	var galaxy := get_galaxy()
 	if galaxy and CrewOrders.held_claim(character, galaxy):
 		character.ai_pilot.stop()
 	else:

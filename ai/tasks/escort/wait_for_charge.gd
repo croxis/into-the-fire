@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, an ESCORT: while the charge is docked, or near a station (EscortDuty.waits_at),
 ## holds off that station's bay, out of the way of ships going in. RUNNING while it
 ## waits; FAILURE once the charge is out again, so the tree goes on to its place.
@@ -7,7 +7,6 @@ extends BTAction
 ## Ticks between looks (half a second): looking goes through the system's stations.
 const LOOK_TICKS := 30
 
-var _looked_at := -1
 var _at_id := 0  # The station it waits at; 0 for none.
 var _holding_for := 0  # The station the AI pilot was sent to hold off.
 
@@ -17,12 +16,10 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var now := NetworkTime.tick
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
-	if _looked_at < 0 or now < _looked_at or now - _looked_at >= LOOK_TICKS:
-		_looked_at = now
-		var galaxy := Galaxy.find_for(character) if character else null
+	if look_due(LOOK_TICKS):
+		var character := get_character()
+		var ship := get_ship()
+		var galaxy := get_galaxy()
 		var order := EscortDuty.held_by(character, galaxy)
 		var station := EscortDuty.waits_at(galaxy, order) if order else null
 		_at_id = station.ship_id if station else 0

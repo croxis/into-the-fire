@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, an ESCORT: its charge goes into a jump vortex (EscortDuty.vortex_of), so it goes
 ## in beside it, in its own lane and never ahead (AiPilot.thread_vortex). RUNNING from then
 ## until its own entry ride (RideIn waits then), also once the charge is through. FAILURE
@@ -12,9 +12,9 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var ship := get_ship()
+	var galaxy := get_galaxy()
 	var order := EscortDuty.held_by(character, galaxy)
 	if order == null or ship == null:
 		return FAILURE
@@ -33,8 +33,8 @@ func _tick(_delta: float) -> Status:
 
 
 func _exit() -> void:
-	var character := CommanderPatrol.character_of(agent)
-	var ship := character.current_ship if character else null
+	var character := get_character()
+	var ship := get_ship()
 	# Not when it threads alone: this task fails every tick then, before the travel tree's turn.
 	if ship and not ship.entry_ride and character.ai_pilot.threading_beside():
 		character.ai_pilot.stop_threading(ship)

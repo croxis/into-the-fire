@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Pilot, a RAID or SCOUT that is over, or too damaged to go on with one: brakes first (it
 ## may be racing for the gate), then back to its carrier, along the beam when that is far.
 ## Only near it and slow does it ask to dock (LeaveRaid): a clearance holds the carrier's
@@ -15,14 +15,14 @@ func _generate_name() -> String:
 
 func _enter() -> void:
 	_braking = true
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character and character.current_ship:
 		character.ai_pilot.halt()
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
-	var galaxy := Galaxy.find_for(character) if character else null
+	var character := get_character()
+	var galaxy := get_galaxy()
 	var order := RaidDuty.held_or_scouting(character, galaxy)
 	if order == null:
 		return FAILURE

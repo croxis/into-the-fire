@@ -2,7 +2,7 @@ class_name TreeRunner
 extends RefCounted
 ## Runs a LimboAI behaviour tree by hand for a test, so it decides exactly how
 ## many ticks pass (no BTPlayer, no frames). Tasks find their character with
-## CommanderPatrol.character_of(agent), so the agent is the character.
+## Character.find_for(agent), so the agent is the character.
 ##
 ## One runner keeps one tree instance, so the tasks keep their state between
 ## ticks, as in the game; make a new runner for a fresh tree. Timing that tasks

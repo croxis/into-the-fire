@@ -1,5 +1,5 @@
 @tool
-extends BTAction
+extends CharacterAction
 ## Hyperspace patrol, in hyperspace: follows the beam to the leg CircuitFinished
 ## picked (AiPilot.follow_beam, stopping at the point), once per leg. Running
 ## until the dynamic selector above hands over to going home.
@@ -10,7 +10,7 @@ func _generate_name() -> String:
 
 
 func _tick(_delta: float) -> Status:
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	var legs: Array = blackboard.get_var(&"patrol_legs", [], false)
 	var next: int = blackboard.get_var(&"patrol_leg", 0, false)
 	if character == null or next >= legs.size():
@@ -26,10 +26,10 @@ func _tick(_delta: float) -> Status:
 
 
 func _exit() -> void:
-	var character := CommanderPatrol.character_of(agent)
+	var character := get_character()
 	if character == null or not character.ai_pilot.following_beam():
 		return
 	# Sent home (the claim let go): the travel tree takes it from here. Else
 	# interrupted (a fight): stop.
-	if HyperspacePatrol.order_for(character, Galaxy.find_for(character)) != null:
+	if HyperspacePatrol.order_for(character, get_galaxy()) != null:
 		character.ai_pilot.halt()
