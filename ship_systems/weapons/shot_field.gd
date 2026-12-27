@@ -39,6 +39,17 @@ var _history: Dictionary[int, Dictionary] = {}
 ## Where the last hit _hit found struck (on the target as it is now).
 var _last_hit_at := Vector3.ZERO
 var _step_ticks := 1  # How many ticks the last step covered (System.step_ticks).
+## Server: the ships as this step found them, where each is and how far it reaches
+## (visual_radius): worked out once for all its shots. Asking the system again for every
+## shot was a fifth of what a battle's hit checks cost (2026-12-27).
+var _ships: Array[Ship] = []
+var _places: Array[Vector3] = []
+var _reaches: Array[float] = []
+## The same places [param rewind_ticks] back, for joined players' shots: by those ticks (_places_back).
+var _rewound_places: Dictionary[int, Array] = {}
+var _tick_seconds := 0.0  # NetworkTime.ticktime, which is worked out at each asking.
+## Added to the first, cheap skip (_hull_hit), for rounding: 30 micrometres at Babylon 5.
+const SKIP_MARGIN := 1.0
 ## Counted since the last report (report).
 var _fired := 0
 var _hits := 0
@@ -138,6 +149,8 @@ func all() -> Array[Shot]:
 func step(tick: int, ticks := 1) -> void:
 	_step_ticks = ticks
 	var decides := _hits_allowed and (not _system.multiplayer.has_multiplayer_peer() or _system.multiplayer.is_server())
+	if decides and not _shots.is_empty():
+		_list_ships()
 	for shot in _shots.duplicate():
 		if decides:
 			var target := _hit(shot, tick)
@@ -159,10 +172,34 @@ func step(tick: int, ticks := 1) -> void:
 			_remove(shot)
 
 
+func _list_ships() -> void:
+	_tick_seconds = NetworkTime.ticktime
+	_ships = _system.get_ships()
+	_places.clear()
+	_reaches.clear()
+	_rewound_places.clear()
+	for ship in _ships:
+		_places.append(ship.global_transform.origin)
+		_reaches.append(ship.visual_radius())
+
+
+## Where this step's ships were [param back] ticks ago, as a shot with that rewind meets
+## them at the end of its stretch to [param tick] (_rewound_pair).
+func _places_back(tick: int, back: int) -> Array[Vector3]:
+	if back <= 0:
+		return _places
+	if not _rewound_places.has(back):
+		var places: Array[Vector3] = []
+		for ship in _ships:
+			places.append(_rewound_pair(ship, tick, back)[1].origin)
+		_rewound_places[back] = places
+	return _rewound_places[back]
+
+
 ## The ship [param shot] hits between the last step and [param tick], or null.
 func _hit(shot: Shot, tick: int) -> Ship:
-	var from := shot.position_at(maxi(shot.fire_tick, tick - _step_ticks))
-	var to := shot.position_at(tick)
+	var from := shot.position_after((maxi(shot.fire_tick, tick - _step_ticks) - shot.fire_tick) * _tick_seconds)
+	var to := shot.position_after((tick - shot.fire_tick) * _tick_seconds)
 	if from == to:
 		return null
 	return _hull_hit(shot, tick, from, to)
@@ -280,7 +317,7 @@ static func decode_fire(bytes: Variant) -> Variant:
 
 
 ## [param shot]'s hit from [param from] to [param to] (this tick's stretch):
-## each ship near it (not its shooter) is tested alone, in its own frame
+## each of the step's ships near it (not its shooter) is tested alone, in its own frame
 ## (HullProbe: Jolt's single-precision broadphase missed hulls far from the
 ## origin), and the nearest hit along the stretch wins. A rewound shot meets
 ## each ship where it was [member Shot.rewind_ticks] back: the stretch is moved
@@ -289,11 +326,22 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 	if _probe == null:
 		_probe = HullProbe.new()
 	var back := shot.rewind_ticks
-	var bolt := shot.radius_at(tick)
+	var bolt := shot.radius_after((tick - shot.fire_tick) * _tick_seconds)
 	var best: Ship = null
 	var best_fraction := INF
 	var best_at := Vector3.ZERO
-	for ship in _system.get_ships():
+	var places := _places_back(tick, back)
+	var length := from.distance_to(to)
+	# Further than this past its reach from the stretch's end, a ship is out of the finer
+	# check's reach too, wherever along the stretch it is nearest.
+	var beyond := bolt + 2.0 * length + SKIP_MARGIN
+	for i in places.size():
+		var near := _reaches[i] + beyond
+		if to.distance_squared_to(places[i]) > near * near:
+			continue
+		if not is_instance_valid(_ships[i]) or not _ships[i].is_inside_tree():
+			continue  # Freed or taken out since the step began (a destroyed ship stays until the frame ends).
+		var ship := _ships[i]
 		if ship == shot.shooter:
 			continue  # A bolt starts inside its own ship's reach.
 		var now := ship.global_transform
@@ -305,9 +353,9 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 			var pair := _rewound_pair(ship, tick, back)
 			then_from = pair[0]
 			then_to = pair[1]
-		var reach := ship.visual_radius() + bolt  # Hull and bolt.
+		var reach := _reaches[i] + bolt  # Hull and bolt.
 		if Geometry3D.get_closest_point_to_segment(then_to.origin, from, to).distance_to(then_to.origin) \
-				> reach + from.distance_to(to):
+				> reach + length:
 			continue
 		var a := then_from.affine_inverse() * from  # In the ship's own frame.
 		var b := then_to.affine_inverse() * to

@@ -64,7 +64,12 @@ func sign(by: Character) -> void:
 
 ## Where the shot is at [param tick] (fractional ticks between).
 func position_at(tick: float) -> Vector3:
-	return origin + velocity * (seconds_at(tick))
+	return position_after(seconds_at(tick))
+
+
+## Where it is [param seconds] after it was fired.
+func position_after(seconds: float) -> Vector3:
+	return origin + velocity * seconds
 
 
 ## Client: where to draw it at server tick [param at], relative to the body it
@@ -95,7 +100,12 @@ func size_at(tick: float) -> float:
 
 ## The bolt's radius at [param tick] (its hit test and how it is drawn).
 func radius_at(tick: float) -> float:
-	return radius * size_at(tick)
+	return radius_after(seconds_at(tick))
+
+
+## The bolt's radius [param seconds] after it was fired.
+func radius_after(seconds: float) -> float:
+	return radius * (1.0 + growth * maxf(0.0, seconds))
 
 
 ## Damage on a hit at [param tick]: the muzzle damage over the bolt's size,

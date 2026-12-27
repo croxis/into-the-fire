@@ -23,7 +23,8 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
   tick is tested against each nearby ship but its shooter, alone and in that ship's own frame (`_hull_hit`,
   `HullProbe`: a private physics space at the origin holding the ship's body and the bodies under it; Jolt's
   single-precision broadphase missed hulls 1.58e11 m out), and a hit calls `Ship.take_shot`. Clients never
-  decide hits. Shots last 600 ticks.
+  decide hits. Shots last 600 ticks. A battle has hundreds in the air: what `_hull_hit` does per shot must stay cheap
+  (ships are listed once a step, far ones skipped first), and `test_shot_field_cost.gd` checks no hit is lost by it.
 - Bolts dissipate: a gun's `bolt_radius` and `growth` go on each shot (`Gun.shot_from`, also used for fire
   events, which carry only the path). Size is 1 + growth x seconds in flight; the radius grows with it and
   damage is divided by it. The hit test sweeps a sphere of that radius (`HullProbe._sweep`: `cast_motion_into`,
