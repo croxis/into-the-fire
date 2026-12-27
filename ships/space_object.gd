@@ -75,8 +75,11 @@ var factions: FactionRegistry:
 	get:
 		if faction_registry:
 			return faction_registry
-		var g := Galaxy.find_for(self)
-		return g.factions if g else null
+		if _world == null or not is_inside_tree():
+			_world = Galaxy.find_for(self)
+		return _world.factions if _world else null
+## The Galaxy it is in, once asked for: its faction is asked for hundreds of times a tick.
+var _world: Galaxy
 
 @export var max_health := 100
 ## False for what weapon fire passes through (a jump vortex, owner 2026-12-03):
@@ -247,6 +250,12 @@ func _ready() -> void:
 		if galaxy:
 			galaxy.covers.apply_to_ship(self)
 			galaxy.fog.regained(ship_id)  # Its ghost, if any, goes (N5c).
+
+
+## Whichever world it was in, it may enter another.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_EXIT_TREE:
+		_world = null
 
 
 func _enter_tree() -> void:

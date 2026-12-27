@@ -170,3 +170,33 @@ func test_guns_overlap_their_own_sounds() -> void:
 	var gun := _starfury().get_node("Guns").get_child(0) as Gun
 	var player := gun.get_node("AudioStreamPlayer3D") as AudioStreamPlayer3D
 	assert_gte(player.max_polyphony * gun.cooldown, player.stream.get_length(), "no shot cuts off the last one's sound")
+
+
+func test_a_bolt_is_drawn_where_its_shot_is_along_its_flight() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261227
+	var at := NetworkTime.tick
+	var wide := CapsuleMesh.new()
+	wide.radius = 0.25
+	for i in 60:
+		var way := Vector3(rng.randfn(), rng.randfn(), rng.randfn())
+		if i < 3:
+			way = [Vector3.UP, Vector3.DOWN, Vector3.ZERO][i]
+		var shot := Shot.new(way * 1000.0, way * 700.0, at - rng.randi_range(-2, 500), 1.0)
+		shot.radius = [0.0, 0.5][i % 2]
+		shot.growth = 0.3
+		shot.predicted = i % 3 == 0
+		var bolt := Bolt.new()
+		var mesh := MeshInstance3D.new()
+		mesh.name = "MeshInstance3D"
+		mesh.mesh = wide
+		bolt.add_child(mesh)
+		bolt.shot = shot
+		add_child_autofree(bolt)
+		for frame in 2:  # What it keeps from the first frame must still be right.
+			bolt._process(0.01)
+			var along := way.normalized() if way else Vector3.FORWARD
+			var up := Vector3.UP if absf(along.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+			var size := shot.radius_at(at) / 0.25 if shot.radius > 0.0 else shot.size_at(at)
+			var want := Transform3D(Basis.looking_at(along, up).scaled(Vector3.ONE * size), shot.position_at(at))
+			assert_true(bolt.global_transform.is_equal_approx(want), "shot %d, frame %d" % [i, frame])

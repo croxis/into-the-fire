@@ -206,3 +206,20 @@ func test_no_lead_on_what_fire_cannot_touch() -> void:
 	var vortex := _beacon(w, null)
 	vortex.takes_fire = false
 	assert_eq(LeadIndicator.lead_targets(fighter, vortex, null), [] as Array[SpaceObject])
+
+
+func test_it_belongs_to_the_world_it_is_in_now() -> void:
+	# It remembers which world it is in: not past leaving it.
+	var one := _world()
+	var other := _world()
+	(other.galaxy as Galaxy).factions = FactionRegistry.new()
+	var theirs := (other.galaxy as Galaxy).factions.create("Someone else")
+	var beacon := _beacon(one, one.ea)
+	assert_eq(beacon.faction, one.ea)
+	beacon.faction_id = theirs.faction_id
+	beacon.get_parent().remove_child(beacon)
+	assert_null(beacon.faction, "in no world")
+	(other.system as System).add_object(beacon)
+	assert_eq(beacon.faction, theirs)
+	(other.galaxy as Galaxy).factions = FactionRegistry.new()
+	assert_null(beacon.faction, "a world given other factions")

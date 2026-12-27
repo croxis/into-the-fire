@@ -32,11 +32,15 @@ static func observe(commander_ship: Ship, now: float) -> void:
 		return
 	# Untyped loops: a freed ship can still be listed in both (owned_ships until
 	# its faction lets go, detected_ships until the next sensor scan).
+	var looked_at := {}  # Once each: in a battle every ship of the side sees the same hostiles.
 	for owned in side.top_faction.owned_ships:
 		if not is_instance_valid(owned) or not owned is Ship:  # Only ships have sensors.
 			continue
 		for seen in owned.detected_ships:
-			if not is_instance_valid(seen) or seen.is_queued_for_deletion() or seen.faction == null \
+			if not is_instance_valid(seen) or looked_at.has(seen):
+				continue
+			looked_at[seen] = true
+			if seen.is_queued_for_deletion() or seen.faction == null \
 					or not seen is Ship:  # A jump point is no threat.
 				continue
 			if Hostility.hostile(side, seen.faction_to(side)):

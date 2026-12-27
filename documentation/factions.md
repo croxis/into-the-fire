@@ -107,7 +107,7 @@ pilots (`ai/engagement.gd`), turret gunners (`TurretCapability.pick_target`) and
 - **Relations.** `Faction.relations` maps faction IDs to a standing from -10 to 10. Two factions are
   hostile when either one's standing toward the other is below 0, so a side that is attacked counts
   its attacker as a threat too. A standing toward a faction covers the factions below it, and a
-  faction inherits its parent's standings with its own overriding them (`get_inherited_standings`);
+  faction inherits its parent's standings with its own overriding them;
   within one faction's lookup the most specific entry wins (`Hostility.standing`), but across the two
   any negative wins: a friendly standing can't cancel the other side's hostility. Scenarios can't set
   a relation between a faction and one above or below it. Scenarios set them by faction name

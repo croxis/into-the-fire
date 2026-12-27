@@ -12,6 +12,9 @@ var _mesh_radius := 0.0
 ## for other ships' shots the fire event arrives before this machine draws the
 ## moment they fired, and the sound waits for the bolt.
 var _sounded := false
+## Which way it lies, worked out the first time it is drawn: a shot flies straight.
+var _facing := Basis()
+var _faced := false
 
 
 func _ready() -> void:
@@ -27,35 +30,40 @@ func _ready() -> void:
 ## aim line while drifting; owner, 2026-12-14); on a client, other ships' shots
 ## at the moment it shows other ships (Galaxy.shown_tick).
 func drawn_tick() -> float:
-	if (shot and shot.predicted) or not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		return float(NetworkTime.tick)
-	return Galaxy.shown_tick(self)
+	return float(NetworkTime.tick) if _on_our_tick() else Galaxy.shown_tick(self)
+
+
+func _on_our_tick() -> bool:
+	return (shot and shot.predicted) or not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 
 
 func _process(_delta: float) -> void:
 	if shot == null:
 		return
-	var at := drawn_tick()
+	# A battle has hundreds of these to draw: each thing is worked out once.
+	var ours := _on_our_tick()
+	var at := float(NetworkTime.tick) if ours else Galaxy.shown_tick(self)
 	if not _sounded and at >= shot.fire_tick:
 		_sounded = true
 		var gun := ShotField._gun_of(shot)
 		if gun:
 			gun.play_fire_sound()
-	var grow := shot.size_at(at)
+	if not _faced:
+		_faced = true
+		var along := shot.velocity.normalized() if shot.velocity else Vector3.FORWARD
+		var up := Vector3.UP if absf(along.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+		# The capsule lies along the root's z (its mesh is turned): point that along the flight.
+		_facing = Basis.looking_at(along, up)
+	var seconds := shot.seconds_at(at)
+	var grow := shot.size_after(seconds)
 	if shot.radius > 0.0 and _mesh_radius > 0.0:
-		grow = shot.radius_at(at) / _mesh_radius  # Drawn the size it hits.
-	var along := shot.velocity.normalized() if shot.velocity else Vector3.FORWARD
-	var up := Vector3.UP if absf(along.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-	# The capsule lies along the root's z (its mesh is turned): point that along the flight.
-	global_transform = Transform3D(Basis.looking_at(along, up).scaled(Vector3.ONE * grow),
-			_drawn_position(at))
+		grow *= shot.radius / _mesh_radius  # Drawn the size it hits.
+	global_transform = Transform3D(_facing.scaled(Vector3.ONE * grow),
+			shot.position_after(seconds) if ours else _others_position(at))
 
 
-## Where the shot is drawn at [param at]: our own predicted shots where they
-## are; other ships' shots on a client relative to the body they move with, as
-## their shooters are drawn (Shot.drawn_position).
-func _drawn_position(at: float) -> Vector3:
-	if shot.predicted or not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		return shot.position_at(at)
+## Where another ship's shot is drawn on a client at [param at]: relative to the body it
+## moves with, as its shooter is drawn (Shot.drawn_position).
+func _others_position(at: float) -> Vector3:
 	var system := System.find_for(self)
 	return shot.drawn_position(at, Galaxy.rails_tick(self), system.ephemeris if system else null)

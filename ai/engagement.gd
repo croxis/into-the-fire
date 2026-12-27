@@ -57,13 +57,17 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 		return RaidDuty.target_for(character, galaxy, raid, current)
 	var scouting := CommanderRaid.is_scouting(character, galaxy)
 	var guarded := EscortDuty.guards(character, galaxy)
+	var here := ship.global_position
 	var best: Ship = null
 	var best_distance := INF
 	for seen in seen_by_side(character, galaxy):
-		if not Hostility.hostile_to(character, seen, system.arena) or System.find_for(seen) != system:
+		# The cheap questions first: most ships seen are too far off, or friends.
+		if System.find_for(seen) != system:
 			continue
-		var d := ship.global_position.distance_to(seen.global_position)
-		if d > doctrine.intercept_range:
+		var d := here.distance_to(seen.global_position)
+		if d > doctrine.intercept_range or (d >= best_distance and seen != current):
+			continue
+		if not Hostility.hostile_to(character, seen, system.arena):
 			continue
 		if scouting and RaidDuty.is_cargo_ship(seen):
 			continue  # It watches them; the raid does the shooting.
@@ -72,9 +76,8 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 			continue
 		if seen == current:
 			return current
-		if d < best_distance:
-			best = seen
-			best_distance = d
+		best = seen
+		best_distance = d
 	return best
 
 

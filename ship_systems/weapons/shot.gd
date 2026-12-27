@@ -95,7 +95,12 @@ func seconds_at(tick: float) -> float:
 ## How many times its muzzle size the bolt is at [param tick]: 1 + growth x
 ## seconds in flight.
 func size_at(tick: float) -> float:
-	return 1.0 + growth * maxf(0.0, seconds_at(tick))
+	return size_after(seconds_at(tick))
+
+
+## The same, [param seconds] after it was fired.
+func size_after(seconds: float) -> float:
+	return 1.0 + growth * maxf(0.0, seconds)
 
 
 ## The bolt's radius at [param tick] (its hit test and how it is drawn).
@@ -105,7 +110,7 @@ func radius_at(tick: float) -> float:
 
 ## The bolt's radius [param seconds] after it was fired.
 func radius_after(seconds: float) -> float:
-	return radius * (1.0 + growth * maxf(0.0, seconds))
+	return radius * size_after(seconds)
 
 
 ## Damage on a hit at [param tick]: the muzzle damage over the bolt's size,

@@ -102,17 +102,6 @@ func get_children() -> Array[Faction]:
 	return r.children_of(self)
 
 
-# Example method to calculate inherited standings from parent guild
-func get_inherited_standings() -> Dictionary:
-	var inherited = {}
-	if parent_faction and parent_faction is Faction:
-		inherited = parent_faction.get_inherited_standings()
-	# Merge own standings with inherited, prioritizing own values
-	for key in relations.keys():
-		inherited[key] = relations[key]
-	return inherited
-
-
 ## This faction's doctrine, or the nearest one above it (a child faction
 ## follows its parent's), or null.
 func get_doctrine() -> FactionDoctrine:

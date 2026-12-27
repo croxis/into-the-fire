@@ -168,3 +168,74 @@ func test_a_destroyed_contact_is_forgotten_at_once() -> void:
 	ThreatAssessment.observe(commander, 1.0)
 	assert_false(b5.contact_memory.has(id), "no intercept on a wreck")
 	assert_eq(ThreatAssessment.threat_to(commander, 1.0), 0.0)
+
+
+## A standing as the rule says it: a faction's own entries laid over its parent's.
+func _inherited(faction: Faction) -> Dictionary:
+	var out := _inherited(faction.parent_faction) if faction.parent_faction else {}
+	out.merge(faction.relations, true)
+	return out
+
+
+func _plain_standing(a: Faction, b: Faction) -> int:
+	var f := b
+	while f:
+		if _inherited(a).has(f.faction_id):
+			return _inherited(a)[f.faction_id]
+		f = f.parent_faction
+	return 0
+
+
+func test_standings_follow_the_rule_in_any_tree() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261227
+	var wrong := 0
+	var set_ones := 0
+	for world in 20:
+		var registry := FactionRegistry.new()
+		var all: Array[Faction] = []
+		for i in 12:
+			var parent: Faction = all[rng.randi_range(0, i - 1)] if i > 3 else null
+			all.append(registry.create("F%d" % i, true, false, parent))
+		for i in 16:
+			all[rng.randi_range(0, 11)].relations[all[rng.randi_range(0, 11)].faction_id] = rng.randi_range(-5, 5)
+		for a in all:
+			for b in all:
+				var want := _plain_standing(a, b)
+				set_ones += int(want != 0)
+				wrong += int(Hostility.standing(a, b) != want)
+	assert_eq(wrong, 0)
+	assert_gt(set_ones, 300, "enough standings to tell")
+
+
+## Counts how often it is asked for a faction.
+class CountedRegistry extends FactionRegistry:
+	var asked := 0
+
+	func get_by_id(id: int) -> Faction:
+		asked += 1
+		return super(id)
+
+
+func test_a_hostile_many_ships_see_is_looked_at_once() -> void:
+	# Each of a side's ships has its own list of what it sees: with 25 seeing 12 Raiders
+	# a look round took 3 ms on the dev PC, 0.35 once each was taken once (2026-12-27).
+	narn.relations[b5.top_faction.faction_id] = -10
+	var enemy := _ship(&"b5:aurora_starfury", narn)
+	var counted := CountedRegistry.new()
+	var copy := counted.create("Narn Regime")
+	copy.relations[b5.top_faction.faction_id] = -10
+	enemy.faction_registry = counted
+	enemy.faction_id = copy.faction_id
+	var commander := _ship(&"b5:hyperion", b5)
+	commander.detected_ships.append(enemy)
+	counted.asked = 0
+	ThreatAssessment.observe(commander, 1.0)
+	var alone := counted.asked
+	assert_gt(alone, 0)
+	for i in 5:
+		_ship(&"b5:aurora_starfury", b5).detected_ships.append(enemy)
+	counted.asked = 0
+	ThreatAssessment.observe(commander, 2.0)
+	assert_eq(counted.asked, alone)
+	assert_eq(b5.contact_memory[enemy.ship_id]["seen"], 2.0, "and remembered")

@@ -380,3 +380,41 @@ func test_no_fire_when_the_target_is_behind() -> void:
 	me.ai_pilot.engage(enemy)
 	me.ai_pilot.steer(me.current_ship)
 	assert_false(me.ai_pilot.wants_fire())
+
+
+## The rule in full, asked of every ship seen: hostile, here, in range; the current one
+## while it qualifies, else the nearest.
+func _plain_nearest(me: Character, current: Ship) -> Ship:
+	var best: Ship = null
+	var from := me.current_ship.global_position
+	for seen in Engagement.seen_by_side(me, galaxy):
+		if not Hostility.hostile_to(me, seen, true) or System.find_for(seen) != system \
+				or from.distance_to(seen.global_position) > b5.doctrine.intercept_range:
+			continue
+		if seen == current:
+			return current
+		if best == null or from.distance_to(seen.global_position) < from.distance_to(best.global_position):
+			best = seen
+	return best
+
+
+func test_the_pick_is_the_plain_rules_wherever_the_ships_are() -> void:
+	var me := _npc_fighter(Vector3.ZERO)
+	var ships: Array[Ship] = []
+	for i in 5:
+		ships.append(_rival(Vector3(0, 0, -1000)))
+		ships.append(_wingman(Vector3(0, 0, -1000)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261227
+	var kept := 0
+	var none := 0
+	for i in 200:
+		for ship in ships:
+			ship.place(Transform3D(Basis(), Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * rng.randf_range(500.0, 9000.0)))
+		var current: Ship = [null, ships[0], ships[1], ships[2]][i % 4]
+		var want := _plain_nearest(me, current)
+		assert_eq(Engagement.nearest_hostile(me, current), want)
+		kept += int(want != null and want == current)
+		none += int(want == null)
+	assert_gt(kept, 10, "some keep the one they had")
+	assert_between(none, 1, 150, "some find none")
