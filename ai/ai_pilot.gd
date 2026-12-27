@@ -21,18 +21,6 @@ const HURRY_SPEED := 1000.0
 ## Turning about to brake (_steer_flip): how far over the speed its jets can stop from it
 ## still goes in on them.
 const FLIP_JETS_OVER := 1.1
-## Docking: the last leg in is flown no faster than this relative to the carrier (m/s;
-## DockingPolicy allows 30).
-const DOCK_SPEED := 15.0
-## At the approach point it stops, and goes in once this slow (m/s).
-const DOCK_LINED_UP := 5.0
-## On the way in, how many times steeper than straight for the bay it closes on the
-## centre line: on it well before the bay's edge (a trade station's bay leaves a cargo
-## shuttle 6 m above and below).
-const DOCK_LINE_GAIN := 3.0
-## Docking without side jets (a Raider fighter), it turns its main engines on any drift
-## over this (m/s), as nothing else stops it.
-const DOCK_DRIFT := 1.0
 ## Waiting to dock (hold_off): ships hold on rings round the approach point,
 ## square to the way in, this many to a ring; the first ring's radius and how
 ## much wider each next one is (m).
@@ -49,14 +37,12 @@ var waypoint_index := 0
 
 var _route: Array[Vector3] = []
 var _loop := false
-var _anchor: WeakRef = null  # Route points are relative to it when set.
-var _last_anchor_frame := Transform3D()
+var _arrived_at_last := false
+var _anchor := FlightAnchor.new()  # Route points are relative to it.
 var _facing := Vector3.ZERO  # Holding: where its nose points (face), in the anchor's frame; zero: anywhere.
 var _active := false
-var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
 var _steady_at := -10  # The last tick it turned to, or kept, the heading to hold at its point (face).
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
-var _stopping := false  # Docking: at the approach point, stopping there before it goes in.
 var _manoeuvre: Manoeuvre = null  # What it flies; null: its route.
 var _fight: GunFight = null  # What it fights (engage); its route waits.
 var _detour := HullDetour.new()
@@ -140,16 +126,14 @@ func dock(carrier: Ship, from: Vector3, lane: Area3D = null) -> bool:
 	var way := BayApproach.to(carrier, from, lane)
 	if way.is_empty():
 		return false
-	var to_local := PatrolRoute.anchor_frame(carrier).affine_inverse()
-	var route: Array[Vector3] = [to_local * way[0], to_local * way[1]]
-	follow(route, false, carrier)
-	_final_speed = DOCK_SPEED
+	_start(BayDocking.new(carrier, way, _detour))
 	return true
 
 
 ## Whether it is docking (dock) and past the approach point, on the slow way in.
 func is_going_in() -> bool:
-	return _active and _final_speed > 0.0 and waypoint_index == _route.size() - 1
+	var docking := _manoeuvre as BayDocking
+	return docking != null and docking.stage == BayDocking.Stage.IN
 
 
 ## Out of [param carrier]'s bay [param lane]: straight for its approach point,
@@ -265,13 +249,9 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_clear_of = null
 	_route = route.duplicate()
 	_loop = loop
-	_final_speed = 0.0
 	_waiting = false
 	hurries = false
-	_stopping = false
-	_anchor = weakref(anchor) if anchor else null
-	if anchor:
-		_last_anchor_frame = PatrolRoute.anchor_frame(anchor)
+	_anchor = FlightAnchor.new(anchor)
 	_facing = Vector3.ZERO
 	_arrived_at_last = false
 	_detour.look_again()
@@ -284,22 +264,19 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 ## A ship without jets on every side (a Raider fighter) does so once at rest, and turns
 ## away again when it drifts.
 func face(direction: Vector3) -> void:
-	current_target()  # The anchor's frame as it is now.
-	_facing = (_last_anchor_frame.basis.inverse() if _anchor else Basis()) * direction.normalized()
+	_facing = _anchor.refresh().basis.inverse() * direction.normalized()
 
 
 ## Whether [param ship]'s nose is where face wants it, within about 10 degrees; true
 ## when nothing is wanted.
 func is_facing(ship: Ship) -> bool:
-	var way := nose_way(ship)
+	var way := nose_way()
 	return way == Vector3.ZERO or -ship.global_basis.z.normalized().dot(way) > 0.985
 
 
 ## The way (system space) face wants its nose, or zero for any.
-func nose_way(ship: Ship) -> Vector3:
-	if _facing == Vector3.ZERO:
-		return Vector3.ZERO
-	return (_last_anchor_frame.basis if _anchor else Basis()) * _facing
+func nose_way() -> Vector3:
+	return _anchor.frame.basis * _facing
 
 
 ## Hands off: no orders.
@@ -327,9 +304,6 @@ func is_done() -> bool:
 			and _arrived_at_last
 
 
-var _arrived_at_last := false
-
-
 ## The change of velocity that keeps [param ship] from drifting into a vortex, or
 ## Vector3.INF when it isn't: the way round (_detour) says where to head, but not
 ## that its speed won't carry it in first. Not asked when threading one.
@@ -355,22 +329,6 @@ func _cruise() -> float:
 	return HURRY_SPEED if hurries else Steering.CRUISE_SPEED
 
 
-## What it holds still against, flying [param ship]: its anchor's velocity
-## (a carrier under way, or Babylon 5 on rails: motion_velocity, since a
-## kinematic body's own reads zero), else what "stopped" means where the ship
-## is (Ship.reference_velocity; star systems step 4).
-func _anchor_velocity(ship: Ship) -> Vector3:
-	var anchor: Object = _anchor.get_ref() if _anchor else null
-	var body := anchor as RigidBody3D
-	if body and body.is_inside_tree():
-		if body is Ship:
-			return (body as Ship).motion_velocity()
-		# A gate on rails (NpcTravel's approach point): its rails' velocity, as
-		# Ship.motion_velocity; a kinematic body's own lags a step.
-		return NpcTravel.gate_velocity(body) if body is SpaceObject else body.linear_velocity
-	return ship.reference_velocity() if ship else Vector3.ZERO
-
-
 ## Where it is flying to now, in system space (has_route).
 func current_target() -> Vector3:
 	if _manoeuvre:
@@ -378,12 +336,7 @@ func current_target() -> Vector3:
 		return point if point.is_finite() else Vector3.ZERO
 	if _route.is_empty():
 		return Vector3.ZERO
-	var anchor: Node3D = _anchor.get_ref() if _anchor else null
-	if anchor and anchor.is_inside_tree():
-		_last_anchor_frame = PatrolRoute.anchor_frame(anchor)
-	if _anchor:
-		return _last_anchor_frame * _route[waypoint_index]
-	return _route[waypoint_index]
+	return _anchor.refresh() * _route[waypoint_index]
 
 
 ## Fight [param target] (GunFight): keep its distance from it, nose on where its bolts will
@@ -442,35 +395,26 @@ func steer(ship: Ship) -> Array[Vector3]:
 			fly_to(ship.global_position)  # Stopped: hold here.
 			return steer(ship)
 		return Steering.toward(ship, change, change)
+	return _fly_route(ship)
+
+
+## Along its route, holding at the end of one that doesn't loop.
+func _fly_route(ship: Ship) -> Array[Vector3]:
 	var target := current_target()
 	var last := waypoint_index == _route.size() - 1
 	var holding := last and not _loop
 	var to_target := target - ship.global_position
 	var distance := to_target.length()
-	# Next waypoint once this one is passed; a docking approach point only once
-	# stopped there (_steer_stop), ready for the way in.
-	var relative_speed := (ship.linear_velocity - _anchor_velocity(ship)).length()
-	# A waiting ship is cleared from beside the approach point: it goes to the
-	# point itself first, not slantwise to the bay from PASS_RADIUS away.
-	var docking_approach := _final_speed > 0.0 and waypoint_index == _route.size() - 2
-	if docking_approach and distance < HOLD_RADIUS:
-		_stopping = true
-	if _stopping and docking_approach and relative_speed > DOCK_LINED_UP:
-		return _steer_stop(ship)
-	var passed := _stopping if docking_approach else distance < PASS_RADIUS
-	if passed and not holding:
+	if distance < PASS_RADIUS and not holding:
 		waypoint_index = (waypoint_index + 1) % _route.size()
 		target = current_target()
 		to_target = target - ship.global_position
 		distance = to_target.length()
 		last = waypoint_index == _route.size() - 1
 		holding = last and not _loop
-		docking_approach = _final_speed > 0.0 and waypoint_index == _route.size() - 2
 		_detour.look_again()
 	if holding and distance < HOLD_RADIUS:
 		_arrived_at_last = true
-	if last and _final_speed > 0.0:
-		return _steer_in(ship, to_target)
 	# A station or capital ship in the way: round it first.
 	var detour := _detour.corner(ship, target)
 	if detour.is_finite():
@@ -480,15 +424,10 @@ func steer(ship: Ship) -> Array[Vector3]:
 		return _steer_flip(ship, to_target, a)
 	# The speed it can still brake from (to a stop when holding, to half cruise
 	# when passing through).
-	# Docking, it stops at the approach point, then goes in: passing it at speed, a ship
-	# that turns slowly or has weak side jets circled it for good.
-	var end_speed := 0.0 if holding or docking_approach else Steering.CRUISE_SPEED * 0.5
+	var end_speed := 0.0 if holding else Steering.CRUISE_SPEED * 0.5
 	# No reverse thrust (the Hyperion): it brakes by turning its main engines
 	# into its motion (the nose follows the velocity change), slower for the turn.
-	var reverse: float = a.reverse
-	if reverse < a.forward * HelmCapability.FLIP_SHARE:
-		reverse = a.forward * Steering.FLIP_BRAKE_SHARE
-	var brake: float = reverse * Steering.BRAKE_MARGIN
+	var brake := Steering.planned_brake(a)
 	# Holding, it stops a little short rather than overshoot.
 	var short := HOLD_RADIUS * 0.5 if holding else 0.0
 	var reach := maxf(distance - short, 0.0)
@@ -497,15 +436,15 @@ func steer(ship: Ship) -> Array[Vector3]:
 	# Slow to turn, or told where to point: it can't count on its engines to stop it there.
 	var slow_to_turn: bool = Steering.turn_gains(ship).damping.x > SLOW_TURN_DAMPING
 	var careful := holding and Steering.stops_any_way(a) and (slow_to_turn or _facing != Vector3.ZERO)
-	if docking_approach or _waiting:
+	if _waiting:
 		speed = minf(cruise, Steering.near_station_speed(reach, brake, a))
 	elif careful and distance > 0.01:
 		speed = minf(speed, Steering.careful_speed(reach, brake, _brake_along(ship, to_target / distance, a)))
-	if holding or docking_approach:
+	if holding:
 		speed = minf(speed, distance * Steering.APPROACH_RATE)
 	var wanted := to_target.normalized() * speed if distance > 0.01 else Vector3.ZERO
 	# Relative to a moving anchor (a carrier under way): it keeps up with it.
-	wanted += _anchor_velocity(ship)
+	wanted += _anchor.velocity(ship)
 	var other: Ship = _clear_of.get_ref() if _clear_of else null
 	if other and System.find_for(other) == System.find_for(ship):
 		wanted += Formation.apart(ship, other, wanted, true)
@@ -517,7 +456,7 @@ func steer(ship: Ship) -> Array[Vector3]:
 	# passed by swung its engines about, and it circled.
 	if careful and distance < (Steering.DOCK_CAREFUL if slow_to_turn else Steering.SETTLE_DISTANCE):
 		_steady_at = NetworkTime.tick
-		var nose := nose_way(ship)
+		var nose := nose_way()
 		return [Steering.throttle_toward(to_local * change, a, response),
 				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose)]
 	var aim := to_target if settling else change
@@ -545,7 +484,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	var distance := to_target.length()
 	var way := to_target / distance if distance > 0.01 else Vector3.ZERO
-	var anchor := _anchor_velocity(ship)
+	var anchor := _anchor.velocity(ship)
 	var moving := ship.linear_velocity - anchor
 	var jets := minf(a.reverse, minf(a.lateral, a.vertical)) * Steering.BRAKE_MARGIN
 	var brake: float = a.forward * Steering.FLIP_BRAKE_SHARE
@@ -559,7 +498,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 			if other and System.find_for(other) == System.find_for(ship):
 				apart = Formation.apart(ship, other, way * slow + anchor, true)
 			_steady_at = NetworkTime.tick
-			var nose := nose_way(ship)  # Its jets hold it whichever way it turns.
+			var nose := nose_way()  # Its jets hold it whichever way it turns.
 			return [Steering.throttle_toward(to_local * (way * slow + apart - moving), a, Steering.HOLD_RESPONSE),
 					Steering.turn_toward(ship, to_local, Vector3.ZERO, nose)]
 	# The speed it can still stop from once turned, and whether it must turn for that now. It
@@ -579,7 +518,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 	if other and System.find_for(other) == System.find_for(ship):
 		apart = Formation.apart(ship, other, way * speed + anchor, true)
 	var change := way * speed + apart - moving
-	var drift := Steering.SETTLE_SPEED if jets > 0.0 else DOCK_DRIFT
+	var drift := Steering.SETTLE_SPEED if jets > 0.0 else Steering.JETLESS_DRIFT
 	var aim := change if change.length() > drift else to_target
 	if retro and (jets > 0.0 or change.length() <= drift):
 		aim = -moving  # What little is across its way its side jets see to.
@@ -587,42 +526,8 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 		# There, at rest: it points where face wants it, if anywhere.
 		_steady_at = NetworkTime.tick
 		return [Steering.throttle_toward(to_local * (apart - moving), a, Steering.HOLD_RESPONSE),
-				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose_way(ship))]
+				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose_way())]
 	return [Steering.aligned_throttle(ship, change, aim, a), Steering.turn_toward(ship, to_local, aim, aim)]
-
-
-## Docking: stop at the approach point, wherever near it that is, nose the way in when
-## slow. Not back onto the point: a ship that turns slowly swung to and fro across it.
-func _steer_stop(ship: Ship) -> Array[Vector3]:
-	var change := _anchor_velocity(ship) - ship.linear_velocity
-	return Steering.toward(ship, change, _way_in())
-
-
-## Docking: from the approach point into the bay, [param to_bay] away, slowly, along the
-## centre line. All the way in: Babylon 5's bay is only 2.8 m deep along the way.
-func _steer_in(ship: Ship, to_bay: Vector3) -> Array[Vector3]:
-	var a := Steering.accelerations(ship)
-	var inward := _way_in()
-	var along := to_bay.dot(inward)
-	var to_line := to_bay - inward * along
-	var speed := minf(_final_speed, to_bay.length() * Steering.APPROACH_RATE)
-	var sideways := (to_line * DOCK_LINE_GAIN * speed / maxf(absf(along), 1.0)).limit_length(speed)
-	var wanted := inward * speed * signf(along) + sideways + _anchor_velocity(ship)
-	var change := wanted - ship.linear_velocity
-	var to_local := ship.global_basis.orthonormalized().transposed()
-	# Nose the way in, its jets correct the rest. Without side jets it has to turn its main
-	# engines on even a small drift.
-	var aim := inward
-	if minf(a.lateral, a.vertical) <= 0.0 and change.length() > DOCK_DRIFT:
-		aim = change
-	return [Steering.throttle_toward(to_local * change, a, Steering.HOLD_RESPONSE),
-			Steering.turn_toward(ship, to_local, Vector3.ZERO, aim)]
-
-
-## Docking (dock): the direction from the approach point to the bay, system space.
-func _way_in() -> Vector3:
-	var frame := _last_anchor_frame.basis if _anchor else Basis()
-	return (frame * (_route[-1] - _route[-2])).normalized()
 
 
 ## The deceleration [param ship] plans with, moving along [param way] (a unit vector) to a
@@ -633,7 +538,7 @@ func _way_in() -> Vector3:
 ## Steering.stops_any_way.
 func _brake_along(ship: Ship, way: Vector3, a: Dictionary) -> float:
 	var noses: Array[Vector3] = [-ship.global_basis.z.normalized()]
-	var wanted := nose_way(ship)
+	var wanted := nose_way()
 	if wanted != Vector3.ZERO:
 		noses.append(wanted)
 	var jets := minf(a.lateral, a.vertical)

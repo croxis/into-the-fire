@@ -185,7 +185,7 @@ over at once; the 1.1x hysteresis is only for leaving outward. An exit ride alre
 - **HUD speed** is relative and names the body: "SPEED: 12.0 m/s REL BABYLON 5" (`Ship.relative_velocity`,
   `Ship.reference_name`; the Starfury's centre UI and targeting HUD).
 - **NPCs** hold still against their anchor's motion (`motion_velocity`: a body on rails is kinematic, so its
-  `linear_velocity` reads zero), else against their own reference (`AiPilot._anchor_velocity`).
+  `linear_velocity` reads zero), else against their own reference (`FlightAnchor.velocity`).
 - **Jumps** carry the speed relative to the gate's body (`JumpEntrance.exit_speed`), not B5's orbit.
 - Hyperion launches give fighters the carrier's `motion_velocity`; fog contacts carry it too.
 - The reference is chosen on live ticks only; a replay uses the body chosen now, with its ease by tick.

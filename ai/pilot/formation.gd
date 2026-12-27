@@ -88,7 +88,7 @@ static func _holds_facing(leader: Ship) -> Vector3:
 	var slow := (leader.motion_velocity() - leader.reference_velocity()).length() <= SLOW
 	for c in leader.get_crew():
 		if not c.is_player() and c.current_console and (c.ai_pilot.is_steady() or (slow and c.ai_pilot.is_done())):
-			return c.ai_pilot.nose_way(leader)
+			return c.ai_pilot.nose_way()
 	return Vector3.ZERO
 
 

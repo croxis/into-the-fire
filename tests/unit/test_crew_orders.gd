@@ -421,7 +421,7 @@ func test_a_slow_ship_on_its_way_in_keeps_its_bay_a_while_longer() -> void:
 	var late := DeckControl.CLEARANCE_TICKS - 10
 	carrier.deck.update(late)
 	assert_true(FlyOrders.fly(seated), "still lining up: not renewed yet")
-	seated.ai_pilot.waypoint_index = 1  # Past the approach point.
+	(seated.ai_pilot._manoeuvre as BayDocking).stage = BayDocking.Stage.IN  # Past the approach point.
 	assert_true(FlyOrders.fly(seated))
 	carrier.deck.update(late + 100)
 	assert_not_null(carrier.deck.cleared_lane(seated.current_ship), "renewed as it goes in")
@@ -448,14 +448,14 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
 	var way := BayApproach.to(carrier, seated.current_ship.global_position)
 	assert_almost_eq(seated.ai_pilot.current_target().distance_to(way[0]), 250.0, 0.5, "beside the approach point")
-	assert_eq(seated.ai_pilot._final_speed, 0.0, "holding, not going in")
+	assert_false(seated.ai_pilot._manoeuvre is BayDocking, "holding, not going in")
 	var freed := carrier.deck.cleared_lane(others[0])
 	others[0].queue_free()
 	await wait_physics_frames(1)
 	carrier.deck.update(30)
 	assert_true(FlyOrders.fly(seated), "asks again")
 	assert_eq(carrier.deck.cleared_lane(seated.current_ship), freed)
-	assert_eq(seated.ai_pilot._final_speed, AiPilot.DOCK_SPEED, "in it goes")
+	assert_true(seated.ai_pilot._manoeuvre is BayDocking, "in it goes")
 
 
 func test_waiting_pilots_hold_apart_and_off_the_way_in() -> void:

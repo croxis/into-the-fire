@@ -211,7 +211,7 @@ how it went.
   order must check that: a cargo run turned back there.
 - Asking renews a clearance. `DockIn` does it once, at the start of the slow way in: a shuttle takes longer than one
   clearance to line up and go in.
-- `AiPilot` stops near the approach point, then flies the bay's centre line in. It doesn't steer back onto the point
+- `BayDocking` stops near the approach point, then flies the bay's centre line in. It doesn't steer back onto the point
   itself: a craft that turns slowly or has weak side jets swung to and fro across it for good. Nor does it aim straight
   for the bay: a shuttle has 6 m above and below, and jammed on the edge (`test_dock_flight.gd`).
 - The space a turning ring sweeps counts as solid when planning a way (`HullAvoidance`). The way to a waiting spot goes

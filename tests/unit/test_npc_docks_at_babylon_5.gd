@@ -40,7 +40,7 @@ func test_a_recalled_pilot_docks() -> void:
 	fighter.place(Transform3D(Basis.looking_at(-outward), way[1] + outward * 200.0))
 	fighter.linear_velocity = b5.motion_velocity() - outward * 15.0
 	pilot.ai_pilot.dock(b5, fighter.global_position, lane)
-	pilot.ai_pilot.waypoint_index = 1  # On the way in.
+	(pilot.ai_pilot._manoeuvre as BayDocking).stage = BayDocking.Stage.IN  # On the way in.
 	var tick := 2
 	while is_instance_valid(fighter) and not fighter.is_queued_for_deletion() and tick < 60 * 60:
 		await Ticks.run(30, tick, 10)

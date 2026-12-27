@@ -34,6 +34,9 @@ const SETTLE_SPEED := 5.0
 ## The last stretch to an approach point, or to a place to wait beside it (m): flown
 ## no faster than its weakest jets can stop it from. Further out it brakes as anywhere.
 const DOCK_CAREFUL := 1000.0
+## A ship without side jets (a Raider fighter), close to where it stops, turns its main
+## engines on any drift over this (m/s), as nothing else stops it.
+const JETLESS_DRIFT := 1.0
 ## Within this distance of a point to hold it settles gently: nose on the
 ## target, small thrust (HOLD_RESPONSE seconds to close a velocity difference)
 ## instead of turning to chase each small change, which overshoots round a
