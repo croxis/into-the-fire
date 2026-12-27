@@ -44,6 +44,10 @@ const FLIP_SPIN_RESPONSE := 0.5
 ## Called by the ship each tick, before it flies (Ship._rollback_tick), so the
 ## thruster power set here moves the ship on the same tick.
 func _rollback_tick(dt, tick, _is_fresh):
+	if not autospin and not autobreak:  # No flight assist (most NPCs): what was set is what it gets.
+		rotation_throttle = input_rotation_throttle
+		system.request_thrust(throttle, rotation_throttle)
+		return
 	var local_velocity := Vector3.ZERO
 	var local_spin := Vector3.ZERO
 	if ship:

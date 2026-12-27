@@ -5,8 +5,8 @@ extends RefCounted
 ## NPCs engage hostiles automatically). Thought about twice a second by the
 ## pilot tree's fight tree (ai/trees/fight.tres): its conditions say why a pilot
 ## isn't fighting (is_fighter, a doctrine, retreating, going_home), its tasks
-## pick and engage the target (nearest_hostile); the AI pilot aims and fires
-## each tick (AiPilot.engage, wants_fire), its shots going the players' way.
+## pick and engage the target (nearest_hostile); the AI pilot aims each time
+## it steers and fires each tick (AiPilot.engage, wants_fire), its shots going the players' way.
 ##
 ## Only what its side sees counts: the picture its player would be given
 ## (FogOfWar.view_of: the side's shared picture, its covert wing's if it is in

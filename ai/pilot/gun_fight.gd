@@ -22,7 +22,7 @@ const FIRE_MISS := 15.0
 const AIM_INTEGRAL_MAX := 0.25
 const AIM_INTEGRAL_WITHIN := 0.2
 
-## Whether this tick's aim is good enough to fire (steer).
+## Whether its aim was good enough to fire when it last steered.
 var fires := false
 
 var _target: WeakRef
@@ -47,12 +47,12 @@ func steer(ship: Ship, enemy: Ship, detour: HullDetour, cruise: float) -> Array[
 	# Told to wait beside a vortex its enemy is in or close to: in range, it fights from there.
 	var in_range := detour.waits() and ship.global_position.distance_to(
 			enemy.global_position) < FIRE_RANGE + GunAim.reach_of(enemy)
-	return detour.steer(ship, past, cruise) if past.is_finite() and not in_range else _steer_at(ship, enemy)
+	return detour.steer(ship, past, cruise) if past.is_finite() and not in_range else _steer_at(ship, enemy, detour.ticks)
 
 
 ## The way to [param enemy] clear: match its velocity, close to (or open out to)
-## STANDOFF, point the nose at the lead point and fire when on it.
-func _steer_at(ship: Ship, enemy: Ship) -> Array[Vector3]:
+## STANDOFF, point the nose at the lead point and fire when on it. For the next [param ticks] ticks.
+func _steer_at(ship: Ship, enemy: Ship, ticks: int) -> Array[Vector3]:
 	var a := Steering.accelerations(ship)
 	var to_enemy := enemy.global_position - ship.global_position
 	var distance := to_enemy.length()
@@ -86,7 +86,7 @@ func _steer_at(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	var aim_error := Vector3.FORWARD.cross(want)
 	if aim_error.length() > 0.000001:
 		aim_error = aim_error.normalized() * Vector3.FORWARD.angle_to(want)
-	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) * ship.step_ticks / 60.0).clamp(
+	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) * ticks / 60.0).clamp(
 			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX) \
 			if aim_error.length() < AIM_INTEGRAL_WITHIN else Vector3.ZERO
 	rotation = (rotation + _aim_integral * (Steering.turn_gains(ship).integral as Vector3)).clamp(

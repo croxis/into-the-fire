@@ -7,6 +7,9 @@ extends RefCounted
 ## How often a pilot looks for a big hull in its way, in ticks (half a second).
 const LOOK_TICKS := 30
 
+## Ticks from one steering to the next (AiPilot.steer sets it).
+var ticks := 1
+
 var _way_round := {}  # HullAvoidance.way_round's last answer.
 var _look_in := 0  # Ticks until it looks again.
 
@@ -31,7 +34,7 @@ func waits() -> bool:
 ## corner is kept in the hull's frame and moves with it. [param line_only]: the line
 ## there is enough, with no room beside it (a fight: it can shoot along it).
 func corner(ship: Ship, target: Vector3, line_only := false) -> Vector3:
-	_look_in -= ship.step_ticks
+	_look_in -= ticks
 	if _look_in <= 0:
 		_look_in = LOOK_TICKS
 		var system := System.find_for(ship)

@@ -91,8 +91,10 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
 `AiPilot` (`Character.ai_pilot`, `InputSource.AI`) is an NPC's helm input: `fly_to`, `follow`, `halt`, `dock`,
 `keep_station`, `hold_off`, `engage`, `escort`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
 Each manoeuvre is a class in `pilot/` with its own state (#86); `AiPilot` keeps the orders, which one it flies, plain
-routes and `halt`. Same-tick reactions (a vortex closing) stay in code, not in trees.
+routes and `halt`. Reactions within a tick or two (a vortex closing) stay in code, not in trees.
 
+- It steers every second tick, NPCs in turn (`input_at`, 2026-12-27); between, its helm keeps the input and the ship flies on. What
+  counts time in a manoeuvre uses the ticks `steer` is given, not one a call. 1,600 flights and fights, old against new: no difference.
 - `_read_input` skips NPCs, which carry the server's peer ID.
 - Measure a ship's accelerations from its engines (`Steering.accelerations`): rated thruster forces don't add up, as many
   are angled.
@@ -121,8 +123,8 @@ order's tree doesn't tick, so `RaidDuty.target_for` must give none once a raid i
 
 ## Trees
 
-A console's trees run every 3 ticks, NPCs in turn (`characters/operating_console_state.gd`); `AiPilot` steers every tick. So
-no task may count its own runs, or look for a state that lasts a tick or two.
+A console's trees run every 3 ticks, NPCs in turn (`characters/operating_console_state.gd`). So no task may count
+its own runs, or look for a state that lasts a tick or two.
 
 A task extends `CharacterAction`, `CharacterCondition` or `CharacterDecorator` (`ai/character_*.gd`), which give it
 `get_character()`, `get_ship()`, `get_galaxy()` and `look_due(ticks)` for looking only every so often. Three copies, as

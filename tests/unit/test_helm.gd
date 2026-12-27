@@ -69,3 +69,13 @@ func test_releasing_rotation_input_stops_rotation_request() -> void:
 	helm.input_rotation_throttle = Vector3.ZERO
 	helm._rollback_tick(1.0 / 60.0, 0, true)
 	assert_eq(engines.rotation_request, Vector3.ZERO, "no autospin: no input means no torque")
+
+
+func test_without_flight_assist_a_tick_asks_for_the_input_itself() -> void:
+	var helm := _helm()
+	helm.throttle = Vector3(0.1, -0.2, 0.3)
+	helm.input_rotation_throttle = Vector3(0.4, 0.5, -0.6)
+	var throttles := helm.assist(helm.input_record(), Vector3(9, 9, 9), Vector3(1, 1, 1), 1.0 / 60.0)
+	helm._rollback_tick(1.0 / 60.0, 0, true)
+	assert_eq([engines.linear, engines.rotation_request], throttles, "as a replay works it out")
+	assert_eq([helm.throttle, helm.rotation_throttle], throttles)

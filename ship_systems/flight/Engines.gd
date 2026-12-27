@@ -59,6 +59,7 @@ func calculate_thrusters():
 
 func _forget_turning() -> void:
 	_turning = []
+	_asked_linear = Vector3.INF
 
 
 ## [member _turning], worked out if need be: a thruster that steers counts for each
@@ -122,7 +123,18 @@ func main_axis() -> Vector3:
 	return best
 
 
+## The throttles its thrusters are set to (request_thrust); INF: set them whatever is asked.
+var _asked_linear := Vector3.INF
+var _asked_rotation := Vector3.ZERO
+
+
+## Sets its thrusters for these throttles. Asked for what they already have (an NPC steers only
+## every AiPilot.STEER_TICKS), it leaves them be. Nothing else may set a thruster's power.
 func request_thrust(linear_throttle: Vector3, rotation_throttle: Vector3):
+	if linear_throttle == _asked_linear and rotation_throttle == _asked_rotation:
+		return
+	_asked_linear = linear_throttle
+	_asked_rotation = rotation_throttle
 	# NOTE: I am cheating here. We're just summing up the appropriate vectors
 	# instead of modeling actual ship orientation software
 	if linear_throttle.z > 0:

@@ -1,7 +1,8 @@
 class_name AiPilot
 extends RefCounted
 ## How an NPC flies (server only): it works out the helm throttles a pilot's
-## controls would set, each tick (Character._apply_input, InputSource.AI). Fly
+## controls would set (Character._apply_input, InputSource.AI), every STEER_TICKS,
+## its helm keeping them in between (input_at). Fly
 ## to a point and hold there (fly_to), follow a route (follow), or hands off
 ## (stop). Every NPC character has one; it does nothing until given orders.
 ##
@@ -17,6 +18,10 @@ extends RefCounted
 ## forward, 4.2 sideways), so the main engines do most of the work, as for a
 ## player. Each ship's accelerations come from its own thrusters (Steering).
 
+## Ticks from one time it steers to the next: 30 times a second, NPCs in turn. Its ship flies on
+## what it asked for on every tick, and between steerings its helm and engines have nothing
+## to work out either: 7% off a step in a fight (2026-12-27).
+const STEER_TICKS := 2
 ## Within this distance of a point to hold, it counts as there.
 const HOLD_RADIUS := 50.0
 ## A route's waypoints are passed within this distance, without stopping.
@@ -46,7 +51,7 @@ var _anchor := FlightAnchor.new()  # Route points are relative to it.
 var _facing := Vector3.ZERO  # Holding: where its nose points (face), in the anchor's frame; zero: anywhere.
 var _active := false
 var _steady_at := -10  # The last tick it turned to, or kept, the heading to hold at its point (face).
-var _steady_for := 1  # Ticks until it steers again (Ship.step_ticks).
+var _steers_for := 1  # Ticks until it steers again (steer).
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
 var _manoeuvre: Manoeuvre = null  # What it flies; null: its route.
 var _fight: GunFight = null  # What it fights (engage); its route waits.
@@ -182,7 +187,7 @@ func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 ## Fly into the open vortex of jump point [param point] through its mouth,
 ## clear of its wall and rim (owner, 2026-12-05: NPCs too must avoid the
 ## walls): lined up on its axis first, then straight in; crossing the mouth
-## starts the ship's entry ride (Ship.rides.check_entry), which takes over. Each tick
+## starts the ship's entry ride (Ship.rides.check_entry), which takes over. Each time it steers
 ## VortexApproach.predict checks the way it is going: a wall, or a crossing
 ## outside the safe window, and it stops going in (brakes back toward VortexEntry.STAGE)
 ## and lines up again. It waits outside while the vortex is not fully open; if
@@ -295,12 +300,11 @@ func nose_way() -> Vector3:
 ## when the pilot leaves the helm too.
 func is_steady() -> bool:
 	var ago := NetworkTime.tick - _steady_at
-	return ago >= -1 and ago <= _steady_for
+	return ago >= -1 and ago <= _steers_for
 
 
-func _keep_steady(ship: Ship) -> void:
+func _keep_steady() -> void:
 	_steady_at = NetworkTime.tick
-	_steady_for = ship.step_ticks
 
 
 ## Hands off: no orders.
@@ -389,14 +393,36 @@ func is_engaging() -> bool:
 	return _fight != null
 
 
-## Whether it wants to pull the trigger this tick (set by steer while engaging).
+## Whether it wants to pull the trigger (set by steer while engaging, until it steers again).
 func wants_fire() -> bool:
 	return _fight != null and _fight.fires
 
 
-## [throttle, rotation throttle] for [param ship] this tick: what a pilot's
-## controls would set at its helm. Zero without orders.
-func steer(ship: Ship) -> Array[Vector3]:
+var _given: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  # What it last steered (input_at),
+var _given_at := -STEER_TICKS  # at this tick,
+var _given_to := 0  # for this ship (its instance ID).
+
+
+## What the helm of [param ship] gets at [param tick], which covers [param ticks] (System.steps_at):
+## it steers every STEER_TICKS, on odd or even ticks by [param turn], and in between gives
+## what it gave last. It steers at once when it has given this ship nothing lately, and at each step of
+## a system that runs in longer ones.
+func input_at(ship: Ship, tick: int, ticks: int, turn: int) -> Array[Vector3]:
+	var due := System.falls_due(tick + turn, STEER_TICKS, ticks)
+	var ago := tick - _given_at
+	if not due and ago > 0 and ago < STEER_TICKS and ship and ship.get_instance_id() == _given_to:
+		return _given
+	_given = steer(ship, maxi(ticks, STEER_TICKS if due else 1))
+	_given_at = tick
+	_given_to = ship.get_instance_id() if ship else 0
+	return _given
+
+
+## [throttle, rotation throttle] for [param ship] now: what a pilot's controls would set
+## at its helm for the next [param ticks] ticks. Zero without orders.
+func steer(ship: Ship, ticks := 1) -> Array[Vector3]:
+	_steers_for = ticks
+	_detour.ticks = ticks
 	if _fight:
 		_fight.fires = false
 	var target_ship := engaged_target() if ship else null
@@ -410,14 +436,14 @@ func steer(ship: Ship) -> Array[Vector3]:
 		return [Vector3.ZERO, Vector3.ZERO]
 	if _manoeuvre is VortexEntry and threading() == null:
 		stop_threading(ship)  # Closed and gone: no coasting on.
-		return steer(ship)
+		return steer(ship, ticks)
 	if _manoeuvre:
 		return _manoeuvre.steer(ship)
 	if _halting:
 		var change := ship.reference_velocity() - ship.linear_velocity
 		if change.length() < Steering.SETTLE_SPEED:
 			fly_to(ship.global_position)  # Stopped: hold here.
-			return steer(ship)
+			return steer(ship, ticks)
 		return Steering.toward(ship, change, change)
 	return _fly_route(ship)
 
@@ -479,7 +505,7 @@ func _fly_route(ship: Ship) -> Array[Vector3]:
 	# It keeps the heading it has, or the one wanted: turning a heavy ship to the point as it
 	# passed by swung its engines about, and it circled.
 	if careful and distance < (Steering.DOCK_CAREFUL if slow_to_turn else Steering.SETTLE_DISTANCE):
-		_keep_steady(ship)
+		_keep_steady()
 		var nose := nose_way()
 		return [Steering.throttle_toward(to_local * change, a, response),
 				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose)]
@@ -521,7 +547,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 				and moving.length() < sqrt(2.0 * jets * distance) * FLIP_JETS_OVER + Steering.SETTLE_SPEED:
 			if other and System.find_for(other) == System.find_for(ship):
 				apart = Formation.apart(ship, other, way * slow + anchor, true)
-			_keep_steady(ship)
+			_keep_steady()
 			var nose := nose_way()  # Its jets hold it whichever way it turns.
 			return [Steering.throttle_toward(to_local * (way * slow + apart - moving), a, Steering.HOLD_RESPONSE),
 					Steering.turn_toward(ship, to_local, Vector3.ZERO, nose)]
@@ -548,7 +574,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 		aim = -moving  # What little is across its way its side jets see to.
 	if distance < HOLD_RADIUS and moving.length() <= drift:
 		# There, at rest: it points where face wants it, if anywhere.
-		_keep_steady(ship)
+		_keep_steady()
 		return [Steering.throttle_toward(to_local * (apart - moving), a, Steering.HOLD_RESPONSE),
 				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose_way())]
 	return [Steering.aligned_throttle(ship, change, aim, a), Steering.turn_toward(ship, to_local, aim, aim)]

@@ -5,7 +5,7 @@ extends RefCounted
 ## Which to fly is the trees' choice, through AiPilot's methods.
 
 
-## [throttle, rotation throttle] for [param ship] this tick (AiPilot.steer).
+## [throttle, rotation throttle] for [param ship] until it steers again (AiPilot.steer).
 func steer(_ship: Ship) -> Array[Vector3]:
 	return [Vector3.ZERO, Vector3.ZERO]
 

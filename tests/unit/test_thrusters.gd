@@ -275,3 +275,17 @@ func test_a_thruster_that_changes_turns_the_ship_its_new_way() -> void:
 	side.trimmed = true
 	side.calculate_vectors()
 	assert_eq(_differences(ship, throttles), 0, "trimmed")
+
+
+## Asked again for what it already has, Engines leaves its thrusters be, unless which of
+## them turn the ship has changed since.
+func test_a_held_turn_moves_to_the_thrusters_that_still_make_it() -> void:
+	var ship := _starfury(Basis())
+	var engines: Node = ship.get_node("Engines")
+	engines.request_thrust(Vector3.ZERO, Vector3.UP)
+	var fired: Array = engines.thrusters.filter(func(t: Node) -> bool: return t.power > 0.0)
+	assert_gt(fired.size(), 1)
+	fired[0].steers = false
+	engines.request_thrust(Vector3.ZERO, Vector3.UP)
+	assert_eq(fired[0].power, 0.0, "no longer fired to turn")
+	assert_eq(fired[1].power, 1.0)

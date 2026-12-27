@@ -1,7 +1,7 @@
 extends LimboState
 ## An NPC at a console: runs the behaviour trees of its console's capabilities
 ## (Console.occupy). The trees only decide, so they think every THINK_TICKS and
-## NPCs take turns; what they decided is flown and fired every tick (AiPilot, by
+## NPCs take turns; AiPilot steers by what they decided more often (AiPilot.input_at,
 ## Character._apply_input). Thinking on every physics frame was the largest cost
 ## of hosting on a Steam Deck (2026-12-26).
 
