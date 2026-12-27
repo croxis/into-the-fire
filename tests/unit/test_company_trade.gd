@@ -90,7 +90,7 @@ func _runs() -> Array[Objective]:
 func _work(at: Ship) -> bool:
 	var pilot := _pilots(at)[0]
 	TakeOrders.claim(pilot, galaxy)
-	return CargoRun.work_aboard(pilot, galaxy, CargoRun.held_by(pilot, galaxy))
+	return TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), pilot).tick() == BT.SUCCESS
 
 
 func _fly(from: Ship, to: Ship) -> void:
@@ -297,3 +297,30 @@ func test_a_continued_world_keeps_its_ships_and_base() -> void:
 	assert_eq(company.fleet_size, 2)
 	assert_eq(CompanyTrade._free_ships(galaxy, company, base).size(), 2, "not stocked twice")
 	assert_eq(_pilots(base).size(), 2)
+
+
+func test_an_empty_ship_sheltering_from_a_threat_keeps_its_run() -> void:
+	_small_world()
+	var run := CompanyTrade._send(galaxy, company, base, _pilots(base)[0])
+	assert_not_null(run)
+	var now := NetworkTime.tick
+	galaxy.state.objectives.set_params(run.id, {"step": CargoRun.Step.HOME, "alarm": CargoAlarm.State.RUNS,
+			"alarm_since": now, "alarm_seen": now, "refuge_id": base.ship_id, "refuge_system": "Here"})
+	_fly_empty(run)
+	assert_true(_work(third))
+	assert_false(run.is_closed(), "it waits first")
+	NetworkTime._tick += CargoAlarm.CLEAR_TICKS
+	assert_false(_work(third), "clear: it goes on")
+	assert_true(_work(third))
+	assert_true(run.is_closed(), "empty, so its next starts here")
+
+
+## The empty ship of [param run], and its pilot, moved from the base to Third.
+func _fly_empty(run: Objective) -> void:
+	var record := CargoRun.craft_in(base, run)
+	record.cargo = null
+	_hangar(base).take(record)
+	_hangar(third).put(record)
+	var pilot := _pilots(base)[0]
+	third.spawn_crew(pilot.serialize())
+	pilot.free()

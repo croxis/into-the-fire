@@ -90,7 +90,7 @@ func _pilot() -> Character:
 
 
 func _work() -> bool:
-	return CargoRun.work_aboard(_pilot(), galaxy, run)
+	return TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), _pilot()).tick() == BT.SUCCESS
 
 
 func _launch() -> Ship:

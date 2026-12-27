@@ -86,7 +86,7 @@ func _run(from := home, to := other, units := 100, limits := {}) -> Objective:
 
 ## The pilot thinks once aboard (the crew tree's cargo branch).
 func _think() -> bool:
-	return CargoRun.work_aboard(_pilot(), galaxy, CrewOrders.held_claim(_pilot(), galaxy))
+	return TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), _pilot()).tick() == BT.SUCCESS
 
 
 ## The pilot's character now: a new one each time it changes ships.
@@ -379,7 +379,7 @@ func test_two_runs_take_two_shuttles() -> void:
 	var second_pilot := _crew(home, "Ens Mensah")
 	var second := CargoRun.assign(galaxy, 0, home, second_pilot, home, other, WATER, 50)
 	TakeOrders.claim(second_pilot, galaxy)
-	CargoRun.work_aboard(second_pilot, galaxy, second)
+	TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), second_pilot).tick()
 	assert_ne(first.params.craft_id, second.params.craft_id)
 	assert_ne(second.params.craft_id, 0)
 
@@ -451,6 +451,81 @@ func test_a_run_that_ends_aboard_takes_back_its_wait_to_launch() -> void:
 	other.free()
 	assert_true(_think(), "turns back")
 	assert_eq(home.deck.launches_waiting(), 0, "or it would launch with no orders")
+
+
+# A whole thought ----------------------------------------------------------------
+
+## One thought of the pilot aboard, by the whole crew tree (ai/roles/crew.tres): past its 1 s wait.
+func _whole_thought() -> void:
+	TreeRunner.of(load("res://ai/roles/crew.tres"), _pilot()).tick(2, 1.1)
+
+
+func test_it_loads_in_one_thought_and_launches_in_the_next() -> void:
+	var run := _run()
+	pilot_id()
+	_whole_thought()
+	assert_eq(_pilot().current_ship, home)
+	assert_eq(run.params.step, CargoRun.Step.SELL)
+	_whole_thought()
+	assert_eq(_pilot().current_ship.ship_id, run.params.craft_id, "nothing more to do here")
+
+
+func test_a_pilot_left_without_a_shuttle_waits_for_no_launch() -> void:
+	var run := _run()
+	_think()
+	_dock(_launch(), other)
+	var there := _pilot()
+	assert_true(other.deck.queue_launch(there, run.params.craft_id))
+	_hangar(other).take(CargoRun.craft_in(other, run))
+	assert_true(_think())
+	assert_eq(run.state, Objective.State.CANCELLED)
+	assert_ne(there.current_ship, other, "home as a passenger")
+	assert_eq(_pilot().current_ship, home)
+	assert_eq(other.deck.launches_waiting(), 0)
+	assert_eq(other.deck.launch_craft(there), 0)
+
+
+func test_with_home_and_shuttle_both_gone_one_thought_ends_it() -> void:
+	var run := _run()
+	_think()
+	_dock(_launch(), other)
+	home.leave()
+	home.free()
+	_hangar(other).take(CargoRun.craft_in(other, run))
+	assert_true(_think())
+	assert_eq(run.params.step, CargoRun.Step.HOME, "turned back first")
+	assert_eq(run.state, Objective.State.CANCELLED)
+	assert_eq(_pilot().current_ship, other, "nowhere to go")
+
+
+func test_home_gone_after_it_docked_one_thought_leaves_the_goods_there() -> void:
+	var run := _run()
+	_think()
+	_dock(_launch(), other)
+	home.leave()
+	home.free()
+	assert_true(_think())
+	assert_eq(run.state, Objective.State.CANCELLED)
+	assert_eq(_market(other).stock(WATER), 200, "nobody to sell them for")
+
+
+func test_the_shuttle_it_was_to_load_taken_it_picks_the_other() -> void:
+	var run := _run()
+	assert_eq(run.params.craft_id, 0)
+	galaxy.state.objectives.set_params(run.id, {"craft_id": 9999})  # Picked, then taken before it loaded.
+	assert_true(_think())
+	assert_ne(int(run.params.craft_id), 9999)
+	assert_eq(run.params.step, CargoRun.Step.SELL)
+
+
+func test_with_nothing_to_do_here_it_does_nothing() -> void:
+	var run := _run()
+	_think()
+	assert_true(home.deck.queue_launch(pilot, run.params.craft_id))
+	var before := run.params.duplicate(true)
+	assert_false(_think())
+	assert_eq(run.params, before)
+	assert_eq(home.deck.launches_waiting(), 1, "it still waits to launch")
 
 
 # Saves ------------------------------------------------------------------------

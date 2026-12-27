@@ -63,7 +63,7 @@ func _market(s: Ship) -> Market:
 
 func _think(galaxy: Galaxy, pilot_id: int) -> bool:
 	var pilot := galaxy.zones.character_by_pilot_id(pilot_id)
-	return CargoRun.work_aboard(pilot, galaxy, CargoRun.held_by(pilot, galaxy))
+	return TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), pilot).tick() == BT.SUCCESS
 
 
 func test_a_run_goes_on_after_a_restart_aboard_and_in_flight() -> void:

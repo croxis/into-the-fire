@@ -89,7 +89,7 @@ func _run() -> Objective:
 
 
 func _think() -> bool:
-	return CargoRun.work_aboard(_pilot(), galaxy, CargoRun.held_by(_pilot(), galaxy))
+	return TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), _pilot()).tick() == BT.SUCCESS
 
 
 func _launch() -> Ship:

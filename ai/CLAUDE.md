@@ -55,14 +55,14 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 ## Cargo runs
 
 A station's pilot trades with one of its own shuttles (#63): `CargoRun` holds the rules, the CARGO_RUN
-order all of its progress. `roles/crew.tres` trades aboard, `trees/cargo_run.tres` flies, by the gates too. `CommanderCargo` picks runs by
+order all of its progress. `trees/work_cargo_run.tres` trades aboard (when it fails, they launch), `trees/cargo_run.tres` flies, by the gates too. `CommanderCargo` picks runs by
 profit an hour; `CargoDesk` (a station's component) also does under a player, with their off switch. Owner's
 decisions, slices, failures and traps: `documentation/npc_cargo_runs.md`.
 
 `CompanyTrade`: a trading company's NPCs (Interplanetary Expeditions, owner 2026-12-25) on runs with `company_id`: its treasury
 pays everywhere, any two stations, ending where the hold is empty. Its base's commander must never count or use its runs, ships or pilots.
 
-A threatened one runs (`CargoAlarm`, #75): `CargoRun.destination` is its shelter then, `next_station` where the run goes on.
+A threatened one runs (`CargoAlarm`, #75; whether it does stays in code, as both trees ask it): `CargoRun.destination` is its shelter then, `next_station` where the run goes on.
 In hyperspace only once hit (owner, 2026-12-25): running on sight, every raid came away with nothing.
 
 ## Escorts

@@ -35,7 +35,7 @@ func _hangar(s: Ship) -> ShipStorage:
 
 func _think(id: int) -> bool:
 	var pilot := galaxy.zones.character_by_pilot_id(id)
-	return CargoRun.work_aboard(pilot, galaxy, CargoRun.held_by(pilot, galaxy))
+	return TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), pilot).tick() == BT.SUCCESS
 
 
 ## A run whose shuttle has docked at the other station; its pilot's ID.

@@ -237,7 +237,7 @@ func test_shuttles_away_count_as_kept_so_the_extra_ones_stay_for_sale() -> void:
 	var run := _send()
 	var pilot := galaxy.zones.character_by_pilot_id(run.assignee_id)
 	assert_eq(TakeOrders.claim(pilot, galaxy), run)
-	assert_true(CargoRun.work_aboard(pilot, galaxy, run))
+	assert_true(TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), pilot).tick() == BT.SUCCESS)
 	assert_eq(CrewOrders.launch_for_orders(pilot, galaxy), "")
 	assert_eq(_hangar(home).stored().size(), 5)
 	assert_eq(_for_sale(), 3)

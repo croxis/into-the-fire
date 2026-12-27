@@ -2,8 +2,8 @@ class_name CargoRun
 extends RefCounted
 ## Server: a station's own shuttle carrying goods between two stations (NPC
 ## freighters, #63; owner 2026-12-21: commanders send the station's own ships).
-## Functions only: the crew tree's and the cargo tree's tasks (ai/tasks/cargo/)
-## call these.
+## Functions only: the tasks (ai/tasks/cargo/) of the trees work_cargo_run.tres, aboard a
+## station, and cargo_run.tres, in flight, call these.
 ##
 ## A CARGO_RUN order is assigned to one pilot of the station (its home), and
 ## goes from one station to another, one of them home: from home, goods it has
@@ -324,65 +324,88 @@ static func lost(galaxy: Galaxy, pilot_id: int) -> void:
 
 # Aboard a station -------------------------------------------------------------------
 
-## [param character], aboard a station with [param run], does what its step
-## asks there. False when that is elsewhere: it launches (CrewOrders.launch_for_orders),
-## unless it ran here from a threat that isn't gone (CargoAlarm.waits_aboard).
-static func work_aboard(character: Character, galaxy: Galaxy, run: Objective) -> bool:
-	var at := character.current_ship
-	if not _work(character, galaxy, run):
-		return false
-	at.deck.cancel_launch(character)  # It may have been waiting to go where it no longer does.
-	return true
+# What a pilot does with its run there is the tree ai/trees/work_cargo_run.tres; these are its tasks' rules and steps.
 
-
-static func _work(character: Character, galaxy: Galaxy, run: Objective) -> bool:
-	var at := character.current_ship
-	if at == null or run == null:
-		return false
-	var home := _station(galaxy, run, "anchor_ship_id")
-	if home == null and int(run.params.step) != Step.HOME:
+## [param run] has no home to trade for any more: from now on it only looks for a place to end.
+static func turn_back_without_home(galaxy: Galaxy, run: Objective) -> void:
+	if int(run.params.step) != Step.HOME and _station(galaxy, run, "anchor_ship_id") == null:
 		turn_back(galaxy, run, "its home is gone")
-	var record := craft_in(at, run)
-	if record == null and at == home and int(run.params.step) == Step.BUY and not is_companys(run):
-		record = _pick_craft(galaxy, home, character, run.params.good)  # None yet, or taken before it was loaded.
-		if record:
-			if record.object_id == 0:
-				record.object_id = galaxy.ids.next_ship()
-			galaxy.state.objectives.set_params(run.id, {"craft_id": record.object_id,
-					"craft_type": String(record.content_id)})
+
+
+## Whether [param run]'s shuttle is in a hangar of the station [param character] is aboard. At home, about
+## to load with none yet, or one that was taken, it picks one.
+static func find_shuttle(character: Character, galaxy: Galaxy, run: Objective) -> bool:
+	var at := character.current_ship
+	if craft_in(at, run):
+		return true
+	if at.ship_id != int(run.params.anchor_ship_id) or int(run.params.step) != Step.BUY or is_companys(run):
+		return false
+	var record := _pick_craft(galaxy, at, character, run.params.good)
 	if record == null:
-		_end(galaxy, run, false, "no shuttle at " + at.name)
-		_bring_home(character, home)
-		return true
-	if is_companys(run) and int(run.params.step) == Step.HOME and _units_in(record, run) == 0 \
-			and not CargoAlarm.is_running(run):
-		_end(galaxy, run, int(run.params.sold) > 0, "")  # Its next one starts here.
-		return true
-	var next := next_station(galaxy, run)
-	if int(run.params.step) == Step.HOME:
-		if not find_way_home(galaxy, run, System.find_for(at)):
-			_end(galaxy, run, false, "nowhere to go")
-			return true
-		next = next_station(galaxy, run)
-	elif next == null or _cut_off(galaxy, run, System.find_for(at)):
-		turn_back(galaxy, run, "its station is gone" if next == null else "no way there")
-		return true
-	if next != at:
-		return CargoAlarm.waits_aboard(character, galaxy, run)
-	match int(run.params.step):
-		Step.BUY:
-			_buy(galaxy, run, home, at, record)
-		Step.SELL:
-			_sell(galaxy, run, home, at, record)
-		Step.HOME:
-			if at == home and is_companys(run):
-				_sell(galaxy, run, home, at, record, true)  # What is left, for what it fetches.
-			elif at == home:
-				_market(home).move_own(record, run.params.good, _units_in(record, run), true)
-			_end(galaxy, run, int(run.params.sold) > 0, "")
-			if at != home:
-				_bring_home(character, home)
+		return false
+	if record.object_id == 0:
+		record.object_id = galaxy.ids.next_ship()
+	galaxy.state.objectives.set_params(run.id, {"craft_id": record.object_id, "craft_type": String(record.content_id)})
 	return true
+
+
+## [param run] is over, its shuttle not where [param character] is: they go home without.
+static func give_up(character: Character, galaxy: Galaxy, run: Objective) -> void:
+	_end(galaxy, run, false, "no shuttle at " + character.current_ship.name)
+	_bring_home(character, _station(galaxy, run, "anchor_ship_id"))
+
+
+## Whether [param run] is a company's that has traded, its shuttle empty at [param at] and no threat about:
+## it ends there, and the next one starts there.
+static func companys_is_done(at: Ship, run: Objective) -> bool:
+	return is_companys(run) and int(run.params.step) == Step.HOME and _units_in(craft_in(at, run), run) == 0 \
+			and not CargoAlarm.is_running(run)
+
+
+## [param run] ends here: done if anything was sold.
+static func finish(galaxy: Galaxy, run: Objective) -> void:
+	_end(galaxy, run, int(run.params.sold) > 0, "")
+
+
+## Whether [param run] can go on from [param at]: its next station is there, and in reach. Going HOME
+## it may be another than before (find_way_home).
+static func can_go_on(galaxy: Galaxy, run: Objective, at: Ship) -> bool:
+	if int(run.params.step) == Step.HOME:
+		return find_way_home(galaxy, run, System.find_for(at))
+	return next_station(galaxy, run) != null and not _cut_off(galaxy, run, System.find_for(at))
+
+
+## [param run] can't go on (can_go_on): it turns back, or is over when it was going HOME already.
+static func turn_back_or_strand(galaxy: Galaxy, run: Objective) -> void:
+	if int(run.params.step) == Step.HOME:
+		strand(galaxy, run)
+	else:
+		turn_back(galaxy, run, "its station is gone" if next_station(galaxy, run) == null else "no way there")
+
+
+## Loads what [param run] carries at [param at], where it buys, and goes on to SELL, or with nothing to load turns back.
+static func buy(galaxy: Galaxy, run: Objective, at: Ship) -> void:
+	_buy(galaxy, run, _station(galaxy, run, "anchor_ship_id"), at, craft_in(at, run))
+
+
+## Sells or unloads [param run]'s goods at [param at], and goes on to HOME.
+static func sell(galaxy: Galaxy, run: Objective, at: Ship) -> void:
+	_sell(galaxy, run, _station(galaxy, run, "anchor_ship_id"), at, craft_in(at, run))
+
+
+## [param character] is back with [param run]'s shuttle, or where it ends instead: what is left aboard goes
+## in store at home (a company's is sold for what it fetches), and the run is over.
+static func unload_at_home(character: Character, galaxy: Galaxy, run: Objective) -> void:
+	var at := character.current_ship
+	var home := _station(galaxy, run, "anchor_ship_id")
+	var record := craft_in(at, run)
+	if at == home and is_companys(run):
+		_sell(galaxy, run, home, at, record, true)
+	elif at == home:
+		_market(home).move_own(record, run.params.good, _units_in(record, run), true)
+	finish(galaxy, run)
+	if at != home:
+		_bring_home(character, home)
 
 
 ## Server: [param character], left without a shuttle at another station, is back
@@ -393,6 +416,7 @@ static func _bring_home(character: Character, home: Ship) -> void:
 	if home == null or at == home or not home.has_crew_room():
 		return
 	Log.log([character.name, " goes home from ", at.name, " as a passenger"], Log.MessageType.INFO)
+	at.deck.cancel_launch(character)  # Now: the tree's CancelLaunch comes after they left.
 	home.spawn_crew(character.serialize())
 	at.get_node("Crew").remove_passenger(character)
 	character.queue_free()

@@ -139,9 +139,9 @@ A run is a CARGO_RUN objective assigned to one pilot. Its `step` says what the s
 | SELL | `to_id` | Sells elsewhere, or unloads at home |
 | HOME | the pilot's station | Puts anything unsold back in store; the order ends |
 
-- **Aboard**, `WorkCargoRun` (`ai/roles/crew.tres`) does the step on the shuttle's record in the hangar, then the
-  pilot launches in that same shuttle. The first launch picks it: the station's own, stored, not private, with the
-  most room.
+- **Aboard**, `ai/trees/work_cargo_run.tres` (in the crew's tree, `ai/roles/crew.tres`) does the step on the shuttle's record
+  in the hangar, or ends the run. When there is nothing to do here it fails, and the pilot launches in that same
+  shuttle. The first launch picks it: the station's own, stored, not private, with the most room.
 - **In flight**, `ai/trees/cargo_run.tres`: straight out of the bay (`LeaveBay`), by the gates to the next station's system if
   it is in another (`CargoRunElsewhere`, then `ai/trees/travel.tres` as it is: `npc_travel.md`), to within 3 km of the way in to the next
   station's bay, and no further while its hangar is full (`FlyNearStation`), then the same docking tree as a DOCK order (`ai/trees/dock.tres`).
@@ -153,7 +153,8 @@ A run is a CARGO_RUN objective assigned to one pilot. Its `step` says what the s
 ## Running from a threat
 
 A shuttle in danger runs, then goes on with its run (#75; the owner decided all of this on 2026-12-25). The rules are in
-`ai/cargo_alarm.gd` (`CargoAlarm`).
+`ai/cargo_alarm.gd` (`CargoAlarm`). Whether it runs is code, not a tree: both the flying and the docked pilot's tree ask it, and
+what they then do is in those (`OutrunThreat`, the way to its shelter, `WaitUntilClear`).
 
 | | In a star system | In hyperspace |
 | --- | --- | --- |

@@ -1,0 +1,112 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://c5workcarg0rn"]
+
+[ext_resource type="Script" uid="uid://vjfliunjdtoa" path="res://ai/tasks/cargo/has_cargo_run.gd" id="1_hascargorun"]
+[ext_resource type="Script" uid="uid://dmim0y3uyq34y" path="res://ai/tasks/cargo/turn_back_without_home.gd" id="2_turnbackwith"]
+[ext_resource type="Script" uid="uid://cuki3hsj303ta" path="res://ai/tasks/cargo/find_shuttle.gd" id="3_findshuttle"]
+[ext_resource type="Script" uid="uid://x8bkdde03ei8" path="res://ai/tasks/cargo/give_up_run.gd" id="4_giveuprun"]
+[ext_resource type="Script" uid="uid://c1bxamr8jbq1f" path="res://ai/tasks/cargo/company_run_is_done.gd" id="5_companyrunis"]
+[ext_resource type="Script" uid="uid://cy0ime4fxh6b1" path="res://ai/tasks/cargo/finish_run.gd" id="6_finishrun"]
+[ext_resource type="Script" uid="uid://cddluoambrmu0" path="res://ai/tasks/cargo/can_go_on.gd" id="7_cangoon"]
+[ext_resource type="Script" uid="uid://cbj6mmxaxeky" path="res://ai/tasks/cargo/turn_back_or_strand.gd" id="8_turnbackorst"]
+[ext_resource type="Script" uid="uid://bej1nl0unal2h" path="res://ai/tasks/cargo/is_at_station.gd" id="9_isatstation"]
+[ext_resource type="Script" uid="uid://dy0pasg41vor6" path="res://ai/tasks/cargo/buy_cargo.gd" id="10_buycargo"]
+[ext_resource type="Script" uid="uid://bvclhd2tvfhmc" path="res://ai/tasks/cargo/sell_cargo.gd" id="11_sellcargo"]
+[ext_resource type="Script" uid="uid://dgkj11h1ukh05" path="res://ai/tasks/cargo/unload_at_home.gd" id="12_unloadathome"]
+[ext_resource type="Script" uid="uid://jxfk0csw8p80" path="res://ai/tasks/cargo/wait_until_clear.gd" id="13_waituntilcle"]
+[ext_resource type="Script" uid="uid://c1k8hk4188jg0" path="res://ai/tasks/cargo/cancel_launch.gd" id="14_cancellaunch"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_work"]
+
+[sub_resource type="BTCondition" id="BTCondition_has_cargo_run"]
+script = ExtResource("1_hascargorun")
+
+[sub_resource type="BTAction" id="BTAction_turn_back_without_home"]
+script = ExtResource("2_turnbackwith")
+
+[sub_resource type="BTAction" id="BTAction_find_shuttle"]
+script = ExtResource("3_findshuttle")
+
+[sub_resource type="BTInvert" id="BTInvert_find_shuttle"]
+custom_name = "No shuttle"
+children = [SubResource("BTAction_find_shuttle")]
+
+[sub_resource type="BTAction" id="BTAction_give_up_run"]
+script = ExtResource("4_giveuprun")
+
+[sub_resource type="BTSequence" id="BTSequence_none"]
+custom_name = "No shuttle here: over"
+children = [SubResource("BTInvert_find_shuttle"), SubResource("BTAction_give_up_run")]
+
+[sub_resource type="BTCondition" id="BTCondition_company_run_is_done"]
+script = ExtResource("5_companyrunis")
+
+[sub_resource type="BTAction" id="BTAction_finish_run"]
+script = ExtResource("6_finishrun")
+
+[sub_resource type="BTSequence" id="BTSequence_company"]
+custom_name = "A company's, all sold: over"
+children = [SubResource("BTCondition_company_run_is_done"), SubResource("BTAction_finish_run")]
+
+[sub_resource type="BTCondition" id="BTCondition_can_go_on"]
+script = ExtResource("7_cangoon")
+
+[sub_resource type="BTInvert" id="BTInvert_can_go_on"]
+custom_name = "Can't go on"
+children = [SubResource("BTCondition_can_go_on")]
+
+[sub_resource type="BTAction" id="BTAction_turn_back_or_strand"]
+script = ExtResource("8_turnbackorst")
+
+[sub_resource type="BTSequence" id="BTSequence_cut_off"]
+custom_name = "Can't get to its next station: home, or over"
+children = [SubResource("BTInvert_can_go_on"), SubResource("BTAction_turn_back_or_strand")]
+
+[sub_resource type="BTCondition" id="BTCondition_at_buy"]
+script = ExtResource("9_isatstation")
+
+[sub_resource type="BTAction" id="BTAction_buy_cargo"]
+script = ExtResource("10_buycargo")
+
+[sub_resource type="BTSequence" id="BTSequence_buy"]
+custom_name = "Buy or load here"
+children = [SubResource("BTCondition_at_buy"), SubResource("BTAction_buy_cargo")]
+
+[sub_resource type="BTCondition" id="BTCondition_at_sell"]
+script = ExtResource("9_isatstation")
+step = 1
+
+[sub_resource type="BTAction" id="BTAction_sell_cargo"]
+script = ExtResource("11_sellcargo")
+
+[sub_resource type="BTSequence" id="BTSequence_sell"]
+custom_name = "Sell or unload here"
+children = [SubResource("BTCondition_at_sell"), SubResource("BTAction_sell_cargo")]
+
+[sub_resource type="BTCondition" id="BTCondition_at_home"]
+script = ExtResource("9_isatstation")
+step = 2
+
+[sub_resource type="BTAction" id="BTAction_unload_at_home"]
+script = ExtResource("12_unloadathome")
+
+[sub_resource type="BTSequence" id="BTSequence_home"]
+custom_name = "Back home"
+children = [SubResource("BTCondition_at_home"), SubResource("BTAction_unload_at_home")]
+
+[sub_resource type="BTAction" id="BTAction_wait_until_clear"]
+script = ExtResource("13_waituntilcle")
+
+[sub_resource type="BTSelector" id="BTSelector_work"]
+custom_name = "What its step asks here, else stay in while a threat is about, else fail: it launches"
+children = [SubResource("BTSequence_none"), SubResource("BTSequence_company"), SubResource("BTSequence_cut_off"), SubResource("BTSequence_buy"), SubResource("BTSequence_sell"), SubResource("BTSequence_home"), SubResource("BTAction_wait_until_clear")]
+
+[sub_resource type="BTAction" id="BTAction_cancel_launch"]
+script = ExtResource("14_cancellaunch")
+
+[sub_resource type="BTSequence" id="BTSequence_run"]
+custom_name = "A cargo run's work at a dock"
+children = [SubResource("BTCondition_has_cargo_run"), SubResource("BTAction_turn_back_without_home"), SubResource("BTSelector_work"), SubResource("BTAction_cancel_launch")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_work")
+root_task = SubResource("BTSequence_run")

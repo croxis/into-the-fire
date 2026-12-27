@@ -2,7 +2,7 @@ class_name CargoAlarm
 extends RefCounted
 ## Server: a threatened cargo shuttle runs, and goes on with its CARGO_RUN once the
 ## threat is gone (#75; owner, 2026-12-25). Functions only: the cargo tree's tasks
-## (WatchForThreats, OutrunThreat) and CargoRun call these.
+## (WatchForThreats, OutrunThreat), WaitUntilClear aboard a station, and CargoRun call these.
 ##
 ## In a star system an armed hostile within SEEN_WITHIN is enough: it runs to the nearest
 ## station or warship of its side and docks, or waits beside it when there is no room.
