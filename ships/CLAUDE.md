@@ -12,6 +12,7 @@ on these:
 Here: the assembled ships, `Ship.gd` and `SpaceObject` (`space_object.gd`: what every object has; `Ship` adds
 flight; its header lists its parts), and the parts with no folder of their own yet: `crew.gd` (who is aboard, what
 they ask of the ship and its captain), `comms.gd` (docking and escort requests, and answers), `ship_captain.gd`,
+`cockpit_displays.gd` (a cockpit's screens run only for the player aboard: put a new one right under the ship),
 `ship_sensors.gd` (emissions, size and detection maths for fog of war, `network/CLAUDE.md`). The rest are in
 `ship_systems/`:
 

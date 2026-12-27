@@ -10,7 +10,8 @@ extends CanvasLayer
 ##   so a turret and a pilot seat can look different.
 ## - targeting: aboard any ship. Contact brackets and lead indicator, as the
 ##   player's console or else their ship presents them (update_targeting).
-## In-world 3D displays, like Starfury cockpit screens, stay in the ship.
+## In-world 3D displays, like Starfury cockpit screens, stay in the ship; they run
+## only in the one the player is aboard (CockpitDisplays).
 ##
 ## Each HUD belongs to a node (its ship or console) and goes away when that node
 ## leaves the tree, so a destroyed ship never leaves its HUD behind.
@@ -32,6 +33,7 @@ var targets := TargetSelector.new()
 ## The targeting HUD on screen, or null.
 var targeting: Control
 var _targeting_scene: PackedScene  # What it was made from.
+var _aboard: Ship  # Whose cockpit displays are on.
 
 var _passenger := Slot.new()
 var _console := Slot.new()
@@ -105,11 +107,13 @@ static func targeting_scene_for(me: Character) -> PackedScene:
 	return me.current_ship.targeting_hud_scene if me.current_ship else null
 
 
-## Shows the targeting HUD the local player should have now. Asked each frame,
-## not told: seats are replicated, so a client sees every change by itself.
+## Shows the targeting HUD the local player should have now, and runs the cockpit
+## displays of the ship they are aboard. Asked each frame, not told: seats are
+## replicated, so a client sees every change by itself.
 func update_targeting() -> void:
 	var galaxy := Galaxy.find_for(self)
 	var me := galaxy.zones.player_character(LocalGameManager.player_id) if galaxy else null
+	_run_displays_of(me.current_ship if me else null)
 	var scene := targeting_scene_for(me)
 	if scene == _targeting_scene:
 		return
@@ -121,6 +125,16 @@ func update_targeting() -> void:
 		targeting = scene.instantiate()
 		add_child(targeting)
 		move_child(targeting, 0)  # Under the panels and menus.
+
+
+func _run_displays_of(ship: Ship) -> void:
+	if is_instance_valid(_aboard):
+		if _aboard == ship:
+			return
+		_aboard.displays.switch(false)
+	_aboard = ship
+	if ship:
+		ship.displays.switch(true)
 
 
 ## Shows the passenger HUD for [param ship]. Pressing Launch calls

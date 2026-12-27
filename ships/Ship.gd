@@ -104,6 +104,8 @@ var damage_log := DamageLog.new()
 ## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
 ## each crew member may still target something else.
 var priority_target_id := 0
+## Its cockpit's screens, on while the local player is aboard (HudLayer).
+var displays: CockpitDisplays
 ## Its rides through jump vortices, in and out.
 var rides := ShipRides.new(self)
 ## Riding out of a blue exit vortex: ShipRides.exit_data, here because the
@@ -214,6 +216,7 @@ func _ready() -> void:
 	if (Engine.is_editor_hint()):
 		set_physics_process(false)
 	super()
+	displays = CockpitDisplays.new(self)
 	# Ships move by FlightIntegrator, not Jolt's force integration (see _fly).
 	# Stations don't fly; Jolt keeps them as they are.
 	custom_integrator = not is_station
