@@ -8,7 +8,7 @@ class_name Console
 ## Access: a character must be aboard this console's ship, on its side, and
 ## hold at least [member min_rank] in its faction's ladder, and allowed by its
 ## captain (ShipCaptain.access_refusal, players only) (refusal); a ready
-## room (a HangarCapability) also seats visitors not hostile to its side. A player
+## room or ship vendor (ConsoleCapability.is_public) also seats visitors not hostile to its side. A player
 ## who qualifies takes a full console from an NPC (take): the NPC steps aside.
 ## Players never displace players. NPC crew fill empty consoles by
 ## [member priority] (CrewConsoles).
@@ -148,13 +148,13 @@ func refusal(character: Character) -> String:
 	var mine := character.faction
 	if side and (mine == null or mine.top_faction != side.top_faction):
 		# A visitor not hostile to the ship's side, who docked here (Q6), may
-		# wait in its ready room to launch; its rank is on another ladder.
-		if mine and get_capability(HangarCapability) and not Hostility.hostile(side, character.faction_to(side)):
+		# wait in its ready room to launch, or see its ship vendor; its rank is on another ladder.
+		if mine and is_public() and not Hostility.hostile(side, character.faction_to(side)):
 			return ""
 		return "not this ship's side"
 	# Its captain's access (economy slice 7a, #35): crew list, rank, or anyone
-	# of the side. Not for the ready room, which anyone may wait in to launch.
-	if get_capability(HangarCapability) == null:
+	# of the side. Not for the ready room, which anyone may wait in to launch, or the ship vendor.
+	if not is_public():
 		var barred := ShipCaptain.access_refusal(here, character)
 		if barred:
 			return barred
@@ -169,6 +169,11 @@ func refusal(character: Character) -> String:
 		var needed := named.rank_name(min_rank) if named else ""
 		return "needs rank %s" % (needed if needed else str(min_rank))
 	return ""
+
+
+## Whether anyone not hostile may sit here (ConsoleCapability.is_public).
+func is_public() -> bool:
+	return capabilities.any(func(c: ConsoleCapability) -> bool: return c.is_public())
 
 
 ## Server: seats [param character] here if it may, making room when a player

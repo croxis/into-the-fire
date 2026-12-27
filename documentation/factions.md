@@ -188,7 +188,7 @@ they are dead, and after 3 seconds get the join picker again (`SpawnService.died
 A ship with a hacked transponder (`Transponder`, #61; the Sandbox Raiders' two cargo shuttles) is taken for its
 cover's faction by everyone but its own side: HUDs, NPCs, docking, trade. `faction` stays the truth on the server;
 `faction_to(viewer)` is who somebody takes a ship or pilot for. Its pilot keeps the cover aboard a station they
-docked at, but may use only its ready room, as any visitor, and their money and ships stay their own side's.
+docked at, but may use only its ready room and ship vendor, as any visitor, and their money and ships stay their own side's.
 
 The cover is blown for everyone when the ship is seen (by another side's sensors, which must see both ships)
 docking with or leaving one of its own side, hits another side's ship, or comes within about 500 m of a fighter's or

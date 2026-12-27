@@ -62,10 +62,10 @@ func test_pve_raiders_stay_closed() -> void:
 			assert_false(f.accept_players)
 
 
-func test_a_recruit_gets_the_ready_room_and_turrets_only() -> void:
+func test_a_recruit_gets_the_ready_room_the_vendor_and_turrets_only() -> void:
 	var recruit := _join()
 	assert_eq(recruit.rank_name(), "Recruit")
-	for path in ["ReadyRoom", "Turret1", "Turret4"]:
+	for path in ["ReadyRoom", "ShipVendor", "Turret1", "Turret4"]:
 		assert_eq((carrier.get_node("Consoles/" + path) as Console).refusal(recruit), "", path)
 	for path in {"Helm": "Lieutenant", "DeckControl": "Lieutenant", "Bridge": "Captain"}:
 		assert_string_contains((carrier.get_node("Consoles/" + path) as Console).refusal(recruit), "needs rank")
