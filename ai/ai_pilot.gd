@@ -21,10 +21,6 @@ const HURRY_SPEED := 1000.0
 ## Turning about to brake (_steer_flip): how far over the speed its jets can stop from it
 ## still goes in on them.
 const FLIP_JETS_OVER := 1.1
-## Keeping station (keep_station): it closes this share of the distance per
-## second, and takes this many seconds over a velocity difference.
-const STATION_RATE := 0.05
-const STATION_RESPONSE := 4.0
 ## Docking: the last leg in is flown no faster than this relative to the carrier (m/s;
 ## DockingPolicy allows 30).
 const DOCK_SPEED := 15.0
@@ -70,13 +66,6 @@ const ROUND_CLEARANCE := 1000.0
 const ENTRY_MARGIN := 3.0
 ## How far ahead VortexApproach.predict looks, besides the time to stop, s.
 const VORTEX_LOOKAHEAD := 3.0
-## Following a tachyon beam (follow_beam): the share of the zone's speed limit
-## it cruises at, leaving room under the limit (which holds through the medium,
-## Ship.medium_force) for the push back toward the beam; and that push, m/s at
-## no signal, scaled by (1 - strength): 20 m/s 300 m off, 110 m/s 900 m off.
-## Currents (60 m/s rms) are corrected by this feedback alone, no forecast.
-const BEAM_SPEED_SHARE := 0.9
-const BEAM_GAIN := 200.0
 
 ## Escorting (escort; owner, 2026-12-23: about 200 m off, further from a big ship):
 ## the room between hulls, m; how close it passes on the way to its place; the
@@ -109,14 +98,12 @@ var _final_speed := 0.0  # Docking: the cap on the last leg; 0 for none.
 var _steady_at := -10  # The last tick it turned to, or kept, the heading to hold at its point (face).
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
 var _stopping := false  # Docking: at the approach point, stopping there before it goes in.
+var _manoeuvre: Manoeuvre = null  # What it flies; null: its route.
 var _fight: GunFight = null  # What it fights (engage); its route waits.
 var _detour := HullDetour.new()
 var _vortex: WeakRef = null  # Threading: the jump point whose mouth it goes in by.
 var _vortex_maker: WeakRef = null  # Threading: the gate (or ship) that opened it.
 var _vortex_stage := Vector3.ZERO  # Threading: its STAGE point in the maker's anchor frame.
-var _beam_to := Vector3.INF  # Following a beam: the beacon's place (finite while following).
-var _beam_short := 0.0  # Following a beam: how far short of the beacon it stops.
-var _keeping := false  # Keeping station at its one point (keep_station).
 var _halting := false  # Braking to a stop (halt), then holding there.
 var _leader: WeakRef = null  # Escorting: the ship it keeps its place beside (escort).
 var _place := 0  # Escorting: which place (formation_offset).
@@ -140,13 +127,13 @@ func fly_to(point: Vector3) -> void:
 ## distance (4 km in some 4 minutes). fly_to turns such a ship right about to
 ## brake (_steer_flip).
 func keep_station(point: Vector3) -> void:
-	follow([point], false)
-	_keeping = true
+	_start(StationKeeping.new(point))
 
 
 ## The point it keeps station at (keep_station), or Vector3.INF.
 func station() -> Vector3:
-	return _route[0] if _keeping and _active else Vector3.INF
+	var keeping := _manoeuvre as StationKeeping
+	return keeping.point if keeping else Vector3.INF
 
 
 ## Come to a stop as quickly as it can (turned tail-first, braking on its main
@@ -160,34 +147,38 @@ func halt() -> void:
 	_active = true
 
 
+## Fly [param manoeuvre] from now on; what it flew before is dropped.
+func _start(manoeuvre: Manoeuvre) -> void:
+	follow([], false)
+	_manoeuvre = manoeuvre
+	_active = true
+
+
 ## Follow the tachyon beam to the beacon at [param beacon] (its place in the
 ## zone: the star catalogue's, which is public) and stop [param short] metres
 ## before it, holding there. It flies straight for the beacon at
-## BEAM_SPEED_SHARE of the zone's speed limit, pushed sideways back toward the
+## BeamFlight.SPEED_SHARE of the zone's speed limit, pushed sideways back toward the
 ## beam's middle by what the server measures for its own ship (Ship.beam: the
 ## weaker the signal, the harder), so currents that carry it off are undone;
 ## no beam it doesn't receive is read. Braking to stop short starts in time.
 func follow_beam(beacon: Vector3, short: float) -> void:
-	follow([], false)
-	_beam_to = beacon
-	_beam_short = short
-	_active = true
+	_start(BeamFlight.new(beacon, short))
 
 
 ## Whether it is following a beam (follow_beam).
 func following_beam() -> bool:
-	return _active and _beam_to.is_finite()
+	return _manoeuvre is BeamFlight
 
 
 ## Following a beam, the way it is told to fly it, from [param ship]; else zero.
 func beam_way(ship: Ship) -> Vector3:
-	return ship.global_position.direction_to(_beam_to) if following_beam() else Vector3.ZERO
+	return ship.global_position.direction_to((_manoeuvre as BeamFlight).beacon) if following_beam() else Vector3.ZERO
 
 
 ## Whether it is following a beam to [param point] (follow_beam), not to
 ## somewhere else: a patrol's last turn leaves it holding on the beam there.
 func following_beam_to(point: Vector3) -> bool:
-	return following_beam() and _beam_to.distance_to(point) < 1.0
+	return following_beam() and (_manoeuvre as BeamFlight).beacon.distance_to(point) < 1.0
 
 
 ## Fly into [param carrier]'s bay [param lane] (the one its clearance names;
@@ -338,9 +329,8 @@ func threading_beside() -> SpaceObject:
 func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_vortex = null
 	_vortex_maker = null
-	_beam_to = Vector3.INF
 	_halting = false
-	_keeping = false
+	_manoeuvre = null
 	_leader = null
 	_beside = null
 	_clear_of = null
@@ -387,9 +377,8 @@ func stop() -> void:
 	_active = false
 	_vortex = null
 	_vortex_maker = null
-	_beam_to = Vector3.INF
 	_halting = false
-	_keeping = false
+	_manoeuvre = null
 	_leader = null
 	_route.clear()
 
@@ -401,13 +390,13 @@ func has_orders() -> bool:
 ## Whether it flies to a point (current_target): not while it threads a vortex, follows
 ## a beam or keeps formation.
 func has_route() -> bool:
-	return not _route.is_empty()
+	return _manoeuvre.target().is_finite() if _manoeuvre else not _route.is_empty()
 
 
 ## True once a route that doesn't loop has reached its last waypoint (it then
 ## holds there).
 func is_done() -> bool:
-	return _active and not _loop and waypoint_index == _route.size() - 1 \
+	return _active and _manoeuvre == null and not _loop and waypoint_index == _route.size() - 1 \
 			and _arrived_at_last
 
 
@@ -455,8 +444,11 @@ func _anchor_velocity(ship: Ship) -> Vector3:
 	return ship.reference_velocity() if ship else Vector3.ZERO
 
 
-## Where it is flying to now, in system space.
+## Where it is flying to now, in system space (has_route).
 func current_target() -> Vector3:
+	if _manoeuvre:
+		var point := _manoeuvre.target()
+		return point if point.is_finite() else Vector3.ZERO
 	if _route.is_empty():
 		return Vector3.ZERO
 	var anchor: Node3D = _anchor.get_ref() if _anchor else null
@@ -504,7 +496,7 @@ func steer(ship: Ship) -> Array[Vector3]:
 	if _fight:
 		_fight.fires = false
 	var target_ship := engaged_target() if ship else null
-	if ship and (target_ship or (_vortex == null and not _beam_to.is_finite())):
+	if ship and (target_ship or (_vortex == null and not (_manoeuvre and not _manoeuvre.keeps_out_of_vortices()))):
 		var change := _out_of_vortices(ship)
 		if change.is_finite():
 			return Steering.toward(ship, change, change)
@@ -518,8 +510,8 @@ func steer(ship: Ship) -> Array[Vector3]:
 			_hold_after_vortex(ship)  # Closed and gone: no coasting on.
 			return steer(ship)
 		return _steer_threading(ship, point)
-	if _beam_to.is_finite():
-		return _steer_beam(ship)
+	if _manoeuvre:
+		return _manoeuvre.steer(ship)
 	if _leader:
 		return _steer_formation(ship)
 	if _halting:
@@ -532,8 +524,6 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var last := waypoint_index == _route.size() - 1
 	var holding := last and not _loop
 	var to_target := target - ship.global_position
-	if _keeping:
-		return _steer_station(ship, to_target)
 	var distance := to_target.length()
 	# Next waypoint once this one is passed; a docking approach point only once
 	# stopped there (_steer_stop), ready for the way in.
@@ -737,20 +727,6 @@ func _brake_along(ship: Ship, way: Vector3, a: Dictionary) -> float:
 	return least * Steering.BRAKE_MARGIN
 
 
-## Keeping station: the velocity that closes [param to_point]
-## without overshooting on its jets, and no turn but to stop turning.
-func _steer_station(ship: Ship, to_point: Vector3) -> Array[Vector3]:
-	var a := Steering.accelerations(ship)
-	var jets := minf(a.reverse, minf(a.lateral, a.vertical)) * Steering.BRAKE_MARGIN
-	var distance := to_point.length()
-	var speed := minf(sqrt(2.0 * jets * distance), distance * STATION_RATE)
-	var wanted := to_point / maxf(distance, 0.01) * speed + _anchor_velocity(ship)
-	var to_local := ship.global_basis.orthonormalized().transposed()
-	var damping := -ship.local_angular_velocity * (Steering.turn_gains(ship).damping as Vector3)
-	return [Steering.throttle_toward(to_local * (wanted - ship.linear_velocity), a, STATION_RESPONSE),
-			damping.clamp(-Vector3.ONE, Vector3.ONE)]
-
-
 ## Stop threading the vortex without coasting on into it: hold at its STAGE
 ## point, moving with the gate that made it (or, that gone, where
 ## [param ship] is). Nothing to do when not threading.
@@ -938,48 +914,6 @@ static func way_past(from: Vector3, to: Vector3, clear: float) -> Vector3:
 		var along := (to - from).normalized()
 		side = along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT)
 	return side.normalized() * clear * 1.5
-
-
-## Following a beam (follow_beam): the velocity beam_wanted gives, then thrust
-## and turn toward it as for a route.
-func _steer_beam(ship: Ship) -> Array[Vector3]:
-	var a := Steering.accelerations(ship)
-	var system := System.find_for(ship)
-	var limit := system.speed_limit if system and system.speed_limit > 0.0 else Steering.CRUISE_SPEED
-	var to_beacon := _beam_to - ship.global_position
-	var wanted := beam_wanted(to_beacon, _beam_short, limit, beam_brake(a), ship.beam.strength,
-			ship.beam.toward)
-	var change := wanted + ship.reference_velocity() - ship.linear_velocity
-	return Steering.toward(ship, change, to_beacon)
-
-
-## The deceleration a ship with accelerations [param a] (Steering.accelerations)
-## plans its braking with following a beam (owner, 2026-12-16, #22): turned
-## tail-first on its main engines, FLIP_BRAKE_SHARE of them (room for the turn;
-## turn_toward points the nose along the change wanted, so it flips when it brakes),
-## or BRAKE_MARGIN of its reverse thrust if that is more. On reverse thrust
-## alone a Starfury began braking from 1350 m/s 85 km out; on this, 49 km.
-static func beam_brake(a: Dictionary) -> float:
-	return maxf(a.reverse * Steering.BRAKE_MARGIN, a.forward * Steering.FLIP_BRAKE_SHARE)
-
-
-## The velocity a ship [param to_beacon] from a beacon wants, following the
-## beam to it (follow_beam): straight for it at BEAM_SPEED_SHARE of
-## [param limit], no faster than it can brake from at [param brake] to stop
-## [param short] before it, plus a sideways push toward the beam's middle
-## ([param toward], a direction) of BEAM_GAIN * (1 - [param strength]).
-## Sideways only: how fast it goes along the way is the beacon's to say.
-static func beam_wanted(to_beacon: Vector3, short: float, limit: float, brake: float, strength: float,
-		toward: Vector3) -> Vector3:
-	var distance := to_beacon.length()
-	if distance < 0.01:
-		return Vector3.ZERO
-	var way := to_beacon / distance
-	var reach := maxf(distance - short, 0.0)
-	var speed := minf(limit * BEAM_SPEED_SHARE, minf(sqrt(2.0 * brake * reach), reach * Steering.APPROACH_RATE))
-	var push := toward * BEAM_GAIN * (1.0 - clampf(strength, 0.0, 1.0))
-	push -= way * push.dot(way)
-	return way * speed + push.limit_length(speed)
 
 
 ## Threading [param point]'s mouth (thread_vortex): the velocity it wants

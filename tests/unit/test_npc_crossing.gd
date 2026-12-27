@@ -117,14 +117,14 @@ func _off_beam(at: Vector3) -> float:
 	return at.distance_to(Geometry3D.get_closest_point_to_segment(at, ORIGIN_POINT, DESTINATION_POINT))
 
 
-# Steering (AiPilot.beam_wanted) ----------------------------------------------
+# Steering (BeamFlight.wanted_velocity) ----------------------------------------------
 
 const BRAKE := 11.0
 const LIMIT := 1500.0
 
 
 func test_on_the_beam_it_flies_straight_for_the_beacon_under_the_limit() -> void:
-	var w := AiPilot.beam_wanted(Vector3(0, 0, -200000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
+	var w := BeamFlight.wanted_velocity(Vector3(0, 0, -200000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
 	assert_almost_eq(w.normalized(), Vector3.FORWARD, Vector3.ONE * 1e-6)
 	assert_lt(w.length(), LIMIT, "room under the limit to correct")
 	assert_gt(w.length(), LIMIT * 0.8, "near the limit")
@@ -132,19 +132,19 @@ func test_on_the_beam_it_flies_straight_for_the_beacon_under_the_limit() -> void
 
 func test_off_the_beam_it_is_pushed_back_sideways() -> void:
 	var to_beacon := Vector3(0, 0, -200000)
-	var half := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3.RIGHT)
-	var faint := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.1, Vector3.RIGHT)
+	var half := BeamFlight.wanted_velocity(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3.RIGHT)
+	var faint := BeamFlight.wanted_velocity(to_beacon, 3000.0, LIMIT, BRAKE, 0.1, Vector3.RIGHT)
 	assert_gt(half.x, 0.0, "toward the beam's middle")
 	assert_gt(faint.x, half.x, "harder the weaker the signal")
-	var slanted := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3(1, 0, -1).normalized())
-	var straight := AiPilot.beam_wanted(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3.ZERO)
+	var slanted := BeamFlight.wanted_velocity(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3(1, 0, -1).normalized())
+	var straight := BeamFlight.wanted_velocity(to_beacon, 3000.0, LIMIT, BRAKE, 0.5, Vector3.ZERO)
 	assert_almost_eq(slanted.z, straight.z, 0.01, "sideways only: the speed along the way is the beacon's")
 
 
 func test_it_slows_to_stop_short_of_the_beacon() -> void:
-	var near := AiPilot.beam_wanted(Vector3(0, 0, -5000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
+	var near := BeamFlight.wanted_velocity(Vector3(0, 0, -5000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
 	assert_lt(near.length(), sqrt(2.0 * BRAKE * 2000.0) + 0.01, "it can still stop 3 km short")
-	var there := AiPilot.beam_wanted(Vector3(0, 0, -2900), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
+	var there := BeamFlight.wanted_velocity(Vector3(0, 0, -2900), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
 	assert_almost_eq(there.length(), 0.0, 0.01)
 
 

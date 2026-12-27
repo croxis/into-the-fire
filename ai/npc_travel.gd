@@ -150,7 +150,7 @@ static func seconds_between(galaxy: Galaxy, from: SpaceObject, to: SpaceObject) 
 	var back := beacon_route(galaxy, String(end.name)).gate()  # Its beacon opens this one.
 	if out == null or not start.hyperspace_point.is_finite():
 		return INF
-	var cruise := galaxy.zones.hyperspace().speed_limit * AiPilot.BEAM_SPEED_SHARE
+	var cruise := galaxy.zones.hyperspace().speed_limit * BeamFlight.SPEED_SHARE
 	return CROSSING_TIME + start.hyperspace_point.distance_to(end.hyperspace_point) / cruise \
 			+ (from.global_position.distance_to(out.global_position)
 			+ to.global_position.distance_to(back.global_position)) / Steering.CRUISE_SPEED

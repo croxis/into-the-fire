@@ -84,11 +84,11 @@ because gates ride rails.
 
 ## Following a beam
 
-Code: `AiPilot.follow_beam(point, short)`, `beam_wanted`.
+Code: `AiPilot.follow_beam(point, short)`, `BeamFlight` (`wanted_velocity`).
 
 - **Speed and braking.** It flies straight for the point at 0.9 of the speed limit and brakes in time to stop
   `short` of it.
-  - Braking is planned with `beam_brake`: half of the main engines' acceleration, turned tail-first, or 80% of
+  - Braking is planned with `brake_for`: half of the main engines' acceleration, turned tail-first, or 80% of
     reverse thrust if that is more (owner, 2026-12-16, #22).
   - On reverse thrust a Starfury began braking from 1,350 m/s 85 km out. Now it begins about 49 km out.
 - **Staying on the beam.** It is pushed sideways toward the beam by `Ship.beam.toward * 200 * (1 - strength)`.

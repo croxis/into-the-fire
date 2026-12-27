@@ -536,4 +536,4 @@ func test_an_undisturbed_flight_up_the_beam_is_not_restarted_every_tick() -> voi
 	assert_true(pilot.following_beam_to(there.hyperspace_point))
 	pilot.follow_beam(there.hyperspace_point, 1234.0)  # Told apart from the tree's own.
 	tree.tick(3)
-	assert_eq(pilot._beam_short, 1234.0)
+	assert_eq((pilot._manoeuvre as BeamFlight).short, 1234.0)
