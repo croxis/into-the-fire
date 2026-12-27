@@ -30,7 +30,7 @@ const SETTLED_SPEED := 10.0
 const SETTLED_WITHIN := 100.0
 ## How far short of the destination's beacon a pilot in hyperspace holds while
 ## its exit opens, m: well inside the calm zone (HyperspaceCurrents.CALM_WITHIN,
-## 15 km), and twice AiPilot.STAGE out from the mouth, which opens at the
+## 15 km), and twice VortexEntry.STAGE out from the mouth, which opens at the
 ## beacon facing it, so it goes in from where it waits.
 const EXIT_HOLD_DISTANCE := 3000.0
 ## Ships waiting for the same vortex take places apart, or they jam together and miss

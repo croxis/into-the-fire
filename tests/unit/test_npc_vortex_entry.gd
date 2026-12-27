@@ -161,7 +161,7 @@ func test_coming_in_fast_at_the_rim_it_brakes_and_reaims() -> void:
 	assert_eq(_lost, [])
 
 
-# What it wants, case by case (AiPilot.vortex_wanted) -----------------------------
+# What it wants, case by case (VortexEntry.wanted_velocity) -----------------------------
 
 const RADIUS := 10.0
 const BRAKE := 11.0
@@ -173,11 +173,11 @@ func _hazard() -> VortexHazard:
 
 func test_lined_up_it_goes_in_only_while_open() -> void:
 	var h := _hazard()
-	var open := AiPilot.vortex_wanted(h, Vector3(20, 0, AiPilot.STAGE), Vector3.ZERO, RADIUS, BRAKE, true)
-	assert_almost_eq(open.z, -AiPilot.ENTRY_SPEED, 0.01, "in")
-	var shut := AiPilot.vortex_wanted(h, Vector3(20, 0, AiPilot.STAGE), Vector3.ZERO, RADIUS, BRAKE, false)
+	var open := VortexEntry.wanted_velocity(h, Vector3(20, 0, VortexEntry.STAGE), Vector3.ZERO, RADIUS, BRAKE, true)
+	assert_almost_eq(open.z, -VortexEntry.ENTRY_SPEED, 0.01, "in")
+	var shut := VortexEntry.wanted_velocity(h, Vector3(20, 0, VortexEntry.STAGE), Vector3.ZERO, RADIUS, BRAKE, false)
 	assert_gte(shut.z, 0.0, "waits at STAGE while not fully open")
-	var closing := AiPilot.vortex_wanted(h, Vector3(0, 0, 800), Vector3(0, 0, -150), RADIUS, BRAKE, false)
+	var closing := VortexEntry.wanted_velocity(h, Vector3(0, 0, 800), Vector3(0, 0, -150), RADIUS, BRAKE, false)
 	assert_gt(closing.z, 0.0, "on its way in when it stops being open: back out")
 
 
@@ -185,23 +185,23 @@ func test_lined_up_far_out_it_closes_fast_and_slows_to_entry_speed_by_stage() ->
 	# Slice 4's real trip: Sol's exit opened as the ship came within 15 km of the
 	# beacon, lined up 13 km out, and it crawled in at ENTRY_SPEED for 85 s.
 	var far := 12000.0
-	var w := AiPilot.vortex_wanted(_hazard(), Vector3(0, 0, far), Vector3(0, 0, -400), RADIUS, BRAKE, true)
-	var can_brake := sqrt(AiPilot.ENTRY_SPEED ** 2 + 2.0 * BRAKE * (far - AiPilot.STAGE))
+	var w := VortexEntry.wanted_velocity(_hazard(), Vector3(0, 0, far), Vector3(0, 0, -400), RADIUS, BRAKE, true)
+	var can_brake := sqrt(VortexEntry.ENTRY_SPEED ** 2 + 2.0 * BRAKE * (far - VortexEntry.STAGE))
 	assert_almost_eq(w.z, -can_brake, 0.5, "as fast in as it can still slow to ENTRY_SPEED by STAGE")
-	var near := AiPilot.vortex_wanted(_hazard(), Vector3(0, 0, AiPilot.STAGE - 200.0), Vector3(0, 0, -150),
+	var near := VortexEntry.wanted_velocity(_hazard(), Vector3(0, 0, VortexEntry.STAGE - 200.0), Vector3(0, 0, -150),
 			RADIUS, BRAKE, true)
-	assert_almost_eq(near.z, -AiPilot.ENTRY_SPEED, 0.01, "inside STAGE: ENTRY_SPEED")
+	assert_almost_eq(near.z, -VortexEntry.ENTRY_SPEED, 0.01, "inside STAGE: ENTRY_SPEED")
 	# Drifting across faster than the slack allows: not lined up, so no fast run
 	# in; it closes on STAGE at no more than cruise and steers back to the axis.
-	var drifting := AiPilot.vortex_wanted(_hazard(), Vector3(250, 0, far), Vector3(60, 0, -400), RADIUS, BRAKE, true)
+	var drifting := VortexEntry.wanted_velocity(_hazard(), Vector3(250, 0, far), Vector3(60, 0, -400), RADIUS, BRAKE, true)
 	assert_gte(drifting.z, -Steering.CRUISE_SPEED - 0.01, "no faster in than cruise")
 	assert_lt(drifting.x, 0.0, "back toward the axis")
 
 
 func test_on_the_axis_just_outside_the_mouth_it_keeps_going_in() -> void:
 	# Within its radius plus the margin of the plane: not sent round the rim.
-	var w := AiPilot.vortex_wanted(_hazard(), Vector3(5, 0, 30), Vector3(0, 0, -150), RADIUS, BRAKE, true)
-	assert_almost_eq(w.z, -AiPilot.ENTRY_SPEED, 0.01)
+	var w := VortexEntry.wanted_velocity(_hazard(), Vector3(5, 0, 30), Vector3(0, 0, -150), RADIUS, BRAKE, true)
+	assert_almost_eq(w.z, -VortexEntry.ENTRY_SPEED, 0.01)
 	assert_lt(Vector2(w.x, w.y).length(), 5.0, "no swerve")
 
 
@@ -211,17 +211,17 @@ func test_drifting_toward_the_rim_it_does_not_go_in() -> void:
 	var velocity := Vector3(140, 0, -40)
 	var look := VortexApproach.predict(_hazard(), at, velocity, RADIUS, 60.0)
 	assert_false(look.safe, "this way misses the window")
-	var w := AiPilot.vortex_wanted(_hazard(), at, velocity, RADIUS, BRAKE, true)
+	var w := VortexEntry.wanted_velocity(_hazard(), at, velocity, RADIUS, BRAKE, true)
 	assert_gte(w.z, -0.01, "brakes rather than go in")
 	assert_lt(w.x, 0.0, "and re-aims at the axis")
 
 
 func test_behind_the_mouth_it_goes_out_then_forward() -> void:
 	var h := _hazard()
-	var out := AiPilot.vortex_wanted(h, Vector3(2600, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
+	var out := VortexEntry.wanted_velocity(h, Vector3(2600, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
 	assert_gt(out.x, 0.0, "away from the cone")
 	assert_almost_eq(out.z, 0.0, 0.01, "not forward yet: the rim is in the way")
-	var round := AiPilot.vortex_wanted(h, Vector3(6000, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
+	var round := VortexEntry.wanted_velocity(h, Vector3(6000, 0, -2000), Vector3.ZERO, RADIUS, BRAKE, true)
 	assert_gt(round.z, 0.0, "clear of the rim: forward")
 	assert_almost_eq(round.x, 0.0, 0.01)
 

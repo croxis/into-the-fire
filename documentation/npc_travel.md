@@ -60,7 +60,7 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
 
 ## Threading a vortex
 
-Code: `AiPilot.thread_vortex`, `vortex_wanted`. Everything is worked in the vortex's frame and relative to it,
+Code: `AiPilot.thread_vortex`, `VortexEntry` (`wanted_velocity`). Everything is worked in the vortex's frame and relative to it,
 because gates ride rails.
 
 - **Behind the mouth:** out beyond the rim, then forward.
@@ -76,7 +76,7 @@ because gates ride rails.
 - Tests: `test_npc_vortex_entry.gd`.
 
 - **Not too late:** a gate closes its vortex after 30 s with nobody in it, and that destroys a ship partway in. The
-  pilot goes in only if it will be through the mouth 3 s before (`AiPilot._in_time`, `JumpGateControl.closes_in`).
+  pilot goes in only if it will be through the mouth 3 s before (`VortexEntry._in_time`, `JumpGateControl.closes_in`).
 - **Traps**, met when cargo shuttles began to share gates (2026-12-23):
   - Two ships that waited at one point jammed together and missed one opening after another.
   - A gate that opens for a ship leaving its system puts the blue exit over the beacon, across the beam. Ships that waited on the

@@ -42,29 +42,7 @@ const HOLD_RING_STEP := 100.0
 ## A ship whose turn needs more damping than this (Steering.turn_gains) is slow to turn: a Starfury
 ## has 1, a loaded cargo shuttle 8. It keeps its heading over the last Steering.DOCK_CAREFUL m.
 const SLOW_TURN_DAMPING := 3.0
-## Threading a jump vortex's mouth (thread_vortex), in the vortex's frame
-## (mouth at its origin, the cone along -Z), relative to the vortex. It goes in
-## at ENTRY_SPEED once within LINED_UP of the axis and drifting off it slower
-## than LINED_UP_DRIFT (from further out than STAGE, faster, slowing to
-## ENTRY_SPEED by STAGE); until then it closes on the axis no nearer the mouth's
-## plane than STAGE (it holds there if it gets that close first). Behind the
-## plane it first moves out to ROUND_CLEARANCE beyond the rim, then forward.
-## The safe window (VortexApproach.window) is about 1.2 km across a Starfury,
-## so these leave room for a slow turn.
-const ENTRY_SPEED := 150.0
-const LINED_UP := 300.0
-const LINED_UP_DRIFT := 15.0
-const STAGE := 1500.0
-const ROUND_CLEARANCE := 1000.0
-## A gate closes its unused vortex, and that destroys a ship partway in: it goes in
-## only if it can be through the mouth this long before (s).
-const ENTRY_MARGIN := 3.0
-## How far ahead VortexApproach.predict looks, besides the time to stop, s.
-const VORTEX_LOOKAHEAD := 3.0
 
-## Going into a vortex off its axis (thread_vortex): no further from it than this share of
-## its mouth's shorter half-width.
-const LANE_SHARE := 0.6
 
 ## The waypoint being flown to (follow).
 var waypoint_index := 0
@@ -82,14 +60,7 @@ var _stopping := false  # Docking: at the approach point, stopping there before 
 var _manoeuvre: Manoeuvre = null  # What it flies; null: its route.
 var _fight: GunFight = null  # What it fights (engage); its route waits.
 var _detour := HullDetour.new()
-var _vortex: WeakRef = null  # Threading: the jump point whose mouth it goes in by.
-var _vortex_maker: WeakRef = null  # Threading: the gate (or ship) that opened it.
-var _vortex_stage := Vector3.ZERO  # Threading: its STAGE point in the maker's anchor frame.
 var _halting := false  # Braking to a stop (halt), then holding there.
-var _place := 0  # Threading beside a ship: which place (Formation.offset).
-var _beside: WeakRef = null  # Threading: the ship it goes in beside, or null.
-var _lane := Vector2.INF  # Threading off the axis: where on the mouth; beside a ship, kept once that is through.
-var _aside := Vector2.INF  # Threading beside a ship: its lane from that ship, across the mouth.
 ## On the route it has (until the next one), it flies up to HURRY_SPEED.
 var hurries := false
 var _clear_of: WeakRef = null  # On a route: the ship to keep clear of (keep_clear_of), or null.
@@ -226,7 +197,7 @@ func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 ## walls): lined up on its axis first, then straight in; crossing the mouth
 ## starts the ship's entry ride (Ship.check_entry), which takes over. Each tick
 ## VortexApproach.predict checks the way it is going: a wall, or a crossing
-## outside the safe window, and it stops going in (brakes back toward STAGE)
+## outside the safe window, and it stops going in (brakes back toward VortexEntry.STAGE)
 ## and lines up again. It waits outside while the vortex is not fully open; if
 ## it closes and goes, the pilot holds where it would have waited (STAGE out on
 ## the axis), moving with the gate that made it, rather than coast on.
@@ -236,37 +207,13 @@ func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 ## waited in front of the mouth, off the axis (NpcTravel.free_spot), goes in straight ahead
 ## of its place there: ships that all closed on the axis met.
 func thread_vortex(point: SpaceObject, beside: Ship = null, place := 0) -> void:
-	var lane := _lane_ahead(point) if point and beside == null and has_route() else Vector2.INF
-	follow([], false)
-	_beside = weakref(beside) if beside else null
-	_lane = lane
-	_aside = Vector2.INF
-	_place = place
-	_vortex = weakref(point)
-	var timeline := point.get_component(VortexTimeline) as VortexTimeline if point else null
-	var maker := timeline.maker() if timeline else null
-	# The exit's entry in hyperspace was made by a gate in another system: no
-	# holding beside that gate (_hold_after_vortex holds where the ship is).
-	if maker and System.find_for(maker) != System.find_for(point):
-		maker = null
-	_vortex_maker = weakref(maker) if maker else null
-	if maker:
-		_vortex_stage = PatrolRoute.anchor_frame(maker).affine_inverse() \
-				* (point.global_transform.orthonormalized() * (Vector3(lane.x, lane.y, STAGE) \
-				if lane.is_finite() else Vector3(0.0, 0.0, STAGE)))
-	_active = point != null
-
-
-## Where on [param point]'s mouth the place it flies to or waits at is straight in front
-## of, well inside the mouth; INF (the axis) for a place that isn't in front of it.
-func _lane_ahead(point: SpaceObject) -> Vector2:
-	var hazard := point.get_component(VortexHazard) as VortexHazard
-	var place := point.global_transform.orthonormalized().affine_inverse() * current_target()
-	var across := Vector2(place.x, place.y)
-	if hazard == null or place.z < STAGE \
-			or across.length() > minf(hazard.mouth_width, hazard.mouth_height) * LANE_SHARE:
-		return Vector2.INF
-	return across
+	if point == null:
+		stop()
+		return
+	var lane := Vector2.INF
+	if beside == null and has_route():
+		lane = VortexEntry.lane_ahead(point, current_target())
+	_start(VortexEntry.new(point, beside, place, lane))
 
 
 ## Keep place [param place] (Formation.offset) beside [param leader], a ship under
@@ -298,25 +245,23 @@ func formation_place(ship: Ship) -> Vector3:
 
 ## The jump point it is threading (thread_vortex), or null.
 func threading() -> SpaceObject:
-	var p: SpaceObject = _vortex.get_ref() if _vortex else null
-	return p if p and p.is_inside_tree() and not p.is_queued_for_deletion() else null
+	var entry := _manoeuvre as VortexEntry
+	return entry.point() if entry else null
 
 
 ## The jump point it goes into beside another ship (thread_vortex), that one through or
 ## not; null when it threads none, or alone.
 func threading_beside() -> SpaceObject:
-	return threading() if _beside else null
+	var entry := _manoeuvre as VortexEntry
+	return entry.point() if entry and entry.is_beside() else null
 
 
 ## Fly [param route] (system space, or relative to [param anchor] when given:
 ## PatrolRoute.from_anchor), passing each waypoint; round again when
 ## [param loop], else hold at the last.
 func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
-	_vortex = null
-	_vortex_maker = null
 	_halting = false
 	_manoeuvre = null
-	_beside = null
 	_clear_of = null
 	_route = route.duplicate()
 	_loop = loop
@@ -360,8 +305,6 @@ func nose_way(ship: Ship) -> Vector3:
 ## Hands off: no orders.
 func stop() -> void:
 	_active = false
-	_vortex = null
-	_vortex_maker = null
 	_halting = false
 	_manoeuvre = null
 	_route.clear()
@@ -480,7 +423,7 @@ func steer(ship: Ship) -> Array[Vector3]:
 	if _fight:
 		_fight.fires = false
 	var target_ship := engaged_target() if ship else null
-	if ship and (target_ship or (_vortex == null and not (_manoeuvre and not _manoeuvre.keeps_out_of_vortices()))):
+	if ship and (target_ship or _manoeuvre == null or _manoeuvre.keeps_out_of_vortices()):
 		var change := _out_of_vortices(ship)
 		if change.is_finite():
 			return Steering.toward(ship, change, change)
@@ -488,12 +431,9 @@ func steer(ship: Ship) -> Array[Vector3]:
 		return _fight.steer(ship, target_ship, _detour, _cruise())
 	if not _active or ship == null:
 		return [Vector3.ZERO, Vector3.ZERO]
-	if _vortex:
-		var point := threading()
-		if point == null:
-			_hold_after_vortex(ship)  # Closed and gone: no coasting on.
-			return steer(ship)
-		return _steer_threading(ship, point)
+	if _manoeuvre is VortexEntry and threading() == null:
+		stop_threading(ship)  # Closed and gone: no coasting on.
+		return steer(ship)
 	if _manoeuvre:
 		return _manoeuvre.steer(ship)
 	if _halting:
@@ -713,182 +653,12 @@ func _brake_along(ship: Ship, way: Vector3, a: Dictionary) -> float:
 ## point, moving with the gate that made it (or, that gone, where
 ## [param ship] is). Nothing to do when not threading.
 func stop_threading(ship: Ship) -> void:
-	if _vortex and ship:
-		_hold_after_vortex(ship)
-
-
-## The vortex it was threading has gone: hold at its STAGE point, moving with
-## the gate that made it, or, that gone too, where [param ship] is.
-func _hold_after_vortex(ship: Ship) -> void:
-	var maker: Node3D = _vortex_maker.get_ref() if _vortex_maker else null
-	if maker and maker.is_inside_tree() and not maker.is_queued_for_deletion():
-		var route: Array[Vector3] = [_vortex_stage]
-		follow(route, false, maker)
-	else:
-		fly_to(ship.global_position)
+	var entry := _manoeuvre as VortexEntry
+	if entry and ship:
+		entry.hold_outside(self, ship)
 
 
 ## Whether it is turning to the heading to hold at its point now: by the tick, so it ends
 ## when the pilot leaves the helm too.
 func is_steady() -> bool:
 	return absi(NetworkTime.tick - _steady_at) <= 1
-
-
-## Threading [param point]'s mouth (thread_vortex): the velocity it wants
-## relative to the vortex, worked out in the vortex's frame, then thrust and
-## turn toward it as for a route.
-func _steer_threading(ship: Ship, point: SpaceObject) -> Array[Vector3]:
-	var hazard := point.get_component(VortexHazard) as VortexHazard
-	var timeline := point.get_component(VortexTimeline) as VortexTimeline
-	if hazard == null:
-		return [Vector3.ZERO, Vector3.ZERO]
-	var tick := NetworkTime.tick
-	var frame := hazard.frame_at(tick).orthonormalized()
-	var vortex_velocity := OrbitRails.velocity_of(point, tick)
-	var local := frame.affine_inverse() * ship.global_position
-	var relative := frame.basis.inverse() * (ship.linear_velocity - vortex_velocity)
-	var a := Steering.accelerations(ship)
-	var brake := Steering.planned_brake(a)
-	var open := timeline != null and timeline.is_open(tick)
-	var first := _going_in_first(ship)
-	if open and first:
-		# That one going in keeps it open for another while: enough if it is in time.
-		var with := Steering.accelerations(first)
-		open = _in_time(timeline, -(frame.affine_inverse() * first.global_position).z,
-				-(frame.basis.inverse() * (first.motion_velocity() - vortex_velocity)).z,
-				with.forward, Steering.planned_brake(with), tick)
-	elif open:
-		open = _in_time(timeline, -local.z, -relative.z, a.forward, brake, tick)
-	var lead := _keep_lane(ship, hazard, frame, vortex_velocity, local.z)
-	var wanted := vortex_wanted(hazard, local, relative, ship.visual_radius(), brake, open,
-			_lane if _lane.is_finite() else Vector2.ZERO, lead.z, Vector2(lead.x, lead.y))
-	var velocity := frame.basis * wanted + vortex_velocity
-	if first and not open:
-		velocity += Formation.apart(ship, first, velocity, true)  # Waiting or backing off, not in the mouth.
-	var change := velocity - ship.linear_velocity
-	# Nose down the axis once the change is small: its main engines face the way in.
-	return Steering.toward(ship, change, -frame.basis.z)
-
-
-## The ship [param ship] goes into a vortex beside (thread_vortex), or null: none, or
-## that one is through, or being taken in.
-func _going_in_first(ship: Ship) -> Ship:
-	var lead: Ship = _beside.get_ref() if _beside else null
-	if lead == null or lead.is_queued_for_deletion() or lead.entry_ride \
-			or System.find_for(lead) != System.find_for(ship):
-		return null
-	return lead
-
-
-## Going in beside a ship (thread_vortex): moves _lane along with that ship's place in front
-## of the mouth, and returns how fast (m/s) that ship slides across it (x, y), and in z the
-## most speed inward that keeps this one, [param depth] in front of it, behind that ship:
-## INF with nobody beside it, or once that one is through.
-func _keep_lane(ship: Ship, hazard: VortexHazard, frame: Transform3D, vortex_velocity: Vector3,
-		depth: float) -> Vector3:
-	var lead := _going_in_first(ship)
-	if lead == null:
-		return Vector3(0.0, 0.0, INF)
-	var there := frame.affine_inverse() * lead.global_position
-	var offset := Formation.offset_beside(ship, lead, _place)
-	if not _aside.is_finite():
-		# Which side, once: the formation swings round as that ship slides onto the axis.
-		var turned := frame.basis.inverse() * (Formation.frame(lead) * Vector3(offset.x, 0.0, 0.0))
-		_aside = Vector2(turned.x, turned.y)
-		# It faces along the mouth, say: one to each side of it all the same.
-		if _aside.length() < absf(offset.x) * 0.5:
-			_aside = Vector2(offset.x, 0.0)
-		_aside = _aside.normalized() * offset.length()
-	# Well inside the safe window (an ellipse), however big they are.
-	_lane = (Vector2(there.x, there.y) + _aside).limit_length(
-			minf(hazard.mouth_width, hazard.mouth_height) * LANE_SHARE)
-	var behind := depth - (there.z + offset.z)
-	var moving := frame.basis.inverse() * (lead.motion_velocity() - vortex_velocity)
-	return Vector3(moving.x, moving.y, maxf(0.0, -moving.z + behind * Steering.APPROACH_RATE))
-
-
-## Whether a ship still outside the mouth of [param timeline]'s vortex, at [param depth]
-## (negative: in front) and closing at [param closing], gets in before its gate closes
-## it. Too close to stop, it need only make it; else with ENTRY_MARGIN to spare.
-static func _in_time(timeline: VortexTimeline, depth: float, closing: float, forward: float, brake: float,
-		tick: int) -> bool:
-	var maker := timeline.maker()
-	var control := maker.get_component(JumpGateControl) as JumpGateControl if maker else null
-	if control == null or depth >= 0.0:
-		return true
-	var stops := closing <= 0.0 or closing * closing < 2.0 * brake * -depth
-	return seconds_to_mouth(-depth, closing, forward, brake) + (ENTRY_MARGIN if stops else 0.0) \
-			< control.closes_in(tick)
-
-
-## About how long a ship lined up [param distance] in front of a mouth takes to go in
-## (s), closing at [param closing] now, by the speeds vortex_wanted asks for. INF when
-## over a minute.
-static func seconds_to_mouth(distance: float, closing: float, forward: float, brake: float) -> float:
-	const STEP := 0.5
-	var t := 0.0
-	var speed := closing
-	while distance > 0.0:
-		speed = minf(speed + forward * STEP, _entry_speed(distance, brake))
-		distance -= speed * STEP
-		t += STEP
-		if t > 60.0:
-			return INF
-	return t
-
-
-## In at ENTRY_SPEED from STAGE; further out (a hyperspace exit opens as a
-## ship comes within 15 km of its beacon) as fast as it can still slow to
-## that by STAGE, rather than crawl the whole way (above CRUISE_SPEED there:
-## the zone's speed limit still holds).
-static func _entry_speed(distance: float, brake: float) -> float:
-	return sqrt(ENTRY_SPEED * ENTRY_SPEED + 2.0 * brake * maxf(distance - STAGE, 0.0))
-
-
-## The velocity a ship of [param radius] at [param local] moving at
-## [param relative] (the vortex's frame, relative to it) wants, threading the
-## mouth of [param hazard]'s vortex, planning to stop at [param brake] m/s².
-## In only when [param open] (fully open) and lined up, and only while
-## VortexApproach.predict sees no wall and a crossing inside the safe window.
-## [param lane]: where on the mouth it goes in, off the axis, itself sliding across it at
-## [param slide]. [param most]: no faster in.
-static func vortex_wanted(hazard: VortexHazard, local: Vector3, relative: Vector3, radius: float,
-		brake: float, open: bool, lane := Vector2.ZERO, most := INF,
-		slide := Vector2.ZERO) -> Vector3:
-	if hazard.is_inside(local):
-		# Open, its entry ride takes it at once; not open, braking can't take it
-		# back out through the mouth in time: either way, no thrust.
-		return relative
-	var across := Vector2(local.x, local.y)
-	var off := across.length()
-	var side := across / off if off > 1.0 else Vector2.RIGHT
-	var to_lane := across - lane
-	var off_lane := to_lane.length()
-	var speed := relative.length()
-	var look := VortexApproach.predict(hazard, local, relative, radius,
-			VORTEX_LOOKAHEAD + speed / maxf(brake, 0.1))
-	if local.z < 0.0 or (local.z < radius + VortexApproach.MARGIN and off_lane >= LINED_UP):
-		# Behind the mouth, or level with it off the axis: out beyond the rim,
-		# then forward to STAGE, never across the cone. (On the axis this close
-		# it is going in: on.)
-		var clear := maxf(hazard.mouth_width, hazard.mouth_height) + radius + ROUND_CLEARANCE
-		if off < clear - 50.0:
-			return Vector3(side.x, side.y, 0.0) * Steering.closing_speed(clear - off, brake)
-		return Vector3(0.0, 0.0, Steering.closing_speed(STAGE - local.z, brake))
-	# In front: onto the axis (or its lane), then in.
-	# Near the axis gently, under LINED_UP_DRIFT, so closing on it doesn't
-	# itself count as drifting off it.
-	var side_of_lane := to_lane / off_lane if off_lane > 1.0 else Vector2.RIGHT
-	var lateral := -side_of_lane * (Steering.closing_speed(off_lane, brake) if off_lane > LINED_UP \
-			else off_lane / LINED_UP * LINED_UP_DRIFT * 0.5) + slide
-	var drift := (Vector2(relative.x, relative.y) - slide).length()  # Off its lane, as that moves.
-	var lined_up := off_lane < LINED_UP and drift < LINED_UP_DRIFT
-	# Already on its way in: a little more slack, so it doesn't stop and start.
-	if relative.z < -ENTRY_SPEED * 0.5:
-		lined_up = off_lane < LINED_UP * 1.5 and drift < LINED_UP_DRIFT * 2.0
-	var bad_way: bool = look.wall < INF or (look.crosses < INF and not look.safe)
-	if open and lined_up and not bad_way:
-		return Vector3(lateral.x, lateral.y, -minf(_entry_speed(local.z, brake), most))
-	# Not going in (yet): no nearer the mouth than STAGE, stopping there in time.
-	var inward := -Steering.closing_speed(local.z - STAGE, brake)
-	return Vector3(lateral.x, lateral.y, inward)

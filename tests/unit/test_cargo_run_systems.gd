@@ -597,13 +597,14 @@ func test_escorts_go_into_a_vortex_in_lanes_of_their_own() -> void:
 	var hazard := drive.jump_point().get_component(VortexHazard) as VortexHazard
 	var lane := Vector2(250, 0)
 	var at := Vector3(250, 0, 1500)
-	var on_it := AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane)
+	var on_it := VortexEntry.wanted_velocity(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane)
 	assert_almost_eq(on_it.x, 0.0, 0.01, "in its lane, not toward the axis")
 	assert_lt(on_it.z, -100.0, "in")
-	assert_lt(AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true).x, 0.0, "alone: the axis")
-	assert_almost_eq(AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane, 30.0).z, -30.0, 0.01,
+	assert_lt(VortexEntry.wanted_velocity(hazard, at, Vector3.ZERO, 10.0, 20.0, true).x, 0.0, "alone: the axis")
+	assert_almost_eq(VortexEntry.wanted_velocity(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane, 30.0).z, -30.0, 0.01,
 			"no faster than the ship it goes in beside")
-	assert_almost_eq(AiPilot.vortex_wanted(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane, INF, Vector2(12, 0)).x, 12.0,
+	assert_almost_eq(VortexEntry.wanted_velocity(hazard, at, Vector3.ZERO, 10.0, 20.0, true, lane, INF,
+			Vector2(12, 0)).x, 12.0,
 			0.01, "sliding along with it")
-	assert_lt(AiPilot.vortex_wanted(hazard, at, Vector3(40, 0, -100), 10.0, 20.0, true, lane, INF, Vector2(40, 0)).z,
+	assert_lt(VortexEntry.wanted_velocity(hazard, at, Vector3(40, 0, -100), 10.0, 20.0, true, lane, INF, Vector2(40, 0)).z,
 			-100.0, "and that is no drift: in")
