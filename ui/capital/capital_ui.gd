@@ -16,6 +16,7 @@ const REFRESH_SECONDS := 2.0
 
 var _hangar: HangarCapability
 var _list: ItemList
+var _note: Label  # Why the fighter assigned to us isn't there.
 var _ids: Array[int] = []
 
 
@@ -53,6 +54,14 @@ func _add_list() -> void:
 	_list.theme = preload("res://ui/menu_theme.tres")
 	add_child(_list)
 	move_child(_list, 0)  # Left of Launch.
+	_note = Label.new()
+	_note.name = "Note"
+	_note.custom_minimum_size = Vector2(420, 0)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.theme = preload("res://ui/menu_theme.tres")
+	_note.visible = false
+	add_child(_note)
+	move_child(_note, 0)
 	_list.item_activated.connect(func(_index: int) -> void: _launch_picked())
 
 
@@ -66,12 +75,16 @@ func _show_choices(rows: Array) -> void:
 	_list.clear()
 	_ids.clear()
 	for row: Dictionary in rows:
-		_list.add_item(HangarCapability.row_text(row) + ("  yours" if row.get("yours", false) else ""))
+		_list.add_item(HangarCapability.row_text(row) + ("  yours" if row.get("yours", false) else "")
+				+ ("  assigned to you" if row.get("assigned", false) else ""))
 		_ids.append(int(row.id))
 	var again := _ids.find(picked) if picked != 0 else -1
 	if again >= 0:
 		_list.select(again)
 	$Launch.disabled = rows.is_empty()
+	_note.text = _hangar.note
+	_note.visible = not _hangar.note.is_empty()
+	_list.visible = not (rows.is_empty() and _note.visible)
 
 
 ## The stored ship selected; 0 when none.

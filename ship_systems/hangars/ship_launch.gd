@@ -50,9 +50,10 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds, craft_id
 			var room := carrier.ready_room()
 			if room and c.current_console != room:
 				return "not in the ready room"
+			var none := AssignedFighter.ensure(carrier, c)
 			var picked := pick_craft(carrier, c, craft_id)
 			if picked.has("why"):
-				return picked.why
+				return none if none and craft_id == 0 else String(picked.why)
 			if carrier.deck.launch_needs_approval():
 				carrier.deck.queue_launch(c, craft_id)  # The deck controller decides (ships wait to dock).
 				return ""
@@ -205,7 +206,8 @@ static func min_rank_for(content_id: StringName) -> int:
 ## The stored ships of [param carrier] that [param who] may take, oldest
 ## first, as plain rows for their client's picker (HangarCapability):
 ## {id, content_id, condition (hull, 0 to 1), hangar (the one it launches
-## from, as players read it: ShipStorage.display_name)}, and yours on a ship of their own. A carrier with no
+## from, as players read it: ShipStorage.display_name)}, and yours on a ship of their own,
+## or assigned on one assigned to them. A carrier with no
 ## hangar, or an arena's with none they may take, has one row of ID 0: "a new one".
 ## Stocked ships are numbered from [param ids] first, so each has an ID to pick.
 static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[Dictionary]:
@@ -219,6 +221,8 @@ static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[D
 						"condition": condition_of(record), "hangar": hangar.display_name()}
 				if record.ownership and record.ownership.owned_by(who):
 					row["yours"] = true
+				elif record.ownership and record.ownership.assigned_pilot_id == who.pilot_id:
+					row["assigned"] = true
 				out.append(row)
 	if hangars.is_empty() or (out.is_empty() and _arena_hangar(carrier) != null):
 		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0, "hangar": ""})

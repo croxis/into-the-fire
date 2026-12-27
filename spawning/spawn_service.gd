@@ -15,6 +15,9 @@ signal resumed()
 ## This machine's player died and nowhere took them in: they pick a spawn again.
 signal died()
 
+## A client's spawn point that means "you pick" (random_spawn_point). No ship can have this name.
+const RANDOM := "%random"
+
 ## Server: what happens to a destroyed ship's crew.
 var rules := RespawnRules.new()
 ## Server: players pick which wing of their spawn ship's air group they join
@@ -137,6 +140,26 @@ func spawn_points(faction: Faction) -> Dictionary:
 	return points
 
 
+## Server: [system name, ship name] of one of the places [param faction]'s players can start,
+## at random, or []: one with room aboard and, for a military, a fighter to spare
+## (AssignedFighter), if any is.
+func random_spawn_point(faction: Faction) -> Array:
+	var points := spawn_points(faction)
+	var open := []
+	var best := []
+	for system_name: String in points:
+		for ship_name: String in points[system_name]:
+			var ship: Ship = _galaxy.zones.get_system(system_name).get_node("ships").get_node(ship_name)
+			if not ship.has_crew_room():
+				continue
+			open.append([system_name, ship_name])
+			if faction.military and AssignedFighter.has_spare(ship, faction):
+				best.append([system_name, ship_name])
+	if not best.is_empty():
+		return best.pick_random()
+	return open.pick_random() if not open.is_empty() else []
+
+
 ## Server: the wings players may pick aboard [param points] (spawn_points),
 ## {system name: {ship name: {wing name: pilots on duty}}}, ships with no air
 ## group left out. Empty where players don't pick (players_pick_wing).
@@ -210,7 +233,10 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String, 
 	if not refusal and zones.player_character(player.player_id):
 		refusal = "already in the world"
 	var faction: Faction = _galaxy.factions.get_by_id(faction_id)
-	var at := [] if refusal else resolve_spawn_point(spawn_points(faction), system_name, spawner_name)
+	var at := []
+	if not refusal:
+		at = random_spawn_point(faction) if spawner_name == RANDOM \
+				else resolve_spawn_point(spawn_points(faction), system_name, spawner_name)
 	if not refusal and at.is_empty():
 		refusal = "no spawn point %s in %s" % [spawner_name if spawner_name else "at all",
 				system_name if system_name else "any system"]
@@ -230,12 +256,14 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String, 
 ## [param spawn_ship], in [param wing] of its air group (checked: check_wing; empty,
 ## the smallest), and the journal keeps it (#41). Returns the character, or
 ## null when the ship is full. Aboard another side's station they start under
-## cover, where their faction does (UndercoverStart), and in no wing.
+## cover, where their faction does (UndercoverStart), and in no wing. They join at
+## their faction's starting rank, a military's with a fighter assigned (AssignedFighter).
 func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: int, player_id: int,
 		wing := "") -> Character:
 	if not spawn_ship.has_crew_room():
 		return null
-	var data := Character.pilot_data(player_name, faction.faction_id, peer, _galaxy.ids.next_pilot(), player_id)
+	var data := Character.pilot_data(player_name, faction.faction_id, peer, _galaxy.ids.next_pilot(), player_id,
+			faction.starting_rank_index())
 	var under_cover := UndercoverStart.craft_for(_galaxy, faction) != &"" \
 			and not UndercoverStart.own_side(spawn_ship, faction)
 	if under_cover:
@@ -253,6 +281,7 @@ func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: 
 				% spawn_ship.faction.resource_name)
 	else:
 		join_air_group(spawn_ship, player_pilot, wing)
+		AssignedFighter.ensure(spawn_ship, player_pilot)
 	_galaxy.saver.note(player_pilot, &"spawn", spawn_ship)
 	return player_pilot
 

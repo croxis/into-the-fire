@@ -156,10 +156,11 @@ static func defenders(side: Faction, system: System, sent: Dictionary) -> int:
 ## The NPC pilots of [param carrier]'s air group aboard it, no more than it has
 ## fighters for (its cargo shuttles' pilots are in its air group too).
 static func pilots_aboard(carrier: Ship) -> Array[Character]:
-	return _wing_aboard(carrier).slice(0, _fighters_in(carrier))
+	return wing_aboard(carrier).slice(0, _fighters_in(carrier))
 
 
-static func _wing_aboard(carrier: Ship) -> Array[Character]:
+## The NPC pilots of [param carrier]'s air group aboard it.
+static func wing_aboard(carrier: Ship) -> Array[Character]:
 	var out: Array[Character] = []
 	for c in carrier.get_crew():
 		if not c.is_player() and not c.is_queued_for_deletion() and c.on_duty \
@@ -168,7 +169,8 @@ static func _wing_aboard(carrier: Ship) -> Array[Character]:
 	return out
 
 
-## The fighters in [param carrier]'s hangars; without a hangar it launches new ones.
+## The fighters in [param carrier]'s hangars that its NPC pilots may take (none
+## assigned to a player); without a hangar it launches new ones.
 static func _fighters_in(carrier: Ship) -> int:
 	var hangars := ShipStorage.all_of(carrier)
 	if hangars.is_empty():
@@ -176,7 +178,7 @@ static func _fighters_in(carrier: Ship) -> int:
 	var fighters := 0
 	for hangar in hangars:
 		fighters += hangar.stored().filter(func(r: ObjectRecord) -> bool:
-				return r.content_id == carrier.launch_ship_id).size()
+				return r.content_id == carrier.launch_ship_id and hangar.ownership_of(r).assigned_pilot_id == 0).size()
 	return fighters
 
 
@@ -186,7 +188,7 @@ static func _fighters_in(carrier: Ship) -> int:
 static func spare_pilots(board: ObjectiveBoard, anchor: Ship) -> Array[Character]:
 	var idle: Array[Character] = []
 	var fighters := _fighters_in(anchor)
-	for c in _wing_aboard(anchor):
+	for c in wing_aboard(anchor):
 		var orders := board.claimed_by(c.pilot_id) + board.assigned_to(c.pilot_id)
 		if orders.is_empty():
 			idle.append(c)

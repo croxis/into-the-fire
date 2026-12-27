@@ -54,7 +54,9 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
 			if theirs:
-				f.description = theirs.description  # Not saved either.
+				f.description = theirs.description  # Not saved either, nor the next two.
+				f.military = theirs.military
+				f.starting_rank = theirs.starting_rank
 	else:
 		_galaxy.factions = scenario_factions
 	# A new world's objects take IDs from 1; a continued one's keep theirs.

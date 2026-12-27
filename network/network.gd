@@ -6,7 +6,7 @@ const PROTOCOL := "ITF"
 ## Moving or changing an RPC is such a change, as Godot finds it by its node's
 ## path and its name (test_ship_rpcs.gd).
 ## 2: a ship's RPCs moved from the ship to its Guns, Comms and Crew nodes (#87).
-const SUPPORTED_PROTOCOL_VERSION : int = 2
+const SUPPORTED_PROTOCOL_VERSION : int = 3
 
 
 # Stolen from Bomb demo

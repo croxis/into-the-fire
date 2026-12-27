@@ -61,6 +61,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	if scenario.starting_money < 0:
 		errors.append("starting money is below 0")
 	for f in scenario.factions:
+		if f.starting_rank and f.starting_rank not in _ladder_of(scenario, f.name):
+			errors.append("faction '%s': starting rank '%s' is not in its ladder" % [f.name, f.starting_rank])
 		if f.starting_money < 0:
 			errors.append("faction '%s': starting money is below 0" % f.name)
 		if f.spend_allowance < 0 or f.spend_approval_over < 0:
@@ -266,6 +268,8 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.excluded_from_picture = f.excluded_from_picture
 			faction.ranks = f.ranks.duplicate()
 			faction.description = f.description
+			faction.military = f.military
+			faction.starting_rank = f.starting_rank
 			pending.erase(f)
 	# Relations by name become relations by faction ID, now that every ID exists.
 	for f in scenario.factions:

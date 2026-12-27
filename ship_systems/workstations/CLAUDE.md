@@ -16,7 +16,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
   Captain's access (economy 7a, #35; `ShipCaptain`): players only, not those two.
   Play-testing: in a system with `players_use_any_console` (a scenario's `any_console_systems`) players may take any
-  console aboard, rank and side aside.
+  console aboard, rank and side aside; not a military's (`Faction.military`, #88), whose rank decides.
 - **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated
   NPC; players never displace players, NPCs never displace anyone. It leaves its old console first.
   `occupy` is the unchecked seat (scenario crew, launches).

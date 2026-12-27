@@ -10,7 +10,11 @@ signal request_faction(faction_name: String)
 @onready var description_label: Label = $FactionDescription
 
 
+var _factions: FactionRegistry
+
+
 func build_faction_menu(factions: FactionRegistry) -> void:
+	_factions = factions
 	faction_tree.clear()
 	spawn_tree.clear()  # Shown before (the player died): what it offered may be gone.
 	$JoinFactionButton.disabled = true
@@ -38,7 +42,9 @@ func build_faction_tree(parent_node, faction):
 ## from the server, if that faction is still the one picked. A ship with wings
 ## to pick in [param wings] ({system: {ship: {wing: pilots}}}, PvE) lists them
 ## under it, and a wing is picked rather than the ship. Each pickable row keeps
-## what it stands for as metadata [system, ship, wing].
+## what it stands for as metadata [system, ship, wing]. A military faction with
+## more than one place (owner, 2026-12-27) has Random first, picked already: the
+## server chooses (SpawnService.RANDOM).
 func show_spawn(faction_name: String, spawn_points: Dictionary, wings := {}) -> void:
 	var picked: TreeItem = faction_tree.get_selected()
 	if picked and picked.get_text(0) != faction_name:
@@ -52,6 +58,16 @@ func show_spawn(faction_name: String, spawn_points: Dictionary, wings := {}) -> 
 		var nowhere = spawn_tree.create_item(root)
 		nowhere.set_text(0, "Nowhere to start now")
 		nowhere.set_selectable(0, false)
+	var faction := _factions.find_by_name(faction_name) if _factions else null
+	var places := 0
+	for system in spawn_points:
+		places += spawn_points[system].size()
+	if faction and faction.military and places > 1:
+		var random = spawn_tree.create_item(root)
+		random.set_text(0, "Random")
+		random.set_metadata(0, ["", SpawnService.RANDOM, ""])
+		random.select(0)
+		$JoinFactionButton.disabled = false
 	for system in spawn_points:
 		var system_child = spawn_tree.create_item(root)
 		system_child.set_text(0, system)

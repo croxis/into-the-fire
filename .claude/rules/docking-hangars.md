@@ -39,6 +39,8 @@ How each class works is in its doc comment; making bays and docks: `documentatio
   record is kept and its node freed; `ShipLaunch.launch` builds it again from the hangar's `launch_points` (B5
   main bay: `BayLaunch`), else `Spawner`. Add one as an instance of `ship_systems/hangars/ship_storage.tscn` (owner).
   Upkeep: `HangarUpkeep`. Saves: `saves/CLAUDE.md`.
+- **A military's players** (`Faction.military`, #88, owner 2026-12-27; the Sandbox's Earthforce) fly only the
+  fighter assigned to them, and ships they own: `AssignedFighter` finds it, on joining and whenever they look.
 - **Who may take a ship**: `Ship.ownership` (`ShipOwnership`, #46) and `AccessRules`. Captain and console access:
   `ShipCaptain` (#35). Buying and selling stored ships at a station's ready room: `ShipSales` (#35).
 - Tests: `test_deck_control.gd`, `test_docking.gd`, `test_capital_docking.gd`, `test_main_hangar.gd`,

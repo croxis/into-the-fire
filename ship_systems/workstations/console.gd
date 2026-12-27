@@ -139,9 +139,11 @@ func refusal(character: Character) -> String:
 	if here == null or character.current_ship != here:
 		return "not aboard"
 	# Play-testing (System.players_use_any_console, set by a scenario): players
-	# may use any console aboard, but not an enemy there under a cover.
+	# may use any console aboard, but not an enemy there under a cover, nor one in a
+	# military (Faction.military, #88): their rank decides, wherever they are.
 	var where := System.find_for(here)
 	if where and where.players_use_any_console and character.is_player() \
+			and not (character.faction and character.faction.military) \
 			and not Hostility.hostile(here.faction, character.faction):
 		return ""
 	var side := here.faction

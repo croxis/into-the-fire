@@ -36,7 +36,9 @@ script = ExtResource("1_aa56t")
 name = "Earthforce"
 parent = "Earth Alliance"
 accept_players = true
-description = "Earth's military. Fly a Starfury: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
+military = true
+starting_rank = "Ensign"
+description = "Earth's military. You start as an Ensign with a Starfury of your own: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
 doctrine = SubResource("Resource_efdoctrine")
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain", "General")
 
@@ -227,6 +229,7 @@ ship_name = "EASS Hyperion"
 system = &"b5:sol_system"
 position = Vector3(5000, 0, 0)
 faction = "Earthforce"
+operating_funds = 100000
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_captainhy"), SubResource("Resource_helmhy"), SubResource("Resource_deckhy"), SubResource("Resource_crewhy"), SubResource("Resource_generalef"), SubResource("Resource_hypilot1"), SubResource("Resource_hypilot2"), SubResource("Resource_hypilot3")])
 near_body = &"io_station"
 

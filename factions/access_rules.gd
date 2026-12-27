@@ -13,6 +13,8 @@ extends RefCounted
 ##   rank. Unassigned: those it allows, or anyone of at least the rank asked
 ##   for, on the owning faction's ladder (Console.rank_on). A trading company's
 ##   (Faction.is_company): its own members only, or its side would borrow them all.
+##   A player in a military (Faction.military; owner, 2026-12-27) takes no
+##   unassigned one: only the one assigned to them (AssignedFighter).
 ##
 ## What rank a ship asks for is the caller's (ShipLaunch.min_rank_for: a ship
 ## type's min_pilot_rank, unconfirmed), so changing that rule changes nothing here.
@@ -41,6 +43,8 @@ static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> 
 		return "" if who.pilot_id == ownership.assigned_pilot_id else "assigned to another pilot"
 	if ownership.allows(who):
 		return ""
+	if who.is_player() and who.faction and who.faction.military:
+		return "not assigned to you"
 	if min_rank <= 0:
 		return ""  # Any rank: a rank name off the owner's ladder (rank_on -1) is no bar.
 	var ladder := owner.get_ranks() if owner else PackedStringArray()

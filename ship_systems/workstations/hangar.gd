@@ -20,8 +20,10 @@ signal choices_changed(rows: Array)
 
 ## Client: the last list the server sent: {id, content_id, condition, hangar}, oldest
 ## first; id 0 is a new ship (a carrier without a kept one, ShipLaunch.choices_for).
-## A row of our own ship has yours.
+## A row of our own ship has yours, one assigned to us assigned.
 var choices: Array = []
+## Client: why the fighter assigned to us isn't among them (AssignedFighter.ensure); "" when it is, or we have none.
+var note := ""
 
 
 func is_public() -> bool:
@@ -63,13 +65,15 @@ func request_ships() -> void:
 ## Server: the stored ships they may take, to the player on [param peer] alone,
 ## when they sit here.
 func _send_choices(peer: int) -> void:
+	var who := seated(peer)
+	var none := AssignedFighter.ensure((get_parent() as Console).ship(), who) if who else ""
 	var rows: Variant = ships_for_peer(peer)
 	if rows == null:
 		return
 	if peer == multiplayer.get_unique_id():
-		_receive_ships(rows)  # The host's own player.
+		_receive_ships(rows, none)  # The host's own player.
 	elif peer in multiplayer.get_peers():
-		_receive_ships.rpc_id(peer, rows)
+		_receive_ships.rpc_id(peer, rows, none)
 
 
 ## Server: the rows for the player on [param peer] (ShipLaunch.choices_for),
@@ -86,8 +90,9 @@ func ships_for_peer(peer: int) -> Variant:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_ships(rows: Array) -> void:
+func _receive_ships(rows: Array, why_none: String) -> void:
 	choices = rows
+	note = why_none
 	Log.log(["Hangar choices from ", _carrier_name(), ": ", rows.size()], Log.MessageType.INFO)
 	choices_changed.emit(rows)
 
@@ -108,12 +113,17 @@ func request_launch_ship(craft_id: int) -> void:
 ## A stored ship's row as players read it: its type, condition and the hangar
 ## it launches from ("Aurora Starfury  #12  100%  Cobra Bay Hangar"), or a new ship.
 static func row_text(row: Dictionary) -> String:
-	var kind := String(row.content_id).get_slice(":", 1).capitalize()
+	var kind := type_name(row.content_id)
 	if int(row.id) == 0:
 		return "%s (new)" % kind
 	var text := "%s  #%d  %d%%" % [kind, int(row.id), roundi(float(row.condition) * 100.0)]
 	var hangar := String(row.get("hangar", ""))
 	return text + ("  " + hangar if hangar else "")
+
+
+## Ship type [param content_id] as players read it ("Aurora Starfury").
+static func type_name(content_id: StringName) -> String:
+	return String(content_id).get_slice(":", 1).capitalize()
 
 
 func _carrier_name() -> String:

@@ -7,6 +7,12 @@ class_name Faction
 ## What a player does in it, for the join screen; may be empty. Sent to clients. Not
 ## saved: the scenario's, on every boot, as the doctrine is.
 @export var description := ""
+## Its players are assigned a fighter, and fly only that and their own ships (AssignedFighter,
+## AccessRules). This faction's own: not passed on to those below it. Sent to clients; not
+## saved, as the description.
+@export var military := false
+## The rank its players join at, by name in its ladder; empty: the lowest. Server only, not saved.
+var starting_rank := ""
 @export var accept_children := false
 @export var faction_id: int
 @export var member_ids: Array[int] = []
@@ -132,6 +138,11 @@ func get_ranks() -> PackedStringArray:
 func rank_name(index: int) -> String:
 	var ladder := get_ranks()
 	return ladder[index] if index >= 0 and index < ladder.size() else ""
+
+
+## The rank its players join at, as an index into its ladder.
+func starting_rank_index() -> int:
+	return maxi(0, get_ranks().find(starting_rank))
 
 
 func add_member(pilot: Character) -> void:

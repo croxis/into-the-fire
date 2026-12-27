@@ -9,6 +9,11 @@ extends Resource
 ## What a player does in it, a sentence or two, shown as they pick a faction to join
 ## (Faction.description). Write one for every faction that accepts players.
 @export_multiline var description := ""
+## A military: each player is assigned a fighter at their base, and flies only that and
+## their own ships (Faction.military, AssignedFighter). Not passed on to its child factions.
+@export var military := false
+## The rank players join at, by name in its ladder; empty: the lowest.
+@export var starting_rank := ""
 @export var accept_children := false
 ## AI settings for the faction. Copied into the world, so play never changes
 ## the scenario resource.
