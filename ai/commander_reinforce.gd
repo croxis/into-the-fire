@@ -204,7 +204,7 @@ static func spare_pilots(board: ObjectiveBoard, anchor: Ship) -> Array[Character
 
 ## Whether [param ship] has guns to fight with.
 static func is_armed(ship: Ship) -> bool:
-	return AiPilot.gun_axis(ship)["speed"] > 0.0
+	return GunAim.gun_axis(ship)["speed"] > 0.0
 
 
 ## Whether [param side]'s top faction owns a station, a capital ship or a gate

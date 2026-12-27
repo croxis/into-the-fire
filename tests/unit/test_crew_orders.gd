@@ -408,7 +408,7 @@ func test_a_recalled_pilot_takes_its_dock_order_and_flies_home() -> void:
 	assert_true(FlyOrders.fly(seated))
 	var lane := carrier.deck.cleared_lane(seated.current_ship)
 	assert_not_null(lane, "cleared (deck control)")
-	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position, lane)
+	var way := BayApproach.to(carrier, seated.current_ship.global_position, lane)
 	assert_almost_eq(seated.ai_pilot.current_target(), way[0], Vector3.ONE * 0.5, "to its bay's approach first")
 
 
@@ -446,7 +446,7 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	TakeOrders.claim(seated, galaxy)
 	assert_true(FlyOrders.fly(seated))
 	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
-	var way := AiPilot.approach_to(carrier, seated.current_ship.global_position)
+	var way := BayApproach.to(carrier, seated.current_ship.global_position)
 	assert_almost_eq(seated.ai_pilot.current_target().distance_to(way[0]), 250.0, 0.5, "beside the approach point")
 	assert_eq(seated.ai_pilot._final_speed, 0.0, "holding, not going in")
 	var freed := carrier.deck.cleared_lane(others[0])
@@ -471,7 +471,7 @@ func test_waiting_pilots_hold_apart_and_off_the_way_in() -> void:
 		carrier.deck.request_dock(ship)
 		ships.append(ship)
 	var from := Vector3(3000, 0, 0)
-	var way := AiPilot.approach_to(carrier, from)
+	var way := BayApproach.to(carrier, from)
 	var spots: Array[Vector3] = []
 	var waiting := ships.filter(func(s: Ship) -> bool: return carrier.deck.place_in_queue(s) > 0)
 	assert_gt(waiting.size(), 8, "more than one ring of them")

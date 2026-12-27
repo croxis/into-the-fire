@@ -198,7 +198,7 @@ static func charge_waits(galaxy: Galaxy, charge: Ship) -> bool:
 		return false
 	if System.find_for(charge) != System.find_for(home):
 		return false
-	var way := AiPilot.approach_to(home, charge.global_position)
+	var way := BayApproach.to(home, charge.global_position)
 	if way.is_empty() or charge.global_position.distance_to(way[0]) > GATHER_WITHIN or waits_at(galaxy, order):
 		return false
 	return is_missing_escorts(galaxy, charge)
@@ -283,7 +283,7 @@ static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
 			continue
 		# The cheap test first: finding a bay's way in searches the station's scene.
 		if charge.global_position.distance_to(station.global_position) \
-				<= station.visual_radius() + AiPilot.DOCK_APPROACH + CargoRun.NEAR and CargoRun.is_near(charge, station):
+				<= station.visual_radius() + BayApproach.DOCK_APPROACH + CargoRun.NEAR and CargoRun.is_near(charge, station):
 			return station
 	return null
 

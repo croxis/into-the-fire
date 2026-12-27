@@ -52,7 +52,7 @@ func _all_dock(craft: StringName) -> void:
 		ship.faction_id = ea.faction_id
 		system.add_ship(ship)
 		var lane := station.deck.request_dock(ship)
-		var way := AiPilot.approach_to(station, station.global_position, lane)
+		var way := BayApproach.to(station, station.global_position, lane)
 		var out := (way[0] - way[1]).normalized()
 		var spot := out.cross(Vector3.UP).normalized().rotated(out, TAU * i / STARTS) * AiPilot.HOLD_RING
 		var facing := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()

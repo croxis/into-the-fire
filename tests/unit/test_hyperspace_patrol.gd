@@ -305,7 +305,7 @@ func test_a_patrol_stood_down_sends_its_pilots_home() -> void:
 
 func test_beam_braking_is_planned_on_the_main_engines_after_a_turn() -> void:
 	var a := {"forward": 37.5, "reverse": 14.2, "lateral": 10.0, "vertical": 10.0}
-	assert_almost_eq(AiPilot.beam_brake(a), 37.5 * AiPilot.FLIP_BRAKE_SHARE, 1e-6, "flip and burn")
+	assert_almost_eq(AiPilot.beam_brake(a), 37.5 * Steering.FLIP_BRAKE_SHARE, 1e-6, "flip and burn")
 	var strong_reverse := {"forward": 20.0, "reverse": 20.0, "lateral": 10.0, "vertical": 10.0}
-	assert_almost_eq(AiPilot.beam_brake(strong_reverse), 20.0 * AiPilot.BRAKE_MARGIN, 1e-6,
+	assert_almost_eq(AiPilot.beam_brake(strong_reverse), 20.0 * Steering.BRAKE_MARGIN, 1e-6,
 			"reverse thrust when that is better")

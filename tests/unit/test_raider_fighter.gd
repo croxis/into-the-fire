@@ -37,7 +37,7 @@ func test_it_is_the_raider_model() -> void:
 
 
 func test_flat_out_it_accelerates_at_1_2_g() -> void:
-	assert_almost_eq(AiPilot.accelerations(ship).forward / G, 1.2, 0.005)
+	assert_almost_eq(Steering.accelerations(ship).forward / G, 1.2, 0.005)
 
 
 func test_its_forward_engines_push_in_proportion_to_their_size() -> void:

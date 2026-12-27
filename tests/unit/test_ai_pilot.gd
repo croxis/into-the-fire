@@ -36,7 +36,7 @@ func _speed(pilot: Character) -> float:
 
 func test_thrust_capability_comes_from_the_ships_thrusters() -> void:
 	var pilot := _npc_fighter()
-	var a := AiPilot.accelerations(pilot.current_ship)
+	var a := Steering.accelerations(pilot.current_ship)
 	assert_almost_eq(a.forward, 37.5, 0.5, "the Starfury's main engines")
 	assert_almost_eq(a.reverse, 14.2, 0.5)
 	assert_almost_eq(a.lateral, 4.2, 0.2)
@@ -183,8 +183,8 @@ func test_the_approach_is_on_the_pilots_side_of_the_bay() -> void:
 	# The Hyperion's boxes open both ways (+X and -X): come in from where you are.
 	var pair := _fighter_and_carrier(1500.0)
 	var carrier: Ship = pair[1]
-	var west := AiPilot.approach_to(carrier, carrier.global_position + Vector3(-2000, 0, 0))
-	var east := AiPilot.approach_to(carrier, carrier.global_position + Vector3(2000, 0, 0))
+	var west := BayApproach.to(carrier, carrier.global_position + Vector3(-2000, 0, 0))
+	var east := BayApproach.to(carrier, carrier.global_position + Vector3(2000, 0, 0))
 	assert_lt(west[0].x, carrier.global_position.x, "from -X: the -X opening")
 	assert_gt(east[0].x, carrier.global_position.x, "from +X: the +X opening")
 	assert_almost_eq(west[0].distance_to(west[1]), 400.0, 1.0, "lined up with its own box")
@@ -198,7 +198,7 @@ func test_small_craft_use_babylon_5s_own_port() -> void:
 	System.find_for(pilot.current_ship).add_ship(station)
 	var capital_port := station.get_node("Area3DDock/CollisionShape3D") as Node3D
 	var near_capital_port := capital_port.global_position + Vector3(0, 0, -2000)
-	var way := AiPilot.approach_to(station, near_capital_port)
+	var way := BayApproach.to(station, near_capital_port)
 	var small_port := station.get_node("rotation/Area3DDockRotate/CollisionShape3D") as Node3D
 	assert_almost_eq(way[1], small_port.global_position, Vector3.ONE * 0.5, "into the sub-capital port")
 	assert_lt(way[0].z, way[1].z, "from out ahead, on -Z")

@@ -80,7 +80,7 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
   ships, so range, not sensors, decides there. Players see the same hostility rule: `ContactBrackets` red.
 - The trigger rides in the pilot's input record (`Character._apply_input`), so NPC shots are the players' fire
   events and the server decides hits.
-- It aims its guns, not its nose, and holds fire unless the first hull along them is the target's (`line_clear`).
+- It aims its guns, not its nose, and holds fire unless the first hull along them is the target's (`GunAim.line_clear`).
   Use `ShotField.first_hull_along` for such tests: world rays missed hulls in Ran, and a bounding sphere was too
   coarse near Babylon 5 and slowed the server to a third of real time.
 - `STANDOFF`, `FIRE_RANGE` and the 15 m miss distance are placeholders; tuning is the owner's.
@@ -91,9 +91,9 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
 `keep_station`, `hold_off`, `engage`, `escort`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
 
 - `_read_input` skips NPCs, which carry the server's peer ID.
-- Measure a ship's accelerations from its engines (`accelerations`): rated thruster forces don't add up, as many
+- Measure a ship's accelerations from its engines (`Steering.accelerations`): rated thruster forces don't add up, as many
   are angled.
-- Spin and aim gains come from the ship's own turning acceleration (`turn_gains`), damped toward the line of
+- Spin and aim gains come from the ship's own turning acceleration (`Steering.turn_gains`), damped toward the line of
   sight's turn, not to zero. With fixed Starfury gains a Raider swung across its target and never fired. Never
   measure while frozen: the inertia reads as 1. Tests: `test_npc_aim.gd`.
 - Stations and capitals are flown round (`HullAvoidance`, `System.hull_avoidance`); small ships are not avoided.

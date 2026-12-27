@@ -418,7 +418,7 @@ func test_near_is_near_the_bay_not_the_stations_middle() -> void:
 	_run()
 	_think()
 	var ship := _launch()
-	var way := AiPilot.approach_to(b5, b5.global_position)
+	var way := BayApproach.to(b5, b5.global_position)
 	ship.place(Transform3D(Basis(), way[0] + Vector3(0, 250, 0)))
 	assert_gt(ship.global_position.distance_to(b5.global_position), CargoRun.NEAR)
 	assert_true(CargoRun.is_near(ship, b5))
@@ -431,7 +431,7 @@ func test_with_no_room_it_waits_outside_without_asking_for_the_bay() -> void:
 	_run()
 	_think()
 	var ship := _launch()
-	var way := AiPilot.approach_to(other, other.global_position)
+	var way := BayApproach.to(other, other.global_position)
 	ship.place(Transform3D(Basis(), way[0] + Vector3(0, 0, -1000)))
 	_hangar(other).capacity = 0
 	assert_true(FlyOrders.fly(_pilot()))

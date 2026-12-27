@@ -194,7 +194,7 @@ func test_lined_up_far_out_it_closes_fast_and_slows_to_entry_speed_by_stage() ->
 	# Drifting across faster than the slack allows: not lined up, so no fast run
 	# in; it closes on STAGE at no more than cruise and steers back to the axis.
 	var drifting := AiPilot.vortex_wanted(_hazard(), Vector3(250, 0, far), Vector3(60, 0, -400), RADIUS, BRAKE, true)
-	assert_gte(drifting.z, -AiPilot.CRUISE_SPEED - 0.01, "no faster in than cruise")
+	assert_gte(drifting.z, -Steering.CRUISE_SPEED - 0.01, "no faster in than cruise")
 	assert_lt(drifting.x, 0.0, "back toward the axis")
 
 

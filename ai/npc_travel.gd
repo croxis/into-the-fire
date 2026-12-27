@@ -137,7 +137,7 @@ static func can_reach(galaxy: Galaxy, from: System, to: System) -> bool:
 
 
 ## About how long a small ship takes from [param from] to [param to] (s), at
-## AiPilot.CRUISE_SPEED and by the gates when they are in different systems;
+## Steering.CRUISE_SPEED and by the gates when they are in different systems;
 ## INF when there is no way.
 static func seconds_between(galaxy: Galaxy, from: SpaceObject, to: SpaceObject) -> float:
 	var start := System.find_for(from)
@@ -145,7 +145,7 @@ static func seconds_between(galaxy: Galaxy, from: SpaceObject, to: SpaceObject) 
 	if not can_reach(galaxy, start, end):
 		return INF
 	if start == end:
-		return from.global_position.distance_to(to.global_position) / AiPilot.CRUISE_SPEED
+		return from.global_position.distance_to(to.global_position) / Steering.CRUISE_SPEED
 	var out := gate_near(start, from.global_position)
 	var back := beacon_route(galaxy, String(end.name)).gate()  # Its beacon opens this one.
 	if out == null or not start.hyperspace_point.is_finite():
@@ -153,7 +153,7 @@ static func seconds_between(galaxy: Galaxy, from: SpaceObject, to: SpaceObject) 
 	var cruise := galaxy.zones.hyperspace().speed_limit * AiPilot.BEAM_SPEED_SHARE
 	return CROSSING_TIME + start.hyperspace_point.distance_to(end.hyperspace_point) / cruise \
 			+ (from.global_position.distance_to(out.global_position)
-			+ to.global_position.distance_to(back.global_position)) / AiPilot.CRUISE_SPEED
+			+ to.global_position.distance_to(back.global_position)) / Steering.CRUISE_SPEED
 
 
 ## The gate in [param ship]'s system with ship_id [param gate_id], or null.

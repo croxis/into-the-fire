@@ -157,9 +157,9 @@ func test_near_means_in_the_same_system() -> void:
 	_run()
 	_think()
 	var ship := _launch()
-	ship.place(Transform3D(Basis(), AiPilot.approach_to(other, other.global_position)[0]))
+	ship.place(Transform3D(Basis(), BayApproach.to(other, other.global_position)[0]))
 	assert_false(CargoRun.is_near(ship, other), "the same numbers, in another system's space")
-	assert_true(CargoRun.is_near(_jump(ship, there, AiPilot.approach_to(other, Vector3.ZERO)[0]), other))
+	assert_true(CargoRun.is_near(_jump(ship, there, BayApproach.to(other, Vector3.ZERO)[0]), other))
 
 
 func test_an_order_from_before_it_named_both_systems_still_runs() -> void:
@@ -341,7 +341,7 @@ func test_a_lost_or_hostile_station_in_another_system_turns_it_back() -> void:
 
 func test_a_trip_counts_each_leg() -> void:
 	var trip := CommanderCargo.trip_seconds(home, other)
-	assert_gt(trip, 2.0 * (50_000 + 50_000) / AiPilot.CRUISE_SPEED + 2.0 * 100_000 / hyperspace.speed_limit)
+	assert_gt(trip, 2.0 * (50_000 + 50_000) / Steering.CRUISE_SPEED + 2.0 * 100_000 / hyperspace.speed_limit)
 	assert_lt(trip, CommanderCargo.MAX_TRIP)
 	_lose_gate(there)
 	assert_eq(CommanderCargo.trip_seconds(home, other), INF, "no way")

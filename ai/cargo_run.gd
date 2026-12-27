@@ -285,7 +285,7 @@ static func strand(galaxy: Galaxy, run: Objective) -> void:
 static func is_near(ship: Ship, station: Ship) -> bool:
 	if System.find_for(ship) != System.find_for(station):
 		return false  # Their places are in different spaces.
-	var way := AiPilot.approach_to(station, ship.global_position)
+	var way := BayApproach.to(station, ship.global_position)
 	var at := way[0] if way else station.global_position
 	return ship.global_position.distance_to(at) <= NEAR
 
@@ -308,7 +308,7 @@ static func bay_around(ship: Ship, bound_for: Ship, stations_only := false) -> D
 				or ship == station or (stations_only and not station.is_station):
 			continue
 		for bay in station.deck.lanes():
-			for middle in AiPilot.boxes_of(bay):
+			for middle in BayApproach.boxes_of(bay):
 				if middle.distance_to(ship.global_position) < LEFT_BAY:
 					return {"station": station, "bay": bay}
 	return {}

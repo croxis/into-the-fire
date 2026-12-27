@@ -103,7 +103,7 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 	var own_velocity: Vector3 = (ship as Ship).linear_velocity if ship else Vector3.ZERO
 	var speed := t.guns()[0].speed if not t.guns().is_empty() else 0.0
 	var muzzle := t.gun_axis_origin()
-	var lead := AiPilot.lead_point(muzzle, own_velocity, enemy.global_position,
+	var lead := GunAim.lead_point(muzzle, own_velocity, enemy.global_position,
 			enemy.linear_velocity, speed)
 	t.aim_at(lead, dt)
 	var to_lead := lead - t.gun_axis_origin()
@@ -111,7 +111,7 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 	if to_lead.length() > RANGE or axis.dot(to_lead) <= 0.0 or not t.can_reach(lead):
 		return
 	var miss := to_lead.length() * sin(axis.angle_to(to_lead))
-	_npc_fire = miss <= FIRE_MISS and AiPilot.line_clear(ship as Ship, enemy, axis, to_lead.length(),
+	_npc_fire = miss <= FIRE_MISS and GunAim.line_clear(ship as Ship, enemy, axis, to_lead.length(),
 			t.gun_axis_origin())
 
 

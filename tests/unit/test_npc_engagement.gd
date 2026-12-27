@@ -83,14 +83,14 @@ func _wingman(at: Vector3) -> Ship:
 # Aiming ----------------------------------------------------------------------
 
 func test_a_still_target_is_aimed_at_directly() -> void:
-	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000), Vector3.ZERO, 765.0)
+	var lead := GunAim.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000), Vector3.ZERO, 765.0)
 	assert_almost_eq(lead, Vector3(0, 0, -1000), Vector3.ONE * 0.001)
 
 
 func test_a_crossing_target_is_led_so_the_bolt_meets_it() -> void:
 	var at := Vector3(0, 0, -1000)
 	var v := Vector3(100, 0, 0)
-	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, at, v, 765.0)
+	var lead := GunAim.lead_point(Vector3.ZERO, Vector3.ZERO, at, v, 765.0)
 	var t := lead.length() / 765.0  # The bolt's flight to the lead point...
 	assert_almost_eq(lead, at + v * t, Vector3.ONE * 0.01, "...is the target's flight there")
 	assert_gt(lead.x, 0.0, "ahead of it")
@@ -98,13 +98,13 @@ func test_a_crossing_target_is_led_so_the_bolt_meets_it() -> void:
 
 func test_the_shooters_own_velocity_is_in_the_bolt() -> void:
 	# Both flying the same way at the same speed: no lead, as bolts carry it.
-	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3(200, 0, 0), Vector3(0, 0, -1000),
+	var lead := GunAim.lead_point(Vector3.ZERO, Vector3(200, 0, 0), Vector3(0, 0, -1000),
 			Vector3(200, 0, 0), 765.0)
 	assert_almost_eq(lead, Vector3(0, 0, -1000), Vector3.ONE * 0.01)
 
 
 func test_an_uncatchable_target_is_aimed_at_where_it_is() -> void:
-	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000),
+	var lead := GunAim.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000),
 			Vector3(0, 0, -2000), 765.0)
 	assert_eq(lead, Vector3(0, 0, -1000))
 
@@ -326,7 +326,7 @@ func test_a_destroyed_target_leaves_it_on_its_route() -> void:
 
 func test_a_target_as_fast_as_the_bolt_is_still_led() -> void:
 	# The equation's square term vanishes: the linear case.
-	var lead := AiPilot.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000),
+	var lead := GunAim.lead_point(Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -1000),
 			Vector3(0, 0, 765.0), 765.0)
 	var t := lead.length() / 765.0
 	assert_almost_eq(lead, Vector3(0, 0, -1000) + Vector3(0, 0, 765.0) * t, Vector3.ONE * 0.01)

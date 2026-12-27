@@ -35,7 +35,7 @@ func test_a_recalled_pilot_docks() -> void:
 	(fighter.get_node("Consoles/Cockpit") as Console).occupy(pilot)
 	var lane := b5.deck.request_dock(fighter)
 	assert_not_null(lane, "cleared")
-	var way := AiPilot.approach_to(b5, fighter.global_position, lane)
+	var way := BayApproach.to(b5, fighter.global_position, lane)
 	var outward := (way[0] - way[1]).normalized()
 	fighter.place(Transform3D(Basis.looking_at(-outward), way[1] + outward * 200.0))
 	fighter.linear_velocity = b5.motion_velocity() - outward * 15.0

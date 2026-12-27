@@ -687,7 +687,7 @@ func test_the_sandboxs_carrier_waits_where_the_ore_arrives() -> void:
 
 func test_the_carrier_sees_a_burning_shuttle_at_15_km() -> void:
 	var shuttle := _shuttle(60_000.0, 0.0, false)
-	var burn: float = AiPilot.accelerations(shuttle).forward * shuttle.mass
+	var burn: float = Steering.accelerations(shuttle).forward * shuttle.mass
 	shuttle.em_output = shuttle.emissions_for(burn).x
 	for km: float in [14.0, 16.0]:
 		assert_eq(ShipSensors.detects(carrier.sensor, shuttle.global_position + Vector3(0, km * 1000.0, 0), shuttle,

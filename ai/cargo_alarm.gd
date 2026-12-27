@@ -93,7 +93,7 @@ static func threat_to(character: Character, galaxy: Galaxy) -> Ship:
 	if system == null or character.faction == null:
 		return null
 	var best: Ship = null
-	var best_distance := SEEN_WITHIN + AiPilot.reach_of(ship)
+	var best_distance := SEEN_WITHIN + GunAim.reach_of(ship)
 	for seen in Engagement.seen_by_side(character, galaxy):
 		if seen.is_station or System.find_for(seen) != system or not Hostility.hostile_to(character, seen, system.arena):
 			continue
@@ -118,7 +118,7 @@ static func is_guarded(character: Character, galaxy: Galaxy, run: Objective) -> 
 	var system := System.find_for(ship)
 	if system == null:
 		return false
-	var near := EscortDuty.LEASH * (GUARD_IS_BACK if is_running(run) else 1.0) + AiPilot.reach_of(ship)
+	var near := EscortDuty.LEASH * (GUARD_IS_BACK if is_running(run) else 1.0) + GunAim.reach_of(ship)
 	var escort := EscortDuty.order_for(galaxy, int(run.params.craft_id))
 	for other in system.get_ships():
 		if other == ship or other.is_station or other.is_capital or other.is_queued_for_deletion() \
@@ -142,7 +142,7 @@ static func nearest_refuge(ship: Ship) -> Ship:
 	for other in System.find_for(ship).get_ships():
 		if other == ship or not (other.is_station or other.is_capital) or not other.accepts_docking \
 				or other.is_queued_for_deletion() or not DockingPolicy.same_side(other, ship) \
-				or AiPilot.approach_to(other, ship.global_position).is_empty():
+				or BayApproach.to(other, ship.global_position).is_empty():
 			continue
 		var d := ship.global_position.distance_to(other.global_position)
 		if d < best_distance:

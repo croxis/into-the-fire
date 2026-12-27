@@ -128,7 +128,7 @@ func test_a_pilot_fights_round_the_station_not_through_it() -> void:
 	var touched := []
 	ship.body_entered.connect(func(body: Node) -> void: touched.append(body.name))
 	var tick := 2
-	while tick < 60 * 90 and not AiPilot.line_clear(ship, enemy,
+	while tick < 60 * 90 and not GunAim.line_clear(ship, enemy,
 			(enemy.global_position - ship.global_position).normalized(),
 			ship.global_position.distance_to(enemy.global_position)):
 		pilot.ai_pilot.engage(enemy)

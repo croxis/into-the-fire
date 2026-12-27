@@ -39,7 +39,7 @@ func _on_aim(id: StringName, at: Vector3, velocity := Vector3.ZERO) -> float:
 	(ship.get_node("Consoles/Cockpit") as Console).occupy(pilot)
 	var on := 0
 	var worst := ""
-	gut.p("%s gains %s" % [id, AiPilot.turn_gains(ship)])
+	gut.p("%s gains %s" % [id, Steering.turn_gains(ship)])
 	for i in 450:
 		if not pilot.ai_pilot.is_engaging():
 			pilot.ai_pilot.engage(target)  # No hostile to its own thinking: it would break off.
@@ -73,37 +73,37 @@ func test_a_ship_asked_while_held_still_is_measured_once_it_flies() -> void:
 	# Starfury's gains, kept from then, left Raiders swinging as before.
 	var ship := _fighter(&"b5:raider_fighter", Vector3.ZERO)
 	await Ticks.run(1, 0)
-	var flying := AiPilot.turn_gains(ship)
+	var flying := Steering.turn_gains(ship)
 	ship.remove_meta(&"ai_turn_gains")
 	ship.freeze = true
-	AiPilot.turn_gains(ship)
+	Steering.turn_gains(ship)
 	assert_false(ship.has_meta(&"ai_turn_gains"), "not kept from then")
 	ship.freeze = false
-	assert_eq(AiPilot.turn_gains(ship), flying)
-	assert_gt(flying.damping.y, AiPilot.SPIN_DAMPING * 2.0)
+	assert_eq(Steering.turn_gains(ship), flying)
+	assert_gt(flying.damping.y, Steering.SPIN_DAMPING * 2.0)
 
 
 func test_a_ship_whose_jets_gave_nothing_is_measured_again() -> void:
 	var ship := _fighter(&"b5:raider_fighter", Vector3.ZERO)
 	await Ticks.run(1, 0)
-	var flying := AiPilot.turn_gains(ship)
+	var flying := Steering.turn_gains(ship)
 	ship.remove_meta(&"ai_turn_gains")
 	var engines := ship.get_node("Engines")
 	for t in engines.thrusters:
 		t.health = 0.0
-	AiPilot.turn_gains(ship)
+	Steering.turn_gains(ship)
 	for t in engines.thrusters:
 		t.health = 1.0
-	assert_eq(AiPilot.turn_gains(ship), flying)
+	assert_eq(Steering.turn_gains(ship), flying)
 
 
 func test_the_weaker_way_of_turning_sets_the_damping() -> void:
 	var ship := _fighter(&"b5:raider_fighter", Vector3.ZERO)
 	await Ticks.run(1, 0)
-	var before: Vector3 = AiPilot.turn_gains(ship).damping
+	var before: Vector3 = Steering.turn_gains(ship).damping
 	ship.remove_meta(&"ai_turn_gains")
 	for t in ship.get_node("Engines").thrusters:
 		if t.max_torque_vector.normalized().y < -0.4:
 			t.max_torque_vector *= 0.25  # Turns right a quarter as hard as left.
 			t.max_force *= 0.25
-	assert_gt((AiPilot.turn_gains(ship).damping as Vector3).y, before.y * 1.5)
+	assert_gt((Steering.turn_gains(ship).damping as Vector3).y, before.y * 1.5)

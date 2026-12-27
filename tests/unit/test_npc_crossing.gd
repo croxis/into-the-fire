@@ -271,7 +271,7 @@ func test_an_order_cancelled_mid_crossing_stops_it_in_hyperspace() -> void:
 	assert_lt(ship.linear_velocity.length(), 5.0, "stopped, not drifting on (no autobreak here)")
 	# Turned and braking on its main engines, with room for the turn: well under
 	# the stop planned on reverse thrust (v² / 2 x 11.4 m/s², 52 km from 1.1 km/s).
-	var main := AiPilot.accelerations(ship).forward as float
+	var main := Steering.accelerations(ship).forward as float
 	assert_lt(ship.global_position.distance_to(cancelled_at), speed * speed / (2.0 * main * 0.6),
 			"braking hard, not planning a long stop")
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "short of the beacon's range: no exit")

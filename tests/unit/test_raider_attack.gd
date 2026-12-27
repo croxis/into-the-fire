@@ -46,10 +46,10 @@ func test_a_fighter_stands_off_from_a_big_hulls_surface() -> void:
 	if director == null:
 		return
 	var b5 := _babylon_5()
-	assert_gt(AiPilot.reach_of(b5), 1000.0, "kilometres of station")
+	assert_gt(GunAim.reach_of(b5), 1000.0, "kilometres of station")
 	await _run_until_wave(director, 1, 0)
 	var raider: Ship = director.enemies()[0]
-	assert_eq(AiPilot.reach_of(raider), 0.0, "a fighter: from its origin")
+	assert_eq(GunAim.reach_of(raider), 0.0, "a fighter: from its origin")
 
 
 func test_each_raider_is_ordered_to_attack_babylon_5() -> void:

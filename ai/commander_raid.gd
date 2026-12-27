@@ -305,7 +305,7 @@ static func seconds_left(at: Vector3, velocity: Vector3, route: Dictionary) -> f
 ## How long until [param fighters] of [param carrier]'s have launched and got to where they
 ## wait, s. The last may meet the prey on its way there.
 static func seconds_to_wait(carrier: Ship, route: Dictionary, fighters: int) -> float:
-	return LAUNCH_SECONDS * (fighters - 1) + START_AND_STOP_SECONDS + carrier.global_position.distance_to(route.strike) / AiPilot.CRUISE_SPEED
+	return LAUNCH_SECONDS * (fighters - 1) + START_AND_STOP_SECONDS + carrier.global_position.distance_to(route.strike) / Steering.CRUISE_SPEED
 
 
 # Orders ------------------------------------------------------------------------

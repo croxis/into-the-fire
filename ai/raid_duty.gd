@@ -157,7 +157,7 @@ static func must_burn(ship: Ship, at: Vector3, velocity: Vector3) -> bool:
 ## How far a prey coming nearer at [param closing] does so until that is FASTER_BY, with
 ## [param ship] burning all it can.
 static func _run_up(ship: Ship, closing: float) -> float:
-	var gain: float = AiPilot.accelerations(ship).forward * 0.9 + PREY_BRAKES
+	var gain: float = Steering.accelerations(ship).forward * 0.9 + PREY_BRAKES
 	return maxf(closing * closing - FASTER_BY * FASTER_BY, 0.0) / (2.0 * gain)
 
 
@@ -323,7 +323,7 @@ static func why_over(galaxy: Galaxy, order: Objective) -> String:
 static func nears_gate(ship: Ship, order: Objective) -> bool:
 	var out: Vector3 = order.params.out
 	var speed := -ship.linear_velocity.dot(out)
-	var brake: float = AiPilot.accelerations(ship).forward * 0.9
+	var brake: float = Steering.accelerations(ship).forward * 0.9
 	return speed > SLOW and (ship.global_position - order.params.beacon).dot(out) \
 			< GATE_MARGIN + speed * TURN_SECONDS + speed * speed / (2.0 * brake)
 

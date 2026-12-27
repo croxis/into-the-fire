@@ -126,7 +126,7 @@ static func aim_at(own: Ship, target: SpaceObject, system: Node = null, point :=
 	var at := point if point.is_finite() else target.global_position
 	# A ship as drawn from its snapshots; anything else doesn't move.
 	var velocity := (target as Ship).snapshots.velocity() if target is Ship else target.linear_velocity
-	var pip := AiPilot.lead_point(muzzle, own.linear_velocity, at, velocity, speed)
+	var pip := GunAim.lead_point(muzzle, own.linear_velocity, at, velocity, speed)
 	var distance := pip.distance_to(muzzle)
 	var seconds := distance / speed
 	# lead_point gives the target's own position when no bolt can catch it: then
@@ -151,7 +151,7 @@ static func barrel_of(own: Ship, system: Node = null) -> Dictionary:
 		for g in guns:
 			fast += g.speed
 		return {"origin": turret.gun_axis_origin(), "axis": turret.gun_axis(), "speed": fast / guns.size()}
-	var guns_axis := AiPilot.gun_axis(own)
+	var guns_axis := GunAim.gun_axis(own)
 	if guns_axis.speed <= 0.0:
 		return {}
 	return {"origin": _muzzle(own), "axis": guns_axis.axis, "speed": guns_axis.speed}

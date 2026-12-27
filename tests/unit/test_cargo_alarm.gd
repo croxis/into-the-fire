@@ -243,7 +243,7 @@ func test_it_trusts_a_players_fighter_of_its_side_but_not_an_unarmed_craft() -> 
 
 
 func test_running_it_does_not_stop_for_escorts_still_on_their_way() -> void:
-	var ship := _shuttle(null, AiPilot.approach_to(home, Vector3.ZERO)[0] + Vector3(0, 0, -5000))
+	var ship := _shuttle(null, BayApproach.to(home, Vector3.ZERO)[0] + Vector3(0, 0, -5000))
 	var npc := home.spawn_crew(Character.pilot_data("Lt Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_not_null(EscortDuty.post(galaxy, 0, home, ship, [npc] as Array[Character]))
 	assert_true(EscortDuty.charge_waits(galaxy, ship))
@@ -253,7 +253,7 @@ func test_running_it_does_not_stop_for_escorts_still_on_their_way() -> void:
 		tree.tick()
 		_wait(30)
 	assert_true(CargoAlarm.is_running(run))
-	assert_almost_eq(_pilot().ai_pilot.current_target(), AiPilot.approach_to(home, ship.global_position)[0],
+	assert_almost_eq(_pilot().ai_pilot.current_target(), BayApproach.to(home, ship.global_position)[0],
 			Vector3.ONE * 300.0)
 	assert_true(_pilot().ai_pilot.hurries)
 
@@ -367,7 +367,7 @@ func test_without_room_it_waits_beside_the_shelter() -> void:
 	var ship := _shuttle()
 	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
 	assert_true(_look())
-	ship.place(Transform3D(Basis(), AiPilot.approach_to(home, ship.global_position)[0]))
+	ship.place(Transform3D(Basis(), BayApproach.to(home, ship.global_position)[0]))
 	assert_true(CargoRun.may_ask(ship, home))
 	for hangar in ShipStorage.all_of(home):
 		hangar._based_out.clear()
@@ -471,7 +471,7 @@ func test_the_wait_beside_a_full_station_starts_after_the_threat() -> void:
 	for hangar in ShipStorage.all_of(other):
 		hangar._based_out.clear()
 		hangar.capacity = 0
-	ship.place(Transform3D(Basis(), AiPilot.approach_to(other, ship.global_position)[0]))
+	ship.place(Transform3D(Basis(), BayApproach.to(other, ship.global_position)[0]))
 	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
 	var tree := TreeRunner.of(TREE, _pilot())
 	tree.tick(2)
@@ -504,7 +504,7 @@ func test_a_warship_without_a_hangar_for_it_is_no_place_to_dock() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, ship, Vector3(0, 0, -9000))
 	for hangar in ShipStorage.all_of(hyperion):
 		hangar.accepts = [&"b5:nothing"] as Array[StringName]
-	ship.place(Transform3D(Basis(), AiPilot.approach_to(hyperion, ship.global_position)[0]))
+	ship.place(Transform3D(Basis(), BayApproach.to(hyperion, ship.global_position)[0]))
 	assert_eq(ShipStorage.refusal(hyperion, ship), "", "nobody would refuse it, but it and its goods would be gone")
 	assert_false(CargoRun.may_ask(ship, hyperion))
 
@@ -514,7 +514,7 @@ func test_it_shelters_aboard_a_warship_and_goes_on_from_there() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, ship, Vector3(0, 0, -9000))
 	var raider := _ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
 	assert_true(_look())
-	ship.place(Transform3D(Basis(), AiPilot.approach_to(hyperion, ship.global_position)[0]))
+	ship.place(Transform3D(Basis(), BayApproach.to(hyperion, ship.global_position)[0]))
 	assert_not_null(ShipStorage.for_ship(hyperion, ship), "a Hyperion can take it")
 	_dock(ship, hyperion)
 	assert_true(_work(), "stays in")

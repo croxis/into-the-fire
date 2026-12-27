@@ -420,7 +420,7 @@ func test_a_shuttle_leaving_home_waits_for_its_escorts() -> void:
 	assert_false(EscortDuty.charge_waits(galaxy, charge), "it has no escort")
 	var order := _escort_of(charge)
 	assert_false(EscortDuty.charge_waits(galaxy, charge), "too far from home: they catch up")
-	var out := AiPilot.approach_to(home, Vector3.ZERO)[0]
+	var out := BayApproach.to(home, Vector3.ZERO)[0]
 	out += (out - home.global_position).normalized() * 4000.0
 	charge.place(Transform3D(Basis(), out))
 	assert_eq(EscortDuty.waits_at(galaxy, order), null, "clear of home")
@@ -428,7 +428,7 @@ func test_a_shuttle_leaving_home_waits_for_its_escorts() -> void:
 	for id: int in order.claims:
 		_who(id).current_ship.place(Transform3D(Basis(), out + Vector3(300, 300 * id, 0)))
 	assert_false(EscortDuty.charge_waits(galaxy, charge), "both beside it")
-	charge.place(Transform3D(Basis(), AiPilot.approach_to(home, Vector3.ZERO)[0]))
+	charge.place(Transform3D(Basis(), BayApproach.to(home, Vector3.ZERO)[0]))
 	assert_false(EscortDuty.charge_waits(galaxy, charge), "not in the way of the bay")
 
 
@@ -437,7 +437,7 @@ func test_a_shuttle_leaving_home_waits_for_its_escorts() -> void:
 func _waiting_run(from: Ship, to: Ship) -> TreeRunner:
 	var lead := _flying(SHUTTLE, Vector3.ZERO, "Lead")
 	var charge := lead.current_ship
-	var out := AiPilot.approach_to(home, Vector3.ZERO)[0]
+	var out := BayApproach.to(home, Vector3.ZERO)[0]
 	out += (out - home.global_position).normalized() * 4000.0
 	charge.place(Transform3D(Basis(), out))
 	var run := galaxy.state.objectives.assign(Objective.Type.CARGO_RUN, 0, lead.pilot_id, ea.faction_id, {
