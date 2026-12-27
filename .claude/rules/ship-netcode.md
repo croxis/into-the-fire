@@ -23,7 +23,7 @@ last input it applied (`ShipReconciler.send_state`); the client replays its inpu
 the correction in (`CorrectionSmoother`). The host never predicts.
 
 - Anything that pushes a ship must give the same result in a replay: work it out from the replayed state and
-  tick (`Ship.replay_thrust`, `HelmCapability.assist`, `Ship.outside_force`), never from the node. Flight assist's
+  tick (`Ship.replay_thrust`, `HelmCapability.assist`, `Ship.forces.total`), never from the node. Flight assist's
   PIDs are proportional only for this reason.
 - Work thrust out in the ship's own frame, never from its world orientation: the server and a client add a
   ship to the tree turned differently, and every tick of a turn mispredicted (2026-11-27, `test_thrusters.gd`).

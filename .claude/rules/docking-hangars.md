@@ -28,7 +28,7 @@ How each class works is in its doc comment; making bays and docks: `documentatio
   (`request_dock`, first come first served; ships over 10 km out only when none nearer waits); the bay rests 3 s
   after a ship leaves; launches wait for a free one (`queue_launch`). A player at a deck console decides
   (`ship_systems/workstations/CLAUDE.md`).
-- **Players** ask by comms (C: `Ship.request_docking`, `cancel_docking`; answer `_receive_dock_status`; HUD
+- **Players** ask by comms (C: `Ship.comms.request_docking`, `cancel_docking`; answer `_receive_dock_status`; HUD
   `ui/hud/comms_menu.gd`).
 - **AI pilots** ask on a DOCK order and, while queued, hold on rings round the bay's `Approach*` marker, each at its
   own `DeckControl.hold_slot`, off the way in (`AiPilot.hold_off`; tasks in `ai/trees/dock.tres`:
