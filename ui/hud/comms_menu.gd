@@ -68,8 +68,14 @@ func toggle() -> void:
 
 ## The target changed: while the menu is open, it now talks to the new one.
 func _on_target_changed(ship: SpaceObject) -> void:
-	if visible:
-		show_for(_speaker, ship)
+	if not visible:
+		return
+	# The speaker can be freed while the menu is open (a ship destroyed, a
+	# character removed): then there is no one left to say it, so close.
+	if not is_instance_valid(_speaker):
+		visible = false
+		return
+	show_for(_speaker, ship)
 
 
 ## Opens the menu with what [param me] can say to [param target].

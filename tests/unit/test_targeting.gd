@@ -214,3 +214,18 @@ func test_open_comms_follows_a_new_target() -> void:
 	assert_eq(menu._options[0].action, "request_docking", "and back again")
 	hud.targets.select(null)
 	assert_false(menu.has_meta(&"target"), "no target: the menu says so")
+
+
+func test_target_change_after_the_speaker_is_freed_closes_comms() -> void:
+	# Regression: the player's character freed while comms was open (crash
+	# 2026-12-27: "previously freed" in CommsMenu.show_for from _on_target_changed).
+	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
+	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
+	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
+	var me := _pilot(fighter)
+	var hud: HudLayer = galaxy.hud
+	var menu := hud.get_node("CommsMenu") as CommsMenu
+	menu.show_for(me, hyperion)
+	me.free()
+	hud.targets.select(narn_ship)
+	assert_false(menu.visible, "the speaker is gone: comms closes instead of crashing")
