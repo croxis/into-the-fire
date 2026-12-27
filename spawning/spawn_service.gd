@@ -334,12 +334,12 @@ func resume(character: Character, peer: int) -> void:
 	if console:
 		# A console with no camera of its own (a ready room) shows the ship's.
 		if console.camera == null and character.current_ship:
-			character.current_ship.set_camera.rpc_id(peer)
+			character.current_ship.crew.show_view(peer)
 		console.set_camera.rpc_id(peer)
 		console._show_hud.rpc_id(peer)
 	elif character.current_ship:
-		character.current_ship.set_camera.rpc_id(peer)
-		character.current_ship.set_capital_ui.rpc_id(peer)
+		character.current_ship.crew.show_view(peer)
+		character.current_ship.crew.show_passenger_hud(peer)
 	Log.log(["Resumed ", character.name, " for peer ", peer], Log.MessageType.SUCCESS)
 
 

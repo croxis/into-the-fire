@@ -242,7 +242,7 @@ static func _move(character: Character, from: Ship, to: Ship) -> Character:
 			or peer in from.multiplayer.get_peers())
 	from.get_node("Crew").remove_passenger(character)
 	if here:
-		from.disable_capital_ui.rpc_id(peer)
+		from.crew.hide_passenger_hud(peer)
 	var moved := to.spawn_crew(character.serialize())
 	character.queue_free()
 	if moved and to.galaxy:

@@ -58,32 +58,32 @@ func _player(player_name: String, rank: int) -> Character:
 func test_a_seated_commander_names_a_detected_ship() -> void:
 	_command_console()
 	var captain := _player("Ann", COMMANDER)
-	ship.request_console(NodePath("Consoles/Command"))
+	ship.crew.request_console(NodePath("Consoles/Command"))
 	assert_eq(captain.current_console.name, &"Command")
-	ship.request_priority(enemy.ship_id)
+	ship.crew.request_priority(enemy.ship_id)
 	assert_eq(ship.priority_target_id, enemy.ship_id)
-	ship.request_priority(0)
+	ship.crew.request_priority(0)
 	assert_eq(ship.priority_target_id, 0, "0 clears it")
 
 
 func test_crew_who_cannot_command_are_refused() -> void:
 	_command_console()
 	var crewman := _player("Ben", CREWMAN)
-	ship.request_console(NodePath("Consoles/Command"))
+	ship.crew.request_console(NodePath("Consoles/Command"))
 	assert_null(crewman.current_console, "rank too low to sit there")
-	ship.request_priority(enemy.ship_id)
+	ship.crew.request_priority(enemy.ship_id)
 	assert_eq(ship.priority_target_id, 0, "not seated at the Command console")
 
 
 func test_an_undetected_ship_or_the_ship_itself_is_refused() -> void:
 	_command_console()
 	_player("Ann", COMMANDER)  # The only player: requests come from its peer.
-	ship.request_console(NodePath("Consoles/Command"))
+	ship.crew.request_console(NodePath("Consoles/Command"))
 	ship.detected_ships = []
-	ship.request_priority(enemy.ship_id)
+	ship.crew.request_priority(enemy.ship_id)
 	assert_eq(ship.priority_target_id, 0, "a ship it doesn't detect")
 	ship.detected_ships = [enemy]
-	ship.request_priority(ship.ship_id)
+	ship.crew.request_priority(ship.ship_id)
 	assert_eq(ship.priority_target_id, 0, "not itself")
 
 
@@ -92,17 +92,17 @@ func test_any_ship_the_commanders_side_knows_may_be_named() -> void:
 	# the commander saw and selected through the side's picture (fog of war).
 	_command_console()
 	_player("Ann", COMMANDER)
-	ship.request_console(NodePath("Consoles/Command"))
+	ship.crew.request_console(NodePath("Consoles/Command"))
 	ship.detected_ships = []
 	var wingmate: Ship = Content.instantiate(&"b5:aurora_starfury")
 	wingmate.ship_id = galaxy.ids.next_ship()
 	system.add_ship(wingmate)
 	wingmate.faction_id = ea.faction_id
 	wingmate.place(Transform3D(Basis(), Vector3(0, 0, 20000)))
-	ship.request_priority(wingmate.ship_id)
+	ship.crew.request_priority(wingmate.ship_id)
 	assert_eq(ship.priority_target_id, wingmate.ship_id, "an own-side ship the ship's sensors miss")
 	wingmate.detected_ships = [enemy]
-	ship.request_priority(enemy.ship_id)
+	ship.crew.request_priority(enemy.ship_id)
 	assert_eq(ship.priority_target_id, enemy.ship_id, "a ship another of the side detects")
 	var elsewhere: System = preload("res://systems/system_template.tscn").instantiate()
 	elsewhere.name = "proxima"
@@ -111,7 +111,7 @@ func test_any_ship_the_commanders_side_knows_may_be_named() -> void:
 	away.ship_id = galaxy.ids.next_ship()
 	elsewhere.add_ship(away)
 	away.faction_id = ea.faction_id
-	ship.request_priority(away.ship_id)
+	ship.crew.request_priority(away.ship_id)
 	assert_eq(ship.priority_target_id, enemy.ship_id, "not a ship in another system")
 
 

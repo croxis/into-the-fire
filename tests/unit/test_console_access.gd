@@ -175,21 +175,21 @@ func test_a_character_can_sit_again_after_leaving() -> void:
 func test_a_player_asks_for_a_console_and_to_leave_it() -> void:
 	var helm := _console("Helm")
 	var me := _player("Ann", CREWMAN)
-	ship.request_console(NodePath("Consoles/Helm"))
+	ship.crew.request_console(NodePath("Consoles/Helm"))
 	assert_eq(me.current_console, helm)
-	ship.request_leave_console()
+	ship.crew.request_leave_console()
 	assert_null(me.current_console)
 
 
 func test_a_request_is_checked_on_the_server() -> void:
 	_console("Command", COMMANDER)
 	var me := _player("Ann", CREWMAN)
-	ship.request_console(NodePath("Consoles/Command"))
+	ship.crew.request_console(NodePath("Consoles/Command"))
 	assert_null(me.current_console, "rank too low")
-	ship.request_console(NodePath("Crew"))
-	ship.request_console(NodePath("/root"))
-	ship.request_console(NodePath("Consoles/Nothing"))
-	ship.request_console(NodePath("Consoles/../Crew"))
+	ship.crew.request_console(NodePath("Crew"))
+	ship.crew.request_console(NodePath("/root"))
+	ship.crew.request_console(NodePath("Consoles/Nothing"))
+	ship.crew.request_console(NodePath("Consoles/../Crew"))
 	assert_null(me.current_console, "only this ship's consoles, by relative path")
 
 
@@ -203,12 +203,12 @@ func test_no_reaching_another_ships_console_or_leaving_from_elsewhere() -> void:
 	far_console.add_child(ConsoleCapability.new())
 	other.get_node("Consoles").add_child(far_console)
 	var me := _player("Ann", COMMANDER)
-	ship.request_console(ship.get_path_to(far_console))
+	ship.crew.request_console(ship.get_path_to(far_console))
 	assert_null(me.current_console, "not this ship's console")
-	other.request_console(NodePath("Consoles/Helm"))
+	other.crew.request_console(NodePath("Consoles/Helm"))
 	assert_null(me.current_console, "asked of a ship it isn't aboard")
 	_console("Helm").take(me)
-	other.request_leave_console()
+	other.crew.request_leave_console()
 	assert_not_null(me.current_console, "leaving is asked of its own ship")
 
 

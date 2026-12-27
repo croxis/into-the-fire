@@ -64,7 +64,7 @@ Before a node is in the tree there is no Galaxy above it, so `faction` returns n
 
 - **Set a ship's `faction_id` after adding it to a system.** The setter records the ship in the
   faction's `owned_ships`, and it can only do that when it can reach the registry. `Galaxy` and
-  `Ship.request_launch` both add the ship first.
+  `Ship.crew.request_launch` both add the ship first.
 - **In unit tests, set `faction_registry`** on the ship or character to give it a registry directly.
 
 ## Networking

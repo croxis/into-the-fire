@@ -34,7 +34,7 @@ func bind_console(console: Console) -> void:
 	_hangar = console.get_capability(HangarCapability) as HangarCapability
 	if _hangar == null:
 		if ship:
-			request_launch.connect(ship._on_capital_ui_request_launch)  # The passenger HUD's way.
+			request_launch.connect(ship.crew.ask_launch)  # The passenger HUD's way.
 		return
 	_add_list()
 	_add_sales()

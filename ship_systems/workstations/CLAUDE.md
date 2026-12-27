@@ -24,7 +24,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   for the next seat; freeing it used to break re-seating) and sends its brain `leave_console`.
   `Crew.remove_passenger` vacates only that character.
   An emptied helm goes neutral and holds its heading (`HelmCapability.let_go`).
-- **Requests**: `Ship.request_console(path)` and `Ship.request_leave_console()` are `any_peer` RPCs: the
+- **Requests**: `Ship.crew.request_console(path)` and `Ship.crew.request_leave_console()` are `any_peer` RPCs: the
   sender's character must be aboard that ship, the path relative and leading to a `Console` under its
   `Consoles` (`documentation/netcode.md`, Security). Tested in `test_console_access.gd`.
 - **NPC filling** (`ai/crew_consoles.gd`, once a second per system): MAN_CONSOLE orders first (a
@@ -44,7 +44,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `TurretCapability`, else the `WeaponsCapability`'s system (a ship's Guns). Turret gunners get it from the
   ship's targeting HUD.
 - **Priority target** (`ui/hud/priority_indicator.gd`, in HudLayer, every crew member): `Ship.priority_target_id`,
-  synced on change; set by `Ship.request_priority` from a commander's P key (their selected target, or 0). Crew
+  synced on change; set by `Ship.crew.request_priority` from a commander's P key (their selected target, or 0). Crew
   still pick their own targets. On screen only, for now.
 - **Ready room** (`ready_room.tscn`: seats 0, `npc_fill` off, `HangarCapability`, HUD = the Launch button
   `ui/capital/capital_ui.tscn` via `bind_console`): `Ship.spawn_crew` seats arriving players there

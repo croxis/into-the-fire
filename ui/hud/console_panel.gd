@@ -5,7 +5,7 @@ extends VBoxContainer
 ## player may sit, Leave where they sit; greyed with the reason where they may
 ## not (rank, side, full of players). Consoles slice 1 (owner, 2026-11-29: a
 ## console list on the HUD). Take and Leave go to the server
-## (Ship.request_console, request_leave_console), which checks them again.
+## (Ship.crew.request_console, request_leave_console), which checks them again.
 ##
 ## Shown aboard a capital ship or station, or a craft with more than one seat:
 ## a one-seat fighter has nothing to switch to. Who sits where comes from each
@@ -29,8 +29,8 @@ func _init() -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # Placed by HudLayer's left column.
 	_galaxy = Galaxy.find_for(self)
-	take_requested.connect(func(ship: Ship, path: NodePath) -> void: ship.request_console.rpc_id(1, path))
-	leave_requested.connect(func(ship: Ship) -> void: ship.request_leave_console.rpc_id(1))
+	take_requested.connect(func(ship: Ship, path: NodePath) -> void: ship.crew.request_console.rpc_id(1, path))
+	leave_requested.connect(func(ship: Ship) -> void: ship.crew.request_leave_console.rpc_id(1))
 	set_process(_galaxy != null and DisplayServer.get_name() != "headless")
 
 

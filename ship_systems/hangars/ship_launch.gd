@@ -1,8 +1,8 @@
 class_name ShipLaunch
 extends RefCounted
 ## Server: launching a character, player or NPC, from a carrier (a capital
-## ship or station) in a new fighter. Functions only, no state: the carrier's request_launch RPC (it
-## stays on Ship: Godot routes RPCs by node path) calls request.
+## ship or station) in a new fighter. Functions only, no
+## state: the carrier's ShipCrew.request_launch calls request.
 
 ## launch's answer when every launch bay is busy: a player then waits for one
 ## (DeckControl.queue_launch).
@@ -124,7 +124,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		EscortRequest.remind(carrier.galaxy, new_ship)
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
 	if pilot.is_player():
-		carrier.disable_capital_ui.rpc_id(pilot.multiplayer_id)
+		carrier.crew.hide_passenger_hud(pilot.multiplayer_id)
 	_finish(carrier.get_tree(), new_ship, pilot)
 	return ""
 

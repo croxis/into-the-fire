@@ -1,6 +1,6 @@
 extends GutTest
 ## Launching fighters: every ship with launch bays answers find_free_spawner()
-## the same way, so Ship.request_launch works from any of them.
+## the same way, so Ship.crew.request_launch works from any of them.
 ##
 ## Contract: [launch_point, position] when a bay is free, where launch_point has
 ## spawn_ship(ship); [] when every bay is busy.

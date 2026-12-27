@@ -192,19 +192,19 @@ How a ship appears and disappears on a client:
 - What a client can send (audited 2026-11-27, twelve since 2026-11-30): `any_peer` RPCs and its own
   `InputsSync`.
   - `SpawnService._request_spawn` and `_request_spawn_points` (logged in, a faction that takes players, a
-    valid spawn point, not already in the world), `Ship.request_launch` (aboard that carrier),
+    valid spawn point, not already in the world), `Ship.crew.request_launch` (aboard that carrier),
     `Galaxy._submit_inputs` (to the sender's own pilot; size, shape and ticks checked; the rewind a
     client claims is capped), `Ship._have_ship` (only for a ship the server has it hold).
   - `WorldReplicator._request_claim` and `_request_release` (the objectives panel's Accept and Drop: the
     pilot and side come from the connection, the board checks the claim).
-  - `Ship.request_console` and `request_leave_console` (consoles: the sender's character must be aboard
+  - `Ship.crew.request_console` and `request_leave_console` (consoles: the sender's character must be aboard
     that ship; the path must be relative and lead to a `Console` under its `Consoles`, and
     `Console.take` checks side, rank and seats).
   - `Ship.comms.request_docking` and `cancel_docking` (comms: for the ship the sender's character is aboard;
     `DockingPolicy.request_refusal` checks side, size and system, the deck queues or clears it).
   - `Ship.comms.request_escort` and `cancel_escort` (comms: no arguments; for the ship the sender flies.
     `EscortRequest.refusal` checks its side, system and range, and that fighters are free).
-  - `Ship.request_priority` (the captain's priority target: the sender must be aboard, seated at a
+  - `Ship.crew.request_priority` (the captain's priority target: the sender must be aboard, seated at a
     console with a CommandCapability; the ID must be a ship this ship detects, or 0 to clear).
   - `DeckControlCapability.command` (the deck controller's buttons: only the player seated at that deck
     console is heard; the ids only pick ships and pilots from the server's own queues).

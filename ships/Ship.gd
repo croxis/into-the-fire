@@ -52,7 +52,7 @@ var ownership: ShipOwnership
 var keep_in_stock: Dictionary[StringName, int] = {}
 
 @export var sensor: Sensor
-@onready var crew := $Crew
+@onready var crew: ShipCrew = $Crew
 @onready var guns: Guns = $Guns
 @onready var comms: Comms = $Comms
 
@@ -247,12 +247,12 @@ func spawn_crew(data: Dictionary) -> Character:
 		var reachable := pilot.player_connected and (pilot.multiplayer_id == multiplayer.get_unique_id()
 				or pilot.multiplayer_id in multiplayer.get_peers())
 		if reachable:
-			set_camera.rpc_id(pilot.multiplayer_id)
+			crew.show_view(pilot.multiplayer_id)
 		# A carrier with a ready room seats arriving players there (its HUD has
 		# Launch); otherwise they are passengers with the passenger HUD.
 		var room := ready_room()
 		if (room == null or not room.occupy(pilot)) and reachable:
-			set_capital_ui.rpc_id(pilot.multiplayer_id)
+			crew.show_passenger_hud(pilot.multiplayer_id)
 	return pilot
 
 
@@ -278,35 +278,6 @@ func get_crew() -> Array[Character]:
 	for c in $Crew.get_children():
 		crew.append(c)
 	return crew
-
-
-@rpc("call_local")
-func set_camera():
-	Log.log(["Setting Camera"], Log.MessageType.QUESTION)
-	if passenger_camera == null:  # Fighters have none (no camera_path): keep the view as it is.
-		return
-	passenger_camera.far = 30000
-	passenger_camera.near = 0.3
-	passenger_camera.current = true
-
-
-## Sent by the server to a player who boards this ship. Passengers on a capital
-## ship or station get the passenger HUD (Launch), drawn in the main window.
-@rpc("call_local")
-func set_capital_ui():
-	Log.log(["Is capital or station?", is_capital, ", ", is_station], Log.MessageType.INFO)
-	if not galaxy:
-		return
-	if is_capital or is_station:
-		galaxy.hud.show_passenger(self, _on_capital_ui_request_launch)
-	else:
-		galaxy.hud.hide_passenger(self)
-
-
-@rpc("call_local")
-func disable_capital_ui():
-	if galaxy:
-		galaxy.hud.hide_passenger(self)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D):
@@ -659,51 +630,6 @@ func _on_area_3d_dock_body_entered(body) -> void:
 			return
 
 
-func _on_capital_ui_request_launch() -> void:
-	Log.log(["Asking to launch from ", name], Log.MessageType.INFO)
-	request_launch.rpc_id(1)
-
-
-## A client asks to launch from this ship (ShipLaunch). It carries no IDs on
-## purpose: the server works out who asked from the connection, so nobody can
-## launch someone else (or an NPC) by sending their ID.
-@rpc("any_peer", "call_local")
-func request_launch() -> void:
-	if not multiplayer.is_server() or galaxy == null:
-		return
-	var sender := multiplayer.get_remote_sender_id()
-	if sender == 0:
-		sender = multiplayer.get_unique_id()  # The host asking itself.
-	ShipLaunch.request(self, sender)
-
-
-## A client asks to sit at console [param console_path] (relative to this
-## ship) aboard it (consoles slice 1). Like request_launch, who asks comes from
-## the connection; the path is only a name, checked to be a console of this
-## ship, and Console.take checks the rest (aboard, side, rank, seats).
-@rpc("any_peer", "call_local", "reliable")
-func request_console(console_path: NodePath) -> void:
-	if not multiplayer.is_server():
-		return
-	var character := _requesting_character()
-	var console := _own_console(console_path)
-	if character == null or console == null:
-		return
-	var why := console.take(character)
-	Log.log([character.name, " asks for ", console.name, ": ", why if why else "seated"],
-			Log.MessageType.INFO if why.is_empty() else Log.MessageType.WARNING)
-
-
-## A client asks to leave the console it sits at aboard this ship.
-@rpc("any_peer", "call_local", "reliable")
-func request_leave_console() -> void:
-	if not multiplayer.is_server():
-		return
-	var character := _requesting_character()
-	if character and character.current_console and character.current_console.ship() == self:
-		character.current_console.vacate(character)
-
-
 ## Client and host: what the captain's access is aboard, as last sent
 ## (ShipCaptain.view); the console list's Access section reads it.
 var access_view := {}
@@ -767,39 +693,6 @@ func _receive_access_view(view: Dictionary) -> void:
 		ShipCaptain.apply_view(self, view)  # The server's ownership is the real one.
 
 
-## A commander names this ship's priority target (its ship_id), or clears it
-## with 0 (PriorityIndicator). The sender must be aboard, seated at a console
-## with a CommandCapability, and the target a ship their side's sensor picture
-## holds (FogOfWar.view_of: what their client is told about, so whatever they
-## can select), not only what this ship detects: a station's own sensors miss
-## its quiet patrol (playtest 2026-12-03). Who asks comes from the connection;
-## the ID is checked here.
-@rpc("any_peer", "call_local", "reliable")
-func request_priority(target_id: int) -> void:
-	if not multiplayer.is_server():
-		return
-	var character := _requesting_character()
-	var console := character.current_console if character else null
-	if console == null or console.ship() != self or console.get_capability(CommandCapability) == null:
-		return
-	var target: Ship = null
-	if target_id != 0:
-		var picture: Dictionary = galaxy.fog.view_of(character)["picture"]
-		var here := System.find_for(self)
-		for s in picture:
-			if is_instance_valid(s) and s is Ship and s.ship_id == target_id and s != self \
-					and System.find_for(s) == here:
-				target = s
-				break
-		if target == null:
-			Log.log([character.name, " names no priority target: ", target_id, " is not known to their side"],
-					Log.MessageType.WARNING)
-			return
-	priority_target_id = target.ship_id if target else 0
-	Log.log([character.name, " sets the priority target of ", name, " to ",
-			target.name if target else "none"], Log.MessageType.INFO)
-
-
 ## Server: notes who did it (DamageLog), then takes it (SpaceObject.take_shot).
 func take_shot(damage: float, shot: Shot, at := Vector3.INF) -> void:
 	if shot and not invulnerable:
@@ -845,16 +738,6 @@ func _sender_character() -> Character:
 		sender = multiplayer.get_unique_id()  # The host asking itself.
 	var player: Player = galaxy.get_node("Players").find_player_by_netid(sender)
 	return galaxy.zones.player_character(player.player_id) if player else null
-
-
-## The Console at [param path] under this ship's Consoles node, or null (a path
-## that leads anywhere else is refused).
-func _own_console(path: NodePath) -> Console:
-	var consoles := get_node_or_null("Consoles")
-	if consoles == null or path.is_empty() or path.is_absolute():
-		return null
-	var node := get_node_or_null(path) as Console
-	return node if node and consoles.is_ancestor_of(node) else null
 
 
 ## What this ship gives off with [param thrust_newtons] of thrust, as (EM,

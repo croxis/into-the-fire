@@ -228,7 +228,7 @@ func occupy(character: Character) -> bool:
 		if camera:
 			set_camera.rpc_id(character.multiplayer_id)
 		elif ship():
-			ship().set_camera.rpc_id(character.multiplayer_id)  # No camera here (a ready room): the ship's.
+			ship().crew.show_view(character.multiplayer_id)  # No camera here (a ready room): the ship's.
 		_show_hud.rpc_id(character.multiplayer_id)
 
 	var c_state: LimboState = character.get_node("BrainHSM/OperatingConsoleState")
@@ -279,7 +279,7 @@ func vacate(character: Character = null) -> void:
 		if c.is_player() and _reachable(c):  # A gone peer gets no RPC.
 			_hide_hud.rpc_id(c.multiplayer_id)
 			if c.current_ship and c.current_ship == ship():
-				ship().set_camera.rpc_id(c.multiplayer_id)  # Still aboard: the ship's view.
+				ship().crew.show_view(c.multiplayer_id)  # Still aboard: the ship's view.
 		c.seat = NodePath()  # Also clears current_console; replicated.
 		var c_state := c.get_node_or_null("BrainHSM/OperatingConsoleState")
 		var bt_player: BTPlayer = c_state.bt_player if c_state else null

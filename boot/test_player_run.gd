@@ -107,7 +107,7 @@ func _gun_when_aboard() -> void:
 	var ship := character.current_ship
 	await get_tree().create_timer(1.0).timeout
 	Log.log(["Test player taking Turret1 on ", ship.name], Log.MessageType.INFO)
-	ship.request_console.rpc_id(1, NodePath("Consoles/Turret1"))
+	ship.crew.request_console.rpc_id(1, NodePath("Consoles/Turret1"))
 	while character.current_console == null or not character.current_console.get_capability(TurretCapability):
 		await get_tree().create_timer(0.5).timeout
 	Log.log(["Test player gunning ", character.current_console.name], Log.MessageType.INFO)

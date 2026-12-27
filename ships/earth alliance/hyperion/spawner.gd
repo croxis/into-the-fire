@@ -2,7 +2,7 @@ extends Node3D
 ## A carrier's launch bays (Bay1, Bay2, ...: Area3Ds under this node): the
 ## Hyperion's three, a trade station's one.
 ##
-## Follows the launch contract Ship.request_launch expects (see also Babylon 5's
+## Follows the launch contract Ship.crew.request_launch expects (see also Babylon 5's
 ## spawner): find_free_spawner() returns [launch_point, position], or [] when no
 ## bay is free. Here the launch point is this node, and spawn_ship() launches the
 ## fighter from the bay that was found.

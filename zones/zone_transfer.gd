@@ -118,8 +118,8 @@ static func _seat(ship: Ship, pilot: Character, seat: NodePath, galaxy: Galaxy) 
 	if console and console.occupy(pilot):
 		return
 	if tell:
-		ship.set_camera.rpc_id(peer)
-		ship.set_capital_ui.rpc_id(peer)
+		ship.crew.show_view(peer)
+		ship.crew.show_passenger_hud(peer)
 
 
 ## Whether [param peer] is connected to this server now (itself included), so

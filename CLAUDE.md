@@ -104,7 +104,7 @@ machines; nothing on the server path may depend on rendering.
   `spawn_function` and data dictionaries: crew via
   `ship.spawn_crew(Character.pilot_data(..., galaxy.ids.next_pilot()))`, never `add_child`.
 - Never trust IDs sent by clients: validate every `any_peer` RPC on the server, and get the sender from
-  `multiplayer.get_remote_sender_id()`, not arguments (see `Ship.request_launch`). Logins are checked by
+  `multiplayer.get_remote_sender_id()`, not arguments (see `Ship.crew.request_launch`). Logins are checked by
   `network.gd` `check_login` first and never logged (they hold passwords).
 - Interest management (N5): the server tells each client only about the ships its side's sensors see (fog
   of war); a ship a client doesn't know does not exist there. Read `network/CLAUDE.md` before changing
