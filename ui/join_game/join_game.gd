@@ -6,12 +6,15 @@ signal request_faction(faction_name: String)
 
 @onready var faction_tree := $HBoxContainer/FactionVBoxContainer/FactionTree
 @onready var spawn_tree := $HBoxContainer/SpawnVBoxContainer/SpawnTree
+## What a player does in the faction picked (Faction.description); blank without one.
+@onready var description_label: Label = $FactionDescription
 
 
 func build_faction_menu(factions: FactionRegistry) -> void:
 	faction_tree.clear()
 	spawn_tree.clear()  # Shown before (the player died): what it offered may be gone.
 	$JoinFactionButton.disabled = true
+	description_label.text = ""
 	faction_tree.set_column_title(0, "Factions")
 	var root = faction_tree.create_item()
 	root.set_text(0, "ROOT")
@@ -24,6 +27,7 @@ func build_faction_menu(factions: FactionRegistry) -> void:
 func build_faction_tree(parent_node, faction):
 	var faction_child = faction_tree.create_item(parent_node)
 	faction_child.set_text(0, faction.resource_name)
+	faction_child.set_metadata(0, faction.description)
 	if not faction.accept_players:
 		faction_child.set_selectable(0, false)
 	for child in faction.get_children():
@@ -72,6 +76,7 @@ func show_spawn(faction_name: String, spawn_points: Dictionary, wings := {}) -> 
 func _on_faction_tree_item_selected() -> void:
 	var selected = faction_tree.get_selected()
 	var faction_name = selected.get_text(0)
+	description_label.text = selected.get_metadata(0)
 	emit_signal("request_faction", faction_name)
 
 

@@ -4,6 +4,9 @@ class_name Faction
 
 @export var relations := {} # These are $Factions: +-10 scale
 @export var accept_players := false
+## What a player does in it, for the join screen; may be empty. Sent to clients. Not
+## saved: the scenario's, on every boot, as the doctrine is.
+@export var description := ""
 @export var accept_children := false
 @export var faction_id: int
 @export var member_ids: Array[int] = []

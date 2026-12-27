@@ -6,6 +6,9 @@ extends Resource
 ## The parent faction's name, or empty for a top-level faction.
 @export var parent := ""
 @export var accept_players := false
+## What a player does in it, a sentence or two, shown as they pick a faction to join
+## (Faction.description). Write one for every faction that accepts players.
+@export_multiline var description := ""
 @export var accept_children := false
 ## AI settings for the faction. Copied into the world, so play never changes
 ## the scenario resource.

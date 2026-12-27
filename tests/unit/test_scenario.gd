@@ -487,7 +487,7 @@ func test_sandbox_hyperion_guards_the_jovian_moons_for_earthforce() -> void:
 func test_sandbox_earth_alliance_players_start_at_any_station_below_it() -> void:
 	# Owner, 2026-12-22: the Hyperion is Earthforce's now, so the Earth Alliance
 	# has no ship of its own to start at: its players may start at any station
-	# of a faction below it.
+	# of a faction below it, but the moons' (owner, 2026-12-27).
 	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
 	galaxy.scenario_id = &"b5:sandbox"
@@ -496,8 +496,9 @@ func test_sandbox_earth_alliance_players_start_at_any_station_below_it() -> void
 	var points: Dictionary = galaxy.spawns.spawn_points(galaxy.factions.find_by_name("Earth Alliance"))
 	for system_name: String in points:
 		names.append_array(points[system_name])
-	for station in ["Babylon 5", "Io Trade Station", "Europa Trade Station"]:
+	for station in ["Babylon 5", "Io Trade Station"]:
 		assert_has(names, station)
+	assert_does_not_have(names, "Europa Trade Station")
 	assert_does_not_have(names, "EASS Hyperion", "stations only: not a ship below it")
 	var b5_points: Dictionary = galaxy.spawns.spawn_points(galaxy.factions.find_by_name("Babylon 5"))
 	var b5_names: Array = []

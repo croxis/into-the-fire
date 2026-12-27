@@ -20,6 +20,11 @@ extends Resource
 ## exist with no NPC pilot yet, for players to join (Testbox, owner 2026-12-16).
 ## Only ships carry an air group.
 @export var wings := PackedStringArray()
+## Whether players may start there, if its scene has spawn points (Ship.has_spawn_points).
+## Off for the smaller Jovian stations (owner, 2026-12-27), whose scene is Io's too. Those
+## who lose their ship nearby still come back there, and starts under cover
+## (UndercoverStart) are not these.
+@export var player_starts := true
 ## Kept out of its side's shared picture (see Ship).
 @export var excluded_from_picture := false
 ## Shots do it no damage (SpaceObject.invulnerable): Babylon 5 in PvP.

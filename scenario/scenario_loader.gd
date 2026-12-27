@@ -265,6 +265,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 				faction.doctrine = f.doctrine.duplicate()
 			faction.excluded_from_picture = f.excluded_from_picture
 			faction.ranks = f.ranks.duplicate()
+			faction.description = f.description
 			pending.erase(f)
 	# Relations by name become relations by faction ID, now that every ID exists.
 	for f in scenario.factions:

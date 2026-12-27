@@ -124,16 +124,17 @@ func test_io_station_is_part_of_the_jovian_colonies_which_players_may_join() -> 
 		assert_not_null(earthforce.get_doctrine(), "its pilots fight")
 
 
-func test_a_jovian_colonies_player_may_start_at_io_or_a_moon_station() -> void:
+func test_a_jovian_colonies_player_may_start_at_io_but_no_moon_station() -> void:
+	# Owner, 2026-12-27: too little happens at the moons for a new player.
 	_build()
 	var colonies := galaxy.factions.find_by_name("Jovian Colonies")
 	var points: Dictionary = galaxy.spawns.spawn_points(colonies)
 	var names: Array = []
 	for system_name: String in points:
 		names.append_array(points[system_name])
-	for station in ["Io Trade Station", "Europa Trade Station", "Ganymede Trade Station",
-			"Callisto Trade Station"]:
-		assert_has(names, station, "the Colonies' players may start at %s" % station)
+	assert_has(names, "Io Trade Station")
+	for station in ["Europa Trade Station", "Ganymede Trade Station", "Callisto Trade Station"]:
+		assert_does_not_have(names, station)
 
 
 func test_babylon_5s_air_group_is_four_empty_wings_players_pick_from() -> void:

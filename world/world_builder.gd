@@ -53,6 +53,8 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 				f.leader_id = theirs.leader_id if theirs else 0
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
+			if theirs:
+				f.description = theirs.description  # Not saved either.
 	else:
 		_galaxy.factions = scenario_factions
 	# A new world's objects take IDs from 1; a continued one's keep theirs.
@@ -320,11 +322,13 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 
 ## What [param entry] of [param scenario] says of [param object]'s trade, on
 ## every boot: its fund (opened once), market, recipes, and the stock it won't
-## sell (ScenarioShip.keep_in_stock, ShipSales).
+## sell (ScenarioShip.keep_in_stock, ShipSales). Whether players start there too.
 static func _set_up_entry(galaxy: Galaxy, scenario: Scenario, entry: ScenarioShip, object: SpaceObject) -> void:
 	var economy := galaxy.state.economy
 	if object is Ship:
 		(object as Ship).keep_in_stock = entry.keep_in_stock.duplicate()
+		if not entry.player_starts:
+			(object as Ship).has_spawn_points = false
 	if entry.market_targets.is_empty() and entry.operating_funds == 0 and entry.production_recipes.is_empty() \
 			and entry.economy_body == &"":
 		return

@@ -25,6 +25,7 @@ script = ExtResource("1_aa56t")
 name = "Babylon 5"
 parent = "Earth Alliance"
 accept_players = true
+description = "Defend the station. Raiders come through the jump gate in waves, each larger than the last: launch in a Starfury and stop them. If Babylon 5 falls, the game is over."
 doctrine = SubResource("Resource_4cmn0")
 ranks = null
 

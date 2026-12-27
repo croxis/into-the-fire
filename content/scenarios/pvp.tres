@@ -23,6 +23,7 @@ script = ExtResource("1_aa56t")
 name = "Babylon 5"
 parent = "Earth Alliance"
 accept_players = true
+description = "Pick a wing, launch in a Starfury and fight the other wings around the station. Babylon 5 itself is neutral."
 doctrine = SubResource("Resource_4cmn0")
 ranks = null
 
