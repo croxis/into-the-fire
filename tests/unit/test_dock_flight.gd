@@ -63,7 +63,8 @@ func _all_dock(craft: StringName) -> void:
 				func(c: Node) -> bool: return c.name in [&"Cockpit", &"ConsoleHelm"])
 		(seats[0] as Console).occupy(pilot)
 		assert_true(pilot.ai_pilot.dock(station, ship.global_position, lane))
-		flights.append({"ship": ship, "pilot": pilot, "station": station, "going_in": false})
+		DockStages.lead(pilot)
+		flights.append({"ship": ship})
 	var flying := func(f: Dictionary) -> bool:
 		return is_instance_valid(f.ship) and not f.ship.is_queued_for_deletion()
 	var tick := 0
@@ -71,10 +72,6 @@ func _all_dock(craft: StringName) -> void:
 		NetworkTime._tick = tick
 		await Ticks.run(20, tick, 10)
 		tick += 20
-		for f: Dictionary in flights:
-			if not f.going_in and flying.call(f) and f.pilot.ai_pilot.is_going_in():
-				f.going_in = true
-				f.station.deck.request_dock(f.ship)  # As DockIn does, once.
 	var left := range(STARTS).filter(func(i: int) -> bool: return flying.call(flights[i]))
 	assert_eq(left, [], "every one of them docked")
 

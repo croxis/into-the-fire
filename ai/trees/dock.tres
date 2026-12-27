@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://cxqmbcrld5e3v" path="res://ai/tasks/crew/dock_order.gd" id="4_dock_order"]
 [ext_resource type="Script" uid="uid://c1eoxrdpq8bjp" path="res://ai/tasks/crew/has_dock_clearance.gd" id="5_clearance"]
 [ext_resource type="Script" uid="uid://gt7m1jbusr3f" path="res://ai/tasks/crew/dock_in.gd" id="6_dock_in"]
+[ext_resource type="Script" uid="uid://dx16qifq1we4k" path="res://ai/tasks/crew/fly_to_bay.gd" id="8_fly_to_bay"]
+[ext_resource type="Script" uid="uid://dccekhpri8jss" path="res://ai/tasks/crew/stop_at_bay.gd" id="9_stop_at_bay"]
 [ext_resource type="Script" uid="uid://phf40sx4j2c4" path="res://ai/tasks/crew/hold_off_for_clearance.gd" id="7_hold_off"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_dock"]
@@ -10,12 +12,22 @@
 [sub_resource type="BTCondition" id="BTCondition_clearance"]
 script = ExtResource("5_clearance")
 
+[sub_resource type="BTAction" id="BTAction_fly_to_bay"]
+script = ExtResource("8_fly_to_bay")
+
+[sub_resource type="BTAction" id="BTAction_stop_at_bay"]
+script = ExtResource("9_stop_at_bay")
+
 [sub_resource type="BTAction" id="BTAction_dock_in"]
 script = ExtResource("6_dock_in")
 
+[sub_resource type="BTSequence" id="BTSequence_way_in"]
+custom_name = "To its approach point, stop, go in"
+children = [SubResource("BTAction_fly_to_bay"), SubResource("BTAction_stop_at_bay"), SubResource("BTAction_dock_in")]
+
 [sub_resource type="BTDynamicSequence" id="BTDynamicSequence_cleared"]
 custom_name = "Cleared: in to the bay"
-children = [SubResource("BTCondition_clearance"), SubResource("BTAction_dock_in")]
+children = [SubResource("BTCondition_clearance"), SubResource("BTSequence_way_in")]
 
 [sub_resource type="BTAction" id="BTAction_hold_off"]
 script = ExtResource("7_hold_off")

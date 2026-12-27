@@ -421,7 +421,9 @@ func test_a_slow_ship_on_its_way_in_keeps_its_bay_a_while_longer() -> void:
 	var late := DeckControl.CLEARANCE_TICKS - 10
 	carrier.deck.update(late)
 	assert_true(FlyOrders.fly(seated), "still lining up: not renewed yet")
-	(seated.ai_pilot._manoeuvre as BayDocking).stage = BayDocking.Stage.IN  # Past the approach point.
+	var ship := seated.current_ship
+	ship.place(Transform3D(Basis(), seated.ai_pilot.current_target()))  # At the approach point,
+	ship.linear_velocity = carrier.motion_velocity()  # stopped.
 	assert_true(FlyOrders.fly(seated))
 	carrier.deck.update(late + 100)
 	assert_not_null(carrier.deck.cleared_lane(seated.current_ship), "renewed as it goes in")
@@ -448,14 +450,14 @@ func test_a_recalled_pilot_holds_off_until_cleared() -> void:
 	assert_eq(carrier.deck.place_in_queue(seated.current_ship), 1, "waiting")
 	var way := BayApproach.to(carrier, seated.current_ship.global_position)
 	assert_almost_eq(seated.ai_pilot.current_target().distance_to(way[0]), 250.0, 0.5, "beside the approach point")
-	assert_false(seated.ai_pilot._manoeuvre is BayDocking, "holding, not going in")
+	assert_null(seated.ai_pilot.docking(), "holding, not going in")
 	var freed := carrier.deck.cleared_lane(others[0])
 	others[0].queue_free()
 	await wait_physics_frames(1)
 	carrier.deck.update(30)
 	assert_true(FlyOrders.fly(seated), "asks again")
 	assert_eq(carrier.deck.cleared_lane(seated.current_ship), freed)
-	assert_true(seated.ai_pilot._manoeuvre is BayDocking, "in it goes")
+	assert_not_null(seated.ai_pilot.docking(), "in it goes")
 
 
 func test_waiting_pilots_hold_apart_and_off_the_way_in() -> void:
@@ -569,3 +571,25 @@ func test_the_pve_commander_recalls_when_it_wants_fewer() -> void:
 	assert_eq(homeward.size(), 2, "two ordered home, and taking the order")
 	for f: Ship in homeward:
 		assert_true(f.get_crew()[0].ai_pilot.has_orders(), "flying home")
+
+
+func test_docking_goes_by_stages_and_starts_again_after_a_break() -> void:
+	# To the approach point, stop there, go in (#86): the tree says when. A fight, or a
+	# lapsed clearance, in the middle: from the approach point again.
+	var carrier := _carrier()
+	var seated := _recalled_fighter(carrier)
+	TakeOrders.claim(seated, galaxy)
+	assert_true(FlyOrders.fly(seated))
+	assert_eq(seated.ai_pilot.docking().stage, BayDocking.Stage.APPROACH)
+	var ship := seated.current_ship
+	ship.place(Transform3D(Basis(), seated.ai_pilot.current_target()))
+	ship.linear_velocity = carrier.motion_velocity() + Vector3(0, 0, 20)
+	assert_true(FlyOrders.fly(seated))
+	assert_eq(seated.ai_pilot.docking().stage, BayDocking.Stage.STOP, "there, but too fast to go in")
+	ship.linear_velocity = carrier.motion_velocity()
+	assert_true(FlyOrders.fly(seated))
+	assert_eq(seated.ai_pilot.docking().stage, BayDocking.Stage.IN)
+	(seated.get_meta(&"fly_orders_runner") as TreeRunner).abort()  # As a fight does.
+	ship.place(Transform3D(Basis(), ship.global_position + Vector3(0, 0, 400)))
+	assert_true(FlyOrders.fly(seated))
+	assert_eq(seated.ai_pilot.docking().stage, BayDocking.Stage.APPROACH, "from the start again")

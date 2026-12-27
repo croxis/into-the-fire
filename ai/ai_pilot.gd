@@ -119,9 +119,9 @@ func following_beam_to(point: Vector3) -> bool:
 
 
 ## Fly into [param carrier]'s bay [param lane] (the one its clearance names;
-## null: the nearest to [param from]): to its approach point, then in slowly,
-## matching the carrier's velocity; DockingPolicy takes the ship in once it is
-## inside and slow. False when the carrier has no bay.
+## null: the nearest to [param from]): to its approach point, matching the
+## carrier's velocity. Only that far: when to stop there and when to go in are the docking
+## tree's (docking, ai/trees/dock.tres). False when the carrier has no bay.
 func dock(carrier: Ship, from: Vector3, lane: Area3D = null) -> bool:
 	var way := BayApproach.to(carrier, from, lane)
 	if way.is_empty():
@@ -130,10 +130,9 @@ func dock(carrier: Ship, from: Vector3, lane: Area3D = null) -> bool:
 	return true
 
 
-## Whether it is docking (dock) and past the approach point, on the slow way in.
-func is_going_in() -> bool:
-	var docking := _manoeuvre as BayDocking
-	return docking != null and docking.stage == BayDocking.Stage.IN
+## Its way into a bay (dock), whose next stage the docking tree starts, or null.
+func docking() -> BayDocking:
+	return _manoeuvre as BayDocking
 
 
 ## Out of [param carrier]'s bay [param lane]: straight for its approach point,

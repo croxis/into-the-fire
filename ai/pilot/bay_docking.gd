@@ -2,6 +2,8 @@ class_name BayDocking
 extends Manoeuvre
 ## Into a carrier's bay (AiPilot.dock): to its approach point, stop there, then slowly
 ## in along the centre line. DockingPolicy takes the ship in once it is inside and slow.
+## This only flies the stage it is in: the docking tree's tasks (ai/trees/dock.tres:
+## FlyToBay, StopAtBay, DockIn) say when the next one starts.
 
 enum Stage { APPROACH, STOP, IN }
 
@@ -23,9 +25,9 @@ var _bay: Vector3
 var _detour: HullDetour  # The pilot's.
 
 
-## Into [param carrier] by [param way] (BayApproach.to).
-func _init(carrier: Ship, way: Array[Vector3], detour: HullDetour) -> void:
-	_carrier = FlightAnchor.new(carrier)
+## Into [param into] by [param way] (BayApproach.to).
+func _init(into: Ship, way: Array[Vector3], detour: HullDetour) -> void:
+	_carrier = FlightAnchor.new(into)
 	var to_local := _carrier.frame.affine_inverse()
 	_approach = to_local * way[0]
 	_bay = to_local * way[1]
@@ -36,19 +38,30 @@ func target() -> Vector3:
 	return _carrier.refresh() * (_bay if stage == Stage.IN else _approach)
 
 
+## The carrier, or null once it is gone.
+func carrier() -> Ship:
+	return _carrier.node() as Ship
+
+
+## Whether [param ship] is at the approach point. A waiting ship is cleared from beside
+## it: it goes to the point itself first, not slantwise to the bay.
+func is_at_approach(ship: Ship) -> bool:
+	return ship.global_position.distance_to(_carrier.refresh() * _approach) < AiPilot.HOLD_RADIUS
+
+
+## Whether [param ship] is slow enough to go in from where it stopped.
+func is_lined_up(ship: Ship) -> bool:
+	return (ship.linear_velocity - _carrier.velocity(ship)).length() <= LINED_UP
+
+
 func steer(ship: Ship) -> Array[Vector3]:
-	var to_target := target() - ship.global_position
-	# A waiting ship is cleared from beside the approach point: it goes to the
-	# point itself first, not slantwise to the bay.
-	if stage == Stage.APPROACH and to_target.length() < AiPilot.HOLD_RADIUS:
-		stage = Stage.STOP
-	if stage == Stage.STOP:
-		if (ship.linear_velocity - _carrier.velocity(ship)).length() > LINED_UP:
+	var to_target := target() - ship.global_position  # Brings the carrier's frame up to date too.
+	match stage:
+		Stage.STOP:
 			return _stop(ship)
-		stage = Stage.IN
-		_detour.look_again()
-		to_target = target() - ship.global_position
-	return _go_in(ship, to_target) if stage == Stage.IN else _fly_to_approach(ship, to_target)
+		Stage.IN:
+			return _go_in(ship, to_target)
+	return _fly_to_approach(ship, to_target)
 
 
 ## To the approach point, to stop there: passing it at speed, a ship that turns slowly or

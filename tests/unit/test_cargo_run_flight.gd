@@ -60,8 +60,6 @@ func _until_over(run: Objective) -> int:
 ## jets are too weak to bend its path at the speed its brakes allowed.
 func test_a_cargo_shuttle_lines_up_and_docks_from_any_side() -> void:
 	var shuttles := []  # Untyped: they are freed as they dock.
-	var pilots := []
-	var stations: Array[Ship] = []
 	var ways: Array[Vector3] = [Vector3(0.3, 0.1, 1).normalized(), Vector3(0, 1, 0.2).normalized()]
 	for i in ways.size():
 		var station := _station("Station %d" % i, Vector3(i * 30000.0, 0, 0), 200)
@@ -74,19 +72,13 @@ func test_a_cargo_shuttle_lines_up_and_docks_from_any_side() -> void:
 		var pilot := ship.spawn_crew(Character.pilot_data("Ens %d" % i, ea.faction_id, 1, galaxy.ids.next_pilot()))
 		(ship.find_children("ConsoleHelm", "", true, false)[0] as Console).occupy(pilot)
 		assert_true(pilot.ai_pilot.dock(station, ship.global_position, station.deck.request_dock(ship)))
+		DockStages.lead(pilot)
 		shuttles.append(ship)
-		pilots.append(pilot)
-		stations.append(station)
 	var out := func(ship: Variant) -> bool: return is_instance_valid(ship) and not ship.is_queued_for_deletion()
-	var going_in := [false, false]
 	while _tick < 60 * 150 and (out.call(shuttles[0]) or out.call(shuttles[1])):
 		NetworkTime._tick = _tick
 		await Ticks.run(20, _tick, 10)
 		_tick += 20
-		for i in shuttles.size():
-			if not going_in[i] and out.call(shuttles[i]) and pilots[i].ai_pilot.is_going_in():
-				going_in[i] = true
-				stations[i].deck.request_dock(shuttles[i])  # As DockIn does, once.
 	for i in shuttles.size():
 		assert_false(out.call(shuttles[i]), "docked, from %s" % ways[i])
 

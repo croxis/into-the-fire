@@ -9,17 +9,23 @@ var frame := Transform3D()
 var _node: WeakRef = null
 
 
-func _init(node: Node3D = null) -> void:
-	if node:
-		_node = weakref(node)
-		frame = PatrolRoute.anchor_frame(node)
+func _init(anchor: Node3D = null) -> void:
+	if anchor:
+		_node = weakref(anchor)
+		frame = PatrolRoute.anchor_frame(anchor)
+
+
+## What it is, or null: nothing, or gone.
+func node() -> Node3D:
+	var n: Node3D = _node.get_ref() if _node else null
+	return n if n and n.is_inside_tree() else null
 
 
 ## Its frame as it is now.
 func refresh() -> Transform3D:
-	var node: Node3D = _node.get_ref() if _node else null
-	if node and node.is_inside_tree():
-		frame = PatrolRoute.anchor_frame(node)
+	var now := node()
+	if now:
+		frame = PatrolRoute.anchor_frame(now)
 	return frame
 
 
@@ -28,9 +34,8 @@ func refresh() -> Transform3D:
 ## kinematic body's own reads zero), else what "stopped" means where the ship
 ## is (Ship.reference_velocity; star systems step 4).
 func velocity(ship: Ship) -> Vector3:
-	var node: Object = _node.get_ref() if _node else null
-	var body := node as RigidBody3D
-	if body and body.is_inside_tree():
+	var body := node() as RigidBody3D
+	if body:
 		if body is Ship:
 			return (body as Ship).motion_velocity()
 		# A gate on rails (NpcTravel's approach point): its rails' velocity, as
