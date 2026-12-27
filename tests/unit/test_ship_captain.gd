@@ -274,14 +274,14 @@ func test_a_client_shown_the_view_greys_consoles_as_the_server_refuses() -> void
 func test_requests_come_from_the_senders_own_character() -> void:
 	var captain := _player("Ann", COMMANDER)
 	ShipCaptain.captain_of(ship)
-	ship.request_set_access(ShipOwnership.Access.CREW_LIST, 0)
+	ship.crew.request_set_access(ShipOwnership.Access.CREW_LIST, 0)
 	assert_eq(ship.ownership.access, ShipOwnership.Access.CREW_LIST, "the host's own player, the captain")
 	var bob := _npc("Bob", CREWMAN)
-	ship.request_crew_list(bob.pilot_id, true)
+	ship.crew.request_crew_list(bob.pilot_id, true)
 	assert_true(bob.pilot_id in ship.ownership.allowed)
-	ship.request_make_captain(bob.pilot_id)
+	ship.crew.request_make_captain(bob.pilot_id)
 	assert_eq(ship.ownership.captain_pilot_id, bob.pilot_id)
-	ship.request_set_access(ShipOwnership.Access.FACTION, 0)
+	ship.crew.request_set_access(ShipOwnership.Access.FACTION, 0)
 	assert_eq(ship.ownership.access, ShipOwnership.Access.CREW_LIST, "Ann is no longer captain")
 	assert_eq(captain.current_ship, ship)
 

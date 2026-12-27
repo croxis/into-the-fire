@@ -16,9 +16,9 @@ extends RefCounted
 ##   a capital ship with no crew). Console ranks still apply: "the takeover
 ##   rules settle conflicts by rank".
 ## - Changes come from the captain (the leader may also name a captain), as
-##   requests checked here; Ship.request_set_access, request_crew_list and
+##   requests checked here; Ship.crew.request_set_access, request_crew_list and
 ##   request_make_captain take who asks from the connection.
-## - Clients aboard get view() (Ship._receive_access_view), so the console list
+## - Clients aboard get view() (Ship.crew._receive_access_view), so the console list
 ##   greys what the server would refuse (apply_view).
 
 

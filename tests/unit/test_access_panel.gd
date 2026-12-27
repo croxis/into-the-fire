@@ -48,7 +48,7 @@ func test_everyone_sees_who_is_captain_and_the_access() -> void:
 	var captain := _crew("Ann", 4)
 	var me := _crew("Bob", 0)
 	ShipCaptain.set_access(ship, captain, ShipOwnership.Access.RANK, 2)
-	ship.access_view = ShipCaptain.view(ship)
+	ship.crew.access_view = ShipCaptain.view(ship)
 	panel.refresh(me)
 	assert_true(panel.visible)
 	assert_eq(_labels()[0], "Captain: Ann  -  Lieutenant or higher")
@@ -62,8 +62,8 @@ func test_the_captain_gets_the_mode_and_the_people_aboard() -> void:
 	_crew("G'Kar", 0, narn)
 	ShipCaptain.captain_of(ship)
 	ShipCaptain.set_crew(ship, me, bob.pilot_id, true)
-	ship.access_view = ShipCaptain.view(ship)
-	assert_eq(AccessPanel.people_of(ship, me, ship.access_view),
+	ship.crew.access_view = ShipCaptain.view(ship)
+	assert_eq(AccessPanel.people_of(ship, me, ship.crew.access_view),
 			[{"pilot_id": bob.pilot_id, "player_id": 0, "name": "Bob", "on_list": true, "aboard": true}], "the side, but me")
 	panel.refresh(me)
 	assert_eq(panel.find_children("*", "OptionButton", true, false).size(), 2, "mode and rank")
@@ -87,8 +87,8 @@ func test_someone_on_the_list_but_away_shows_but_cannot_be_captain() -> void:
 	var me := _crew("Ann", 4)
 	ShipCaptain.captain_of(ship)
 	ship.ownership.allowed = PackedInt64Array([999])
-	ship.access_view = ShipCaptain.view(ship)
-	var people := AccessPanel.people_of(ship, me, ship.access_view)
+	ship.crew.access_view = ShipCaptain.view(ship)
+	var people := AccessPanel.people_of(ship, me, ship.crew.access_view)
 	assert_eq(people, [{"pilot_id": 999, "player_id": 0, "name": "pilot 999 (away)", "on_list": true, "aboard": false}])
 
 
@@ -96,8 +96,8 @@ func test_an_away_player_comes_off_the_list_by_player_id() -> void:
 	var me := _crew("Ann", 4)
 	ShipCaptain.captain_of(ship)
 	ship.ownership.allowed_players = PackedInt64Array([77])
-	ship.access_view = ShipCaptain.view(ship)
-	var people := AccessPanel.people_of(ship, me, ship.access_view)
+	ship.crew.access_view = ShipCaptain.view(ship)
+	var people := AccessPanel.people_of(ship, me, ship.crew.access_view)
 	assert_eq(people, [{"pilot_id": 0, "player_id": 77, "name": "player 77 (away)", "on_list": true,
 			"aboard": false}])
 	panel.refresh(me)
@@ -111,7 +111,7 @@ func test_the_leader_may_only_name_a_captain() -> void:
 	var me := _crew("Bob", 0)
 	ea.leader_id = me.pilot_id
 	ShipCaptain.captain_of(ship)
-	ship.access_view = ShipCaptain.view(ship)
+	ship.crew.access_view = ShipCaptain.view(ship)
 	panel.refresh(me)
 	assert_eq(panel.find_children("*", "OptionButton", true, false).size(), 0)
 	var make := panel.find_children("*", "Button", true, false).filter(

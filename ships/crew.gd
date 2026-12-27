@@ -2,13 +2,18 @@ class_name ShipCrew
 extends Node
 ## The people aboard a ship (Ship.crew): its children are its characters. Also
 ## what a player aboard asks of the ship (to launch, to sit at a console, a
-## priority target) and the view and HUD the server gives them.
+## priority target, its captain and who has access), and the view and HUD the
+## server gives them.
 ##
 ## A request is checked on the server against its sender, from the connection
 ## (Ship._requesting_character: null unless they are aboard).
 
 @export var max_crew := 1  ## It is important to include the number of stations on the ship.
 ## unless you want more stations than crew.
+
+## Client and host: what the captain's access is aboard, as last sent
+## (ShipCaptain.view); the console list's Access section reads it.
+var access_view := {}
 
 var _ship: Ship
 
@@ -181,3 +186,63 @@ func request_priority(target_id: int) -> void:
 	_ship.priority_target_id = target.ship_id if target else 0
 	Log.log([character.name, " sets the priority target of ", _ship.name, " to ",
 			target.name if target else "none"], Log.MessageType.INFO)
+
+
+# Captain and access (ShipCaptain) ----------------------------------------------
+
+## A client aboard asks to be shown who is captain and the access
+## (ShipCaptain.view), answered to that peer only. Who asks comes from the
+## connection.
+@rpc("any_peer", "call_local", "reliable")
+func request_access_view() -> void:
+	if not multiplayer.is_server():
+		return
+	var character := _ship._requesting_character()
+	if character:
+		_ship.tell_player(character, _receive_access_view, ShipCaptain.view(_ship))
+
+
+## The captain asks to set who may use the consoles ([param access], a
+## ShipOwnership.Access; [param min_rank] under RANK). ShipCaptain checks the
+## sender is captain and the values; every player aboard is shown the change.
+@rpc("any_peer", "call_local", "reliable")
+func request_set_access(access: int, min_rank: int) -> void:
+	if multiplayer.is_server():
+		_access_change(func(c: Character) -> String: return ShipCaptain.set_access(_ship, c, access, min_rank))
+
+
+## The captain asks to put [param id] (a pilot ID) on the crew list
+## ([param on]) or take them off; [param player]: [param id] is a player ID
+## (ShipCaptain.set_crew).
+@rpc("any_peer", "call_local", "reliable")
+func request_crew_list(id: int, on: bool, player := false) -> void:
+	if multiplayer.is_server():
+		_access_change(func(c: Character) -> String: return ShipCaptain.set_crew(_ship, c, id, on, player))
+
+
+## The captain, or the faction's leader, asks to make [param pilot_id] captain.
+@rpc("any_peer", "call_local", "reliable")
+func request_make_captain(pilot_id: int) -> void:
+	if multiplayer.is_server():
+		_access_change(func(c: Character) -> String: return ShipCaptain.set_captain(_ship, c, pilot_id))
+
+
+## Server: runs [param change] for the sender's character aboard; on success
+## shows every player aboard the new view, else tells the sender why not.
+func _access_change(change: Callable) -> void:
+	var character := _ship._requesting_character()
+	if character == null:
+		return
+	var why: String = change.call(character)
+	if why:
+		Log.log([character.name, " asks to change access aboard ", _ship.name, ": ", why], Log.MessageType.WARNING)
+		_ship.tell_player(character, _receive_access_view, ShipCaptain.view(_ship))
+		return
+	_ship.tell_players(_receive_access_view, ShipCaptain.view(_ship))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_access_view(view: Dictionary) -> void:
+	access_view = view
+	if not multiplayer.is_server():
+		ShipCaptain.apply_view(_ship, view)  # The server's ownership is the real one.

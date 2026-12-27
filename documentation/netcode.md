@@ -206,6 +206,9 @@ How a ship appears and disappears on a client:
     `EscortRequest.refusal` checks its side, system and range, and that fighters are free).
   - `Ship.crew.request_priority` (the captain's priority target: the sender must be aboard, seated at a
     console with a CommandCapability; the ID must be a ship this ship detects, or 0 to clear).
+  - `Ship.crew.request_access_view`, `request_set_access`, `request_crew_list` and `request_make_captain` (the
+    captain's access: the sender must be aboard; `ShipCaptain` checks they are captain, or the faction's leader
+    naming one).
   - `DeckControlCapability.command` (the deck controller's buttons: only the player seated at that deck
     console is heard; the ids only pick ships and pilots from the server's own queues).
   - `Market.request_trade` (docked trade: the sender must be at the helm of a ship held at that station's

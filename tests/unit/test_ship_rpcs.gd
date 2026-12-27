@@ -22,11 +22,6 @@ const RPCS := {
 		&"_receive_entry_ride": [SERVER, false, SURE],
 		&"_receive_snapshot": [SERVER, false, LOSSY],
 		&"_receive_state": [SERVER, false, LATEST],
-		&"_receive_access_view": [SERVER, false, SURE],
-		&"request_access_view": [ANYONE, true, SURE],
-		&"request_crew_list": [ANYONE, true, SURE],
-		&"request_make_captain": [ANYONE, true, SURE],
-		&"request_set_access": [ANYONE, true, SURE],
 	},
 	"Comms": {
 		&"_receive_comms_reply": [SERVER, false, SURE],
@@ -38,6 +33,11 @@ const RPCS := {
 		&"request_escort": [ANYONE, true, SURE],
 	},
 	"Crew": {
+		&"_receive_access_view": [SERVER, false, SURE],
+		&"request_access_view": [ANYONE, true, SURE],
+		&"request_crew_list": [ANYONE, true, SURE],
+		&"request_make_captain": [ANYONE, true, SURE],
+		&"request_set_access": [ANYONE, true, SURE],
 		&"disable_capital_ui": [SERVER, true, SURE],
 		&"request_console": [ANYONE, true, SURE],
 		&"request_launch": [ANYONE, true, SURE],

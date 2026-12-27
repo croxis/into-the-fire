@@ -5,9 +5,9 @@ extends VBoxContainer
 ## section by the console list, shown to the captain while aboard). Mode:
 ## anyone in the faction, rank X or higher, crew list only; people of the side
 ## aboard put on or taken off the crew list; Make captain (the captain, or the
-## faction's leader). Every change goes to the server (Ship.request_set_access,
+## faction's leader). Every change goes to the server (Ship.crew.request_set_access,
 ## request_crew_list, request_make_captain), which checks it again and sends
-## everyone aboard the new view (Ship.access_view).
+## everyone aboard the new view (Ship.crew.access_view).
 ##
 ## Shown where the console list is (ConsolePanel.shows_for), asking the server
 ## for the view on boarding and every few seconds.
@@ -38,11 +38,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # Under the console list: HudLayer's left column.
 	_galaxy = Galaxy.find_for(self)
 	access_requested.connect(func(ship: Ship, access: int, min_rank: int) -> void:
-			ship.request_set_access.rpc_id(1, access, min_rank))
+			ship.crew.request_set_access.rpc_id(1, access, min_rank))
 	crew_requested.connect(func(ship: Ship, id: int, on: bool, player: bool) -> void:
-			ship.request_crew_list.rpc_id(1, id, on, player))
+			ship.crew.request_crew_list.rpc_id(1, id, on, player))
 	captain_requested.connect(func(ship: Ship, pilot_id: int) -> void:
-			ship.request_make_captain.rpc_id(1, pilot_id))
+			ship.crew.request_make_captain.rpc_id(1, pilot_id))
 	set_process(_galaxy != null and DisplayServer.get_name() != "headless")
 
 
@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 	var ship := me.current_ship if me else null
 	if ship and ConsolePanel.shows_for(ship) and (ship != _ship or _asked >= ASK_EVERY):
 		_asked = 0.0
-		ship.request_access_view.rpc_id(1)
+		ship.crew.request_access_view.rpc_id(1)
 	_ship = ship
 	refresh(me)
 
@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 ## Shows the access aboard [param me]'s ship, rebuilt only when it changed.
 func refresh(me: Character) -> void:
 	var ship := me.current_ship if me else null
-	var view: Dictionary = ship.access_view if ship and ConsolePanel.shows_for(ship) else {}
+	var view: Dictionary = ship.crew.access_view if ship and ConsolePanel.shows_for(ship) else {}
 	var people: Array[Dictionary] = people_of(ship, me, view) if not view.is_empty() else ([] as Array[Dictionary])
 	var h := var_to_str([view, people, me.pilot_id if me else 0, ship.get_instance_id() if ship else 0]).hash()
 	if h == _shown_hash and (get_child_count() > 0 or view.is_empty()):

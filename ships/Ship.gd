@@ -2,6 +2,17 @@
 extends SpaceObject
 class_name Ship
 ## A space object that flies (SpaceObject has what every object shares).
+##
+## Here: its tick, thrust and motion, and the RPCs that carry its motion and its
+## beam sense. Its other work is done by its parts, each explained in its own
+## file:
+## - Nodes, whose RPCs Godot finds by their path (test_ship_rpcs.gd): guns
+##   (Guns: guns, turrets, shots), comms (Comms: docking and escort requests,
+##   answers), crew (ShipCrew: who is aboard and what they ask, captain and
+##   access).
+## - Plain objects: forces (OutsideForces), rides (ShipRides, through jump
+##   vortices), beam (BeamSense), interest (ShipInterest, who is told of it),
+##   reconciler and snapshots (ship_systems/netcode/).
 
 @export_node_path("Camera3D") var camera_path: NodePath
 @onready var passenger_camera: Camera3D = get_node_or_null(camera_path)
@@ -628,69 +639,6 @@ func _on_area_3d_dock_body_entered(body) -> void:
 		if bay.overlaps_body(body):
 			DockingPolicy.try_dock(self, body, bay)
 			return
-
-
-## Client and host: what the captain's access is aboard, as last sent
-## (ShipCaptain.view); the console list's Access section reads it.
-var access_view := {}
-
-
-## A client aboard asks to be shown who is captain and the access
-## (ShipCaptain.view), answered to that peer only. Who asks comes from the
-## connection.
-@rpc("any_peer", "call_local", "reliable")
-func request_access_view() -> void:
-	if not multiplayer.is_server():
-		return
-	var character := _requesting_character()
-	if character:
-		tell_player(character, _receive_access_view, ShipCaptain.view(self))
-
-
-## The captain asks to set who may use the consoles ([param access], a
-## ShipOwnership.Access; [param min_rank] under RANK). ShipCaptain checks the
-## sender is captain and the values; every player aboard is shown the change.
-@rpc("any_peer", "call_local", "reliable")
-func request_set_access(access: int, min_rank: int) -> void:
-	if multiplayer.is_server():
-		_access_change(func(c: Character) -> String: return ShipCaptain.set_access(self, c, access, min_rank))
-
-
-## The captain asks to put [param id] (a pilot ID) on the crew list
-## ([param on]) or take them off; [param player]: [param id] is a player ID
-## (ShipCaptain.set_crew).
-@rpc("any_peer", "call_local", "reliable")
-func request_crew_list(id: int, on: bool, player := false) -> void:
-	if multiplayer.is_server():
-		_access_change(func(c: Character) -> String: return ShipCaptain.set_crew(self, c, id, on, player))
-
-
-## The captain, or the faction's leader, asks to make [param pilot_id] captain.
-@rpc("any_peer", "call_local", "reliable")
-func request_make_captain(pilot_id: int) -> void:
-	if multiplayer.is_server():
-		_access_change(func(c: Character) -> String: return ShipCaptain.set_captain(self, c, pilot_id))
-
-
-## Server: runs [param change] for the sender's character aboard; on success
-## shows every player aboard the new view, else tells the sender why not.
-func _access_change(change: Callable) -> void:
-	var character := _requesting_character()
-	if character == null:
-		return
-	var why: String = change.call(character)
-	if why:
-		Log.log([character.name, " asks to change access aboard ", name, ": ", why], Log.MessageType.WARNING)
-		tell_player(character, _receive_access_view, ShipCaptain.view(self))
-		return
-	tell_players(_receive_access_view, ShipCaptain.view(self))
-
-
-@rpc("authority", "call_remote", "reliable")
-func _receive_access_view(view: Dictionary) -> void:
-	access_view = view
-	if not multiplayer.is_server():
-		ShipCaptain.apply_view(self, view)  # The server's ownership is the real one.
 
 
 ## Server: notes who did it (DamageLog), then takes it (SpaceObject.take_shot).

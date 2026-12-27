@@ -10,9 +10,9 @@ on these:
 ## What is where
 
 Here: the assembled ships, `Ship.gd` and `SpaceObject` (`space_object.gd`: what every object has; `Ship` adds
-flight), and parts of a ship with no folder of their own yet (`crew.gd`, `comms.gd`: docking and
-escort requests and their answers, `ship_captain.gd`, `ship_sensors.gd`:
-emissions, size and detection maths for fog of war, `network/CLAUDE.md`). The rest of `Ship.gd`'s parts are in
+flight; its header lists its parts), and the parts with no folder of their own yet: `crew.gd` (who is aboard, what
+they ask of the ship and its captain), `comms.gd` (docking and escort requests, and answers), `ship_captain.gd`,
+`ship_sensors.gd` (emissions, size and detection maths for fog of war, `network/CLAUDE.md`). The rest are in
 `ship_systems/`:
 
 - `flight/`: engines, `FlightIntegrator`, thrust, mass and collisions in flight (its `CLAUDE.md`).
@@ -20,7 +20,7 @@ emissions, size and detection maths for fog of war, `network/CLAUDE.md`). The re
   thrust), and give one that can be knocked jets for pitch, yaw and roll.
 - `netcode/`: prediction, snapshots, and which clients a ship exists on (`ship_interest.gd`, `network/CLAUDE.md`).
 - `docks/`: docking and deck control. `hangars/`: stored ships, their upkeep, launch (`ship_launch.gd`: server, a
-  player launching from a carrier, `request_launch`) and sale.
+  player launching from a carrier, `ShipCrew.request_launch`) and sale.
 
 ## Shared textures
 
