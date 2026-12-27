@@ -5,6 +5,11 @@ extends RefCounted
 ## to a point and hold there (fly_to), follow a route (follow), or hands off
 ## (stop). Every NPC character has one; it does nothing until given orders.
 ##
+## It holds the orders, flies the plain routes and brakes to a stop (halt). Each
+## other way of flying is a Manoeuvre of its own (ai/pilot/): StationKeeping, BeamFlight, EscortFlight,
+## VortexEntry, BayDocking. A new order drops the last one's. A fight (engage,
+## GunFight) comes before either, which goes on once it is over.
+##
 ## Newtonian, like the players' ships: it chooses the velocity it wants (toward
 ## the target, no faster than it can still brake from, braking on its reverse
 ## thrusters alone), then points the nose at the velocity change it needs and
@@ -30,7 +35,6 @@ const HOLD_RING_STEP := 100.0
 ## A ship whose turn needs more damping than this (Steering.turn_gains) is slow to turn: a Starfury
 ## has 1, a loaded cargo shuttle 8. It keeps its heading over the last Steering.DOCK_CAREFUL m.
 const SLOW_TURN_DAMPING := 3.0
-
 
 ## The waypoint being flown to (follow).
 var waypoint_index := 0
@@ -74,8 +78,7 @@ func station() -> Vector3:
 
 
 ## Come to a stop as quickly as it can (turned tail-first, braking on its main
-## engines),
-## relative to what "stopped" means where it is, then hold where it stopped:
+## engines), relative to what "stopped" means where it is, then hold where it stopped:
 ## not turn back to where it was, which at hyperspace speeds is tens of km
 ## behind, nor plan a stop on reverse thrust alone, as a route does.
 func halt() -> void:
@@ -199,6 +202,15 @@ func thread_vortex(point: SpaceObject, beside: Ship = null, place := 0) -> void:
 	_start(VortexEntry.new(point, beside, place, lane))
 
 
+## Stop threading the vortex without coasting on into it: hold at its STAGE
+## point, moving with the gate that made it (or, that gone, where
+## [param ship] is). Nothing to do when not threading.
+func stop_threading(ship: Ship) -> void:
+	var entry := _manoeuvre as VortexEntry
+	if entry and ship:
+		entry.hold_outside(self, ship)
+
+
 ## Keep place [param place] (Formation.offset) beside [param leader], a ship under
 ## way: to it at up to CRUISE_SPEED faster than the leader, round the leader if it is
 ## in between, then along with it, nose the way it goes. The leader gone (or in another
@@ -276,6 +288,12 @@ func is_facing(ship: Ship) -> bool:
 ## The way (system space) face wants its nose, or zero for any.
 func nose_way() -> Vector3:
 	return _anchor.frame.basis * _facing
+
+
+## Whether it is turning to the heading to hold at its point now: by the tick, so it ends
+## when the pilot leaves the helm too.
+func is_steady() -> bool:
+	return absi(NetworkTime.tick - _steady_at) <= 1
 
 
 ## Hands off: no orders.
@@ -533,8 +551,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 ## point it holds: its engines' with its nose along it, only its side jets' across it, both
 ## as its nose is now and as face wants it there. Planning with its engines whatever its
 ## heading, a loaded cargo shuttle beside its point circled it for good at 50 m/s: its jets
-## have a tenth of their push (2026-12-24). For a ship that
-## Steering.stops_any_way.
+## have a tenth of their push (2026-12-24). For a ship that Steering.stops_any_way.
 func _brake_along(ship: Ship, way: Vector3, a: Dictionary) -> float:
 	var noses: Array[Vector3] = [-ship.global_basis.z.normalized()]
 	var wanted := nose_way()
@@ -551,18 +568,3 @@ func _brake_along(ship: Ship, way: Vector3, a: Dictionary) -> float:
 		if across > 0.01:
 			least = minf(least, jets / across)
 	return least * Steering.BRAKE_MARGIN
-
-
-## Stop threading the vortex without coasting on into it: hold at its STAGE
-## point, moving with the gate that made it (or, that gone, where
-## [param ship] is). Nothing to do when not threading.
-func stop_threading(ship: Ship) -> void:
-	var entry := _manoeuvre as VortexEntry
-	if entry and ship:
-		entry.hold_outside(self, ship)
-
-
-## Whether it is turning to the heading to hold at its point now: by the tick, so it ends
-## when the pilot leaves the helm too.
-func is_steady() -> bool:
-	return absi(NetworkTime.tick - _steady_at) <= 1

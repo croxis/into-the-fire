@@ -31,7 +31,7 @@ How each class works is in its doc comment; making bays and docks: `documentatio
 - **Players** ask by comms (C: `Ship.request_docking`, `cancel_docking`; answer `_receive_dock_status`; HUD
   `ui/hud/comms_menu.gd`).
 - **AI pilots** ask on a DOCK order and, while queued, hold on rings round the bay's `Approach*` marker, each at its
-  own `DeckControl.hold_slot`, off the way in (`AiPilot.hold_off`; tasks `DockIn`, `HoldOffForClearance`:
+  own `DeckControl.hold_slot`, off the way in (`AiPilot.hold_off`; tasks in `ai/trees/dock.tres`:
   `ai/CLAUDE.md`).
 - **A bay's node is where ships are put when they launch**: keep it in its box, at the opening. The trade station's
   sat at the station's centre, so ships came out inside the hull (`test_trade_station.gd`).

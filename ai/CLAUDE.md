@@ -42,8 +42,9 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 - Fly orders (`trees/fly_orders.tres`): one dynamic branch per order type, so a branch ends the moment the claim
   changes. A PATROL's route is sent once: a fight doesn't restart it.
 - DOCK: `HasDockClearance` only looks; `HoldOffForClearance` asks once a second. Asking renews a clearance, and one
-  never left to lapse would hold the bay for good. `DockIn` renews it once, on the way in. `DockOrder` gives it
-  back however the order ends.
+  never left to lapse would hold the bay for good. The way in is three tasks: `FlyToBay`,
+  `StopAtBay`, then `DockIn`, which renews the clearance once. After a break it starts over from `FlyToBay`.
+  `DockOrder` gives the clearance back however the order ends.
 - For a tick after docking the old character's tree still runs, on a ship queued for deletion: a task that
   changes an order must check that (a cargo run turned back there).
 - The pilot tree: Wait 1 s, then a dynamic selector: clear of the station's bay (`ClearStationBay`, once a launch), fight, else travel, else hyperspace patrol, else reinforce,
@@ -89,6 +90,8 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
 
 `AiPilot` (`Character.ai_pilot`, `InputSource.AI`) is an NPC's helm input: `fly_to`, `follow`, `halt`, `dock`,
 `keep_station`, `hold_off`, `engage`, `escort`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
+Each manoeuvre is a class in `pilot/` with its own state (#86); `AiPilot` keeps the orders, which one it flies, plain
+routes and `halt`. Same-tick reactions (a vortex closing) stay in code, not in trees.
 
 - `_read_input` skips NPCs, which carry the server's peer ID.
 - Measure a ship's accelerations from its engines (`Steering.accelerations`): rated thruster forces don't add up, as many
