@@ -117,9 +117,9 @@ the shown one (owner 2026-12-06):
   (`ShotField._with_its_body`): the shooter saw it relative to the body as it is now.
 - A jump vortex opened by a gate on rails moves with the gate (its `OrbitRails`). A ride into or out of a
   vortex (`EntryRide`, `VortexRide`) counts the server's ticks; the pilot's client reads it at
-  `Ship.ride_tick` (its tick plus the prediction offset), as it reads rails, and `ShipReconciler` judges a
+  `Ship.rides.tick_here` (its tick plus the prediction offset), as it reads rails, and `ShipReconciler` judges a
   ride's states by the server's own tick (`applied_at`). Hazards read a riding ship where it is at the
-  tick's start (`Ship.position_at_tick_start`), not where `_follow_ride` put it for the tick's end.
+  tick's start (`Ship.rides.position_at_tick_start`), not where `ShipRides.follow` put it for the tick's end.
 - Fog-of-war ghosts go with the body the contact moved with: the server names it (`FogOfWar.contact_data`
   "body": its rails body, else a ship's reference body), and the client keeps the ghost at its offset from
   that body, drifting at its last velocity relative to it, placed at `Galaxy.rails_tick`

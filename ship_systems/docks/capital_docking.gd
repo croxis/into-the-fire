@@ -14,7 +14,7 @@ extends SpaceObjectComponent
 ##
 ## Held is frozen, not asleep: Babylon 5 moves 37.6 m a tick and the ship with
 ## it, so its place is set every tick, from the tick, as a vortex ride's is
-## (Ship._hold_on). The server and the pilot's client both work it out from the
+## (Ship.hold_on). The server and the pilot's client both work it out from the
 ## state below, so the pilot sees it at the station with no lag; other clients
 ## draw it from snapshots.
 ##
@@ -290,7 +290,7 @@ func hold(tick: int) -> void:
 	var velocity := at.motion_velocity()
 	if is_leaving():
 		velocity += _way_out(at) * LEAVE_SPEED * clampf((t - _leaving) / LEAVE_EASE_TICKS, 0.0, 1.0)
-	ship._hold_on(frame * _dock_on_station * in_dock(t + 1.0), velocity)
+	ship.hold_on(frame * _dock_on_station * in_dock(t + 1.0), velocity)
 	if server:
 		_serve(tick)
 

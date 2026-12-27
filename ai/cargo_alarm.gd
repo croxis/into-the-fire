@@ -161,7 +161,7 @@ static func waits_aboard(character: Character, galaxy: Galaxy, run: Objective) -
 
 static func _start(character: Character, galaxy: Galaxy, run: Objective, threat: Ship, hit: bool) -> void:
 	var ship := character.current_ship
-	if ship.is_spawning or ship.is_queued_for_deletion() or ship.entry_ride or character.ai_pilot.threading():
+	if ship.is_spawning or ship.is_queued_for_deletion() or ship.rides.entry or character.ai_pilot.threading():
 		return  # On its way through a vortex: nobody follows it there.
 	var now := NetworkTime.tick
 	var since := now

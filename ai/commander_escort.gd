@@ -43,7 +43,7 @@ static func _shuttle_of(galaxy: Galaxy, station: Ship, run: Objective) -> Ship:
 	var craft_id := int(run.params.craft_id)
 	var shuttle := CrewOrders.ship_by_id(galaxy, run.params.system, craft_id) if craft_id else null
 	return shuttle if shuttle and EscortDuty.order_for(galaxy, craft_id) == null \
-			and shuttle.entry_ride == null else null
+			and shuttle.rides.entry == null else null
 
 
 ## Whether [param side] remembers hostiles in [param here], or in the system of the station

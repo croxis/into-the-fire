@@ -36,5 +36,5 @@ func _exit() -> void:
 	var character := get_character()
 	var ship := get_ship()
 	# Not when it threads alone: this task fails every tick then, before the travel tree's turn.
-	if ship and not ship.entry_ride and character.ai_pilot.threading_beside():
+	if ship and not ship.rides.entry and character.ai_pilot.threading_beside():
 		character.ai_pilot.stop_threading(ship)

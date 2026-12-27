@@ -17,7 +17,7 @@ extends RefCounted
 ## to the wall.
 ##
 ## A function of the tick and the ship's state at the mouth: the server and the
-## pilot's client place the ship the same way (Ship._follow_ride), so the
+## pilot's client place the ship the same way (Ship.rides.follow), so the
 ## pilot's prediction has nothing to correct (ShipReconciler.ride_overrides).
 ## The server sends the pilot its ride (Ship._receive_entry_ride), which
 ## replaces the one their client started from its own prediction.

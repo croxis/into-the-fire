@@ -142,7 +142,7 @@ func test_two_fighters_go_to_another_system_and_back_beside_a_shuttle() -> void:
 						nearest = apart
 						nearest_at = "%d s, %s: %s and %s, %.0f and %.0f m/s, riding %s" % [_tick / 60, _zone_of(ships[a]).name,
 								ships[a].name, ships[b].name, ships[a].linear_velocity.length(), ships[b].linear_velocity.length(),
-								ships[a].entry_ride != null]
+								ships[a].rides.entry != null]
 		if ships.size() == 3 and _zone(trader_id) == "hyperspace":
 			out += 1
 			if ships.all(func(s: Ship) -> bool: return s.global_position.distance_to(ships[0].global_position) < 500.0):

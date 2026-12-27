@@ -426,7 +426,7 @@ func test_three_freighters_go_in_by_one_opening_without_touching() -> void:
 	while tick < 60 * 230 and not ids.all(func(id: int) -> bool: return _in_hyperspace(id) != null) and _lost.is_empty():
 		tick = await _run(60, tick, 10)
 		var outside := ships.filter(func(s: Variant) -> bool:
-				return is_instance_valid(s) and not s.is_queued_for_deletion() and s.entry_ride == null)
+				return is_instance_valid(s) and not s.is_queued_for_deletion() and s.rides.entry == null)
 		for i in outside.size():
 			for j in i:
 				nearest = minf(nearest, outside[i].global_position.distance_to(outside[j].global_position))
@@ -469,7 +469,7 @@ func test_a_vortex_about_to_close_unused_is_not_entered() -> void:
 	tick = await _run(60 * 14, tick)
 	assert_eq(_lost, [])
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed unused")
-	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "kept out")
+	assert_true(is_instance_valid(ship) and ship.rides.entry == null, "kept out")
 	assert_gt((_mouth().affine_inverse() * ship.global_position).z, 1000.0)
 
 
@@ -490,7 +490,7 @@ func test_a_vortex_closing_before_it_is_in_leaves_it_outside() -> void:
 	assert_true(drive.close(tick))
 	tick = await _run(60 * 20, tick)
 	assert_eq(_lost, [], "kept out of the collapse")
-	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "not taken in")
+	assert_true(is_instance_valid(ship) and ship.rides.entry == null, "not taken in")
 	assert_lt(ship.global_position.distance_to(NpcTravel.approach_point(gate)), 400.0,
 			"back to the approach point, to ask again once the gate recharges")
 
@@ -518,7 +518,7 @@ func test_a_vortex_closing_just_before_it_is_in_leaves_it_outside() -> void:
 	assert_true(drive.close(tick))
 	tick = await _run(60 * 5, tick)
 	assert_eq(_lost, [], "kept out of the collapse")
-	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "not taken in")
+	assert_true(is_instance_valid(ship) and ship.rides.entry == null, "not taken in")
 
 
 func test_a_gate_destroyed_while_it_goes_in_is_survived() -> void:
@@ -534,7 +534,7 @@ func test_a_gate_destroyed_while_it_goes_in_is_survived() -> void:
 	gate.destroy()
 	tick = await _run(60 * 25, tick)
 	assert_eq(_lost, [], "kept out of the collapse")
-	assert_true(is_instance_valid(ship) and ship.entry_ride == null, "not taken in")
+	assert_true(is_instance_valid(ship) and ship.rides.entry == null, "not taken in")
 	assert_lt(ship.linear_velocity.length(), 20.0, "holding, not coasting on")
 	assert_gt((mouth.affine_inverse() * ship.global_position).z, -300.0, "near where it was")
 

@@ -58,7 +58,7 @@ func server_tick(tick: int) -> void:
 		if ship.is_queued_for_deletion():
 			continue
 		var id := ship.get_instance_id()
-		var here := to_point * ship.position_at_tick_start(tick)
+		var here := to_point * ship.rides.position_at_tick_start(tick)
 		var before: Variant = _last.get(id)
 		seen[id] = here
 		if wall_distance(here) < ship.visual_radius():
@@ -131,7 +131,7 @@ func through_mouth(from: Vector3, to: Vector3) -> bool:
 
 ## Whether a ship that was at world [param from] and is now at world
 ## [param to] has just come in through the mouth of this entry vortex, fully
-## open at [param tick]: it starts riding in then (EntryRide, Ship.check_entry).
+## open at [param tick]: it starts riding in then (EntryRide, Ship.rides.check_entry).
 func crossed_mouth(from: Vector3, to: Vector3, tick: int) -> bool:
 	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
 	if timeline == null or not timeline.is_open(tick) or not _is_entry():
@@ -179,7 +179,7 @@ func _depth(local: Vector3) -> float:
 
 ## Where [param ship] is in the vortex's frame now (frame_at this tick).
 func local_of(ship: Ship) -> Vector3:
-	return frame_at(NetworkTime.tick).affine_inverse() * ship.position_at_tick_start(NetworkTime.tick)
+	return frame_at(NetworkTime.tick).affine_inverse() * ship.rides.position_at_tick_start(NetworkTime.tick)
 
 
 func _destroy(ship: Ship, why: String) -> void:

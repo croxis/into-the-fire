@@ -98,16 +98,16 @@ func test_no_fire_riding_into_a_vortex() -> void:
 	var ride := EntryRide.new()
 	ride.start_tick = 100
 	ride.end_tick = 220
-	ship.start_entry_ride(ride.to_data())
-	assert_true(ship.is_riding())
+	ship.rides.start_entry(ride.to_data())
+	assert_true(ship.rides.is_on())
 	assert_false(_fired_with_trigger(ship, 150))
 
 
 func test_no_fire_riding_out_of_a_vortex_until_its_end() -> void:
 	var ship := _starfury()
 	ship.ride_data = VortexRide.out_of(Transform3D(), Vector2.ZERO, 9500.0, 300.0, 100, 90, 13330.0).to_data()
-	assert_true(ship.is_riding())
+	assert_true(ship.rides.is_on())
 	assert_false(_fired_with_trigger(ship, 150))
-	ship.ride_data = {}  # Over: Ship._follow_ride clears it at the end tick.
-	assert_false(ship.is_riding())
+	ship.ride_data = {}  # Over: Ship.rides.follow clears it at the end tick.
+	assert_false(ship.rides.is_on())
 	assert_true(_fired_with_trigger(ship, 200), "the pilot has it back")

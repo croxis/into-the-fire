@@ -23,7 +23,7 @@ func _generate_name() -> String:
 func _tick(_delta: float) -> Status:
 	var character := get_character()
 	var ship := get_ship()
-	if ship and ship.entry_ride:
+	if ship and ship.rides.entry:
 		return SUCCESS
 	if ship == null:
 		return FAILURE
@@ -57,5 +57,5 @@ func _tick(_delta: float) -> Status:
 func _exit() -> void:
 	var character := get_character()
 	var ship := get_ship()
-	if ship and not ship.entry_ride:
+	if ship and not ship.rides.entry:
 		character.ai_pilot.stop_threading(ship)

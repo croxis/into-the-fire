@@ -12,4 +12,4 @@ func _generate_name() -> String:
 
 func _tick(_delta: float) -> Status:
 	var ship := get_ship()
-	return RUNNING if ship and ship.entry_ride else FAILURE
+	return RUNNING if ship and ship.rides.entry else FAILURE

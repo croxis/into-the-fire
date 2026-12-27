@@ -2,7 +2,7 @@ extends GutTest
 ## Rides into and out of a vortex (EntryRide, VortexRide) count the server's
 ## ticks. The pilot's client runs its own ship k ticks ahead of them (the server
 ## applies its input for tick T at its tick T + k, PredictionClock), so there a
-## ride is at T + k (Ship.ride_tick), as rails are. Read at T, the pilot's
+## ride is at T + k (Ship.rides.tick_here), as rails are. Read at T, the pilot's
 ## ride was k ticks behind the server's: a lag run (2026-12-07, k = 6) slid the
 ## ship 149 m onto the server's entry ride through Ran's moving gate, and
 ## corrected it 24-29 m as the ride out of hyperspace's blue exit ended.
@@ -32,20 +32,20 @@ func _pilots_ship() -> Ship:
 
 func test_the_pilots_client_reads_rides_k_ticks_on() -> void:
 	var ship := _pilots_ship()
-	assert_eq(ship.ride_tick(100), 100 + K)
+	assert_eq(ship.rides.tick_here(100), 100 + K)
 
 
 func test_off_the_pilots_client_rides_are_read_at_the_tick() -> void:
 	var ship := _pilots_ship()
 	ship.prediction_forced = false
-	assert_eq(ship.ride_tick(100), 100)
+	assert_eq(ship.rides.tick_here(100), 100)
 
 
 func test_the_pilot_rides_out_where_the_server_has_the_ship() -> void:
 	var ship := _pilots_ship()
 	var ride := VortexRide.out_of(frame, Vector2(150, -80), 9500.0, 300.0, 1000, 90, LENGTH)
 	ship.ride_data = ride.to_data()
-	ship._follow_ride(1020 - K)  # Our tick 1014 is the server's 1020: placed for its 1021.
+	ship.rides.follow(1020 - K)  # Our tick 1014 is the server's 1020: placed for its 1021.
 	assert_almost_eq(ship.global_position, ride.transform_at(1021).origin, Vector3.ONE * 1e-6)
 
 
@@ -74,10 +74,10 @@ func test_a_ride_the_pilot_starts_is_numbered_by_the_servers_ticks() -> void:
 	system.add_object(point)
 	var hazard: VortexHazard = point.get_component(VortexHazard)
 	var at := Transform3D(Basis(), Vector3(0, 0, -50))
-	var data := ship.begin_entry_ride(hazard, at, Vector3(0, 0, -300), 500)
+	var data := ship.rides.begin_entry(hazard, at, Vector3(0, 0, -300), 500)
 	assert_eq(data.start_tick, 500 + K, "our tick 500 is the server's 506")
-	ship._follow_ride(500)
-	assert_almost_eq(ship.global_position, ship.entry_ride.transform_at(500 + K + 1).origin, Vector3.ONE * 1e-6,
+	ship.rides.follow(500)
+	assert_almost_eq(ship.global_position, ship.rides.entry.transform_at(500 + K + 1).origin, Vector3.ONE * 1e-6,
 			"and it rides on from there")
 
 

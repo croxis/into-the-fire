@@ -53,7 +53,7 @@ func _process(_delta: float) -> void:
 	var own := me.current_ship if me else null
 	var tick := NetworkTime.tick + NetworkTime.tick_factor
 	if own:
-		tick += own.ride_tick(NetworkTime.tick) - NetworkTime.tick  # Rides count the server's ticks.
+		tick += own.rides.tick_here(NetworkTime.tick) - NetworkTime.tick  # Rides count the server's ticks.
 	if own and not on_own_clock(own):
 		tick = Galaxy.shown_tick(own)  # A passenger: where this client draws the ship.
 	var a := update(tick, own, Time.get_ticks_usec() / 1e6)
@@ -78,7 +78,7 @@ func update(tick: float, ship: Ship, now: float) -> float:
 	if _white_since < 0.0 and _rising != 0 and (ship == null or ship.get_instance_id() != _rising):
 		# It went before the flash was full: to hyperspace (the host moves it at
 		# once), or destroyed. Its next ship tells which.
-		if ship and ship.ride and ship.is_riding():
+		if ship and ship.rides.exit and ship.rides.is_on():
 			_pending_since = -1.0
 			_go_white(_rising, now)
 		elif ship == null and (_pending_since < 0.0 or now - _pending_since < PENDING_SECONDS):
@@ -91,7 +91,7 @@ func update(tick: float, ship: Ship, now: float) -> float:
 			_pending_since = -1.0
 			return 0.0
 	if _white_since >= 0.0 and _fade_from < 0.0:
-		var arrived := ship != null and ship.get_instance_id() != _ridden and ship.entry_ride == null
+		var arrived := ship != null and ship.get_instance_id() != _ridden and ship.rides.entry == null
 		if arrived:
 			_fade_from = now
 		elif now - _white_since >= HOLD_CAP_SECONDS:
@@ -105,7 +105,7 @@ func update(tick: float, ship: Ship, now: float) -> float:
 		_white_since = -1.0
 		_fade_from = -1.0
 		return 0.0
-	var entry := ship.entry_ride if ship else null
+	var entry := ship.rides.entry if ship else null
 	if entry == null or _key(ship) == _spent:
 		_rising = 0
 		return 0.0
@@ -126,4 +126,4 @@ func _go_white(ship_id: int, now: float) -> void:
 
 
 func _key(ship: Ship) -> String:
-	return "%d:%d" % [ship.get_instance_id(), ship.entry_ride.start_tick if ship.entry_ride else -1]
+	return "%d:%d" % [ship.get_instance_id(), ship.rides.entry.start_tick if ship.rides.entry else -1]

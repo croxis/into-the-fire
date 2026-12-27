@@ -47,7 +47,7 @@ var stopped_by: Variant = null
 ## before, state after, the next tick) and returns something to stop there, or
 ## null: the replay then ends early with that state, and stopped_tick and
 ## stopped_by say where and why (a ship crossing an entry vortex's mouth,
-## which takes it from that tick on: Ship.entry_crossed).
+## which takes it from that tick on: Ship.rides.entry_crossed).
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		flight: FlightIntegrator, dt: float, thrust_for: Callable,
 		outside_for := Callable(), stop_when := Callable()) -> FlightIntegrator.FlightState:

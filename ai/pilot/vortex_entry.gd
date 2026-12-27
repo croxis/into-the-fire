@@ -133,7 +133,7 @@ func steer(ship: Ship) -> Array[Vector3]:
 ## taken in.
 func _going_in_first(ship: Ship) -> Ship:
 	var lead: Ship = _beside.get_ref() if _beside else null
-	if lead == null or lead.is_queued_for_deletion() or lead.entry_ride \
+	if lead == null or lead.is_queued_for_deletion() or lead.rides.entry \
 			or System.find_for(lead) != System.find_for(ship):
 		return null
 	return lead

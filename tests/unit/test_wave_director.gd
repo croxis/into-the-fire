@@ -77,7 +77,7 @@ func test_the_first_wave_comes_out_of_the_gates_exit() -> void:
 	var side := galaxy.factions.find_by_name("Raiders")
 	for ship in raiders:
 		assert_eq(ship.faction, side, ship.name)
-		assert_not_null(ship.ride, ship.name + " rides out of the vortex")
+		assert_not_null(ship.rides.exit, ship.name + " rides out of the vortex")
 		assert_lt(ship.global_position.distance_to(point.global_position), 12000.0, ship.name + " in it")
 		var pilot := ship.get_node("Consoles/Cockpit").occupant as Character
 		assert_not_null(pilot, ship.name + " has a pilot")

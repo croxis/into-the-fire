@@ -172,7 +172,7 @@ func _jump_run() -> void:
 	var rails := gate.get_component(OrbitRails) as OrbitRails
 	var last_log := 0
 	var pressed := PackedStringArray()
-	while is_inside_tree() and is_instance_valid(ship) and is_instance_valid(gate) and not ship.entry_ride \
+	while is_inside_tree() and is_instance_valid(ship) and is_instance_valid(gate) and not ship.rides.entry \
 			and System.find_for(ship) == System.find_for(gate):
 		var relative := ship.linear_velocity - (rails.velocity() if rails else Vector3.ZERO)
 		var mouth := mouth_node.global_transform
@@ -193,8 +193,8 @@ func _jump_run() -> void:
 		await get_tree().physics_frame
 	for a in pressed:
 		Input.action_release(a)
-	if is_instance_valid(ship) and ship.entry_ride:
-		Log.log(["Test player crossed the mouth at tick ", ship.entry_ride.start_tick], Log.MessageType.INFO)
+	if is_instance_valid(ship) and ship.rides.entry:
+		Log.log(["Test player crossed the mouth at tick ", ship.rides.entry.start_tick], Log.MessageType.INFO)
 	# Into hyperspace: the ship comes out of the blue exit as a new node there.
 	var start := Time.get_ticks_msec()
 	while is_inside_tree() and Time.get_ticks_msec() - start < 20000:
@@ -203,7 +203,7 @@ func _jump_run() -> void:
 		var now: Ship = character.current_ship if character else null
 		var zone := System.find_for(now) if now else null
 		if now and zone and zone == galaxy.zones.hyperspace():
-			Log.log(["Test player in ", zone.name, ", riding out: ", now.ride != null], Log.MessageType.INFO)
+			Log.log(["Test player in ", zone.name, ", riding out: ", now.rides.exit != null], Log.MessageType.INFO)
 			_cross_hyperspace(now)
 			return
 		await get_tree().create_timer(0.25).timeout
@@ -224,7 +224,7 @@ func _cross_hyperspace(ship: Ship) -> void:
 		await get_tree().physics_frame
 	var last_log := 0
 	var pressed := PackedStringArray()
-	while is_inside_tree() and is_instance_valid(ship) and not ship.entry_ride:
+	while is_inside_tree() and is_instance_valid(ship) and not ship.rides.entry:
 		var want := JumpRunPilot.crossing_velocity(ship.global_position, target)
 		var actions := JumpRunPilot.actions_for(
 				JumpRunPilot.thrust_toward(ship.global_transform, ship.linear_velocity, want))

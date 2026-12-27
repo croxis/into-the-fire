@@ -87,7 +87,7 @@ func test_a_ship_arriving_faster_comes_in_at_the_limit() -> void:
 	var ship := _ship(normal, Vector3(0, 0, -6000))
 	entrance.enter(ship, 1)
 	var moved := hyperspace.get_ships()[0]
-	assert_almost_eq(moved.ride.exit_velocity().length(), LIMIT, 0.001)
+	assert_almost_eq(moved.rides.exit.exit_velocity().length(), LIMIT, 0.001)
 
 
 func test_arriving_without_a_pair_too() -> void:
@@ -108,7 +108,7 @@ func _speed_out_of_hyperspace(speed: float) -> float:
 	var entrance := entry.get_component(JumpEntrance) as JumpEntrance
 	entrance.pair_with(exit)
 	entrance.enter(_ship(hyperspace, Vector3(0, 0, -speed)), 1)
-	return normal.get_ships()[0].ride.exit_velocity().length()
+	return normal.get_ships()[0].rides.exit.exit_velocity().length()
 
 
 func test_a_ship_leaving_hyperspace_comes_out_at_1_km_s_at_most() -> void:

@@ -136,7 +136,7 @@ static func docked_at(galaxy: Galaxy, order: Objective) -> Ship:
 static func system_to_reach(galaxy: Galaxy, order: Objective, ship: Ship) -> System:
 	var charge := charge_of(galaxy, order)
 	var at: Ship = charge if charge else docked_at(galaxy, order)
-	if at == null or (charge and charge.entry_ride):
+	if at == null or (charge and charge.rides.entry):
 		return null
 	var there := System.find_for(at)
 	return there if there != System.find_for(ship) else null
@@ -167,7 +167,7 @@ static func vortex_of(charge: Ship) -> SpaceObject:
 			continue
 		var frame := hazard.object.global_transform.orthonormalized()
 		var local := frame.affine_inverse() * charge.global_position
-		if charge.entry_ride:
+		if charge.rides.entry:
 			if hazard.is_inside(local):
 				return hazard.object
 			continue

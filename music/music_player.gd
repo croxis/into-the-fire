@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 	var me := galaxy.zones.player_character(LocalGameManager.player_id)
 	var ship := me.current_ship if me else null
 	if ship:
-		observe(true, System.find_for(ship) == galaxy.zones.hyperspace(), ship.entry_ride != null, _since_check)
+		observe(true, System.find_for(ship) == galaxy.zones.hyperspace(), ship.rides.entry != null, _since_check)
 	else:
 		observe(false, false, false, _since_check)
 	_since_check = 0.0

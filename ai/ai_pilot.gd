@@ -181,7 +181,7 @@ func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 ## Fly into the open vortex of jump point [param point] through its mouth,
 ## clear of its wall and rim (owner, 2026-12-05: NPCs too must avoid the
 ## walls): lined up on its axis first, then straight in; crossing the mouth
-## starts the ship's entry ride (Ship.check_entry), which takes over. Each tick
+## starts the ship's entry ride (Ship.rides.check_entry), which takes over. Each tick
 ## VortexApproach.predict checks the way it is going: a wall, or a crossing
 ## outside the safe window, and it stops going in (brakes back toward VortexEntry.STAGE)
 ## and lines up again. It waits outside while the vortex is not fully open; if

@@ -677,7 +677,7 @@ func test_a_ride_out_ending_while_settling_is_predicted_from_its_end() -> void:
 
 
 func test_a_ride_while_settling_is_not_held() -> void:
-	# A ride places the ship itself (Ship._follow_ride): the hold mustn't.
+	# A ride places the ship itself (Ship.rides.follow): the hold mustn't.
 	var ship := _settling_starfury()
 	await Ticks.run(3)
 	ship.reconciler.reconcile(_state_at(Vector3(3, 0, 0), Vector3(0, 0, -30)), 1, 2, false, 7)

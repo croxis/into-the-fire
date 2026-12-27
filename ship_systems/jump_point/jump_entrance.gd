@@ -57,7 +57,7 @@ func exit_point() -> SpaceObject:
 ## Server: [param ship] passed the transition (VortexHazard) at [param tick].
 func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	Log.log(["Ship ", ship.name, " went through ", object.name if object else "?"], Log.MessageType.INFO)
-	var at := ship.position_at_tick_start(tick)
+	var at := ship.rides.position_at_tick_start(tick)
 	for peer in watchers():
 		_flash.rpc_id(peer, at)
 	if DisplayServer.get_name() != "headless":
@@ -76,7 +76,7 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 		return
 	if exit == null or System.find_for(exit) != to:
 		# Riding in, its nose is along the axis: on that way at its mouth speed.
-		var velocity := -ship.global_basis.z * exit_speed(ship) if ship.entry_ride \
+		var velocity := -ship.global_basis.z * exit_speed(ship) if ship.rides.entry \
 				else ship.linear_velocity - ship.reference_velocity()
 		if to.speed_limit > 0.0:
 			velocity = velocity.limit_length(to.speed_limit)
@@ -117,10 +117,10 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 static func exit_speed(ship: Ship) -> float:
 	# Riding into a vortex that moves (a gate's on rails, owner 2026-12-07):
 	# its speed relative to the vortex as it crossed the mouth.
-	if ship.entry_ride and ship.entry_ride.drift != Vector3.ZERO:
-		return minf(ship.entry_ride.entry_speed(),
+	if ship.rides.entry and ship.rides.entry.drift != Vector3.ZERO:
+		return minf(ship.rides.entry.entry_speed(),
 				ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 20000.0))
-	var velocity := ship.entry_ride.start_velocity if ship.entry_ride else ship.motion_velocity()
+	var velocity := ship.rides.entry.start_velocity if ship.rides.entry else ship.motion_velocity()
 	var speed := (velocity - ship.reference_velocity()).length()
 	return minf(speed, ProjectSettings.get_setting("physics/jolt_physics_3d/limits/max_linear_velocity", 20000.0))
 

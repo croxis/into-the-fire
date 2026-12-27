@@ -189,12 +189,12 @@ func _starfury(local: Vector3, velocity: Vector3) -> Ship:
 func test_crossing_the_mouth_takes_its_control() -> void:
 	var ship := _starfury(Vector3(100, 0, 3), Vector3(0, 0, -400))  # 3 m out, 6.7 m a tick in.
 	await Ticks.run(2, open_at + 1)
-	assert_not_null(ship.entry_ride, "riding in")
-	if ship.entry_ride == null:
+	assert_not_null(ship.rides.entry, "riding in")
+	if ship.rides.entry == null:
 		return
 	assert_true(ship.freeze, "held on its path: thrust doesn't move it")
 	assert_eq(ship.linear_velocity, Vector3.ZERO, "none on the held body (a conveyor belt in Jolt)")
-	var ride := ship.entry_ride
+	var ride := ship.rides.entry
 	assert_almost_eq(ship.global_position, ride.transform_at(open_at + 3).origin, Vector3.ONE * 0.01, "on the path")
 	assert_almost_eq(ship.motion_velocity(), ride.velocity_at(open_at + 3), Vector3.ONE * 1e-3, "for snapshots")
 	assert_almost_eq(ride.entry_speed(), 400.0, 15.0, "(plus the pull's first tick)")
@@ -203,20 +203,20 @@ func test_crossing_the_mouth_takes_its_control() -> void:
 func test_no_ride_before_it_is_fully_open() -> void:
 	var ship := _starfury(Vector3(100, 0, 3), Vector3(0, 0, -400))
 	await Ticks.run(2, 1)
-	assert_null(ship.entry_ride)
+	assert_null(ship.rides.entry)
 
 
 func test_a_blue_exit_takes_no_one_in() -> void:
 	(point.get_component(JumpVortex) as JumpVortex).direction = JumpVortex.Direction.EXIT
 	var ship := _starfury(Vector3(100, 0, 3), Vector3(0, 0, -400))
 	await Ticks.run(2, open_at + 1)
-	assert_null(ship.entry_ride)
+	assert_null(ship.rides.entry)
 
 
 func test_a_ship_outside_the_mouth_is_not_taken() -> void:
 	var ship := _starfury(Vector3(3000, 0, 3), Vector3(0, 0, -400))
 	await Ticks.run(2, open_at + 1)
-	assert_null(ship.entry_ride)
+	assert_null(ship.rides.entry)
 
 
 # --- The pilot's client -------------------------------------------------------
@@ -225,7 +225,7 @@ func test_a_ship_outside_the_mouth_is_not_taken() -> void:
 func _riding() -> Ship:
 	var ship := _starfury(Vector3(0, 0, -5), Vector3(0, 0, -400))
 	ship.prediction_forced = true
-	ship.start_entry_ride(_ride(Vector3(0, 0, -5), Vector3(0, 0, -400)).to_data())
+	ship.rides.start_entry(_ride(Vector3(0, 0, -5), Vector3(0, 0, -400)).to_data())
 	return ship
 
 
@@ -251,7 +251,7 @@ func test_a_ride_the_server_never_started_is_dropped() -> void:
 			"a tick or two late is normal: the server may cross a tick after us")
 	assert_true(ship.reconciler.ride_overrides(server, 1000 + ShipReconciler.ENTRY_SLACK_TICKS, 1020,
 			false).is_empty(), "replayed as usual")
-	assert_null(ship.entry_ride, "dropped")
+	assert_null(ship.rides.entry, "dropped")
 	assert_false(ship.freeze)
 
 
@@ -259,7 +259,7 @@ func test_the_servers_ride_replaces_ours() -> void:
 	var ship := _riding()
 	var server_ride := _ride(Vector3(0.5, 0, -5), Vector3(0, 0, -401))
 	ship._receive_entry_ride(server_ride.to_data())
-	assert_eq(ship.entry_ride.transform_at(1050), server_ride.transform_at(1050))
+	assert_eq(ship.rides.entry.transform_at(1050), server_ride.transform_at(1050))
 	var server := FlightIntegrator.FlightState.new()
 	assert_eq(ship.reconciler.ride_overrides(server, 1000 + ShipReconciler.ENTRY_SLACK_TICKS + 5, 1020,
 			false).size(), 1, "the server said so: never dropped")
@@ -278,8 +278,8 @@ func test_its_speed_at_the_mouth_is_its_speed_out_of_the_blue_exit() -> void:
 	var entrance: JumpEntrance = point.get_component(JumpEntrance)
 	entrance.pair_with(exit)
 	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -400))
-	ship.start_entry_ride(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
-	ship.place(ship.entry_ride.transform_at(ship.entry_ride.end_tick))
+	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
+	ship.place(ship.rides.entry.transform_at(ship.rides.entry.end_tick))
 	entrance.enter(ship, 1000 + TICKS)
 	var arrived := hyperspace.get_ships()
 	assert_eq(arrived.size(), 1)
@@ -294,8 +294,8 @@ func test_with_no_blue_pair_it_arrives_at_its_mouth_speed() -> void:
 	var hyperspace: System = Content.instantiate(Zones.HYPERSPACE)
 	galaxy.zones.add_system(hyperspace)
 	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -400))
-	ship.start_entry_ride(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
-	ship.place(ship.entry_ride.transform_at(ship.entry_ride.end_tick))
+	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
+	ship.place(ship.rides.entry.transform_at(ship.rides.entry.end_tick))
 	(point.get_component(JumpEntrance) as JumpEntrance).enter(ship, 1000 + TICKS)
 	var arrived := hyperspace.get_ships()
 	assert_eq(arrived.size(), 1)
@@ -307,7 +307,7 @@ func test_a_ride_hyperspace_never_takes_ends_its_ship() -> void:
 	# Held at its end with no control: if nothing takes it (no entrance, say),
 	# the server doesn't leave it there for good.
 	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -400))
-	ship.start_entry_ride(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
+	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
 	hazard.transition_depth = 12000.0  # Its end no longer reaches the transition.
 	await Ticks.run(3, 1000 + TICKS + EntryRide.LOST_TICKS)
 	assert_true(not is_instance_valid(ship) or ship.is_queued_for_deletion(), "lost in the vortex")
@@ -332,14 +332,14 @@ func test_a_replay_that_crosses_the_mouth_starts_the_ride_there() -> void:
 	ship.prediction_forced = true
 	var ack := open_at + 10
 	ship.reconciler.reconcile(_server_state(Vector3(100, 0, 3), Vector3(0, 0, -400)), ack, ack + 5)
-	assert_not_null(ship.entry_ride, "riding in")
-	if ship.entry_ride == null:
+	assert_not_null(ship.rides.entry, "riding in")
+	if ship.rides.entry == null:
 		return
-	assert_eq(ship.entry_ride.start_tick, ack + 2, "crossed while stepping tick ack + 1, found at the next")
-	assert_lt(-_local(ship.entry_ride.start.origin).z, 10.0, "just in")
-	assert_gt(-_local(ship.entry_ride.start.origin).z, 0.0)
+	assert_eq(ship.rides.entry.start_tick, ack + 2, "crossed while stepping tick ack + 1, found at the next")
+	assert_lt(-_local(ship.rides.entry.start.origin).z, 10.0, "just in")
+	assert_gt(-_local(ship.rides.entry.start.origin).z, 0.0)
 	assert_true(ship.freeze, "held on it")
-	assert_false(ship.entry_ride_confirmed, "ours until the server's comes")
+	assert_false(ship.rides.entry_confirmed, "ours until the server's comes")
 
 
 func test_a_late_server_crossing_keeps_the_pilot_riding() -> void:
@@ -347,12 +347,12 @@ func test_a_late_server_crossing_keeps_the_pilot_riding() -> void:
 	# crosses later. When its states show it still flying, we drop our ride and
 	# replay: the replay crosses again, so we ride on with no snap back.
 	var ship := _riding()
-	var start := ship.entry_ride.start_tick
+	var start := ship.rides.entry.start_tick
 	var ack := start + ShipReconciler.ENTRY_SLACK_TICKS
 	ship.reconciler.reconcile(_server_state(Vector3(0, 0, 12), Vector3(0, 0, -400)), ack, ack + 4)
-	assert_not_null(ship.entry_ride, "riding again")
-	if ship.entry_ride:
-		assert_eq(ship.entry_ride.start_tick, ack + 3, "where the server's ship crosses (12 m at 6.7 m a tick, plus the pull)")
+	assert_not_null(ship.rides.entry, "riding again")
+	if ship.rides.entry:
+		assert_eq(ship.rides.entry.start_tick, ack + 3, "where the server's ship crosses (12 m at 6.7 m a tick, plus the pull)")
 
 
 func test_the_servers_ride_eases_in() -> void:
@@ -360,7 +360,7 @@ func test_the_servers_ride_eases_in() -> void:
 	# no jump, it eases over to it within about 100 ms.
 	var ship := _riding()
 	var tick := 1010
-	ship.place(ship.entry_ride.transform_at(tick))
+	ship.place(ship.rides.entry.transform_at(tick))
 	var shown := ship.global_position
 	var server_ride := _ride(Vector3(0.5, 0, -5), Vector3(0, 0, -401))
 	var was: int = NetworkTime._tick
@@ -368,11 +368,11 @@ func test_the_servers_ride_eases_in() -> void:
 	ship._receive_entry_ride(server_ride.to_data())
 	NetworkTime._tick = was
 	assert_almost_eq(ship.global_position, shown, Vector3.ONE * 1e-6, "no jump when it arrives")
-	ship._follow_ride(tick)
+	ship.rides.follow(tick)
 	var gap := ship.global_position.distance_to(server_ride.transform_at(tick + 1).origin)
 	assert_gt(gap, 0.05, "still easing")
 	for t in range(tick + 1, tick + 20):
-		ship._follow_ride(t)
+		ship.rides.follow(t)
 	assert_almost_eq(ship.global_position, server_ride.transform_at(tick + 20).origin, Vector3.ONE * 1e-3, "on it")
 
 
@@ -382,11 +382,11 @@ func test_players_aboard_get_the_ride_too() -> void:
 	var ship := _starfury(Vector3(0, 0, -5), Vector3(0, 0, -400))
 	var ride := _ride(Vector3(0, 0, -5), Vector3(0, 0, -400))
 	ship._receive_entry_ride(ride.to_data())
-	assert_not_null(ship.entry_ride)
-	assert_true(ship.is_riding(), "no one aboard fires")
+	assert_not_null(ship.rides.entry)
+	assert_true(ship.rides.is_on(), "no one aboard fires")
 	ship.prediction_forced = true  # They took the helm.
 	for t in range(1040, 1080):
-		ship._follow_ride(t)
+		ship.rides.follow(t)
 	assert_almost_eq(ship.global_position, ride.transform_at(1080).origin, Vector3.ONE * 1e-2,
 			"on the ride (eased over from where it was drawn)")
 	var server := FlightIntegrator.FlightState.new()
@@ -402,11 +402,11 @@ func test_taking_the_helm_partway_eases_onto_the_ride() -> void:
 	ship.place(ride.transform_at(1037))  # Drawn 3 ticks behind.
 	var shown := ship.global_position
 	ship.prediction_forced = true
-	ship._follow_ride(1040)
+	ship.rides.follow(1040)
 	assert_lt(ship.global_position.distance_to(shown), ship.global_position.distance_to(
 			ride.transform_at(1041).origin), "nearer where it was drawn than the ride, at first")
 	for t in range(1041, 1070):
-		ship._follow_ride(t)
+		ship.rides.follow(t)
 	assert_almost_eq(ship.global_position, ride.transform_at(1070).origin, Vector3.ONE * 1e-2,
 			"on it within half a second")
 
@@ -416,7 +416,7 @@ func test_a_ship_crossing_by_itself_is_on_its_ride_at_once() -> void:
 	# nothing to ease.
 	var ship := _starfury(Vector3(100, 0, 3), Vector3(0, 0, -400))
 	await Ticks.run(2, open_at + 1)
-	var ride := ship.entry_ride
+	var ride := ship.rides.entry
 	assert_not_null(ride)
 	if ride:
 		assert_almost_eq(ship.global_position, ride.transform_at(open_at + 3).origin, Vector3.ONE * 1e-6)

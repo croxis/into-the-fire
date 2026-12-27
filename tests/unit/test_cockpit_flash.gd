@@ -26,7 +26,7 @@ func _riding(start_tick: int) -> Ship:
 	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
 	system.add_ship(ship)
 	var hazard: VortexHazard = point.get_component(VortexHazard)
-	ship.start_entry_ride(EntryRide.into(hazard, Transform3D(Basis(), Vector3(0, 0, -5)), Vector3(0, 0, -400),
+	ship.rides.start_entry(EntryRide.into(hazard, Transform3D(Basis(), Vector3(0, 0, -5)), Vector3(0, 0, -400),
 			10.0, start_tick, 120, 30).to_data())
 	return ship
 

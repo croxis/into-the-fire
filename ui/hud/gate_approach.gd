@@ -51,7 +51,7 @@ func _draw() -> void:
 	var own := VortexCue.flown_by(_galaxy.zones.player_character(LocalGameManager.player_id))
 	var target := _galaxy.hud.targets.target()
 	var mouth_node := mouth_of(target)
-	if own == null or own.entry_ride or mouth_node == null or not may_enter(target) \
+	if own == null or own.rides.entry or mouth_node == null or not may_enter(target) \
 			or System.find_for(target) != System.find_for(own):
 		return
 	var mouth := mouth_node.global_transform.orthonormalized()

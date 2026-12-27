@@ -32,14 +32,14 @@ weapons: `weapons/`; engines and ship motion: `flight/`. Docking and deck contro
 - `VortexHazard` (server, each tick, only while fully open): cone maths, ships as spheres of `visual_radius`.
   Touching the wall (rim, sides, back) or crossing it between ticks destroys; in only through the mouth;
   `occupants()`. Crossing an entry's mouth starts an `EntryRide` (slice 1c, owner 2026-12-05; found live
-  by `Ship.check_entry` and in replays, server and pilot alike): no control, 2 s, place kept in the
+  by `Ship.rides.check_entry` and in replays, server and pilot alike): no control, 2 s, place kept in the
   narrowing cone (parallel in the tunnel), drift eased out over 0.5 s, nose along the axis. All players
   aboard get the server's (`_receive_entry_ride`); the pilot eases onto it. `CockpitFlash`: white from the
   client's transition until the new ship arrives (cap 2 s, fade 0.5 s).
   At `transition_depth` (9.5 km) `JumpEntrance.enter` moves the ship to hyperspace
   (`ZoneTransfer`, `zones/CLAUDE.md`) on a `VortexRide` out of the blue pair: transition depth to mouth,
   in its cone lane, facing out, 1.5 s, slowing to its speed at the yellow mouth; frozen and placed each tick
-  (`Ship._follow_ride`; its velocity only in snapshots, `motion_velocity`: a frozen body's velocity is a
+  (`Ship.rides.follow`; its velocity only in snapshots, `motion_velocity`: a frozen body's velocity is a
   conveyor belt in Jolt). `Ship.ride_data` is spawn data, so the pilot's client rides it too and
   `ShipReconciler.ride_overrides` keeps the server's frozen states off it; control returns at `end_tick` on
   both. No pair, or no hyperspace: arrives where it was, or is destroyed. While it collapses (closing, by its

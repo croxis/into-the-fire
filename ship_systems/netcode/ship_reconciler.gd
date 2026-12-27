@@ -122,7 +122,7 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 	if riding.size() == 1:
 		prediction.confirm(ack)
 		_held = null
-		return  # Our own ride drives it (Ship._follow_ride).
+		return  # Our own ride drives it (Ship.rides.follow).
 	if riding.size() == 2:
 		server = riding[0]
 		ack = riding[1]
@@ -166,9 +166,9 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		# The replay came in through an entry vortex's mouth, as the server's
 		# ship will (or did): ride in from there, as it does (slice 1c).
 		var shown := ship.global_position
-		ship.begin_entry_ride(prediction.stopped_by, now.transform, now.linear_velocity,
+		ship.rides.begin_entry(prediction.stopped_by, now.transform, now.linear_velocity,
 				prediction.stopped_tick)
-		ship.ease_onto_entry_ride(last_tick + 1, shown)
+		ship.rides.ease_onto_entry(last_tick + 1, shown)
 		return
 	ship.place(smoother.apply(ship.global_transform, now.transform))
 	var error := smoother.last_correction
@@ -216,7 +216,7 @@ func hold_tick(tick: int) -> void:
 		_held_tick = _spawn_tick
 		_ship.freeze = true
 	_spawn = null
-	var placed_elsewhere := _ship.ride != null or _ship.entry_ride != null or _ship.held_by_local_arm
+	var placed_elsewhere := _ship.rides.exit != null or _ship.rides.entry != null or _ship.held_by_local_arm
 	if placed_elsewhere and _held_from_spawn:
 		_held = null
 	if _held == null or not settling or placed_elsewhere:
@@ -261,37 +261,37 @@ func _clock() -> PredictionClock:
 ## the entry vortex whose mouth it came in through, or null.
 func _entry_crossing(before: FlightIntegrator.FlightState, after: FlightIntegrator.FlightState,
 		tick: int) -> Variant:
-	return _ship.entry_crossed(before.transform.origin, after.transform.origin, tick)
+	return _ship.rides.entry_crossed(before.transform.origin, after.transform.origin, tick)
 
 
 ## The pilot's client, for a server state [param server] after input
 ## [param ack] (at its tick [param applied_at], -1: unknown) while we have run
 ## to [param last_tick]: what the ship's ride out
-## of an exit vortex (Ship.ride) changes. The ride is a function of the tick,
+## of an exit vortex (Ship.rides.exit) changes. The ride is a function of the tick,
 ## so we follow it ourselves and the server's (frozen, older) states on it
 ## don't move the ship. Returns [] when it changes nothing (no ride, or the
 ## state is from after it); [null] while our ride still drives the ship (keep
 ## it); [state, ack] when it ended since that state: replay from the ride's end
 ## instead, as if the server had acked its last tick. Rides count the
-## server's ticks and our ticks run k ahead of them (Ship.ride_tick,
+## server's ticks and our ticks run k ahead of them (Ship.rides.tick_here,
 ## PredictionClock): the server's state after our input N is from its tick
 ## N + k, and our ride ends at our tick end_tick - k. While k is still
 ## settling, the replay is a tick or so off: one small correction.
-## Riding into an entry vortex (Ship.entry_ride, slice 1c) it is always [null]:
+## Riding into an entry vortex (Ship.rides.entry, slice 1c) it is always [null]:
 ## that ride never gives the ship back. Unless it is only our prediction's and
 ## a state [param frozen] false from ENTRY_SLACK_TICKS after its start shows
 ## the server's ship still flying: then the ride is dropped and it is [].
 func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		frozen := false, applied_at := -1) -> Array:
 	# The server's tick of that state: as it said, or as our clock has it.
-	var served := applied_at if applied_at >= 0 else _ship.ride_tick(ack)
-	var entry := _ship.entry_ride
+	var served := applied_at if applied_at >= 0 else _ship.rides.tick_here(ack)
+	var entry := _ship.rides.entry
 	if entry:
-		if _ship.entry_ride_confirmed or frozen or served < entry.start_tick + ENTRY_SLACK_TICKS:
+		if _ship.rides.entry_confirmed or frozen or served < entry.start_tick + ENTRY_SLACK_TICKS:
 			return [null]
-		_ship.cancel_entry_ride()
+		_ship.rides.cancel_entry()
 		return []
-	var ride := _ship.ride
+	var ride := _ship.rides.exit
 	if ride == null:
 		return []
 	# A state from the server's end tick on is from after the ride. One from
@@ -302,7 +302,7 @@ func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: i
 	# end is a new hold (a launch arm), the server's.
 	if served + 1 > ride.end_tick and (applied_at >= 0 or not frozen):
 		return []
-	var shift := _ship.ride_tick(last_tick) - last_tick
+	var shift := _ship.rides.tick_here(last_tick) - last_tick
 	if last_tick + shift + 1 < ride.end_tick:
 		return [null]
 	var start := FlightIntegrator.FlightState.new()

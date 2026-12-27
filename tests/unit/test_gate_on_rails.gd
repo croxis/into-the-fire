@@ -59,11 +59,11 @@ func test_a_ship_flies_into_a_moving_gates_vortex_and_reaches_hyperspace() -> vo
 			break
 	assert_not_null(arrived, "it reached hyperspace whole (ship %d)" % id)
 	if arrived:
-		assert_not_null(arrived.ride, "riding out of the blue pair")
-		if arrived.ride:
+		assert_not_null(arrived.rides.exit, "riding out of the blue pair")
+		if arrived.rides.exit:
 			# 200 m/s, plus what the pull adds while its nose is partway in
 			# (600 m/s² for a few ticks); not 2.26 km/s more.
-			assert_between(arrived.ride.exit_speed, 200.0, 260.0, "its own speed, relative to the vortex")
+			assert_between(arrived.rides.exit.exit_speed, 200.0, 260.0, "its own speed, relative to the vortex")
 
 
 func test_the_approach_cue_reads_speed_relative_to_the_moving_vortex() -> void:
@@ -132,14 +132,14 @@ func test_a_ride_ends_past_the_transition_all_round_the_gates_orbit() -> void:
 		var tick := orbit * i / 48
 		var frame := hazard.frame_at(tick).orthonormalized()
 		var at := Transform3D(frame.basis, frame * Vector3(100, 0, -5))
-		ship.entry_ride = null
-		ship.begin_entry_ride(hazard, at, OrbitRails.velocity_of(point, tick) + frame.basis * Vector3(0, 0, -200), tick)
+		ship.rides.entry = null
+		ship.rides.begin_entry(hazard, at, OrbitRails.velocity_of(point, tick) + frame.basis * Vector3(0, 0, -200), tick)
 		for after in [0, EntryRide.LOST_TICKS]:  # Held at its end, it stays there.
-			var end: int = ship.entry_ride.end_tick + after
-			var depth := -(hazard.frame_at(end).affine_inverse() * ship.entry_ride.transform_at(end).origin).z
+			var end: int = ship.rides.entry.end_tick + after
+			var depth := -(hazard.frame_at(end).affine_inverse() * ship.rides.entry.transform_at(end).origin).z
 			worst = maxf(worst, absf(depth - hazard.transition_depth - EntryRide.PAST_TRANSITION))
 	assert_lt(worst, 0.1, "metres off its place in the vortex, at worst")
-	ship.entry_ride = null
+	ship.rides.entry = null
 
 
 func test_a_ship_rides_into_proximas_gate_after_an_hour() -> void:

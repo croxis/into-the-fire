@@ -176,7 +176,7 @@ func test_an_npc_crosses_to_its_destination() -> void:
 	while tick < 100 + 60 * 300 and _ship_in(destination, id) == null and _lost.is_empty():
 		tick = await _run(60, tick)
 		var ship := _ship_in(hyperspace, id)
-		if ship and ship.entry_ride == null:
+		if ship and ship.rides.entry == null:
 			worst = maxf(worst, _off_beam(ship.global_position))
 			pushed = maxf(pushed, hyperspace.current_at(ship.global_position, ship.seconds_for(tick)).length())
 			if at_calm == INF and ship.global_position.distance_to(DESTINATION_POINT) < HyperspaceCurrents.CALM_WITHIN:
