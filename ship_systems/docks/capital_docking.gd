@@ -253,7 +253,8 @@ static func _move(character: Character, from: Ship, to: Ship) -> Character:
 # Held -----------------------------------------------------------------------
 
 ## Each tick, from the ship's own (Ship._rollback_tick), on the server and the
-## pilot's client: puts the ship where the dock has it after [param tick].
+## pilot's client: puts the ship where the dock has it after [param tick], or after the
+## long step that starts then (Ship.step_ticks).
 func hold(tick: int) -> void:
 	var server := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 	if not is_docked():
@@ -286,11 +287,11 @@ func hold(tick: int) -> void:
 			return
 	_holding = true
 	ship.held_by_local_arm = not server
-	var frame := rails.transform_after(t) if riding else at.global_transform.orthonormalized()
+	var frame := rails.transform_after(t + ship.step_ticks - 1) if riding else at.global_transform.orthonormalized()
 	var velocity := at.motion_velocity()
 	if is_leaving():
 		velocity += _way_out(at) * LEAVE_SPEED * clampf((t - _leaving) / LEAVE_EASE_TICKS, 0.0, 1.0)
-	ship.hold_on(frame * _dock_on_station * in_dock(t + 1.0), velocity)
+	ship.hold_on(frame * _dock_on_station * in_dock(t + ship.step_ticks), velocity)
 	if server:
 		_serve(tick)
 
@@ -350,7 +351,7 @@ func _serve(tick: int) -> void:
 			depart()  # An NPC took the helm and is sent somewhere: it leaves first.
 			return
 	var dock: CapitalDock = _dock.get_ref() if _dock else null
-	if dock == null or tick % REPAIR_TICKS != 0:
+	if dock == null or not System.falls_due(tick, REPAIR_TICKS, ship.step_ticks):
 		return
 	var share := dock.repair_per_second * REPAIR_TICKS * NetworkTime.ticktime
 	var hull := mini(ship.max_health, ship.health + ceili(ship.max_health * share))

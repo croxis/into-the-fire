@@ -91,6 +91,13 @@ says how long each slow script takes, and `tests/run.sh` uses it in two ways:
   can be no quicker than its slowest script.
 - `FLIGHTS=only` runs just the scripts of 10 s and more, `FLIGHTS=skip` all the others.
 
+`QUIET_TICKS=4` runs systems without a player at a quarter of the rate, as the game does
+(`ZoneStepper.quiet_ticks`); without it every system in a test runs every tick. The long flights must pass both ways:
+
+```bash
+QUIET_TICKS=4 FLIGHTS=only GODOT=$GODOT tests/run.sh
+```
+
 The times are only weights. The list of scripts always comes from the folder, so a new script runs even if
 nobody has measured it; it counts as a short one. `LIST=1` prints the scripts of a slice without running
 them.
@@ -101,7 +108,8 @@ The whole suite in eight processes, on a machine with 16 threads (about 2 minute
 for i in $(seq 8); do SHARD=$i/8 GODOT=$GODOT tests/run.sh & done; wait
 ```
 
-CI runs `unit-tests` (`FLIGHTS=skip`) and three `flight-tests` jobs (`FLIGHTS=only`, a slice each). Keep each
+CI runs `unit-tests` (`FLIGHTS=skip`) and three `flight-tests` jobs (`FLIGHTS=only`, a slice each), and
+`flight-tests-quiet`, the same three with `QUIET_TICKS=4`. Keep each
 well under the 15-minute `timeout` in `tests/run.sh`; if one grows past half of it, measure again, then add a
 job rather than raise the limit. Give `tests/unit_times.py` the JUnit files of a whole run:
 

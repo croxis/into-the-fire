@@ -36,7 +36,8 @@ The simulation runs in **ticks**, 60 a second, inside the physics frame (netfox 
 
 1. `before_tick`: characters hand this tick's input to the helm of the console they sit at.
 2. `on_tick`: ships run their helms, then fly (`Ship._rollback_tick`).
-3. `after_tick`: `ZoneStepper` steps each star system's physics space.
+3. `after_tick`: `ZoneStepper` steps each star system's physics space. On a server, a system without a player
+   takes one step of four ticks every fourth tick (`zones/CLAUDE.md`).
 
 After a loop of ticks, `after_tick_loop`: the server sends pilots their ship's state and everyone
 their snapshots; the server also checks pilots' input queues for a backlog.

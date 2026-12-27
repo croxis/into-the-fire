@@ -258,7 +258,7 @@ static func first_of(galaxy: Galaxy, order: Objective) -> int:
 
 
 ## Whether [param character], its aim good, may pull the trigger (Character._apply_input).
-## At its raid's prey they take turns, a tick each, so that each counts the others' shots,
+## At its raid's prey they take turns, a step each, so that each counts the others' shots,
 ## and fire only while every shot on its way could hit and still leave it over the line it
 ## is let go at.
 static func may_fire(character: Character) -> bool:
@@ -269,7 +269,8 @@ static func may_fire(character: Character) -> bool:
 	if order == null or target.ship_id != order.params.get("prey_id", 0):
 		return true
 	var places: Array = order.params.places
-	return NetworkTime.tick % places.size() == places.find(character.pilot_id) \
+	# Turns by the steps its ship flies (Ship.step_ticks): it sees no other ticks.
+	return NetworkTime.tick / character.current_ship.step_ticks % places.size() == places.find(character.pilot_id) \
 			and target.health - damage_coming(target, character.faction) >= target.max_health * SPARED
 
 

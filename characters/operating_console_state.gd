@@ -55,9 +55,10 @@ func _update(delta: float) -> void:
 	_waited += maxi(NetworkTime.tick - _counted_to, 1)
 	_counted_to = NetworkTime.tick
 	_untold += delta
-	if _waited < THINK_TICKS:
+	var every := maxi(THINK_TICKS, agent.current_ship.step_ticks if agent.current_ship else 1)
+	if _waited < every:  # No sooner than its ship flies again (Ship.step_ticks).
 		return
-	_waited %= THINK_TICKS  # Not 0: after a slow frame they would all think at once from then on.
+	_waited %= every  # Not 0: after a slow frame they would all think at once from then on.
 	var passed := _untold
 	_untold = 0.0
 	if bt_player.behavior_tree:

@@ -265,6 +265,20 @@ func test_a_bad_pause_value_keeps_the_default_and_is_reported() -> void:
 	assert_has(o.unknown, "--pause-when-empty=maybe")
 
 
+func test_systems_without_a_player_run_slower_unless_told_not_to() -> void:
+	assert_eq(LaunchOptions.parse(PackedStringArray([])).quiet_ticks, ZoneStepper.QUIET_TICKS, "from the menu too")
+	var o := LaunchOptions.parse(PackedStringArray(["--server", "--quiet-ticks=1"]))
+	assert_eq(o.quiet_ticks, 1)
+	assert_eq(o.unknown.size(), 0)
+
+
+func test_a_bad_quiet_rate_keeps_the_default_and_is_reported() -> void:
+	for bad in ["0", "7", "-1", "slow", ""]:
+		var o := LaunchOptions.parse(PackedStringArray(["--server", "--quiet-ticks=" + bad]))
+		assert_eq(o.quiet_ticks, ZoneStepper.QUIET_TICKS)
+		assert_has(o.unknown, "--quiet-ticks=" + bad)
+
+
 func test_a_dedicated_server_saves_its_world_by_default() -> void:
 	var o := LaunchOptions.parse(PackedStringArray(["--server"]))
 	assert_eq(o.save_path(), "user://saves/default.sqlite")

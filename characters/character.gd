@@ -363,6 +363,8 @@ var _skipped_at_last_report := 0
 func _apply_input(_dt: float, tick: int) -> void:
 	if not current_console:
 		return
+	if (ai_flies or not is_player()) and System.steps_at(self, tick) == 0:
+		return  # Its ship doesn't fly this tick.
 	var helm := current_console.get_capability(HelmCapability) as HelmCapability
 	# A gunner's console has a turret instead (its rotation controls turn it).
 	var turret := current_console.get_capability(TurretCapability) as TurretCapability

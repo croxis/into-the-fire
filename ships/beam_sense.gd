@@ -29,7 +29,7 @@ func _init(ship: Ship) -> void:
 
 ## Server, each tick: measures when due and tells the pilot's client.
 func server_tick(tick: int) -> void:
-	if (tick + _ship.ship_id) % INTERVAL_TICKS != 0:  # Ships take turns.
+	if not System.falls_due(tick + _ship.ship_id, INTERVAL_TICKS, _ship.step_ticks):  # Ships take turns.
 		return
 	var system := _ship.get_current_system()
 	if system == null or system.beams.list().is_empty():

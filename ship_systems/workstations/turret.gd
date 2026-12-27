@@ -103,7 +103,10 @@ func _rollback_tick(dt: float, tick: int, _is_fresh: bool) -> void:
 	var own_velocity: Vector3 = (ship as Ship).linear_velocity if ship else Vector3.ZERO
 	var speed := t.guns()[0].speed if not t.guns().is_empty() else 0.0
 	var muzzle := t.gun_axis_origin()
-	var lead := GunAim.lead_point(muzzle, own_velocity, enemy.global_position,
+	# Where it will be when the trigger is read: a long step on, in a system without a player.
+	var later := ((ship as Ship).step_ticks - 1) * NetworkTime.ticktime if ship else 0.0
+	var lead := GunAim.lead_point(muzzle, own_velocity,
+			enemy.global_position + (enemy.linear_velocity - own_velocity) * later,
 			enemy.linear_velocity, speed)
 	t.aim_at(lead, dt)
 	var to_lead := lead - t.gun_axis_origin()

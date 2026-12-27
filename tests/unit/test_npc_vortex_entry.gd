@@ -125,6 +125,30 @@ func test_from_the_approach_point_it_goes_straight_in() -> void:
 	assert_eq(_lost, [], "never touched the vortex")
 
 
+func test_a_shuttle_drifting_as_it_goes_in_keeps_its_nose_on_the_mouth() -> void:
+	# It turned after the drift, slowly, and tumbled in with its escorts scattered.
+	var tick := await _open_gate(100)
+	var mouth := _mouth()
+	var shuttle: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	shuttle.ship_id = galaxy.ids.next_ship()
+	shuttle.faction_id = b5.faction_id
+	system.add_ship(shuttle)
+	shuttle.place(Transform3D(mouth.basis, mouth * Vector3(0, 0, 5000)))
+	shuttle.linear_velocity = mouth.basis * Vector3(0, 8, -240)
+	var pilot := shuttle.spawn_crew(Character.pilot_data("Trader", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	if pilot.current_console == null:
+		ShipLaunch.helm_console(shuttle).occupy(pilot)
+	pilot.ai_pilot.thread_vortex(drive.jump_point())
+	var furthest := 0.0
+	for i in 40:
+		tick = await _run(20, tick)
+		if not is_instance_valid(shuttle) or shuttle.rides.entry or shuttle.is_queued_for_deletion():
+			break
+		furthest = maxf(furthest, (-shuttle.global_basis.z).angle_to(-mouth.basis.z))
+	assert_lt(rad_to_deg(furthest), 10.0, "off the way in")
+	assert_eq(_lost, [])
+
+
 func test_from_the_side_in_front_it_lines_up_first() -> void:
 	# Level with the rim and outside it: straight at the mouth's middle would
 	# clip the rim, so it lines up on the axis first.

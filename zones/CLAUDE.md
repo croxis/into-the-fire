@@ -15,8 +15,24 @@ Zone model decision: `docs/adr/0007-zones-per-physics-world.md`.
 
 - `ZoneView` draws the viewed zone in the main window: zone SubViewports don't render.
 - `ZoneStepper` (`Galaxy.zone_stepper`) steps each system's physics space itself, after each netfox tick; modes FULL
-  and PAUSED.
+  and PAUSED. On a server, systems without a player take one step every `quiet_ticks` (4) ticks: next section.
 - `ZoneTransfer` moves a ship and its crew between zones (below).
+
+## Systems without a player run slower
+
+One long step every 4 ticks (`ZoneStepper.quiet_ticks`, `--quiet-ticks=N`; tests: 1 unless `QUIET_TICKS` is set),
+on the first tick of each four. Nobody is sent anything from there (`Galaxy.interest`), and pilots' prediction
+never sees it: a system with a player, or the one the host looks at, runs every tick.
+
+- Whatever moves or checks what moved in `on_tick` starts with `System.steps_at(self, tick)`: 0 means not now,
+  else how many ticks to cover. On a ship that is `step_ticks`. Its state after the step is at `tick + step_ticks`,
+  never `tick + 1`.
+- "Every Mth tick" is `System.falls_due(tick, M, ticks)`, not `tick % M == 0`: a slowed system sees only every
+  fourth tick. The same for anything counted or shared out by tick.
+- Between steps everything there is up to 3 ticks ahead of `NetworkTime.tick` (`System.ticks_ahead`), 113 m beside
+  Babylon 5. Save a place with `place_by_clock`.
+- An NPC's flying gets less steady with longer steps, and a flaw that shows once in 30 flights showed once in 3
+  (2026-12-26). Fly a change at both rates, from many starts: one run says little.
 
 ## Render warm-up
 

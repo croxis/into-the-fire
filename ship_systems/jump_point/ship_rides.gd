@@ -38,6 +38,7 @@ var entry: EntryRide
 ## The pilot's client: whether entry is the server's (else our prediction's).
 var entry_confirmed := false
 var _entry_check_from := Vector3.INF  # Where it was at the last mouth check.
+var _entry_check_tick := 0  # And when: its system's rate may have changed since (System.step_ticks).
 var _offset := Vector3.ZERO  # The pilot's client: shown minus ride, easing out.
 var _entry_held := false  # Whether this machine has held the ship on its entry ride yet.
 
@@ -148,9 +149,9 @@ func ease_onto_entry(tick: int, shown: Vector3) -> void:
 
 
 ## The entry vortex whose mouth a ship going from world [param from] to
-## [param to] came in through at [param tick], or null. Also for replays
+## [param to], [param ticks] later, came in through at [param tick], or null. Also for replays
 ## (ShipReconciler.reconcile).
-func entry_crossed(from: Vector3, to: Vector3, tick: int) -> VortexHazard:
+func entry_crossed(from: Vector3, to: Vector3, tick: int, ticks := 1) -> VortexHazard:
 	var system: System = null
 	for f: VortexForce in _ship.get_tree().get_nodes_in_group(VortexForce.GROUP):
 		if f.object == null or f.object.is_queued_for_deletion():
@@ -160,7 +161,7 @@ func entry_crossed(from: Vector3, to: Vector3, tick: int) -> VortexHazard:
 		if System.find_for(f) != system:
 			continue
 		var hazard: VortexHazard = f.object.get_component(VortexHazard)
-		if hazard and f.object.get_component(JumpEntrance) and hazard.crossed_mouth(from, to, tick):
+		if hazard and f.object.get_component(JumpEntrance) and hazard.crossed_mouth(from, to, tick, ticks):
 			return hazard
 	return null
 
@@ -190,10 +191,12 @@ func begin_entry(hazard: VortexHazard, at: Transform3D, velocity: Vector3, tick:
 func check_entry(tick: int) -> void:
 	var here := _ship.global_position
 	var from := _entry_check_from
+	var since := clampi(tick - _entry_check_tick, 1, LaunchOptions.MAX_QUIET_TICKS)
 	_entry_check_from = here
+	_entry_check_tick = tick
 	if entry or from == Vector3.INF or (not _exit_over and exit):
 		return
-	var hazard := entry_crossed(from, here, tick)
+	var hazard := entry_crossed(from, here, tick, since)
 	if hazard == null:
 		return
 	var data := begin_entry(hazard, _ship.global_transform, _ship.linear_velocity, tick)
@@ -222,7 +225,7 @@ func follow(tick: int) -> void:
 					Log.MessageType.WARNING)
 			_ship.destroy()
 			return
-		var to := entry.transform_at(at + 1)
+		var to := entry.transform_at(at + _ship.step_ticks)
 		if not _entry_held and at > entry.start_tick and _ship.is_predicted_here():
 			# Ridden here only from partway (a passenger took the helm): from
 			# where it was drawn, easing over.
@@ -231,17 +234,20 @@ func follow(tick: int) -> void:
 		_offset *= CorrectionSmoother.KEEP  # A changed ride easing in (ease_onto_entry).
 		if _offset.length_squared() < 1e-8:
 			_offset = Vector3.ZERO
-		_ship.hold_on(Transform3D(to.basis, to.origin + _offset), entry.velocity_at(at + 1))
+		_ship.hold_on(Transform3D(to.basis, to.origin + _offset), entry.velocity_at(at + _ship.step_ticks))
 		return
 	if exit == null or _exit_over:
 		return
 	if exit.drives(at):
-		_ship.hold_on(exit.transform_at(at + 1), exit.velocity_at(at + 1))
+		var to := mini(at + _ship.step_ticks, exit.end_tick)
+		_ship.hold_on(exit.transform_at(to), exit.velocity_at(to))
 		return
 	if at < exit.start_tick:
 		return
 	var out := exit.transform_at(exit.end_tick)
 	var velocity := exit.exit_velocity()
+	if _ship.step_ticks > 1:  # It ended partway through the last long step.
+		out.origin += velocity * (at - exit.end_tick) * NetworkTime.ticktime
 	exit_data = {}
 	_ship.held_velocity = Vector3.ZERO
 	_ship.freeze = false

@@ -17,8 +17,13 @@ extends Node
 ## which tick a state belongs to. No ticks run until NetworkTime starts (a
 ## server is hosted or joined).
 ##
-## Not here yet: a reduced step rate. Nodes push forces every tick, so a zone
-## stepped every other tick would need its nodes to tick at that rate too.
+## A server steps quiet zones (star systems without a player, quiet_zones) once
+## every quiet_ticks ticks, by all of them at once: hosting the Sandbox on a Steam
+## Deck went from 8 to 24 frames a second (2026-12-26). Nobody is sent anything
+## from there, and its ships fly, dock and fight as well. The long step comes on
+## the first tick of its group, so what is there runs from where the last step
+## left it, and is up to three ticks ahead of the clock until the next
+## (System.ticks_ahead). All that moves there must keep to it: System.steps_at.
 
 enum Mode {
 	FULL,  ## Stepped every physics tick.
@@ -26,18 +31,32 @@ enum Mode {
 			## keep adding force and release it all in one kick on resume.
 }
 
+const GROUP := &"zone_steppers"
+## quiet_ticks in the game: 15 steps a second (entry.gd, --quiet-ticks).
+const QUIET_TICKS := 4
+
+## Ticks a step in a quiet zone covers; 1: every zone runs every tick (tests, unless
+## they ask: Ticks.run).
+var quiet_ticks := 1
+## () -> Array[System]: the systems without a player now (Zones.quiet_systems). Set by
+## Galaxy.
+var quiet_zones := Callable()
+
 var _modes: Dictionary[SubViewport, Mode] = {}
 
 
 func _init() -> void:
 	name = "ZoneStepper"
+	add_to_group(GROUP)
 
 
 func _enter_tree() -> void:
+	NetworkTime.before_tick.connect(_before_tick)  # Before any character's: they come later.
 	NetworkTime.after_tick.connect(step_zones)
 
 
 func _exit_tree() -> void:
+	NetworkTime.before_tick.disconnect(_before_tick)
 	NetworkTime.after_tick.disconnect(step_zones)
 
 
@@ -77,13 +96,32 @@ func set_mode(zone: SubViewport, mode: Mode) -> void:
 	_apply_mode(zone, mode)
 
 
-## Steps every FULL zone by [param delta] seconds (one tick).
+func _before_tick(_delta: float, tick: int) -> void:
+	choose_rates(tick)
+
+
+## Sets each system's rate for the steps from [param tick]. Only when every quiet one's
+## last long step is over: changed partway, ticks would be flown twice.
+func choose_rates(tick: int) -> void:
+	if quiet_ticks <= 1:
+		return
+	if tick % quiet_ticks != 0:
+		return
+	var quiet: Array = quiet_zones.call() if quiet_zones.is_valid() else []
+	for zone in _modes:
+		if zone is System:
+			(zone as System).step_ticks = quiet_ticks if zone in quiet else 1
+
+
+## Steps every FULL zone by [param delta] seconds (one tick), a quiet one by its whole
+## long step or not at all.
 ## Then each zone's after_step(tick), if it has one (System: shots hit).
 func step_zones(delta: float, tick := 0) -> void:
 	for zone in _modes:
-		if _modes[zone] == Mode.FULL:
+		var ticks := System.steps_at(zone, tick)
+		if _modes[zone] == Mode.FULL and ticks > 0:
 			var space := _space(zone)
-			PhysicsServer3D.space_step(space, delta)
+			PhysicsServer3D.space_step(space, delta * ticks)
 			PhysicsServer3D.space_flush_queries(space)
 			if zone.has_method("after_step"):
 				zone.after_step(tick)

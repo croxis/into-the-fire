@@ -25,6 +25,10 @@ var max_rewind_ms := 250
 ## --pause-when-empty=on|off (dedicated server): the world stands still while
 ## no player is connected (EmptyPause). On by default, off for test runs.
 var pause_when_empty := true
+## --quiet-ticks=N (hosting): star systems without a player take one step every N ticks
+## (ZoneStepper); 1: every system runs every tick.
+var quiet_ticks := ZoneStepper.QUIET_TICKS
+const MAX_QUIET_TICKS := 6
 ## --host=ADDRESS: the server a test player joins (IP or hostname). Defaults to
 ## this machine; set it when the test player runs on another device, e.g. a
 ## Steam Deck joining a --testserver on the dev machine.
@@ -254,8 +258,15 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			var bad:
 				options.unknown.append("--pause-when-empty=" + bad)
 
+	if flags.has("quiet-ticks"):
+		var q: String = flags["quiet-ticks"]
+		if q.is_valid_int() and int(q) >= 1 and int(q) <= MAX_QUIET_TICKS:
+			options.quiet_ticks = int(q)
+		else:
+			options.unknown.append("--quiet-ticks=" + q)
+
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail"]:
 			options.unknown.append("--" + key)
 	return options
 

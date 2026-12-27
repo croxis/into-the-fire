@@ -332,6 +332,24 @@ func test_they_take_turns_shooting() -> void:
 	assert_eq(fired.size(), 3)
 
 
+func test_they_take_turns_shooting_where_systems_step_slower() -> void:
+	# Seen only every fourth tick (ZoneStepper.quiet_ticks): two of them would always find the first's turn.
+	var out := _raid_out()
+	var raid: Objective = out[0]
+	RaidDuty.lost(galaxy, raid.params.places[2])
+	raid.params.places = raid.params.places.slice(0, 2)
+	var fired := {}
+	for id: int in raid.params.places:
+		_pilot(id).ai_pilot.engage(out[1])
+		_pilot(id).current_ship.step_ticks = 4
+	for i in 4:
+		NetworkTime._tick = 100_000 + i * 4
+		for id: int in raid.params.places:
+			if RaidDuty.may_fire(_pilot(id)):
+				fired[id] = true
+	assert_eq(fired.size(), 2)
+
+
 func test_the_next_takes_over_when_the_first_is_lost() -> void:
 	var raid: Objective = _raid_out()[0]
 	RaidDuty.lost(galaxy, raid.claims[0])

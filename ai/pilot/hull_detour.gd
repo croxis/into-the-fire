@@ -31,7 +31,7 @@ func waits() -> bool:
 ## corner is kept in the hull's frame and moves with it. [param line_only]: the line
 ## there is enough, with no room beside it (a fight: it can shoot along it).
 func corner(ship: Ship, target: Vector3, line_only := false) -> Vector3:
-	_look_in -= 1
+	_look_in -= ship.step_ticks
 	if _look_in <= 0:
 		_look_in = LOOK_TICKS
 		var system := System.find_for(ship)

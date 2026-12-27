@@ -194,6 +194,7 @@ func _ready():
 	add_child(patrol_shifts)
 	add_child(escort_pay)
 	zones.stepper = zone_stepper
+	zone_stepper.quiet_zones = func() -> Array: return zones.quiet_systems(zone_view.zone)
 	_list_system_scenes()
 	zones.zone_added.connect(func(system: System) -> void:
 			system.shots.max_rewind_ticks = max_rewind_ticks)

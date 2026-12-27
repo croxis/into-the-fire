@@ -37,7 +37,8 @@ func _ready() -> void:
 
 
 func _on_tick(_delta: float, tick: int) -> void:
-	server_tick(tick)
+	if System.steps_at(self, tick) > 0:  # Between long steps the vortex would drift past ships that stand still.
+		server_tick(tick)
 
 
 ## Server, each tick: checks every ship in the system against the vortex.
@@ -131,13 +132,13 @@ func through_mouth(from: Vector3, to: Vector3) -> bool:
 
 ## Whether a ship that was at world [param from] and is now at world
 ## [param to] has just come in through the mouth of this entry vortex, fully
-## open at [param tick]: it starts riding in then (EntryRide, Ship.rides.check_entry).
-func crossed_mouth(from: Vector3, to: Vector3, tick: int) -> bool:
+## open at [param tick], [param ticks] after the last check: it starts riding in then (EntryRide, Ship.rides.check_entry).
+func crossed_mouth(from: Vector3, to: Vector3, tick: int, ticks := 1) -> bool:
 	var timeline: VortexTimeline = object.get_component(VortexTimeline) if object else null
 	if timeline == null or not timeline.is_open(tick) or not _is_entry():
 		return false
 	# Each where the vortex was then: on rails it moves 37.6 m a tick beside B5.
-	var a := frame_at(tick - 1).affine_inverse() * from
+	var a := frame_at(tick - ticks).affine_inverse() * from
 	var b := frame_at(tick).affine_inverse() * to
 	return is_inside(b) and through_mouth(a, b)
 

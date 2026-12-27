@@ -63,6 +63,13 @@ flight-tests:
   variables:
     FLIGHTS: only
 
+# The same flights as the game flies them where no player is: one long step every 4 ticks.
+flight-tests-quiet:
+  extends: flight-tests
+  variables:
+    FLIGHTS: only
+    QUIET_TICKS: "4"
+
 # Boots the dedicated server headless and fails on unexpected errors.
 server-smoke:
   stage: test

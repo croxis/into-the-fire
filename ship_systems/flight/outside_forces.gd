@@ -37,14 +37,14 @@ func medium(s: FlightIntegrator.FlightState, force: Vector3, tick: int) -> Vecto
 	if system == null or _ship.flight == null or _ship.flight.inverse_mass <= 0.0 \
 			or (system.speed_limit <= 0.0 and system.currents_rms <= 0.0):
 		return Vector3.ZERO
-	var per_newton := _ship.flight.inverse_mass * NetworkTime.ticktime  # Speed gained in a tick.
+	var dt := NetworkTime.ticktime * _ship.step_ticks
+	var per_newton := _ship.flight.inverse_mass * dt  # Speed gained in a tick.
 	var next := s.linear_velocity + force * per_newton
 	var seconds := _ship.seconds_for(tick)
 	var current := system.current_at(s.transform.origin, seconds)
 	# Where it will be when the next tick asks (to within a millimetre), so
 	# nothing is lost or gained between ticks.
-	var then := system.current_at(s.transform.origin + next * NetworkTime.ticktime,
-			seconds + NetworkTime.ticktime)
+	var then := system.current_at(s.transform.origin + next * dt, seconds + dt)
 	var through := next - current
 	if system.speed_limit > 0.0:
 		through = through.limit_length(system.speed_limit)
@@ -73,4 +73,4 @@ func vortex(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick: int) -
 	if _ship.flight == null or _ship.flight.inverse_mass <= 0.0:
 		return Vector3.ZERO
 	return VortexForce.total_on(_ship, s.transform.origin, s.linear_velocity, thrust_force,
-			1.0 / _ship.flight.inverse_mass, NetworkTime.ticktime, tick)
+			1.0 / _ship.flight.inverse_mass, NetworkTime.ticktime * _ship.step_ticks, tick)

@@ -126,7 +126,22 @@ func steer(ship: Ship) -> Array[Vector3]:
 		velocity += Formation.apart(ship, first, velocity, true)  # Waiting or backing off, not in the mouth.
 	var change := velocity - ship.linear_velocity
 	# Nose down the axis once the change is small: its main engines face the way in.
+	if _holds_nose(ship, a, local, frame.basis.inverse() * change):
+		return [Steering.throttle_toward(ship.global_basis.orthonormalized().transposed() * change, a),
+				Steering.turn_toward(ship, ship.global_basis.orthonormalized().transposed(), Vector3.ZERO, -frame.basis.z)]
 	return Steering.toward(ship, change, -frame.basis.z)
+
+
+## Whether [param ship], at [param local] in front of the mouth, keeps its nose down the axis
+## as it corrects [param change] (the vortex's frame): it is about in its lane, and slides so
+## little that its side jets see to it. Turned toward each drift over SETTLE_SPEED, a cargo
+## shuttle tumbled on one approach in five, slid 400 m off the axis, and its escorts missed
+## the vortex after it (2026-12-26).
+func _holds_nose(ship: Ship, a: Dictionary, local: Vector3, change: Vector3) -> bool:
+	var lane := _lane if _lane.is_finite() else Vector2.ZERO
+	return Steering.stops_any_way(a) and local.z > ship.visual_radius() + VortexApproach.MARGIN \
+			and Vector2(local.x, local.y).distance_to(lane) < LINED_UP * 1.5 \
+			and Vector2(change.x, change.y).length() < LINED_UP_DRIFT
 
 
 ## The ship [param ship] goes in beside, or null: none, or that one is through, or being

@@ -38,6 +38,7 @@ var _bolts: Dictionary[Shot, Node3D] = {}
 var _history: Dictionary[int, Dictionary] = {}
 ## Where the last hit _hit found struck (on the target as it is now).
 var _last_hit_at := Vector3.ZERO
+var _step_ticks := 1  # How many ticks the last step covered (System.step_ticks).
 ## Counted since the last report (report).
 var _fired := 0
 var _hits := 0
@@ -59,19 +60,21 @@ static func ticks_for_ms(ms: float) -> int:
 ## Ticks of ship transforms kept (server): the cap and the two ticks a
 ## rewound stretch of path spans.
 func _history_ticks() -> int:
-	return max_rewind_ticks + 2
+	return maxi(max_rewind_ticks + 2, _step_ticks + 1)
 
 
 ## Server, after each physics step: where every ship in the system is at
-## [param tick], for rewound checks.
-func record_history(tick: int) -> void:
+## [param tick], for rewound checks. [param ticks]: how many the step covered.
+func record_history(tick: int, ticks := 1) -> void:
+	_step_ticks = ticks
 	_steps += 1
 	if _system.multiplayer.has_multiplayer_peer() and not _system.multiplayer.is_server():
 		return
 	for ship in _system.get_ships():
 		var h: Dictionary = _history.get_or_add(ship.get_instance_id(), {})
 		h[tick] = ship.global_transform
-		h.erase(tick - _history_ticks())
+		for i in ticks:
+			h.erase(tick - _history_ticks() - i)
 	for id in _history.keys():
 		var ship := instance_from_id(id) as Node
 		if ship == null or not ship.is_inside_tree():
@@ -130,9 +133,10 @@ func all() -> Array[Shot]:
 
 
 ## After the system's physics step that took the ships to [param tick] (the
-## step of tick - 1: System.after_step): hits (server), then shots past their
-## lifetime.
-func step(tick: int) -> void:
+## step of the [param ticks] ticks before it: System.after_step): hits (server), then
+## shots past their lifetime.
+func step(tick: int, ticks := 1) -> void:
+	_step_ticks = ticks
 	var decides := _hits_allowed and (not _system.multiplayer.has_multiplayer_peer() or _system.multiplayer.is_server())
 	for shot in _shots.duplicate():
 		if decides:
@@ -155,9 +159,9 @@ func step(tick: int) -> void:
 			_remove(shot)
 
 
-## The ship [param shot] hits between the last tick and [param tick], or null.
+## The ship [param shot] hits between the last step and [param tick], or null.
 func _hit(shot: Shot, tick: int) -> Ship:
-	var from := shot.position_at(maxi(shot.fire_tick, tick - 1))
+	var from := shot.position_at(maxi(shot.fire_tick, tick - _step_ticks))
 	var to := shot.position_at(tick)
 	if from == to:
 		return null
@@ -295,6 +299,8 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 		var now := ship.global_transform
 		var then_from := now
 		var then_to := now
+		if _step_ticks > 1:  # It moved a long way in a long step.
+			then_from = _transform_at(ship, tick - _step_ticks)
 		if back > 0:
 			var pair := _rewound_pair(ship, tick, back)
 			then_from = pair[0]

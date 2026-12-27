@@ -226,7 +226,7 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 	r.hull_lost = object.hull_was_lost
 	r.excluded_from_picture = object.excluded_from_picture
 	r.motion = ObjectRecord.Motion.new()
-	r.motion.position = object.global_position
+	r.motion.position = system.place_by_clock(object.global_position) if system else object.global_position
 	r.motion.basis = Basis(object.global_basis.get_rotation_quaternion())
 	r.motion.linear_velocity = object.linear_velocity
 	r.motion.angular_velocity = object.angular_velocity

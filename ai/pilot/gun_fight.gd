@@ -86,7 +86,7 @@ func _steer_at(ship: Ship, enemy: Ship) -> Array[Vector3]:
 	var aim_error := Vector3.FORWARD.cross(want)
 	if aim_error.length() > 0.000001:
 		aim_error = aim_error.normalized() * Vector3.FORWARD.angle_to(want)
-	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) / 60.0).clamp(
+	_aim_integral = (_aim_integral + Vector3(aim_error.x, aim_error.y, 0.0) * ship.step_ticks / 60.0).clamp(
 			-Vector3.ONE * AIM_INTEGRAL_MAX, Vector3.ONE * AIM_INTEGRAL_MAX) \
 			if aim_error.length() < AIM_INTEGRAL_WITHIN else Vector3.ZERO
 	rotation = (rotation + _aim_integral * (Steering.turn_gains(ship).integral as Vector3)).clamp(

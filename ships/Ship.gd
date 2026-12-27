@@ -389,8 +389,17 @@ func _receive_beam(strength: float, toward: Vector3) -> void:
 ## One netfox tick (netcode slice N2), in on_tick: characters have already
 ## handed this tick's input to the helms (before_tick); the zone steps after
 ## (after_tick, ZoneStepper).
+## In a system without a player, a long step's ticks at once (System.steps_at).
 func _on_tick(dt: float, tick: int) -> void:
-	_rollback_tick(dt, tick, true)
+	var ticks := System.steps_at(self, tick)
+	if ticks > 0:
+		step_ticks = ticks
+		_rollback_tick(dt * ticks, tick, true)
+
+
+## How many ticks its tick covers (System.step_ticks), for its parts: 1 but in a system
+## without a player.
+var step_ticks := 1
 
 
 ## The ship's whole tick, in a fixed order: helms set thruster power, then the
@@ -415,7 +424,7 @@ func _rollback_tick(dt, tick, is_fresh):
 		var turret := (console as Console).get_capability(TurretCapability) if console is Console else null
 		if turret:
 			turret._rollback_tick(dt, tick, is_fresh)
-	if tick % DockingPolicy.CHECK_TICKS == 0 \
+	if System.falls_due(tick, DockingPolicy.CHECK_TICKS, step_ticks) \
 			and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
 		deck.update(tick)
 		if accepts_docking:

@@ -76,11 +76,12 @@ func _process(delta):
 ## angle at the start of the next tick.
 func _on_tick(dt: float, tick: int) -> void:
 	var station := _station()
-	if station == null or _hull.is_empty():
+	var ticks := System.steps_at(self, tick)
+	if station == null or _hull.is_empty() or ticks == 0:
 		return
 	var rails := station.get_component(OrbitRails) as OrbitRails
-	var at := rails.tick_here(tick) if rails else float(tick)
-	var station_to := rails.transform_after(at) if rails and rails.is_active() else _object_after(station, dt)
+	var at := (rails.tick_here(tick) if rails else float(tick)) + ticks - 1
+	var station_to := rails.transform_after(at) if rails and rails.is_active() else _object_after(station, dt * ticks)
 	var on_station: Transform3D = station.global_transform.affine_inverse() * (get_parent() as Node3D).global_transform
 	var turned := transform
 	turned.basis = Basis.from_euler(Vector3(rotation.x, rotation.y, angle_at(_start_angle, rpm, at + 1, NetworkTime.ticktime))) \

@@ -71,6 +71,26 @@ func hyperspace() -> System:
 	return system_for_content(HYPERSPACE)
 
 
+## Server: the systems nobody can see, which can run at a lower rate (ZoneStepper): with no
+## connected player's character in them, and not [param viewed] (the host's screen,
+## before they have one). None while a player rides into a vortex: where they come out
+## must be at the full rate by then. None on a client.
+func quiet_systems(viewed: SubViewport = null) -> Array[System]:
+	var out: Array[System] = []
+	if not multiplayer.is_server():
+		return out
+	var seen := {viewed: true}
+	for c in characters():
+		if c.is_player() and c.player_connected:
+			if c.current_ship and c.current_ship.rides.entry:
+				return out
+			seen[System.find_for(c)] = true
+	for system in systems():
+		if not seen.has(system):
+			out.append(system)
+	return out
+
+
 ## Every character in any zone, those about to be freed too.
 func characters() -> Array[Character]:
 	return SpawnService.characters_under(self)

@@ -56,7 +56,9 @@ func _process(_delta: float) -> void:
 ## reconciles after a frame's ticks, before _process).
 func _on_tick(_dt: float, tick: int) -> void:
 	if ship:
-		ship.place(_held_transform_after(tick))
+		var ticks := System.steps_at(self, tick)
+		if ticks > 0:
+			ship.place(_held_transform_after(tick + ticks - 1))
 		return
 	var own := _own_ship_here() if _own_from_station != null else null
 	if own and own.freeze and own.held_by_local_arm:

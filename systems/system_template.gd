@@ -66,6 +66,9 @@ var ship_scan_timer := Timer.new()
 ## Server: once a second, NPC crew take the consoles aboard their ships
 ## (CrewConsoles.fill).
 var crew_timer := Timer.new()
+## Ticks one step here covers: 1, or more while no player is here (ZoneStepper).
+var step_ticks := 1
+var _state_tick := -1  # The tick the last step took everything here to.
 ## The shots flying here (weapons netcode).
 var shots := ShotField.new(self)
 ## Server: the tachyon beams between nav beacons here (hyperspace only; NavBeacons).
@@ -114,6 +117,39 @@ static func seconds_at(tick: float) -> float:
 	return tick * NetworkTime.ticktime
 
 
+## How many ticks from [param tick] what [param node] is part of moves on by now: 1; in a
+## system without a player several, on the first tick of each long step, and 0 on the
+## others, when it does nothing (ZoneStepper). Whatever moves, or checks what
+## moved, in on_tick asks this.
+static func steps_at(node: Node, tick: int) -> int:
+	var system := find_for(node)
+	if system == null or system.step_ticks == 1:
+		return 1
+	return system.step_ticks if tick % system.step_ticks == 0 else 0
+
+
+## Whether what is done every [param every] ticks (on multiples of it) falls due in the
+## [param ticks] ticks from [param tick].
+static func falls_due(tick: int, every: int, ticks: int) -> bool:
+	return posmod(-tick, every) < ticks
+
+
+## How far ahead of the clock (NetworkTime.tick) everything here is: 0, but after a long
+## step until the clock has caught up. What goes by both a place here and the tick
+## must allow for it: beside Babylon 5 a tick is 37.6 m.
+func ticks_ahead() -> int:
+	return clampi(_state_tick - NetworkTime.tick, 0, step_ticks) if step_ticks > 1 else 0
+
+
+## Where what is at [param place] here belongs at the clock's tick: beside the same body, as it
+## is now (ticks_ahead). For saves: a station loads where its body is at the saved tick.
+func place_by_clock(place: Vector3) -> Vector3:
+	if ticks_ahead() == 0 or ephemeris == null or not ephemeris.valid:
+		return place
+	var body := ephemeris.reference_body_at(place, seconds_at(_state_tick))
+	return place + FrameShift.body_shift(ephemeris, body, _state_tick, NetworkTime.tick)
+
+
 ## How the medium moves at [param place] at [param seconds] (seconds_at), m/s:
 ## zero but in hyperspace, and by a nav beacon there.
 func current_at(place: Vector3, seconds: float) -> Vector3:
@@ -146,11 +182,12 @@ func _world_currents() -> HyperspaceCurrents:
 ## rails (OrbitRails.transform_after) and shots (fired at a tick from the pose
 ## before its step) count it: so they are kept and hit at tick + 1. At tick
 ## they were a tick of their motion ahead of the shots, 37.7 m beside B5
-## (frame run 2026-12-09).
+## (frame run 2026-12-09). A long step (step_ticks) took them that many on.
 func after_step(tick: int) -> void:
-	shots.record_history(tick + 1)
-	shots.step(tick + 1)
-	if tick % 300 == 0:  # Every 5 s at 60 Hz.
+	_state_tick = tick + step_ticks
+	shots.record_history(_state_tick, step_ticks)
+	shots.step(_state_tick, step_ticks)
+	if falls_due(tick, 300, step_ticks):  # Every 5 s at 60 Hz.
 		var line := shots.report()
 		if line:
 			Log.log(["Shots in ", name, ": ", line], Log.MessageType.INFO)

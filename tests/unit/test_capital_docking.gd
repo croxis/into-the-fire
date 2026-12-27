@@ -99,7 +99,8 @@ func test_it_docks_and_stays_in_the_world_moving_with_the_station() -> void:
 	await Ticks.run(500, 40, 4)
 	assert_almost_eq(_gap(ship, dock), 0.0, 0.05, "its port is at the dock while the station rides on")
 	assert_almost_eq(ship.docking.angle_to(dock), 0.0, 0.01)
-	NetworkTime._tick = 539  # The station's velocity is read by the clock: at the last tick flown.
+	# The station's velocity is read by the clock: at the start of the last step flown.
+	NetworkTime._tick = 539 - 539 % system.step_ticks
 	assert_almost_eq(ship.motion_velocity(), b5.motion_velocity(), Vector3.ONE * 0.01)
 
 

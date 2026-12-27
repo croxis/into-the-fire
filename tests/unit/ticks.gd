@@ -17,9 +17,16 @@ const DT := 1.0 / 60.0
 ##
 ## [param per_frame] ticks between physics frames: more makes long flights
 ## quicker to test (as when a game frame runs several ticks).
+##
+## The environment's QUIET_TICKS slows systems without a player, as the game does
+## (ZoneStepper.quiet_ticks). Without it a test's worlds run every tick.
 static func run(count: int, first_tick := 0, per_frame := 1) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var clock: int = NetworkTime._tick
+	var quiet := OS.get_environment("QUIET_TICKS").to_int()
+	if quiet > 1:
+		for stepper: ZoneStepper in tree.get_nodes_in_group(ZoneStepper.GROUP):
+			stepper.quiet_ticks = quiet
 	for i in count:
 		NetworkTime._tick = first_tick + i
 		NetworkTime.before_tick.emit(DT, first_tick + i)

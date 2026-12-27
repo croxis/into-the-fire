@@ -150,8 +150,9 @@ static func acceleration_of(target: SpaceObject, tick: int) -> Vector3:
 
 
 func _on_tick(_dt: float, tick: int) -> void:
-	if _active:
-		_place(transform_after(tick_here(tick)))
+	var ticks := System.steps_at(self, tick) if _active else 0
+	if ticks > 0:
+		_place(transform_after(tick_here(tick) + ticks - 1))
 
 
 ## Places it and its hull at [param to] in Jolt now. Each hull body keeps its
@@ -210,7 +211,9 @@ func _start() -> void:
 	_ephemeris_cache = ephemeris
 	_basis = object.global_basis.orthonormalized()
 	_hull = hull_of(object)
-	_place(transform_after(tick_here(NetworkTime.tick) - 1))
+	var system := System.find_for(self)
+	var ahead := system.ticks_ahead() if system else 0  # Beside what is there already.
+	_place(transform_after(tick_here(NetworkTime.tick) + ahead - 1))
 	object.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	object.freeze = true
 	for body in _hull:  # Static or not, Godot never sets a body's mode again.

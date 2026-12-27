@@ -55,6 +55,7 @@ func _ready():
 		add_child(FrameProbe.new($Galaxy))
 	$Galaxy.scene_loader = $loading.load_scenes  # One a frame, with a progress bar.
 	$Galaxy.leave_requested.connect(_leave_to_menu)
+	$Galaxy.zone_stepper.quiet_ticks = options.quiet_ticks  # Whoever hosts: a client slows nothing.
 	$network.server_lost.connect(_on_server_lost)
 	if not options.headless:
 		add_child(RenderWarmup.new())  # Draws every ship once behind the title screen.

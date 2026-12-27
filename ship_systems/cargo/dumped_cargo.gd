@@ -30,7 +30,7 @@ static func hold_beside_body(container: SpaceObject, system: System) -> void:
 	var ephemeris := system.ephemeris
 	if ephemeris == null or not ephemeris.valid:
 		return
-	var now := System.seconds_at(NetworkTime.tick)
+	var now := System.seconds_at(NetworkTime.tick + system.ticks_ahead())
 	var rails := container.get_component(OrbitRails) as OrbitRails
 	rails.body_id = FrameShift.choose_body(ephemeris, &"", container.position, now)
 	if rails.body_id != &"":

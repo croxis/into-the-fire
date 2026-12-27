@@ -46,6 +46,7 @@ var _anchor := FlightAnchor.new()  # Route points are relative to it.
 var _facing := Vector3.ZERO  # Holding: where its nose points (face), in the anchor's frame; zero: anywhere.
 var _active := false
 var _steady_at := -10  # The last tick it turned to, or kept, the heading to hold at its point (face).
+var _steady_for := 1  # Ticks until it steers again (Ship.step_ticks).
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
 var _manoeuvre: Manoeuvre = null  # What it flies; null: its route.
 var _fight: GunFight = null  # What it fights (engage); its route waits.
@@ -293,7 +294,13 @@ func nose_way() -> Vector3:
 ## Whether it is turning to the heading to hold at its point now: by the tick, so it ends
 ## when the pilot leaves the helm too.
 func is_steady() -> bool:
-	return absi(NetworkTime.tick - _steady_at) <= 1
+	var ago := NetworkTime.tick - _steady_at
+	return ago >= -1 and ago <= _steady_for
+
+
+func _keep_steady(ship: Ship) -> void:
+	_steady_at = NetworkTime.tick
+	_steady_for = ship.step_ticks
 
 
 ## Hands off: no orders.
@@ -472,7 +479,7 @@ func _fly_route(ship: Ship) -> Array[Vector3]:
 	# It keeps the heading it has, or the one wanted: turning a heavy ship to the point as it
 	# passed by swung its engines about, and it circled.
 	if careful and distance < (Steering.DOCK_CAREFUL if slow_to_turn else Steering.SETTLE_DISTANCE):
-		_steady_at = NetworkTime.tick
+		_keep_steady(ship)
 		var nose := nose_way()
 		return [Steering.throttle_toward(to_local * change, a, response),
 				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose)]
@@ -514,7 +521,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 				and moving.length() < sqrt(2.0 * jets * distance) * FLIP_JETS_OVER + Steering.SETTLE_SPEED:
 			if other and System.find_for(other) == System.find_for(ship):
 				apart = Formation.apart(ship, other, way * slow + anchor, true)
-			_steady_at = NetworkTime.tick
+			_keep_steady(ship)
 			var nose := nose_way()  # Its jets hold it whichever way it turns.
 			return [Steering.throttle_toward(to_local * (way * slow + apart - moving), a, Steering.HOLD_RESPONSE),
 					Steering.turn_toward(ship, to_local, Vector3.ZERO, nose)]
@@ -541,7 +548,7 @@ func _steer_flip(ship: Ship, to_target: Vector3, a: Dictionary) -> Array[Vector3
 		aim = -moving  # What little is across its way its side jets see to.
 	if distance < HOLD_RADIUS and moving.length() <= drift:
 		# There, at rest: it points where face wants it, if anywhere.
-		_steady_at = NetworkTime.tick
+		_keep_steady(ship)
 		return [Steering.throttle_toward(to_local * (apart - moving), a, Steering.HOLD_RESPONSE),
 				Steering.turn_toward(ship, to_local, Vector3.ZERO, nose_way())]
 	return [Steering.aligned_throttle(ship, change, aim, a), Steering.turn_toward(ship, to_local, aim, aim)]
