@@ -4,7 +4,7 @@ extends Manoeuvre
 
 ## The share of the zone's speed limit
 ## it cruises at, leaving room under the limit (which holds through the medium,
-## Ship.medium_force) for the push back toward the beam; and that push, m/s at
+## Ship.forces.medium) for the push back toward the beam; and that push, m/s at
 ## no signal, scaled by (1 - strength): 20 m/s 300 m off, 110 m/s 900 m off.
 ## Currents (60 m/s rms) are corrected by this feedback alone, no forecast.
 const SPEED_SHARE := 0.9

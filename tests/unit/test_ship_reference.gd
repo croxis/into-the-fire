@@ -120,7 +120,7 @@ func test_the_pilots_replay_brakes_as_the_server_does() -> void:
 	start.angular_velocity = fighter.angular_velocity
 	await Ticks.run(120, 1, 4)
 	var replayed := fighter.reconciler.prediction.reconcile(start, 0, 120, fighter.flight, Ticks.DT,
-			fighter.replay_thrust, fighter.outside_force)
+			fighter.replay_thrust, fighter.forces.total)
 	assert_almost_eq(replayed.transform.origin, fighter.global_position, Vector3.ONE * 0.05)
 	assert_almost_eq(replayed.linear_velocity, fighter.linear_velocity, Vector3.ONE * 0.01)
 

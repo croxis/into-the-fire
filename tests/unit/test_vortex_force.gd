@@ -121,7 +121,7 @@ func test_prediction_replays_it() -> void:
 	var start := FlightIntegrator.FlightState.new()
 	start.transform = ship.global_transform
 	var replayed := ship.reconciler.prediction.reconcile(start, open_at, open_at + 10, ship.flight, DT,
-			ship.replay_thrust, ship.vortex_force)
+			ship.replay_thrust, ship.forces.vortex)
 	assert_lt((point.global_transform.affine_inverse().basis * replayed.linear_velocity).z, -1.0, "pulled in")
 
 
@@ -138,7 +138,7 @@ func test_the_server_and_the_replay_agree() -> void:
 	ship.angular_velocity = Vector3.ZERO
 	ship._fly(DT, open_at + 1)
 	var replayed := ship.reconciler.prediction.reconcile(start, open_at, open_at + 1, ship.flight, DT,
-			ship.replay_thrust, ship.vortex_force)
+			ship.replay_thrust, ship.forces.vortex)
 	assert_almost_eq(replayed.linear_velocity, ship.linear_velocity, Vector3.ONE * 0.0001)
 
 

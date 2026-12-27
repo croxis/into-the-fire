@@ -46,7 +46,7 @@ func _beacon(at: Vector3) -> SpaceObject:
 ## Flies a state as Ship._fly and Jolt do, for [param ticks] from tick 0.
 func _fly(ship: Ship, s: FlightIntegrator.FlightState, ticks: int, thrust := Vector3.ZERO) -> void:
 	for tick in ticks:
-		var force := thrust + ship.outside_force(s, thrust, tick)
+		var force := thrust + ship.forces.total(s, thrust, tick)
 		s.linear_velocity += force * ship.flight.inverse_mass * DT
 		s.transform.origin += s.linear_velocity * DT
 
@@ -138,7 +138,7 @@ func test_the_speed_limit_is_relative_to_the_current() -> void:
 
 func test_a_ship_in_normal_space_is_not_carried() -> void:
 	var ship := _ship(normal, FAR)
-	assert_eq(ship.outside_force(_state(FAR, Vector3(0, 0, -100)), Vector3.ZERO, 5), Vector3.ZERO)
+	assert_eq(ship.forces.total(_state(FAR, Vector3(0, 0, -100)), Vector3.ZERO, 5), Vector3.ZERO)
 
 
 func test_a_replay_is_carried_as_the_server_was() -> void:
@@ -150,7 +150,7 @@ func test_a_replay_is_carried_as_the_server_was() -> void:
 		prediction.record(tick, ship._helms().map(func(h: HelmCapability) -> Dictionary: return h.input_record()))
 		ship._rollback_tick(DT, tick, true)
 		ship.place(Transform3D(ship.global_basis, ship.global_position + ship.linear_velocity * DT))
-	var replayed := prediction.reconcile(start, 0, 40, ship.flight, DT, ship.replay_thrust, ship.outside_force)
+	var replayed := prediction.reconcile(start, 0, 40, ship.flight, DT, ship.replay_thrust, ship.forces.total)
 	assert_almost_eq(replayed.linear_velocity, ship.linear_velocity, Vector3.ONE * 1e-3)
 	assert_almost_eq(replayed.transform.origin, ship.global_position, Vector3.ONE * 1e-2)
 

@@ -340,6 +340,8 @@ var beam := BeamSense.new(self)
 ## Own-ship prediction: the server's states to the pilot, the pilot's client
 ## replaying its input from them (N3b/N3c).
 var reconciler := ShipReconciler.new(self)
+## What pushes it besides its engines: vortices, gravity, its medium.
+var forces := OutsideForces.new(self)
 ## What "stopped" means for this ship: its reference body (star systems step 4).
 var reference := ShipReference.new()
 
@@ -729,61 +731,10 @@ func _fly(dt: float, tick := 0) -> void:
 	now.transform = global_transform
 	now.linear_velocity = linear_velocity
 	now.angular_velocity = angular_velocity
-	var force := push[0] + outside_force(now, push[0], tick)
+	var force := push[0] + forces.total(now, push[0], tick)
 	var next := flight.step_velocity(now, force, push[1], dt)
 	linear_velocity = next.linear_velocity
 	angular_velocity = next.angular_velocity
-
-
-## Every force on this ship in state [param s] at [param tick] besides its own
-## [param thrust_force]: open jump vortices, its system's gravity, and its
-## medium's current and speed limit. The server's flight and the pilot's prediction replays
-## (ShipPrediction.reconcile) both add it.
-func outside_force(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick: int) -> Vector3:
-	var force := vortex_force(s, thrust_force, tick) + gravity_force(s, tick)
-	return force + medium_force(s, thrust_force + force, tick)
-
-
-## What the medium does to this ship in state [param s] under [param force] at
-## [param tick]: its zone's current carries it along (System.current_at: as the
-## current changes, so does the ship's velocity, and its motion through the
-## medium stays), and its zone's speed limit holds that motion to the limit
-## (System.speed_limit). A force, not a change of velocity in FlightIntegrator,
-## so it goes everywhere outside_force does, the pilot's replays included. The
-## limit changes only how fast, never which way. Time through seconds_for: the
-## pilot's client must ask for the current of the server's tick, not its own.
-func medium_force(s: FlightIntegrator.FlightState, force: Vector3, tick: int) -> Vector3:
-	var system := get_current_system()
-	if system == null or flight == null or flight.inverse_mass <= 0.0 \
-			or (system.speed_limit <= 0.0 and system.currents_rms <= 0.0):
-		return Vector3.ZERO
-	var per_newton := flight.inverse_mass * NetworkTime.ticktime  # Speed gained in a tick.
-	var next := s.linear_velocity + force * per_newton
-	var seconds := seconds_for(tick)
-	var current := system.current_at(s.transform.origin, seconds)
-	# Where it will be when the next tick asks (to within a millimetre), so
-	# nothing is lost or gained between ticks.
-	var then := system.current_at(s.transform.origin + next * NetworkTime.ticktime,
-			seconds + NetworkTime.ticktime)
-	var through := next - current
-	if system.speed_limit > 0.0:
-		through = through.limit_length(system.speed_limit)
-	return (then + through - next) / per_newton
-
-
-## Its system's gravity on this ship in state [param s] at [param tick], world
-## space (star systems step 3): Ephemeris.gravity_at, the pull of the body
-## whose SOI it is in plus that body's own acceleration on its rails, so a ship
-## beside Babylon 5 falls round Epsilon III with it. On the pilot's client the
-## tick is moved to the server tick its prediction runs at (PredictionClock),
-## where the server worked it out. None in a system without bodies.
-func gravity_force(s: FlightIntegrator.FlightState, tick: int) -> Vector3:
-	if flight == null or flight.inverse_mass <= 0.0:
-		return Vector3.ZERO
-	var ephemeris := _ephemeris()
-	if ephemeris == null:
-		return Vector3.ZERO
-	return ephemeris.gravity_at(s.transform.origin, seconds_for(tick)) / flight.inverse_mass
 
 
 ## Ephemeris seconds for this machine's [param tick]: on the pilot's client
@@ -829,17 +780,6 @@ func _ephemeris() -> Ephemeris:
 	var system := get_current_system()
 	var ephemeris := system.ephemeris if system else null
 	return ephemeris if ephemeris and ephemeris.valid else null
-
-
-## The force, world space, that open jump vortices put on this ship in state
-## [param s] with its own [param thrust] at [param tick] (VortexForce: an entry
-## pulls it in, an exit pushes it out). The server's flight and the pilot's
-## prediction replays (ShipPrediction.reconcile) both add it.
-func vortex_force(s: FlightIntegrator.FlightState, thrust_force: Vector3, tick: int) -> Vector3:
-	if flight == null or flight.inverse_mass <= 0.0:
-		return Vector3.ZERO
-	return VortexForce.total_on(self, s.transform.origin, s.linear_velocity, thrust_force,
-			1.0 / flight.inverse_mass, NetworkTime.ticktime, tick)
 
 
 ## The helm capabilities of this ship's consoles, in console order.

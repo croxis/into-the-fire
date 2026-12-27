@@ -1,6 +1,6 @@
 extends GutTest
 ## Hyperspace's speed limit (owner, 2026-12-14: 1.5 km/s, was 2; until fuel or heat limits
-## ships instead). System.speed_limit, kept by Ship.outside_force, which the
+## ships instead). System.speed_limit, kept by Ship.forces.total, which the
 ## server's flight and the pilot's prediction replays both add: they must agree.
 
 const Ticks := preload("res://tests/unit/ticks.gd")
@@ -71,7 +71,7 @@ func test_a_replay_keeps_the_same_limit() -> void:
 		prediction.record(tick, ship._helms().map(func(h: HelmCapability) -> Dictionary: return h.input_record()))
 		ship._rollback_tick(Ticks.DT, tick, true)
 	var replayed := prediction.reconcile(start, 0, 40, ship.flight, Ticks.DT, ship.replay_thrust,
-			ship.outside_force)
+			ship.forces.total)
 	assert_almost_eq(replayed.linear_velocity.length(), LIMIT, 0.001)
 	# Jolt keeps velocities as 32-bit floats: 1e-4 m/s at 2 km/s.
 	assert_almost_eq(replayed.linear_velocity, ship.linear_velocity, Vector3.ONE * 1e-3)

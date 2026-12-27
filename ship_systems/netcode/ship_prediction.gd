@@ -39,7 +39,7 @@ var stopped_by: Variant = null
 ## server's state after applying input [param ack]). [param thrust_for] gives
 ## [force, torque] in world space for (input, state before the tick). A tick
 ## with no input recorded (none yet) coasts. [param outside_for], if given,
-## adds forces that act on the ship whatever its input (Ship.outside_force:
+## adds forces that act on the ship whatever its input (Ship.forces.total:
 ## jump vortices and gravity): world force for (state, thrust force, tick),
 ## every tick.
 ## Returns null for an ack older than one already used. Input up to the ack is

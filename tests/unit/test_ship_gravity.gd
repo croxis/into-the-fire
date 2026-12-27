@@ -46,7 +46,7 @@ func test_the_force_is_its_mass_times_the_gravity_where_it_is() -> void:
 	s.transform = fighter.global_transform
 	var g := system.ephemeris.gravity_at(s.transform.origin, System.seconds_at(100))
 	assert_almost_eq(g.length(), 0.347, 0.002, "Epsilon III's pull at B5's orbit")
-	assert_almost_eq(fighter.outside_force(s, Vector3.ZERO, 100), g / fighter.flight.inverse_mass,
+	assert_almost_eq(fighter.forces.total(s, Vector3.ZERO, 100), g / fighter.flight.inverse_mass,
 			Vector3.ONE * 1e-6)
 
 
@@ -56,7 +56,7 @@ func test_a_system_without_bodies_has_no_gravity() -> void:
 	var fighter := Content.instantiate(&"b5:aurora_starfury") as Ship
 	plain.add_ship(fighter)
 	var s := FlightIntegrator.FlightState.new()
-	assert_eq(fighter.outside_force(s, Vector3.ZERO, 100), Vector3.ZERO)
+	assert_eq(fighter.forces.total(s, Vector3.ZERO, 100), Vector3.ZERO)
 
 
 func test_the_pilots_replay_falls_as_the_server_flies() -> void:
@@ -69,7 +69,7 @@ func test_the_pilots_replay_falls_as_the_server_flies() -> void:
 	start.linear_velocity = fighter.linear_velocity
 	await Ticks.run(120, 1, 4)
 	var replayed := fighter.reconciler.prediction.reconcile(start, 0, 120, fighter.flight, Ticks.DT,
-			fighter.replay_thrust, fighter.outside_force)
+			fighter.replay_thrust, fighter.forces.total)
 	assert_almost_eq(replayed.transform.origin, fighter.global_position, Vector3.ONE * 0.01)
 	var straight := start.transform.origin + start.linear_velocity * 120 * Ticks.DT
 	assert_gt(replayed.transform.origin.distance_to(straight), 0.25, "and it did fall")

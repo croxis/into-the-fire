@@ -25,7 +25,7 @@ weapons: `weapons/`; engines and ship motion: `flight/`. Docking and deck contro
   blue pair in hyperspace (owner, 2026-12-05; at its system's point there, `documentation/scenarios.md`), and they close together.
 - `VortexForce` (while fully open, ships in `VortexHazard.in_reach`): an entry pulls toward the cone's point at
   `pull_acceleration` (600 m/s²); an exit pushes back 1.5x inward thrust and inward momentum per tick, so ships
-  can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.vortex_force`, passed to
+  can't enter or brake in it. Added in `Ship._fly` and replayed by prediction (`Ship.forces.vortex`, passed to
   `ShipPrediction.reconcile` as `outside_for`, every tick).
 - `VortexTimeline`: open until its maker closes it (a gate never closes it on a ship in transit); collapses if
   the maker is destroyed (`bind_maker`); the server frees it once closed.

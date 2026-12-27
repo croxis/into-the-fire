@@ -4,7 +4,7 @@ Loaded when working here. Project-wide rules are in the top-level `CLAUDE.md`; s
 Decision: `docs/adr/0008-flight-integrator.md`.
 
 `Engines.gd` (per-thruster forces), `PID.gd` (the helm's flight assist), `ShipReference` (what "stopped" means),
-`CarriedHull`.
+`CarriedHull`, `OutsideForces` (`Ship.forces`: vortices, gravity, medium; asked again by prediction replays).
 
 `FlightIntegrator` (`flight_integrator.gd`) is ship motion without nodes: ships set `custom_integrator` and take their
 velocities from it each tick (`Ship._fly`), using Jolt's mass and inertia; Jolt still moves them and handles

@@ -2,7 +2,7 @@ class_name HyperspaceCurrents
 extends RefCounted
 ## How hyperspace itself moves (owner's design, 2026-12-05; hyperspace slice 2
 ## step 4): the current at a place and time, m/s. Each System with
-## [member System.currents_rms] has one (System.current_at); Ship.medium_force
+## [member System.currents_rms] has one (System.current_at); Ship.forces.medium
 ## carries ships along.
 ##
 ## A pure function of place, time and the world's seed, with no state: the
