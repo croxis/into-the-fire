@@ -63,7 +63,7 @@ The owner's model, in the Sandbox and PvE's waves; 2026-12-22. `tests/unit/test_
   leave. Its helmsman holds it in place against the current (`KeepOffBeacons`, `ai/CLAUDE.md`; owner, 2026-12-22).
 - Raids on the beam (#74; owner, 2026-12-24): four NPC pilots, three fighters every 30 minutes for all carriers
   together: `documentation/raids.md`. Its `em_sensitive` (133) sees a burning cargo shuttle at 15 km in hyperspace.
-- Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room and turrets none. PvE's Raiders have no rank
+- Consoles: Bridge needs rank 3, Helm and DeckControl 2, the ready room, ship vendor and turrets none. PvE's Raiders have no rank
   ladder, and a side with none has no rank bar (`Console.refusal`): its wave crews still sit.
 - Below half its hull it dumps cargo, as cargo ships do (#62): `documentation/dumped_cargo.md`.
 
@@ -87,7 +87,7 @@ Sandbox only; PvE's Raiders stay closed to players. `tests/unit/test_raider_join
 
 - Ranks: Recruit (new players), Raider, Lieutenant, Captain. Nothing promotes players yet, so only NPCs command.
 - Any Raider may take a hacked shuttle; its loss is real.
-- The carrier sells fighters to Raiders (`Ship.sells_ships`) and keeps 12 to lend; shuttles are not for sale. The
+- The carrier sells fighters to Raiders (`Ship.sells_ships`, `Consoles/ShipVendor`) and keeps 12 to lend; shuttles are not for sale. The
   money goes to its fund (20,000 cr at first), which pays for replacements and repairs.
 - Shot down anywhere, they wake aboard their carrier at once (`documentation/factions.md`, Coming back).
 - They may start under cover at any station with a market, carrier or not (`UndercoverStart`): the station's faction

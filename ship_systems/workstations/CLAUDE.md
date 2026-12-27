@@ -11,10 +11,10 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **Seats**: `seats` (default 1; 0 = any number, a ready room); `occupants` in seating order, `occupant`
   the first. A character freed without leaving no longer holds a seat (`is_full` prunes).
 - **Access** (`refusal`, server): aboard this console's ship, the ship's top-level side, and rank at least
-  `min_rank` (a ready room also seats visitors not hostile to its side, Q6). Ranks: `Faction.ranks` ladders (lowest first, child factions inherit), `Character.rank` an index into
+  `min_rank` (a ready room or ship vendor, `is_public`, also seats visitors not hostile to its side, Q6). Ranks: `Faction.ranks` ladders (lowest first, child factions inherit), `Character.rank` an index into
   its faction's; `min_rank` is on the ship faction's ladder, and a child faction with its own ladder is measured by
   rank name (`rank_on`). A higher rank may take a lower console (a commander may man a turret).
-  Captain's access (economy 7a, #35; `ShipCaptain`): players only, not the ready room.
+  Captain's access (economy 7a, #35; `ShipCaptain`): players only, not those two.
   Play-testing: in a system with `players_use_any_console` (a scenario's `any_console_systems`) players may take any
   console aboard, rank and side aside.
 - **Taking** (`take`): refusal, then a full console yields only to a player, who displaces the last-seated
@@ -52,6 +52,9 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   Hyperion have one; Babylon 5's `StationCommand` needs rank 5 (Commander on the playtest ladder).
   Ship picker (#46): the HUD lists the stored ships the seated player may take (`HangarCapability`:
   `request_ships` answered to that peer only, `request_launch_ship(id)`; `ShipLaunch.choices_for`). Test: `test_ship_picker.gd`.
+- **Ship vendor** (`console_ship_vendor.tscn`: `ShipVendorCapability`, HUD `ui/hud/ship_vendor_hud.tscn`; owner 2026-12-26: apart
+  from Launch, which confused): buys and sells small ships (`ShipSales`). Whatever sells ships needs one: Babylon 5, the
+  trade stations, the Raider carrier. Test: `test_ship_sales.gd`.
 - **Hyperion** (added in the editor): `Consoles/Bridge` (`console_command.tscn`, min rank 5, priority 10),
   `Consoles/Helm` (`console_helm.tscn`: a Console with a Helm, min rank 3, priority 8, bound to `Engines`),
   both on the ship's `Camera3D`, switching to `Camera3DChase` and back (`Console.other_cameras`;

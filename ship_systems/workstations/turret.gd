@@ -51,8 +51,8 @@ func gunner() -> Character:
 	var console := get_parent() as Console
 	if console == null:
 		return null
-	var seated := console.seated()
-	return seated[0] if not seated.is_empty() else null
+	var here := console.seated()
+	return here[0] if not here.is_empty() else null
 
 
 ## Whether the NPC gunner wants to fire this tick.

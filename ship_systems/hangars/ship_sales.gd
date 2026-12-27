@@ -1,8 +1,8 @@
 class_name ShipSales
 extends RefCounted
 ## Buying and selling small ships at stations (economy slice 7c, #35; owner
-## 2026-12-22). Server; a player seated in a station's ready room asks through
-## HangarCapability (request_buy_ship, request_sell_ship).
+## 2026-12-22). Server; a player seated at a station's ship vendor asks through
+## ShipVendorCapability (request_buy_ship, request_sell_ship).
 ##
 ## - For sale: the ships a station's hangars hold as its own stock (owned by
 ##   its faction, based there, assigned to nobody: ShipStorage.ownership_of),
@@ -57,15 +57,21 @@ static func price_of(station: Ship, record_id: int) -> int:
 	return sell_price(record) if record else 0
 
 
-## Server: adds sell_price to the rows of ShipLaunch.choices_for that are
-## [param who]'s own ships, which [param station] would buy back.
-static func add_sell_prices(station: Ship, who: Character, rows: Array) -> void:
+## Server: [param who]'s own ships kept at [param station], which it would buy
+## back, as plain rows for their client: {id, content_id, condition, hangar
+## (as ShipLaunch.choices_for), sell_price}. None where nothing is sold.
+static func own_ships(station: Ship, who: Character) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	if not _sells(station):
-		return
-	for row: Dictionary in rows:
-		var record := _record(station, int(row.id))
-		if record and _theirs(record, who):
-			row["sell_price"] = sell_price(record)
+		return out
+	ShipStorage.number_stored([station] as Array[SpaceObject], station.galaxy.ids)
+	for hangar in ShipStorage.all_of(station):
+		for record in hangar.stored():
+			if _theirs(record, who):
+				out.append({"id": record.object_id, "content_id": String(record.content_id),
+						"condition": ShipLaunch.condition_of(record), "hangar": hangar.display_name(),
+						"sell_price": sell_price(record)})
+	return out
 
 
 ## Server: [param who] buys a [param content_id] from [param station], from

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ge70v8wdc5r4" path="res://ship_systems/workstations/console.gd" id="1_console"]
+[ext_resource type="Script" path="res://ship_systems/workstations/ship_vendor.gd" id="2_vendor"]
+[ext_resource type="PackedScene" path="res://ui/hud/ship_vendor_hud.tscn" id="3_hud"]
+
+[node name="ShipVendor" type="Node3D"]
+script = ExtResource("1_console")
+seats = 0
+priority = -20
+npc_fill = false
+hud_scene = ExtResource("3_hud")
+metadata/_custom_type_script = "uid://ge70v8wdc5r4"
+
+[node name="Vendor" type="Node" parent="."]
+script = ExtResource("2_vendor")

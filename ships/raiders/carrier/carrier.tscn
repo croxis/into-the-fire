@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="8_helm"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="9_deck"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="10_ready"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_ship_vendor.tscn" id="vendor"]
 [ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/hangars/ship_storage.tscn" id="11_hangar"]
 [ext_resource type="PackedScene" path="res://ships/raiders/carrier/raider_turret.tscn" id="12_turret"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_turret.tscn" id="13_gunner"]
@@ -246,6 +247,8 @@ system_node_path = NodePath("../../../Guns/TurretStarboardBottom")
 
 [node name="Turret" parent="Consoles/Turret4" index="0"]
 system_node_path = NodePath("../../../Guns/TurretPortBottom")
+
+[node name="ShipVendor" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="8" instance=ExtResource("vendor")]
 
 [node name="Camera3DBridge" type="Camera3D" parent="." index="12" unique_id=806558229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30.7, -130)

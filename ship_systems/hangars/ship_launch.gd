@@ -204,7 +204,7 @@ static func min_rank_for(content_id: StringName) -> int:
 ## The stored ships of [param carrier] that [param who] may take, oldest
 ## first, as plain rows for their client's picker (HangarCapability):
 ## {id, content_id, condition (hull, 0 to 1), hangar (the one it launches
-## from, as players read it: ShipStorage.display_name)}. A carrier with no
+## from, as players read it: ShipStorage.display_name)}, and yours on a ship of their own. A carrier with no
 ## hangar, or an arena's with none they may take, has one row of ID 0: "a new one".
 ## Stocked ships are numbered from [param ids] first, so each has an ID to pick.
 static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[Dictionary]:
@@ -214,8 +214,11 @@ static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[D
 	for hangar in hangars:
 		for record in hangar.stored():
 			if craft_refusal(hangar, record, who) == "":
-				out.append({"id": record.object_id, "content_id": String(record.content_id),
-						"condition": condition_of(record), "hangar": hangar.display_name()})
+				var row := {"id": record.object_id, "content_id": String(record.content_id),
+						"condition": condition_of(record), "hangar": hangar.display_name()}
+				if record.ownership and record.ownership.owned_by(who):
+					row["yours"] = true
+				out.append(row)
 	if hangars.is_empty() or (out.is_empty() and _arena_hangar(carrier) != null):
 		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0, "hangar": ""})
 	return out

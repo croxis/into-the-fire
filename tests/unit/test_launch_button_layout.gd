@@ -64,6 +64,24 @@ func test_the_launch_button_is_clear_of_the_other_panels() -> void:
 	assert_false(list.intersects(objectives.get_global_rect()), "the picker clear of the objectives")
 
 
+func test_the_ship_vendor_is_on_screen_and_clear_of_the_other_panels() -> void:
+	var b5: Ship = Content.instantiate(&"b5:babylon_5")
+	b5.ship_id = galaxy.ids.next_ship()
+	system.add_ship(b5)
+	b5.faction_id = ea.faction_id
+	var me := b5.spawn_crew(Character.pilot_data("Ann", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	var vendor := b5.get_node("Consoles/ShipVendor") as Console
+	hud.show_console(vendor, vendor.hud_scene)
+	var consoles := hud.find_child("ConsolePanel", true, false) as ConsolePanel
+	consoles.refresh(me)
+	await wait_process_frames(2)  # Laid out.
+	var rect := (hud.console_hud as Control).get_global_rect()
+	assert_true(Rect2(Vector2.ZERO, SCREEN).encloses(rect), "on screen: %s" % rect)
+	assert_gt(rect.position.y, SCREEN.y / 2.0, "below the middle")
+	assert_almost_eq(rect.get_center().x, SCREEN.x / 2.0, 1.0, "centred")
+	assert_false(rect.intersects(consoles.get_global_rect()), "clear of the console list")
+
+
 func test_the_console_list_and_access_panel_never_overlap() -> void:
 	# Owner's screenshot, 2026-12-22: both were drawn at the top-left corner,
 	# one over the other (set_anchors_preset kept their (0, 0) rectangles).

@@ -228,9 +228,9 @@ func test_nothing_is_sold_in_an_arena() -> void:
 	assert_eq(ShipSales.buy(b5, ann, SHUTTLE, false), "no sales here")
 
 
-# The ready room picker ----------------------------------------------------------
+# The ship vendor console --------------------------------------------------------
 
-## A player logged in on this machine's peer, in [param station]'s ready room,
+## A player logged in on this machine's peer, at [param station]'s ship vendor,
 ## with [param money] in their wallet: the host asking itself, as RPCs from a
 ## remote peer are answered the same way.
 func _seated(station: Ship, money := 10000) -> Character:
@@ -240,87 +240,132 @@ func _seated(station: Ship, money := 10000) -> Character:
 	var c := galaxy.spawns.enter_world(station, "Ann", galaxy.factions.get_by_id(station.faction_id),
 			multiplayer.get_unique_id(), player.player_id)
 	assert_eq(c.current_console, station.ready_room(), "spawned in the ready room")
+	assert_eq(_console(station).take(c), "")
 	var wallet := galaxy.state.economy.wallet_of(c)
 	galaxy.state.economy.ledger.mint(wallet, money - wallet.balance, "test") if money > wallet.balance \
 			else galaxy.state.economy.ledger.sink(wallet, wallet.balance - money, "test")
 	return c
 
 
-func _room(station: Ship) -> HangarCapability:
-	return station.ready_room().get_capability(HangarCapability) as HangarCapability
+func _console(station: Ship) -> Console:
+	return station.get_node("Consoles/ShipVendor") as Console
 
 
-func test_the_ready_room_is_told_what_is_for_sale() -> void:
+func _vendor(station: Ship) -> ShipVendorCapability:
+	return _console(station).get_capability(ShipVendorCapability) as ShipVendorCapability
+
+
+func test_what_sells_ships_has_a_ship_vendor() -> void:
+	var sellers := 0
+	for system in galaxy.zones.systems():
+		for ship in system.get_ships():
+			if ShipSales.offers(ship).is_empty():
+				continue
+			sellers += 1
+			assert_not_null(ship.get_node_or_null("Consoles/ShipVendor"), ship.name)
+	assert_gt(sellers, 5, "Babylon 5, the trade stations, the Raider carrier")
+
+
+func test_the_vendor_is_told_what_is_for_sale() -> void:
 	var europa := _station("Europa Trade Station")
 	_seated(europa)
-	_room(europa).request_ships()
-	assert_eq(_room(europa).offers, [
+	_vendor(europa).request_lists()
+	assert_eq(_vendor(europa).offers, [
 		{"content_id": String(SHUTTLE), "available": 3, "price": HangarUpkeep.replacement_price(SHUTTLE)},
 	])
+	assert_eq(_vendor(europa).own_ships, [], "none of hers here")
 
 
-func test_a_player_buys_and_sells_back_from_the_ready_room() -> void:
+func test_a_player_buys_and_sells_back_at_the_vendor() -> void:
 	var europa := _station("Europa Trade Station")
 	var ann := _seated(europa)
-	_room(europa).request_buy_ship(String(SHUTTLE), false)
+	_vendor(europa).request_buy_ship(String(SHUTTLE), false)
 	var mine := _owned_by(europa, ann.pilot_id)
 	assert_eq(mine.size(), 1, "bought")
 	assert_string_contains(europa.comms.reply, "Bought")
-	assert_eq(_room(europa).offers[0].available, 2, "the lists sent again")
-	var row: Dictionary = _room(europa).choices.filter(func(r: Dictionary) -> bool:
-		return int(r.id) == mine[0].object_id)[0]
-	assert_eq(int(row.sell_price), ShipSales.sell_price(mine[0]), "her own ship shows what it fetches")
-	_room(europa).request_sell_ship(mine[0].object_id)
+	assert_eq(_vendor(europa).offers[0].available, 2, "the lists sent again")
+	assert_eq(_vendor(europa).own_ships.size(), 1, "her own ship only")
+	assert_eq(int(_vendor(europa).own_ships[0].id), mine[0].object_id)
+	assert_eq(int(_vendor(europa).own_ships[0].sell_price), ShipSales.sell_price(mine[0]))
+	_vendor(europa).request_sell_ship(mine[0].object_id)
 	assert_false(mine[0].ownership.is_private(), "sold back")
 	assert_string_contains(europa.comms.reply, "Sold")
+	assert_eq(_vendor(europa).own_ships, [])
+
+
+func test_a_bought_ship_is_hers_in_the_ready_room() -> void:
+	var europa := _station("Europa Trade Station")
+	var ann := _seated(europa)
+	_vendor(europa).request_buy_ship(String(SHUTTLE), false)
+	assert_eq(europa.ready_room().take(ann), "")
+	var room := europa.ready_room().get_capability(HangarCapability) as HangarCapability
+	room.request_ships()
+	var hers := room.choices.filter(func(r: Dictionary) -> bool: return r.get("yours", false))
+	assert_eq(hers.size(), 1)
+	assert_eq(int(hers[0].id), _owned_by(europa, ann.pilot_id)[0].object_id)
 
 
 func test_a_refused_purchase_is_told() -> void:
 	var europa := _station("Europa Trade Station")
 	_seated(europa, 10)
-	_room(europa).request_buy_ship(String(SHUTTLE), false)
+	_vendor(europa).request_buy_ship(String(SHUTTLE), false)
 	assert_eq(europa.comms.reply, "Purchase refused: not enough money")
 
 
-func test_nobody_outside_the_ready_room_buys() -> void:
+func test_nobody_away_from_the_vendor_buys_or_sells() -> void:
 	var europa := _station("Europa Trade Station")
 	var ann := _seated(europa)
-	europa.ready_room().vacate(ann)
-	_room(europa).request_buy_ship(String(SHUTTLE), false)
+	assert_eq(europa.ready_room().take(ann), "")
+	_vendor(europa).request_buy_ship(String(SHUTTLE), false)
 	assert_eq(_owned_by(europa, ann.pilot_id).size(), 0)
-	assert_eq(_room(europa).offers, [], "and is told nothing")
+	_vendor(europa).request_lists()
+	assert_eq(_vendor(europa).offers, [], "and is told nothing")
+	assert_eq(ShipSales.buy(europa, ann, SHUTTLE, false), "")
+	_vendor(europa).request_sell_ship(_owned_by(europa, ann.pilot_id)[0].object_id)
+	assert_eq(_owned_by(europa, ann.pilot_id).size(), 1, "not sold")
 
 
-func test_the_ready_room_hud_buys_the_offer_picked() -> void:
+func test_a_friendly_visitor_may_use_the_vendor() -> void:
+	var b5 := _b5()
+	var visitor := _player(b5)
+	visitor.faction_id = galaxy.factions.create("Traders").faction_id
+	assert_eq(_console(b5).refusal(visitor), "")
+	visitor.faction_id = galaxy.factions.find_by_name("Raiders").faction_id
+	visitor.cover_faction_id = 0
+	assert_ne(_console(b5).refusal(visitor), "", "not a hostile one")
+
+
+func test_the_vendor_hud_buys_and_sells_what_is_picked() -> void:
 	var europa := _station("Europa Trade Station")
 	var ann := _seated(europa)
-	var hud: Control = preload("res://ui/capital/capital_ui.tscn").instantiate()
-	hud.bind_console(europa.ready_room())
+	var hud: Control = _console(europa).hud_scene.instantiate()
+	hud.bind_console(_console(europa))  # Before it is in the tree, as HudLayer.show_console does.
 	add_child_autofree(hud)
-	await wait_process_frames(1)  # The ask is deferred.
-	assert_eq(ShipSales.buy(europa, ann, SHUTTLE, false), "")  # Her own ship, first in the list...
-	_room(europa).request_ships()  # ...and the list refreshed twice, as the HUD's timer does.
-	_room(europa).request_ships()
-	assert_true((hud.find_child("Sell", true, false) as Button).disabled, "not picked for her")
-	assert_eq(ShipSales.sell(europa, ann, _owned_by(europa, ann.pilot_id)[0].object_id), "")
-	_room(europa).request_ships()
+	await wait_process_frames(2)  # The ask is deferred.
 	var list := hud.find_child("ForSale", true, false) as ItemList
+	var buy := hud.find_child("Buy", true, false) as Button
+	var own := hud.find_child("OwnShips", true, false) as ItemList
+	var sell := hud.find_child("Sell", true, false) as Button
 	assert_eq(list.item_count, 1)
 	assert_string_contains(list.get_item_text(0), "Ea Shuttle Cargo")
 	assert_string_contains(list.get_item_text(0), "%d cr" % HangarUpkeep.replacement_price(SHUTTLE))
+	assert_eq(own.item_count, 0)
+	assert_true(buy.disabled, "nothing picked for her")
 	list.select(0)
-	(hud.find_child("Buy", true, false) as Button).pressed.emit()
+	list.item_selected.emit(0)
+	assert_false(buy.disabled)
+	buy.pressed.emit()
 	assert_eq(_owned_by(europa, ann.pilot_id).size(), 1, "bought with her wallet")
-	var ships := hud.find_child("Ships", true, false) as ItemList
-	var sell := hud.find_child("Sell", true, false) as Button
-	for i in ships.item_count:
-		if ships.get_item_text(i).contains("sell"):
-			assert_true(sell.disabled, "nothing to sell until she picks it, whatever the list's first row")
-			ships.select(i)
-			ships.item_selected.emit(i)
-	assert_false(sell.disabled, "her own ship may be sold")
+	assert_eq(own.item_count, 1)
+	_vendor(europa).request_lists()  # As the HUD's timer does.
+	assert_true(list.is_selected(0), "her pick is kept")
+	assert_true(sell.disabled, "nothing to sell until she picks it")
+	own.select(0)
+	own.item_selected.emit(0)
+	assert_false(sell.disabled)
 	sell.pressed.emit()
 	assert_eq(_owned_by(europa, ann.pilot_id).size(), 0, "sold back")
+	assert_true(sell.disabled)
 
 
 func test_a_hostile_visitor_may_not_buy() -> void:
