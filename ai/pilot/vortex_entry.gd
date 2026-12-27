@@ -122,8 +122,10 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var wanted := wanted_velocity(hazard, local, relative, ship.visual_radius(), brake, open,
 			_lane if _lane.is_finite() else Vector2.ZERO, lead.z, Vector2(lead.x, lead.y))
 	var velocity := frame.basis * wanted + vortex_velocity
-	if first and not open:
-		velocity += Formation.apart(ship, first, velocity, true)  # Waiting or backing off, not in the mouth.
+	if first and (not open or local.z > STAGE * 0.5):
+		# Waiting, backing off or still crossing to its lane; not near the mouth, where it could push
+		# it at the walls. One caught crossing when the vortex opened passed 33 m from its charge.
+		velocity += Formation.apart(ship, first, velocity, true)
 	var change := velocity - ship.linear_velocity
 	# Nose down the axis once the change is small: its main engines face the way in.
 	if _holds_nose(ship, a, local, frame.basis.inverse() * change):

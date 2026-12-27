@@ -158,6 +158,38 @@ func test_an_escort_whose_charge_is_gone_stops() -> void:
 	assert_lt(pilot.current_ship.linear_velocity.length(), 5.0)
 
 
+## A fighter near its place beside a shuttle that speeds up for 10 s, then brakes. It turned its nose
+## after every small correction, spun for many seconds and slid past close to its charge
+## (2026-12-26): its side and reverse jets are enough here.
+func test_an_escort_keeps_its_nose_steady_while_its_charge_speeds_up_and_brakes() -> void:
+	for start: Vector3 in [Vector3(221, 0, 55), Vector3(420, 60, 55)]:
+		var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+		var charge := lead.current_ship
+		charge.linear_velocity = Vector3(0, 0, -150)
+		lead.ai_pilot.fly_to(Vector3(20000, 0, -60000))
+		var pilot := _flying(FIGHTER, charge.global_position + start, "A")
+		var fighter := pilot.current_ship
+		fighter.linear_velocity = charge.linear_velocity
+		pilot.ai_pilot.escort(charge, 0)
+		var seen := {"turned": 0.0, "nearest": INF, "slowest": INF, "fastest": 0.0}
+		var look := func() -> void:
+			seen.turned += fighter.local_angular_velocity.length() * 20.0 / 60.0
+			seen.nearest = minf(seen.nearest, fighter.global_position.distance_to(charge.global_position))
+			seen.fastest = maxf(seen.fastest, charge.linear_velocity.length())
+			seen.slowest = minf(seen.slowest, charge.linear_velocity.length())
+		await _fly(10.0, look)
+		lead.ai_pilot.fly_to(Vector3(20000, 0, -4500))
+		await _fly(30.0, look)
+		gut.p("from %s: turned %.1f rad, nearest %.0f m, charge %.0f to %.0f m/s" % [start, seen.turned, seen.nearest, seen.slowest, seen.fastest])
+		assert_gt(seen.fastest, 230.0, "it sped up")
+		assert_lt(seen.slowest, 120.0, "and braked")
+		assert_lt(seen.turned, 4.0, "turned to its place and back at most")
+		assert_gt(seen.nearest, 180.0, "never close to its charge")
+		assert_lt(fighter.global_position.distance_to(pilot.ai_pilot.formation_place(fighter)), 60.0, "in its place")
+		charge.queue_free()
+		fighter.queue_free()
+
+
 # The order ---------------------------------------------------------------------
 
 func test_the_order_is_filled_at_once() -> void:

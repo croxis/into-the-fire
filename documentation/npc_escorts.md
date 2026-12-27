@@ -128,6 +128,8 @@ vortex within 4 s of the shuttle, nobody closer than 114 m to another.
 - **Apart** (`apart`): escorts steer clear of each other and the leader, 100 m between hulls. While they wait at a station
   too (`keep_clear_of`).
 - **Getting there** (`way_past`): round the leader, never closer than 100 m between hulls.
+- **Nose**: held the way the formation faces while side and reverse jets are enough, and the last kilometre is flown no
+  faster than they can stop it from. It turns to use its main engines only for real catching up, or a leader that turns hard.
 
 ## Traps
 
