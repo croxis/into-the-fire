@@ -233,10 +233,10 @@ func test_it_has_four_light_turrets_with_a_console_each() -> void:
 		assert_does_not_have(turrets, turret, "one console a turret")
 		turrets.append(turret)
 	var damage := 0.0
-	for gun: Gun in carrier.gun_list():
+	for gun: Gun in carrier.guns.list():
 		damage += gun.damage / gun.cooldown
 		assert_eq(gun.speed, 1000.0)
-	assert_eq(carrier.gun_list().size(), 8)
+	assert_eq(carrier.guns.list().size(), 8)
 	assert_almost_eq(damage, 80.0, 0.001, "damage a second in all, a Raider fighter's")
 	for turret in turrets:
 		var at := carrier.to_local(turret.global_position)

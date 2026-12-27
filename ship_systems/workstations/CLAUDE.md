@@ -65,7 +65,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   Raider carriers' gunners took 17 ms of it), aims at the lead point and fires through its input record
   (`Character._apply_input` takes a helm or a turret); a player's rotation controls turn it, on the
   server and their own client.
-- **Turret netcode**: angles ride in the ship's snapshots (`Ship.encode_turret_angles`, u16 each; blended
+- **Turret netcode**: angles ride in the ship's snapshots (`Ship.guns.encode_turret_angles`, u16 each; blended
   the short way, `SnapshotBuffer.blend_turret_angles`), so every client sees turrets turn. A player
   gunner's own turret is predicted (`Turret.predicted_here`, left out of snapshots): the server sends
   its angles and the last applied input tick after each tick loop (`TurretCapability.send_state`), the

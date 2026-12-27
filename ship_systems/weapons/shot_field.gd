@@ -104,7 +104,7 @@ func add(shot: Shot) -> void:
 static func _gun_of(shot: Shot) -> Gun:
 	if shot.shooter == null or not is_instance_valid(shot.shooter):
 		return null
-	var guns := shot.shooter.gun_list()  # At any depth (a turret's), as Gun.fire_at numbers them.
+	var guns := shot.shooter.guns.list()  # At any depth (a turret's), as Gun.fire_at numbers them.
 	if shot.gun_index < 0 or shot.gun_index >= guns.size():
 		return null
 	return guns[shot.gun_index]

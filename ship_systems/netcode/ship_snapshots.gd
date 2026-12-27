@@ -64,7 +64,7 @@ func send(last_tick: int) -> void:
 	var galaxy := _ship.galaxy
 	if galaxy:
 		knows = func(peer: int) -> bool: return galaxy.interest.knows(peer, _ship)
-	var turrets := _ship.encode_turret_angles()  # 4 bytes a turret; empty for most ships.
+	var turrets := _ship.guns.encode_turret_angles()  # 4 bytes a turret; empty for most ships.
 	for peer in recipients(_ship.multiplayer.get_peers(), pilot.multiplayer_id if pilot else 0, knows):
 		if due_for(peer, last_tick, _interval_to(peer, galaxy)):
 			_ship._receive_snapshot.rpc_id(peer, last_tick, _ship.global_transform,
@@ -236,7 +236,7 @@ func show(at: float, shown := NAN) -> bool:
 	_ship.place(s.transform)
 	_placed = true
 	_unhide()
-	_ship.show_turret_angles(s.turret_angles)  # Turned as at that moment too.
+	_ship.guns.show_turret_angles(s.turret_angles)  # Turned as at that moment too.
 	return true
 
 

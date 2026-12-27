@@ -53,6 +53,7 @@ var keep_in_stock: Dictionary[StringName, int] = {}
 
 @export var sensor: Sensor
 @onready var crew := $Crew
+@onready var guns: Guns = $Guns
 
 ## Its engines: what thrust gives off. Chemical unless the ship says otherwise.
 @export var drive: DriveProfile = preload("res://ship_systems/drives/chemical.tres")
@@ -382,7 +383,7 @@ func _receive_snapshot(tick: int, server_transform: Transform3D, server_velocity
 	s.transform = server_transform
 	s.linear_velocity = server_velocity
 	s.angular_velocity = server_spin
-	s.turret_angles = decode_turret_angles(turrets)
+	s.turret_angles = Guns.decode_turret_angles(turrets)
 	snapshots.take(tick, s, SnapshotClock.local_now())
 
 
@@ -395,7 +396,7 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 		turrets := PackedByteArray(), applied_at := -1) -> void:
 	# The pilot gets no snapshots of their own ship, so its turrets come here.
 	if not turrets.is_empty():
-		show_turret_angles(decode_turret_angles(turrets))
+		guns.show_turret_angles(Guns.decode_turret_angles(turrets))
 	if not is_predicted_here():
 		return
 	var server := FlightIntegrator.FlightState.new()
@@ -651,9 +652,9 @@ func _shot_fired(packet: PackedByteArray) -> void:
 		return
 	var fire: Variant = ShotField.decode_fire(packet)
 	var system := System.find_for(self)
-	if fire == null or system == null or fire.gun < 0 or fire.gun >= gun_list().size():
+	if fire == null or system == null or fire.gun < 0 or fire.gun >= guns.list().size():
 		return
-	var gun := gun_list()[fire.gun]
+	var gun := guns.list()[fire.gun]
 	var shot := gun.shot_from(fire.origin, fire.velocity, fire.tick)
 	shot.gun_index = fire.gun
 	system.shots.add(shot)
@@ -711,77 +712,6 @@ func _shot_hit(packet: PackedByteArray) -> void:
 		return
 	system.shots.remove_named(self, hit.gun, hit.tick)
 	system.shots.show_hit(hit.position)
-
-
-var _gun_list: Array[Gun] = []
-
-
-## Every Gun under its Guns node at any depth (a turret's too), in scene order
-## (depth-first, so turret by turret): a fire event names its gun by its place
-## here, the same on every machine with the same scene. A ship whose guns are
-## all direct children (the Starfury) keeps the indices it had.
-func gun_list() -> Array[Gun]:
-	if _gun_list.is_empty() and has_node("Guns"):
-		for g in $Guns.find_children("*", "", true, false):
-			if g is Gun:
-				_gun_list.append(g)
-	return _gun_list
-
-
-## [param gun]'s place in gun_list(), or -1.
-func gun_index_of(gun: Gun) -> int:
-	return gun_list().find(gun)
-
-
-var _turret_list: Array[Turret] = []
-var _turret_list_found := false
-
-
-## Its turrets (Turret nodes under Guns), in scene order: snapshots carry their
-## angles in this order, the same on every machine.
-func turret_list() -> Array[Turret]:
-	if not _turret_list_found and has_node("Guns"):
-		_turret_list_found = true
-		for t in $Guns.find_children("*", "", true, false):
-			if t is Turret:
-				_turret_list.append(t)
-	return _turret_list
-
-
-## Server: its turrets' angles for a snapshot, 2 bytes each (traverse then
-## elevation per turret, about 0.0055 degrees a step); empty without turrets.
-func encode_turret_angles() -> PackedByteArray:
-	var out := PackedByteArray()
-	var turrets := turret_list()
-	out.resize(turrets.size() * 4)
-	for i in turrets.size():
-		out.encode_u16(i * 4, _angle_to_u16(turrets[i].traverse))
-		out.encode_u16(i * 4 + 2, _angle_to_u16(turrets[i].elevation))
-	return out
-
-
-## Turret angles from [param bytes] (encode_turret_angles), radians.
-static func decode_turret_angles(bytes: PackedByteArray) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	for i in range(0, bytes.size() - 1, 2):
-		out.append(float(bytes.decode_u16(i)) / 65535.0 * TAU - PI)
-	return out
-
-
-static func _angle_to_u16(radians: float) -> int:
-	return clampi(roundi((wrapf(radians, -PI, PI) + PI) / TAU * 65535.0), 0, 65535)
-
-
-## Client: turns its turrets to [param angles] (a drawn snapshot), all but one a
-## player on this machine is gunning (that one is predicted: TurretCapability).
-func show_turret_angles(angles: PackedFloat32Array) -> void:
-	var turrets := turret_list()
-	for i in mini(turrets.size(), angles.size() / 2):
-		if turrets[i].gunned_here():
-			continue
-		turrets[i].traverse = angles[i * 2]
-		turrets[i].elevation = angles[i * 2 + 1]
-		turrets[i].show_angles()
 
 
 ## Whether it launches fighters: a freighter doesn't (Ship.tscn's bare Spawner).

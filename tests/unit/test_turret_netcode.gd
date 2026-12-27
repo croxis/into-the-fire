@@ -26,14 +26,14 @@ func _turret_capability(i := 1) -> TurretCapability:
 
 
 func test_angles_survive_two_bytes_each() -> void:
-	var turrets := hyperion.turret_list()
+	var turrets := hyperion.guns.turrets()
 	assert_eq(turrets.size(), 10)
 	turrets[0].traverse = -3.1
 	turrets[0].elevation = 0.7
 	turrets[9].traverse = 2.5
-	var bytes := hyperion.encode_turret_angles()
+	var bytes := hyperion.guns.encode_turret_angles()
 	assert_eq(bytes.size(), 40, "4 bytes a turret")
-	var back := Ship.decode_turret_angles(bytes)
+	var back := Guns.decode_turret_angles(bytes)
 	assert_almost_eq(back[0], -3.1, 0.0001)
 	assert_almost_eq(back[1], 0.7, 0.0001)
 	assert_almost_eq(back[18], 2.5, 0.0001)
@@ -51,22 +51,22 @@ func test_a_drawn_snapshot_turns_the_turrets() -> void:
 	var angles := PackedFloat32Array()
 	for i in 10:
 		angles.append_array([0.5, 0.2])
-	hyperion.show_turret_angles(angles)
-	var t := hyperion.turret_list()[3]
+	hyperion.guns.show_turret_angles(angles)
+	var t := hyperion.guns.turrets()[3]
 	assert_almost_eq(t.traverse, 0.5, 0.0001)
 	assert_almost_eq(t.body.rotation.y, 0.5, 0.0001, "drawn")
 
 
 func test_a_turret_gunned_here_is_left_to_its_prediction() -> void:
-	var t := hyperion.turret_list()[0]
+	var t := hyperion.guns.turrets()[0]
 	t.predicted_here = true
 	t.traverse = 1.0
 	var angles := PackedFloat32Array()
 	for i in 10:
 		angles.append_array([-0.5, 0.0])
-	hyperion.show_turret_angles(angles)
+	hyperion.guns.show_turret_angles(angles)
 	assert_eq(t.traverse, 1.0, "the gunner's own turret")
-	assert_almost_eq(hyperion.turret_list()[1].traverse, -0.5, 0.0001, "the others follow the snapshot")
+	assert_almost_eq(hyperion.guns.turrets()[1].traverse, -0.5, 0.0001, "the others follow the snapshot")
 
 
 func test_a_gunners_turret_is_corrected_and_replays_its_inputs() -> void:
@@ -99,9 +99,9 @@ func test_a_turret_left_by_its_gunner_follows_snapshots_again() -> void:
 func test_the_pilots_own_state_carries_the_turret_angles() -> void:
 	# Bug: the ship's pilot gets no snapshots of it (it predicts the ship), so
 	# without angles in its own state, its turrets never turned on its screen.
-	var turrets := hyperion.turret_list()
+	var turrets := hyperion.guns.turrets()
 	turrets[2].traverse = 1.2
-	var bytes := hyperion.encode_turret_angles()
+	var bytes := hyperion.guns.encode_turret_angles()
 	turrets[2].traverse = 0.0
 	hyperion._receive_state(10, hyperion.global_transform, Vector3.ZERO, Vector3.ZERO, false, -1, 0, bytes)
 	assert_almost_eq(turrets[2].traverse, 1.2, 0.0001)

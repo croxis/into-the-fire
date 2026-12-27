@@ -66,7 +66,7 @@ func send_state() -> bool:
 	# server tick the acked input was applied at (PredictionClock).
 	_ship._receive_state.rpc_id(pilot.multiplayer_id, pilot.input_channel.last_applied_tick,
 			_ship.global_transform, _ship.linear_velocity, _ship.angular_velocity, _ship.freeze,
-			pilot.input_channel.queued(), pilot.input_channel.cushion, _ship.encode_turret_angles(),
+			pilot.input_channel.queued(), pilot.input_channel.cushion, _ship.guns.encode_turret_angles(),
 			pilot.input_channel.last_applied_at)
 	return true
 

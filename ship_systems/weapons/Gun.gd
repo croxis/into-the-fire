@@ -53,8 +53,8 @@ func fire_at(tick: int, rewind := 0, client_tick := -1, by: Character = null) ->
 		shot.rewind_ticks = rewind
 		shot.client_tick = client_tick
 		shot.sign(by)
-		# Its place among the ship's guns, at any depth (a turret's): Ship.gun_list.
-		var index := ship.gun_index_of(self) if ship else get_index()
+		# Its place among the ship's guns, at any depth (a turret's): Ship.guns.list.
+		var index := ship.guns.index_of(self) if ship else get_index()
 		shot.gun_index = index
 		system.shots.add(shot)
 		if serving and ship and multiplayer.has_multiplayer_peer():

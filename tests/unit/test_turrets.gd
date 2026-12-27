@@ -3,7 +3,7 @@ extends GutTest
 ## turret (TurretCapability + WeaponsCapability), firing only with a gunner.
 ## NPC gunners aim at the lead point and fire through the players' trigger
 ## path; players turn it with their rotation controls. Fire events name guns
-## by their place in Ship.gun_list, at any depth.
+## by their place in Ship.guns.list, at any depth.
 
 const Ticks := preload("res://tests/unit/ticks.gd")
 
@@ -39,7 +39,7 @@ func _ship(id: StringName, faction: Faction, at: Vector3) -> Ship:
 ## The turrets' guns get the owner's placeholder stats if the scene has none
 ## saved yet (heavy, slow: 10 damage a gun, a shot a second, 1000 m/s).
 func _arm(ship: Ship) -> void:
-	for g in ship.gun_list():
+	for g in ship.guns.list():
 		if g.speed == 0.0:
 			g.damage = 10.0
 			g.cooldown = 1.0
@@ -113,18 +113,18 @@ func test_a_player_turns_it_with_rates() -> void:
 # Guns ------------------------------------------------------------------------
 
 func test_fire_events_name_turret_guns_by_their_place_in_the_ship() -> void:
-	var guns := hyperion.gun_list()
+	var guns := hyperion.guns.list()
 	assert_eq(guns.size(), 40, "four guns in each of ten turrets")
 	var gun := _turret().turret().guns()[2]
 	var shot := Shot.new(Vector3.ZERO, Vector3.FORWARD, 0, 1.0, hyperion)
-	shot.gun_index = hyperion.gun_index_of(gun)
+	shot.gun_index = hyperion.guns.index_of(gun)
 	assert_eq(ShotField._gun_of(shot), gun, "a client finds the same gun")
 
 
 func test_the_starfurys_gun_indices_are_unchanged() -> void:
 	var starfury := _ship(&"b5:aurora_starfury", ea, Vector3(0, 0, 50000))
-	for g in starfury.gun_list():
-		assert_eq(starfury.gun_index_of(g), g.get_index(), "direct children keep their index")
+	for g in starfury.guns.list():
+		assert_eq(starfury.guns.index_of(g), g.get_index(), "direct children keep their index")
 
 
 func test_a_turret_console_views_through_its_turrets_camera() -> void:

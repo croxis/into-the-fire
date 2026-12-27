@@ -114,7 +114,7 @@ func is_operational() -> bool:
 
 
 ## Client: set by its TurretCapability while a player on this machine is gunning it:
-## it is predicted here, so snapshots leave it alone (Ship.show_turret_angles).
+## it is predicted here, so snapshots leave it alone (Ship.guns.show_turret_angles).
 var predicted_here := false
 
 
