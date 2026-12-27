@@ -347,6 +347,25 @@ func _trim_input_backlog() -> void:
 ## How this character flies when it is an NPC, on the server (InputSource.AI).
 var ai_pilot := AiPilot.new()
 
+## Just launched, a player's: turns their flight assist on (LaunchAssist), then null. On
+## the player's own machine only; not kept by serialize, so a launch is once.
+var launch_assist: LaunchAssist
+
+
+## Server: this character launched from [param carrier]. Told to their player alone, once:
+## in the spawn data every client would get it, past the carrier's cover (CoverBook), and
+## again on a rejoin. Nobody to tell when they aren't connected (see Console._reachable).
+func tell_launched(carrier: Ship) -> void:
+	if is_player() and player_connected \
+			and (multiplayer_id == multiplayer.get_unique_id() or multiplayer_id in multiplayer.get_peers()):
+		_launched.rpc_id(multiplayer_id, carrier.ship_id)
+
+
+@rpc("authority", "call_local", "reliable")
+func _launched(carrier_id: int) -> void:
+	launch_assist = LaunchAssist.new(carrier_id)
+
+
 ## Tick-stamped input (netcode slice N3a). On the pilot's own client it builds
 ## the packets to send; on the server it queues what arrives from that client.
 var input_channel := InputChannel.new()
@@ -360,7 +379,7 @@ var _skipped_at_last_report := 0
 ## the console this character sits at. A player on another machine is flown
 ## from their tick-stamped input (one per tick, in order), not from the
 ## InputsSync values, which carry no tick.
-func _apply_input(_dt: float, tick: int) -> void:
+func _apply_input(dt: float, tick: int) -> void:
 	if not current_console:
 		return
 	var ticks := System.steps_at(self, tick) if ai_flies or not is_player() else 1
@@ -401,8 +420,13 @@ func _apply_input(_dt: float, tick: int) -> void:
 			_held_at_last_report = input_channel.held_ticks
 			_skipped_at_last_report = input_channel.skipped_ticks
 	else:
+		var presses: Array[bool] = [inputs.autospin_toggle, inputs.autobreak_toggle]
+		if launch_assist and helm and is_player() and _plays_here():
+			presses = launch_assist.presses(helm, current_ship, dt, presses[0], presses[1])
+			if launch_assist.is_done():
+				launch_assist = null
 		r = InputChannel.make_record(tick, inputs.throttle, inputs.rotation_throttle,
-				inputs.autospin_toggle, inputs.autobreak_toggle, inputs.debug_all_stop, inputs.fire_primary,
+				presses[0], presses[1], inputs.debug_all_stop, inputs.fire_primary,
 				_view_ticks(tick))
 		# One-shot: used once, even if this frame runs another tick.
 		inputs.autobreak_toggle = false

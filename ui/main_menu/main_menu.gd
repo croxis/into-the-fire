@@ -65,6 +65,8 @@ func _ready():
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonVR.set_pressed_no_signal(_xr_running())
 	_fill_vortex_styles()
 	_fill_hyperspace_options()
+	($HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonFlightAssist as CheckButton) \
+			.set_pressed_no_signal(LaunchAssist.wanted())
 	_fill_game_types()
 	_add_load_page()
 	$"HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/Set Keybindings".pressed.connect(
@@ -312,6 +314,11 @@ func _on_check_button_reduce_flashes_toggled(button_pressed: bool) -> void:
 	FlashSettings.set_reduced(button_pressed)
 	if is_inside_tree():
 		get_tree().call_group(HyperspaceVisual.GROUP, &"refresh")
+
+
+## Autospin and autobreak on after a launch (LaunchAssist); from the next launch.
+func _on_check_button_flight_assist_toggled(button_pressed: bool) -> void:
+	LaunchAssist.set_wanted(button_pressed)
 
 
 func _set_hyperspace(key: String, value: Variant) -> void:

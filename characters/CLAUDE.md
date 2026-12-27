@@ -42,4 +42,7 @@ Loaded when working in `characters/`. Project-wide rules are in the top-level `C
   the new client's ticks. `serialize` carries `player_connected`, so an away player stays away through a dock
   or respawn. After a restart the journal brings characters back away (peer 0); with `--absent-players=ai`
   `ai_flies` runs their brain and AiPilot like an NPC's until they rejoin (`saves/CLAUDE.md`).
+- Flight assist after a launch (`LaunchAssist`, owner 2026-12-27): the player's machine adds autospin and
+  autobreak presses to its own input record. A client option that changes flight goes this way, never as a
+  setting the server reads.
 - The client side of this (prediction, replay, corrections) is in `.claude/rules/ship-netcode.md`.

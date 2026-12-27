@@ -117,6 +117,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 	var cockpit := helm_console(new_ship)
 	if cockpit:
 		cockpit.occupy(pilot)
+	pilot.tell_launched(carrier)  # Their own machine's flight assist (LaunchAssist).
 	old_pilot.queue_free()
 	if seen:
 		new_ship.comms.tell(seen)
