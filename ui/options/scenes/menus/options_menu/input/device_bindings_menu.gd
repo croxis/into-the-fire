@@ -32,6 +32,7 @@ var _next := Button.new()
 var _title := Label.new()
 var _layout_picker := OptionButton.new()
 var _hint := Label.new()
+var _invert_pitch := CheckBox.new()
 var _keyboard_page: Control
 var _stick_page: Control
 var _diagram := ControllerDiagram.new()
@@ -86,6 +87,10 @@ func _build() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.modulate = Color(1, 1, 1, 0.6)
 	add_child(_hint)
+	_invert_pitch.text = "Invert pitch: push down to point the nose up"
+	_invert_pitch.tooltip_text = "Flips the stick's up and down. Applies to every gamepad."
+	_invert_pitch.toggled.connect(ControllerBindings.set_invert_pitch)
+	add_child(_invert_pitch)
 
 	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -177,6 +182,9 @@ func _show_page() -> void:
 		_keyboard_page.visible = not is_pad
 	_layout_picker.visible = is_pad
 	_hint.visible = is_pad
+	_invert_pitch.visible = is_pad
+	if is_pad:
+		_invert_pitch.set_pressed_no_signal(ControllerBindings.invert_pitch())
 	if not is_pad:
 		_diagram.visible = false
 		if _stick_page:

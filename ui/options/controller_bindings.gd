@@ -15,6 +15,28 @@ extends RefCounted
 var persist := true
 
 
+## Where the pitch flip is kept (PlayerConfig, user://player_config.cfg).
+const INVERT_SECTION := "input"
+const INVERT_PITCH_KEY := "invert_pitch"
+
+
+## Whether the player flipped the stick's pitch: pushing down points the nose
+## up. Off by default. One setting for every pad, as the bindings are.
+static func invert_pitch() -> bool:
+	return PlayerConfig.get_config(INVERT_SECTION, INVERT_PITCH_KEY, false) == true
+
+
+static func set_invert_pitch(on: bool) -> void:
+	PlayerConfig.set_config(INVERT_SECTION, INVERT_PITCH_KEY, on)
+
+
+## The pitch input the ship gets from the stick's up/down axis (`up_rotation`,
+## `down_rotation`), flipped when the player asked for it. Called where the
+## pilot's input is gathered, so the server only ever sees the flipped value.
+static func pitch_from_axis(value: float) -> float:
+	return -value if invert_pitch() else value
+
+
 ## The game's own action names, in the order the addon lists them.
 func actions() -> Array[StringName]:
 	return AppSettings.get_action_names(false)
