@@ -123,7 +123,9 @@ func _text(o: Objective, into: Control) -> void:
 	if o.is_contract():
 		label.text = "%s (%d/%d), +%s each" % [o.description, o.delivered, o.units, BalanceLabel.credits(o.reward)]
 	else:
-		label.text = "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
+		# The players' patrol has room for everyone: who is on it, not out of how many.
+		label.text = "%s (%d flying)" % [o.description, o.claims.size()] if o.is_for_players() \
+				else "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
 		if o.reward > 0:
 			label.text += ", pays %s" % BalanceLabel.credits(o.reward)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

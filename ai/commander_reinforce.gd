@@ -196,7 +196,7 @@ static func spare_pilots(board: ObjectiveBoard, anchor: Ship) -> Array[Character
 	var wanted := 0
 	for type in [Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL]:
 		for o in board.all():
-			if o.type == type and o.audience == Objective.Audience.POSTED \
+			if o.type == type and o.audience == Objective.Audience.POSTED and not o.is_for_players() \
 					and o.params.get("anchor_ship_id") == anchor.ship_id:
 				wanted += o.open_slots()
 	return idle.slice(wanted)

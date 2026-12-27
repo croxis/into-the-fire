@@ -63,7 +63,8 @@ var slots := 1
 var claims: Array[int] = []
 ## What to do, by type: PATROL has "route" (Array of Vector3, relative to the
 ## ship "anchor_ship_id" in its frame without scale: PatrolRoute.from_anchor)
-## and "system" (the system's name). INTERCEPT has "position" (where the side
+## and "system" (the system's name); with "players_only" (true) NPCs may not take it
+## (is_for_players; CommanderPatrol.keep_player_patrol_posted). INTERCEPT has "position" (where the side
 ## last saw the contact, system space), "contact_ship_id", "anchor_ship_id" (the
 ## issuer's ship) and "system". MAN_CONSOLE (a commander's order, assigned):
 ## "ship_id" and "console" (its path from that ship); a standing order until
@@ -158,6 +159,12 @@ func is_contract() -> bool:
 ## Units a goods contract still wants.
 func units_left() -> int:
 	return maxi(0, units - delivered)
+
+
+## Whether only players may claim it (ObjectiveBoard.claim). In params, which saves and
+## clients get whole.
+func is_for_players() -> bool:
+	return params.get("players_only", false)
 
 
 func open_slots() -> int:

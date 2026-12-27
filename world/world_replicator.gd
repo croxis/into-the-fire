@@ -15,7 +15,7 @@ extends Node
 ## HUD reads; players accept and drop through RPCs checked here.
 
 ## Bumped whenever the snapshot's layout changes: a client refuses another one.
-const SNAPSHOT_VERSION := 3
+const SNAPSHOT_VERSION := 4
 
 ## Client: a snapshot arrived and replaced the local world copy.
 signal snapshot_received()
@@ -245,7 +245,7 @@ func claim_for_peer(peer: int, id: int) -> String:
 	if not board.claimed_by(character.pilot_id).is_empty():
 		return "already holds an objective"
 	var refusal := board.claim(id, character.pilot_id, character.faction, _galaxy.factions,
-			character.wing_carrier_id)
+			character.wing_carrier_id, true)
 	if not refusal:
 		Log.log([character.name, " took ", board.get_objective(id)], Log.MessageType.INFO)
 	return refusal

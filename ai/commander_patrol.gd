@@ -9,6 +9,13 @@ extends RefCounted
 ## When fewer are wanted than have accepted, it recalls the surplus: their
 ## claims released, each assigned a DOCK order home (NPCs before players), and
 ## the posting shrunk to what is wanted.
+##
+## Beside it stands a second patrol that only players may take
+## (keep_player_patrol_posted): NPCs fill the first within a second.
+
+## Places on the players' patrol: more than a server holds players (network.gd MAX_PEERS),
+## so it is never full.
+const PLAYER_SLOTS := 16
 
 
 ## How many fighters [param doctrine] wants out at [param threat].
@@ -98,11 +105,55 @@ static func recall(board: ObjectiveBoard, issuer_id: int, anchor: Ship, posting:
 		Log.log([anchor.name, " recalls pilot ", id, ": ", dock], Log.MessageType.INFO)
 
 
-## The open or filled patrol [param issuer_id] posted round [param anchor].
+## Keeps a patrol round [param anchor] that players can always take and NPCs never
+## do (owner, 2026-12-27), apart from the NPCs' own: nobody is recalled from it, and
+## what the commander wants out doesn't change it. Issued by the world (0), so it
+## outlives its commander. Posted anew if [param anchor] changed sides or systems.
+static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship, radius: float) -> Objective:
+	var system := System.find_for(anchor)
+	var system_name := String(system.name) if system else ""
+	var posting := player_posting_of(board, anchor)
+	if posting and (posting.faction_id != anchor.faction_id or posting.params.get("system") != system_name):
+		board.cancel(posting.id)
+		posting = null
+	if posting == null:
+		posting = board.post(Objective.Type.PATROL, 0, anchor.faction_id, PLAYER_SLOTS, {
+			"route": PatrolRoute.pick(anchor, radius),
+			"anchor_ship_id": anchor.ship_id,
+			"system": system_name,
+			"players_only": true,
+		}, "Patrol within %d km of %s" % [roundi(radius / 1000.0), anchor.name])
+		Log.log([anchor.name, " posted ", posting, " for players: ", posting.description], Log.MessageType.INFO)
+	var galaxy := Galaxy.find_for(anchor)
+	for id: int in posting.claims.duplicate():
+		if galaxy and galaxy.zones.character_by_pilot_id(id) == null:
+			board.release(posting.id, id)  # Gone for good: who respawns keeps their pilot ID.
+	return posting
+
+
+## [param ship] was destroyed (SpawnService): the players' patrol round it goes too, as
+## no commander is left to do it.
+static func lost(galaxy: Galaxy, ship: Ship) -> void:
+	var posting := player_posting_of(galaxy.state.objectives, ship)
+	if posting:
+		galaxy.state.objectives.cancel(posting.id)
+
+
+## The patrol round [param anchor] for players only, or null.
+static func player_posting_of(board: ObjectiveBoard, anchor: Ship) -> Objective:
+	for o in board.all():
+		if o.type == Objective.Type.PATROL and o.is_for_players() \
+				and o.params.get("anchor_ship_id") == anchor.ship_id:
+			return o
+	return null
+
+
+## The open or filled patrol [param issuer_id] posted round [param anchor] for its
+## NPCs (and any player who is quicker).
 static func posting_of(board: ObjectiveBoard, issuer_id: int, anchor: Ship) -> Objective:
 	for o in board.issued_by(issuer_id):
 		if o.type == Objective.Type.PATROL and o.audience == Objective.Audience.POSTED \
-				and o.params.get("anchor_ship_id") == anchor.ship_id:
+				and not o.is_for_players() and o.params.get("anchor_ship_id") == anchor.ship_id:
 			return o
 	return null
 

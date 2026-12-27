@@ -12,7 +12,11 @@ world's and is the only thing that changes them on the server.
   forget the rest. A client's own board is that mirror (`apply`/`forget`), read by the HUD's
   `ObjectivesPanel` (Accept, Drop). Accept and Drop are RPCs; the pilot and side come from the connection,
   the board checks the claim; one claim per player, as for NPCs. A filled posting isn't sent to anyone
-  who didn't claim it, so in the playtest (3 NPCs fill the patrol at once) players see none.
+  who didn't claim it.
+- **The players' patrol** (owner, 2026-12-27): a second PATROL beside each commander's own,
+  `params.players_only`, that NPCs never take and that never fills (`CommanderPatrol.keep_player_patrol_posted`).
+  `claim` refuses it unless `by_player`, which only `WorldReplicator.claim_for_peer` passes. Code that looks for
+  "the" patrol, or counts its open slots, must skip it (`Objective.is_for_players`).
 
 - **Posted or assigned.** A posting has `slots` any character on its faction's side, or a faction below it,
   may claim; never a side above the issuer's. A carrier's patrols and intercepts are also its own air

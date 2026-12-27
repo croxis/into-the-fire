@@ -185,15 +185,17 @@ func test_the_babylon_5_commander_posts_a_patrol_in_pve() -> void:
 	assert_true(world.start_new_world())
 	await wait_physics_frames(3)
 	var postings := world.state.objectives.open_for(world.factions.find_by_name("Babylon 5"), world.factions)
-	assert_eq(postings.size(), 1, "one patrol posting")
+	assert_eq(postings.size(), 2, "the NPCs' patrol and the players'")
 	if postings.is_empty():
 		return
 	var patrol := postings[0]
 	assert_eq(patrol.type, Objective.Type.PATROL)
 	assert_eq(patrol.slots, 3, "3 fighters at no threat")
+	assert_false(patrol.is_for_players())
+	assert_true(postings[1].is_for_players())
 	assert_eq(patrol.params.route.size(), 5, "Babylon 5's Inner route")
 	await wait_physics_frames(3)
-	assert_eq(world.state.objectives.size(), 1, "still one, a second later or not")
+	assert_eq(world.state.objectives.size(), 2, "still two, a second later or not")
 
 
 func test_none_wanted_stands_the_patrol_down() -> void:

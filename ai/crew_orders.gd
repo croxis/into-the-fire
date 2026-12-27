@@ -22,6 +22,8 @@ const FAR_KM := 50.0
 
 ## Whether [param character] has behaviour for [param objective].
 static func can_do(character: Character, objective: Objective) -> bool:
+	if objective.is_for_players():
+		return false
 	match objective.type:
 		Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.ESCORT, \
 				Objective.Type.RAID, Objective.Type.SCOUT:

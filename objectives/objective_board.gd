@@ -169,9 +169,11 @@ func size() -> int:
 
 
 ## Why [param pilot_id], whose faction is [param pilot_faction], may not claim
-## objective [param id], or "" when the claim is made.
+## objective [param id], or "" when the claim is made. [param by_player]: a player
+## asked for it themselves (WorldReplicator.claim_for_peer); without it, one for
+## players only (Objective.is_for_players) is refused.
 func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegistry,
-		carrier_id := 0) -> String:
+		carrier_id := 0, by_player := false) -> String:
 	var o := get_objective(id)
 	if o == null:
 		return "no objective %d" % id
@@ -179,6 +181,8 @@ func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegi
 		return "objective %d is %s" % [id, Objective.State.keys()[o.state].to_lower()]
 	if pilot_id in o.claims:
 		return "already claimed"
+	if o.is_for_players() and not by_player:
+		return "for players only"
 	if o.is_contract():
 		return "nobody claims a goods contract: deliver the goods"
 	if o.audience == Objective.Audience.ASSIGNED:
