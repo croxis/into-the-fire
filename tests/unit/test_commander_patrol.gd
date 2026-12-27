@@ -175,7 +175,7 @@ func test_a_fighter_out_without_accepting_displaces_nobody() -> void:
 
 
 func test_the_babylon_5_commander_posts_a_patrol_in_pve() -> void:
-	# The whole chain: the scenario seats Commendar Eclair at StationCommand, its
+	# The whole chain: the scenario seats Commander Eclair at StationCommand, its
 	# Command capability runs the commander tree, and the tree posts a patrol of
 	# 3 on Babylon 5's own Inner route, for its air group. PvE: its first wave
 	# is 30 s away.

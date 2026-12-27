@@ -35,7 +35,7 @@ spend_approval_over = 1000
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
-name = "Commendar Eclair"
+name = "Commander Eclair"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 

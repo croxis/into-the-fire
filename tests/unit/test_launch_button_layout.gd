@@ -90,7 +90,7 @@ func test_the_console_list_and_access_panel_never_overlap() -> void:
 	consoles.refresh(me)
 	var access := hud.find_child("AccessPanel", true, false) as AccessPanel
 	var line := Label.new()
-	line.text = "Captain: Commendar Eclair  -  anyone in the faction"
+	line.text = "Captain: Commander Eclair  -  anyone in the faction"
 	access.add_child(line)
 	access.visible = true
 	await wait_process_frames(2)  # Laid out.
