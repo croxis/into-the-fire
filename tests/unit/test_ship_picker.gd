@@ -237,4 +237,4 @@ func test_a_refused_pick_is_told_to_the_player() -> void:
 	var carrier := _carrier()
 	_player(carrier)
 	_room(carrier).request_launch_ship(987654)  # Gone: someone took it first.
-	assert_eq(carrier.comms_reply, "Launch refused: no such ship aboard")
+	assert_eq(carrier.comms.reply, "Launch refused: no such ship aboard")

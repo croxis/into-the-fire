@@ -59,15 +59,15 @@ func test_whole_minutes_beside_it_are_paid_when_it_docks() -> void:
 	assert_true(DockingPolicy.bring_aboard(station, shuttle))
 	assert_eq(_wallet(ann), 150)
 	assert_eq(galaxy.state.economy.treasury(ea).balance, 99_850)
-	assert_string_contains(ann.current_ship.comms_reply, "150 cr")
-	assert_string_contains(ann.current_ship.comms_reply, "3 min")
+	assert_string_contains(ann.current_ship.comms.reply, "150 cr")
+	assert_string_contains(ann.current_ship.comms.reply, "3 min")
 
 
 func test_the_player_hears_that_it_counts() -> void:
 	_wait(0.5)
-	assert_eq(ann.current_ship.comms_reply, "")
+	assert_eq(ann.current_ship.comms.reply, "")
 	_wait(0.5)
-	assert_string_contains(ann.current_ship.comms_reply, "once it docks")
+	assert_string_contains(ann.current_ship.comms.reply, "once it docks")
 
 
 func test_time_away_from_it_does_not_count() -> void:
@@ -97,7 +97,7 @@ func test_a_shuttle_destroyed_pays_nothing() -> void:
 	_wait(5)
 	shuttle.destroy()
 	assert_eq(_wallet(ann), 0)
-	assert_string_contains(ann.current_ship.comms_reply, "no pay")
+	assert_string_contains(ann.current_ship.comms.reply, "no pay")
 	pay.docked(shuttle)
 	assert_eq(_wallet(ann), 0)
 
@@ -162,7 +162,7 @@ func test_a_treasury_too_short_pays_nothing_and_says_so() -> void:
 	_wait(2)
 	DockingPolicy.bring_aboard(station, shuttle)
 	assert_eq(_wallet(ann), 0)
-	assert_string_contains(ann.current_ship.comms_reply, "can't pay")
+	assert_string_contains(ann.current_ship.comms.reply, "can't pay")
 
 
 func test_a_new_world_forgets_it() -> void:

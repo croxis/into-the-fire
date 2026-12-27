@@ -199,7 +199,7 @@ func charge_docking(ship: Ship) -> void:
 		var wallet := _economy().wallet_of(c)
 		var fee := mini(docking_fee, wallet.balance)
 		if _economy().ledger.transfer(wallet, fund(), fee, "docking fee"):
-			ship.tell_players(&"_receive_comms_reply", "%s: docking fee, %d credits" % [object.name, fee])
+			ship.comms.tell("%s: docking fee, %d credits" % [object.name, fee])
 		return
 
 

@@ -8,7 +8,7 @@ extends VBoxContainer
 ## escort home (the pilot; EscortRequest); a jump gate, Request jump (JumpGateControl; it opens itself if the server agrees);
 ## dumped cargo, Pick up (the pilot; DumpedCargo);
 ## anyone else, nothing to say. Pick an option by clicking it or its number key;
-## C again closes it. Requests go to the server (Ship.request_docking,
+## C again closes it. Requests go to the server (Ship.comms.request_docking,
 ## cancel_docking), which checks them; the answer comes back as the ship's
 ## dock_status (DockStatusLabel shows it).
 
@@ -121,13 +121,13 @@ func _send(action: String, target: SpaceObject) -> void:
 		return
 	match action:
 		"request_docking":
-			ship.request_docking.rpc_id(1)
+			ship.comms.request_docking.rpc_id(1)
 		"cancel_docking":
-			ship.cancel_docking.rpc_id(1)
+			ship.comms.cancel_docking.rpc_id(1)
 		"request_escort":
-			ship.request_escort.rpc_id(1)
+			ship.comms.request_escort.rpc_id(1)
 		"cancel_escort":
-			ship.cancel_escort.rpc_id(1)
+			ship.comms.cancel_escort.rpc_id(1)
 		"request_departure", "request_crossing":
 			var own := _speaker.current_ship if is_instance_valid(_speaker) else null
 			var docking := CapitalDocking.of_pair(own, ship)
@@ -151,14 +151,14 @@ static func options_for(me: Character, target: SpaceObject) -> Array[Dictionary]
 				out.append({"text": "Request departure", "action": "request_departure"})
 			out.append({"text": "Go aboard", "action": "request_crossing"})
 	elif target is Ship and own and own != target and is_carrier_for(target, own):
-		var asked: Dictionary = own.dock_status
+		var asked: Dictionary = own.comms.dock_status
 		if asked.get("carrier", -1) == target.ship_id and asked.get("state", "") in ["waiting", "cleared"]:
 			out.append({"text": "Cancel docking request", "action": "cancel_docking"})
 		else:
 			out.append({"text": "Request docking", "action": "request_docking"})
 	if docking == null and target is Ship and own and own != target and DockingPolicy.piloted_by(me) == own:
 		var station := target as Ship
-		if own.escort_from == station.ship_id:
+		if own.comms.escort_from == station.ship_id:
 			out.append({"text": "Send escort home", "action": "cancel_escort"})
 		elif (station.is_station or station.is_capital) and station.has_launch_bays() \
 				and station.faction and own.faction and DockingPolicy.same_side(station, own):

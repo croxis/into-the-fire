@@ -3,7 +3,7 @@ extends Label
 ## Client: one line on the HUD saying where the player's ship stands with a
 ## carrier's deck (deck control slice 3): cleared for a bay and how long it
 ## holds, waiting and its place, denied, or refused. From the ship's
-## dock_status, which the server sends (DeckControl.status_of, Ship.request_docking).
+## dock_status, which the server sends (DeckControl.status_of, Ship.comms.request_docking).
 ## ContactBrackets marks the cleared bay itself.
 
 const INTERVAL := 0.25
@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	_since = 0.0
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
 	var own := me.current_ship if me else null
-	var status: Dictionary = own.dock_status if own else {}
+	var status: Dictionary = own.comms.dock_status if own else {}
 	text = text_for(status, carrier_name(_galaxy, status))
 	visible = own != null and shows(own, Time.get_ticks_usec())
 	if own and own.is_docked():
@@ -55,9 +55,9 @@ static func docked_text(ship: Ship) -> String:
 ## Whether [param ship]'s status is worth a line at [param now_usec]: a
 ## refusal only for REFUSED_USEC.
 static func shows(ship: Ship, now_usec: int) -> bool:
-	if ship.dock_status.get("state", "") == "refused":
-		return now_usec - ship.dock_status_usec <= REFUSED_USEC
-	return text_for(ship.dock_status, "") != ""
+	if ship.comms.dock_status.get("state", "") == "refused":
+		return now_usec - ship.comms.dock_status_usec <= REFUSED_USEC
+	return text_for(ship.comms.dock_status, "") != ""
 
 
 ## The carrier's name for [param status], from the ships this client knows.

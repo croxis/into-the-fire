@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://d4gd45lh7saav" path="res://ships/crew.gd" id="5_tgeno"]
 [ext_resource type="Script" uid="uid://cgo6tfowdnsli" path="res://ships/crew_multiplayer_spawner.gd" id="6_1a8so"]
 [ext_resource type="PackedScene" uid="uid://b7targethud01" path="res://ui/hud/targeting_hud.tscn" id="7_target"]
+[ext_resource type="Script" uid="uid://f23bqy2k4qas" path="res://ships/comms.gd" id="8_comms"]
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_2c0xb"]
 properties/0/path = NodePath(".:linear_velocity")
@@ -81,6 +82,9 @@ monitorable = false
 [node name="CollisionShape3D" type="CollisionShape3D" parent="EscortRange" unique_id=277168668]
 shape = SubResource("SphereShape3D_5ebqf")
 debug_fill = false
+
+[node name="Comms" type="Node" parent="." unique_id=1530427718]
+script = ExtResource("8_comms")
 
 [connection signal="child_exiting_tree" from="Crew" to="Crew" method="_on_child_exiting_tree"]
 [connection signal="body_entered" from="Area3DDock" to="." method="_on_area_3d_dock_body_entered"]

@@ -181,6 +181,9 @@ How a ship appears and disappears on a client:
   despawned, so nothing sent just before can arrive after it is gone.
 - Godot refuses an RPC to a client that can't see the node. Any message to the clients about a ship
   must go to the clients that know it, never `.rpc()` to everyone.
+- That only covers nodes Godot itself spawned or syncs, such as the ship. An RPC of one of its child nodes
+  (`Guns`, `Comms`, `Crew`) is sent whatever the client has, and fails there, so the sender checks first:
+  `Ship.tell_player` and `tell_players` do for players aboard, `ShipSnapshots.recipients` for shots.
 
 ## Security
 
@@ -197,9 +200,9 @@ How a ship appears and disappears on a client:
   - `Ship.request_console` and `request_leave_console` (consoles: the sender's character must be aboard
     that ship; the path must be relative and lead to a `Console` under its `Consoles`, and
     `Console.take` checks side, rank and seats).
-  - `Ship.request_docking` and `cancel_docking` (comms: for the ship the sender's character is aboard;
+  - `Ship.comms.request_docking` and `cancel_docking` (comms: for the ship the sender's character is aboard;
     `DockingPolicy.request_refusal` checks side, size and system, the deck queues or clears it).
-  - `Ship.request_escort` and `cancel_escort` (comms: no arguments; for the ship the sender flies.
+  - `Ship.comms.request_escort` and `cancel_escort` (comms: no arguments; for the ship the sender flies.
     `EscortRequest.refusal` checks its side, system and range, and that fighters are free).
   - `Ship.request_priority` (the captain's priority target: the sender must be aboard, seated at a
     console with a CommandCapability; the ID must be a ship this ship detects, or 0 to clear).

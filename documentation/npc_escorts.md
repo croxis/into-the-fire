@@ -30,7 +30,7 @@ A player commanding the station gets the same, once a minute, unless they stop i
 ## Asking for one
 
 A player at the helm targets a station or capital ship of their side (T), opens comms (C) and picks Request escort
-(`EscortRequest`, `Ship.request_escort`). The answer is a line on the HUD.
+(`EscortRequest`, `Ship.comms.request_escort`). The answer is a line on the HUD.
 
 - Free, and only for ships of its side (owner, 2026-12-23). No hostile need be remembered.
 - As with shuttles: doctrine's `escort_fighters` at most, and patrols and reinforcements come first.
@@ -44,7 +44,7 @@ A player at the helm targets a station or capital ship of their side (T), opens 
   2026-12-23).
 - One escort to a player: asking for another ship they fly sends the first home.
 
-The ship's players are told whose escort they have (`Ship.escort_from`) when they ask and each time it launches, so the
+The ship's players are told whose escort they have (`Ship.comms.escort_from`) when they ask and each time it launches, so the
 menu knows which to offer. One who boards later isn't: asking again tells them.
 
 ## Trying one

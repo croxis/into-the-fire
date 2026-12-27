@@ -60,7 +60,7 @@ weapons: `weapons/`; engines and ship motion: `flight/`. Docking and deck contro
   asker must pilot a ship within 50 km; any side, hostile too, owner 2026-12-13). The gate opens itself, and closes once
   its open vortex has been empty 30 s. It can open again only `JumpDrive.recharge_seconds` (120 s, owner
   2026-12-04) after it starts closing; the refusal says how long is left. A refusal is told to the players aboard
-  (`Ship.tell_players` → `_receive_comms_reply`), shown 5 s by `ui/hud/comms_reply_label.gd`.
+  (`Ship.comms.tell`), shown 5 s by `ui/hud/comms_reply_label.gd`.
 - Debug: console (`) `jump_open [name]` / `jump_close [name]` / `jump_exit [name]` (a blue exit), host only (`jump_drive/jump_commands.gd`).
 
 ## System health (consoles slice 2, owner 2026-11-29)

@@ -23,7 +23,7 @@ func before_each() -> void:
 	ship.ship_id = galaxy.ids.next_ship()
 	system.add_ship(ship)
 	_place()
-	ship.dock_status = {"state": "cleared", "carrier": b5.ship_id, "bay": String(b5.get_path_to(dock)), "seconds": 200}
+	ship.comms.dock_status = {"state": "cleared", "carrier": b5.ship_id, "bay": String(b5.get_path_to(dock)), "seconds": 200}
 
 
 ## The ship's port 500 m out on the dock's line and pointing into it, then
@@ -92,12 +92,12 @@ func test_marks_within_limits_are_inside_the_ring_and_none_leaves_the_scope() ->
 
 func test_only_while_cleared_for_a_capital_dock() -> void:
 	assert_eq(DockingGuide.cleared_dock(ship), dock)
-	ship.dock_status.state = "waiting"
+	ship.comms.dock_status.state = "waiting"
 	assert_null(DockingGuide.cleared_dock(ship), "not cleared yet")
-	ship.dock_status.state = "cleared"
-	ship.dock_status.bay = "rotation/Area3DDockRotate"
+	ship.comms.dock_status.state = "cleared"
+	ship.comms.dock_status.bay = "rotation/Area3DDockRotate"
 	assert_null(DockingGuide.cleared_dock(ship), "a bay for small craft")
-	ship.dock_status = {}
+	ship.comms.dock_status = {}
 	assert_null(DockingGuide.cleared_dock(ship))
 	assert_null(DockingGuide.cleared_dock(null))
 
@@ -107,6 +107,6 @@ func test_the_helm_shows_it() -> void:
 	hud.bind_console(ship.get_node("Consoles/Helm") as Console)
 	add_child_autofree(hud)
 	assert_true(hud.get_node("DockingGuide").visible)
-	ship.dock_status = {}
+	ship.comms.dock_status = {}
 	hud.update()
 	assert_false(hud.get_node("DockingGuide").visible)

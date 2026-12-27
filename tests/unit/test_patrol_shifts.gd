@@ -119,7 +119,7 @@ func test_an_unbroken_run_pays_half_again() -> void:
 	var s := shifts.status_of(pilot)
 	assert_eq(s.hits, 0, "the next shift has begun")
 	assert_eq(s.ends_tick, SHIFT * 2)
-	assert_string_contains(fighter.comms_reply, "75")
+	assert_string_contains(fighter.comms.reply, "75")
 
 
 func test_a_waypoint_out_of_order_breaks_the_run() -> void:
@@ -150,7 +150,7 @@ func test_a_fund_that_cannot_cover_it_pays_nothing() -> void:
 	shifts.check(SHIFT)
 	assert_eq(_wallet(), 0)
 	assert_eq(_fund(), 10, "untouched")
-	assert_string_contains(fighter.comms_reply, "can't pay")
+	assert_string_contains(fighter.comms.reply, "can't pay")
 
 
 func test_an_npcs_shift_is_sunk_from_the_fund() -> void:

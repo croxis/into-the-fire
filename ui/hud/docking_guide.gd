@@ -33,10 +33,10 @@ func show_ship(ship: Ship) -> void:
 ## already, cleared for a small craft's bay, or a station this client doesn't know.
 static func cleared_dock(ship: Ship) -> CapitalDock:
 	if ship == null or ship.docking == null or ship.is_docked() \
-			or ship.dock_status.get("state", "") != "cleared":
+			or ship.comms.dock_status.get("state", "") != "cleared":
 		return null
-	var station := DockStatusLabel.find_carrier(Galaxy.find_for(ship), ship.dock_status)
-	return station.get_node_or_null(NodePath(ship.dock_status.get("bay", ""))) as CapitalDock if station else null
+	var station := DockStatusLabel.find_carrier(Galaxy.find_for(ship), ship.comms.dock_status)
+	return station.get_node_or_null(NodePath(ship.comms.dock_status.get("bay", ""))) as CapitalDock if station else null
 
 
 ## Where [param ship] is on its way into [param dock]:

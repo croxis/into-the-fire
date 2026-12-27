@@ -64,7 +64,7 @@ func blow(why: String) -> void:
 	Log.log([_ship().name, " (", _ship().ship_id, ")'s cover is blown: ", why], Log.MessageType.INFO)
 	for c in _ship().get_crew():
 		c.cover_faction_id = NOBODY
-	_ship().tell_players(&"_receive_comms_reply", "Cover blown: %s" % why)
+	_ship().comms.tell("Cover blown: %s" % why)
 
 
 ## Whether [param sensor] at [param from] picks up the hack's leak. A zone's

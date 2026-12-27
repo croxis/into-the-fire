@@ -83,8 +83,8 @@ func test_a_destroyed_raider_pays_from_the_top_factions_treasury() -> void:
 	_hit(raider, ann, 1000)
 	assert_eq(_wallet(ann), 500)
 	assert_eq(_treasury(), 99_500, "the Earth Alliance's, not Earthforce's")
-	assert_string_contains(ann.current_ship.comms_reply, "500 cr")
-	assert_string_contains(ann.current_ship.comms_reply, "Earth Alliance")
+	assert_string_contains(ann.current_ship.comms.reply, "500 cr")
+	assert_string_contains(ann.current_ship.comms.reply, "Earth Alliance")
 
 
 func test_a_capital_ship_pays_more() -> void:
@@ -99,7 +99,7 @@ func test_players_split_by_damage_done() -> void:
 	_hit(raider, bob, 900)  # 30 of it counts: the rest hits nothing.
 	assert_eq(_wallet(ann), 200)
 	assert_eq(_wallet(bob), 300)
-	assert_string_contains(ann.current_ship.comms_reply, "40%")
+	assert_string_contains(ann.current_ship.comms.reply, "40%")
 
 
 func test_an_npcs_part_is_spent_as_its_wage() -> void:
@@ -120,14 +120,14 @@ func test_a_treasury_too_short_pays_nobody_and_says_so() -> void:
 	_hit(raider, bob, 30)
 	assert_eq(_wallet(ann) + _wallet(bob), 0)
 	assert_eq(_treasury(), 400)
-	assert_string_contains(ann.current_ship.comms_reply, "can't pay")
+	assert_string_contains(ann.current_ship.comms.reply, "can't pay")
 
 
 func test_a_side_with_no_money_pays_nothing_and_says_nothing() -> void:
 	var raider := _pilot("Rae", raiders, true, RAIDER)
 	_hit(_ship(STARFURY, ea), raider, 5000)
 	assert_eq(_wallet(raider), 0)
-	assert_eq(raider.current_ship.comms_reply, "")
+	assert_eq(raider.current_ship.comms.reply, "")
 
 
 func test_only_hostiles_pay() -> void:

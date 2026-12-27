@@ -1,7 +1,7 @@
 class_name CommsReplyLabel
 extends Label
 ## Client: one line on the HUD with the last comms answer to the player's ship
-## that isn't about docking (Ship.comms_reply, e.g. a jump gate's refusal from
+## that isn't about docking (Ship.comms.reply, e.g. a jump gate's refusal from
 ## JumpGateControl). Shown for SHOW_USEC, then it goes. Sits under
 ## DockStatusLabel, which has the docking answers.
 
@@ -36,10 +36,10 @@ func _process(delta: float) -> void:
 	_since = 0.0
 	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
 	var own := me.current_ship if me else null
-	text = own.comms_reply if own else ""
+	text = own.comms.reply if own else ""
 	visible = own != null and shows(own, Time.get_ticks_usec())
 
 
 ## Whether [param ship]'s last comms answer is still shown at [param now_usec].
 static func shows(ship: Ship, now_usec: int) -> bool:
-	return ship.comms_reply != "" and now_usec - ship.comms_reply_usec <= SHOW_USEC
+	return ship.comms.reply != "" and now_usec - ship.comms.reply_usec <= SHOW_USEC

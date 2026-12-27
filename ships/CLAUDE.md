@@ -10,7 +10,8 @@ on these:
 ## What is where
 
 Here: the assembled ships, `Ship.gd` and `SpaceObject` (`space_object.gd`: what every object has; `Ship` adds
-flight), and parts of a ship with no folder of their own yet (`crew.gd`, `ship_captain.gd`, `ship_sensors.gd`:
+flight), and parts of a ship with no folder of their own yet (`crew.gd`, `comms.gd`: docking and
+escort requests and their answers, `ship_captain.gd`, `ship_sensors.gd`:
 emissions, size and detection maths for fog of war, `network/CLAUDE.md`). The rest of `Ship.gd`'s parts are in
 `ship_systems/`:
 

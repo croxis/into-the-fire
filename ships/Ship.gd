@@ -54,6 +54,7 @@ var keep_in_stock: Dictionary[StringName, int] = {}
 @export var sensor: Sensor
 @onready var crew := $Crew
 @onready var guns: Guns = $Guns
+@onready var comms: Comms = $Comms
 
 ## Its engines: what thrust gives off. Chemical unless the ship says otherwise.
 @export var drive: DriveProfile = preload("res://ship_systems/drives/chemical.tres")
@@ -86,17 +87,6 @@ var is_spawning := false
 var docking: CapitalDocking:
 	get:
 		return get_component(CapitalDocking) as CapitalDocking
-## Client: what a carrier's deck last said about this ship docking
-## (_receive_dock_status); empty when nothing.
-var dock_status := {}
-var dock_status_usec := 0  # When it came.
-## Client: the last comms answer that isn't about docking (_receive_comms_reply).
-var comms_reply := ""
-var comms_reply_usec := 0  # When it came.
-## Client: the station or carrier (its ship_id) whose fighters escort this ship at
-## its player's request (_receive_escort_status); 0 for none.
-var escort_from := 0
-
 ## Server: who took how much of its hull, and is owed for it (KillPay, #76).
 var damage_log := DamageLog.new()
 ## The ship the captain has named as the priority target (its ship_id; 0 for
@@ -728,7 +718,7 @@ func request_access_view() -> void:
 		return
 	var character := _requesting_character()
 	if character:
-		_tell_access(character, ShipCaptain.view(self))
+		tell_player(character, _receive_access_view, ShipCaptain.view(self))
 
 
 ## The captain asks to set who may use the consoles ([param access], a
@@ -765,19 +755,9 @@ func _access_change(change: Callable) -> void:
 	var why: String = change.call(character)
 	if why:
 		Log.log([character.name, " asks to change access aboard ", name, ": ", why], Log.MessageType.WARNING)
-		_tell_access(character, ShipCaptain.view(self))
+		tell_player(character, _receive_access_view, ShipCaptain.view(self))
 		return
-	tell_players(&"_receive_access_view", ShipCaptain.view(self))
-
-
-## Server: shows [param character]'s player [param view], if connected.
-func _tell_access(character: Character, view: Dictionary) -> void:
-	if not character.player_connected:
-		return
-	if character._plays_here():
-		_receive_access_view(view)
-	elif character.multiplayer_id in multiplayer.get_peers():
-		_receive_access_view.rpc_id(character.multiplayer_id, view)
+	tell_players(_receive_access_view, ShipCaptain.view(self))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -820,87 +800,6 @@ func request_priority(target_id: int) -> void:
 			target.name if target else "none"], Log.MessageType.INFO)
 
 
-## A player asks this carrier, by comms (deck control slice 3), to dock the
-## ship they pilot (DockingPolicy.piloted_by). Who asks comes from the connection; the request goes
-## through DockingPolicy.request_refusal, then DeckControl.request_dock (queued,
-## or cleared for a bay). They hear back through _receive_dock_status.
-@rpc("any_peer", "call_local", "reliable")
-func request_docking() -> void:
-	if not multiplayer.is_server():
-		return
-	var asker := _sender_character()
-	var ship := DockingPolicy.piloted_by(asker)  # Only a ship's pilot asks for it.
-	if ship == null or ship == self:
-		return
-	var why := DockingPolicy.request_refusal(self, ship)
-	if why:
-		DeckControl.tell(ship, {"state": "refused", "carrier": ship_id, "reason": why})
-		Log.log([asker.name, " asks ", name, " to dock: ", why], Log.MessageType.INFO)
-		return
-	deck.request_dock(ship)
-	deck.tell_pilots()
-
-
-## A player withdraws their ship's docking request or clearance here.
-@rpc("any_peer", "call_local", "reliable")
-func cancel_docking() -> void:
-	if not multiplayer.is_server():
-		return
-	var ship := DockingPolicy.piloted_by(_sender_character())
-	if ship == null or ship == self:
-		return
-	deck.release(ship)
-	deck.tell_pilots()
-
-
-## Client: what the deck of carrier ship_id [code]status.carrier[/code] says
-## about this ship docking (DeckControl.status_of, or "refused" with a reason);
-## the HUD's status line and bay marker read it.
-@rpc("authority", "call_remote", "reliable")
-func _receive_dock_status(status: Dictionary) -> void:
-	# One slot for all carriers: another carrier having nothing to say doesn't
-	# end a request or clearance here.
-	if status.get("state") == "none" and dock_status.get("carrier", -1) != status.get("carrier") \
-			and dock_status.get("state", "") in ["waiting", "cleared"]:
-		return
-	dock_status = status
-	dock_status_usec = Time.get_ticks_usec()
-
-
-## Client: a one-line answer by comms to a request from this ship that isn't
-## about docking (a jump gate's refusal); the HUD's CommsReplyLabel shows it.
-@rpc("authority", "call_remote", "reliable")
-func _receive_comms_reply(text: String) -> void:
-	comms_reply = text
-	comms_reply_usec = Time.get_ticks_usec()
-
-
-## A player asks this station or carrier, by comms, to escort the ship they pilot
-## (EscortRequest). Who asks comes from the connection. They hear back through
-## _receive_escort_status.
-@rpc("any_peer", "call_local", "reliable")
-func request_escort() -> void:
-	var asker := _sender_character() if multiplayer.is_server() else null
-	var ship := DockingPolicy.piloted_by(asker)
-	if ship:
-		EscortRequest.ask(galaxy, self, ship, asker)
-
-
-## A player sends the escort of the ship they pilot back here.
-@rpc("any_peer", "call_local", "reliable")
-func cancel_escort() -> void:
-	var ship := DockingPolicy.piloted_by(_sender_character()) if multiplayer.is_server() else null
-	if ship:
-		EscortRequest.dismiss(galaxy, self, ship)
-
-
-## Client: whose escort this ship has now, and a line about it (EscortRequest.tell).
-@rpc("authority", "call_remote", "reliable")
-func _receive_escort_status(status: Dictionary) -> void:
-	escort_from = status.from
-	_receive_comms_reply(status.text)
-
-
 ## Server: notes who did it (DamageLog), then takes it (SpaceObject.take_shot).
 func take_shot(damage: float, shot: Shot, at := Vector3.INF) -> void:
 	if shot and not invulnerable:
@@ -908,16 +807,25 @@ func take_shot(damage: float, shot: Shot, at := Vector3.INF) -> void:
 	super(damage, shot, at)
 
 
-## Server: calls [param method] with [param arg] for every connected player
-## aboard: directly for the one playing on this machine, by RPC for the rest.
-func tell_players(method: StringName, arg: Variant) -> void:
+## Server: tells every player aboard [param arg] through [param method], an RPC of
+## this ship or of one of its nodes (ship.comms._receive_comms_reply).
+func tell_players(method: Callable, arg: Variant) -> void:
 	for c in get_crew():
-		if not c.is_player() or not c.player_connected:
-			continue
-		if c._plays_here():
-			call(method, arg)
-		elif c.multiplayer_id in multiplayer.get_peers():
-			rpc_id(c.multiplayer_id, method, arg)
+		if c.is_player():
+			tell_player(c, method, arg)
+
+
+## Server: tells one player, [param who], aboard (tell_players): directly if they
+## play on this machine, else by RPC, if they are connected and have this ship.
+## That last check matters for an RPC of a child node: Godot itself refuses to
+## send one of the ship's own to a client that hasn't got it, but not a child's.
+func tell_player(who: Character, method: Callable, arg: Variant) -> void:
+	if not who.player_connected:
+		return
+	if who._plays_here():
+		method.call(arg)
+	elif who.multiplayer_id in multiplayer.get_peers() and interest.is_held_by(who.multiplayer_id):
+		method.rpc_id(who.multiplayer_id, arg)
 
 
 ## Server: the character of the player whose peer sent the RPC being handled,

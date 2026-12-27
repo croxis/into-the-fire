@@ -80,7 +80,7 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   in 1:15" (`JumpGateControl.tell_waiting`, every ship arriving, not only the nearest). It is told when it
   arrives, when the reason changes, and again every 5 s while it waits (`WAIT_NOTICE_SECONDS`, the HUD
   line's lifetime, so the line stays up and its clock, rounded up to 5 s, never shows less than is left);
-  not every tick. Server-sent to the players aboard only (`Ship.tell_players`), so under fog of war no
+  not every tick. Server-sent to the players aboard only (`Ship.comms.tell`), so under fog of war no
   other client hears of it. Nothing is said to a ship the gate is open for. Tests: "Waiting at the
   beacon" in `test_hyperspace_routes.gd`.
 - The entry faces the nearest such ship; others coming from another side must go round to its mouth

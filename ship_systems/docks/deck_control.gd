@@ -561,7 +561,7 @@ func status_of(ship: Ship) -> Dictionary:
 
 
 ## Server: sends each player-flown ship that asked here its status when it
-## changed (Ship._receive_dock_status), and "none" once when it no longer has one.
+## changed (Ship.comms._receive_dock_status), and "none" once when it no longer has one.
 func tell_pilots() -> void:
 	var ships := {}
 	for lane in _all():
@@ -610,4 +610,4 @@ func forget(ship: Ship) -> void:
 
 ## Server: [param status] (status_of) to every player aboard [param ship].
 static func tell(ship: Ship, status: Dictionary) -> void:
-	ship.tell_players(&"_receive_dock_status", status)
+	ship.tell_players(ship.comms._receive_dock_status, status)

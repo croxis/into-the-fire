@@ -258,11 +258,11 @@ func _dock_request(carrier: Ship) -> void:
 		Log.log(["Test player: no carrier to dock with"], Log.MessageType.WARNING)
 		return
 	Log.log(["Test player asking ", carrier.name, " to dock"], Log.MessageType.INFO)
-	carrier.request_docking.rpc_id(1)
+	carrier.comms.request_docking.rpc_id(1)
 	var last := {}
 	while is_inside_tree() and me and is_instance_valid(me) and me.current_ship:
-		if me.current_ship.dock_status != last:
-			last = me.current_ship.dock_status
+		if me.current_ship.comms.dock_status != last:
+			last = me.current_ship.comms.dock_status
 			Log.log(["Test player dock status: ", DockStatusLabel.text_for(last, String(carrier.name)), " ", last],
 					Log.MessageType.INFO)
 		await get_tree().create_timer(0.5).timeout

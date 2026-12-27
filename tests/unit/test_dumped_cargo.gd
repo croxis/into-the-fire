@@ -120,8 +120,8 @@ func test_the_pilot_asks_and_hears_what_came_aboard() -> void:
 	_player_flies(ship)
 	dumped.request_from(ship)
 	assert_eq(ship.cargo.units(WATER), 1000)
-	assert_string_contains(ship.comms_reply, "1000 Water")
-	assert_string_contains(ship.comms_reply, "200")
+	assert_string_contains(ship.comms.reply, "1000 Water")
+	assert_string_contains(ship.comms.reply, "200")
 
 
 func test_a_refused_pilot_hears_why() -> void:
@@ -130,7 +130,7 @@ func test_a_refused_pilot_hears_why() -> void:
 	ship.linear_velocity = Vector3(0, 0, 90)
 	dumped.request_from(ship)
 	assert_eq(ship.cargo.units(WATER), 0)
-	assert_string_contains(ship.comms_reply, "50 m/s")
+	assert_string_contains(ship.comms.reply, "50 m/s")
 
 
 func test_a_request_from_nobody_at_a_helm_does_nothing() -> void:

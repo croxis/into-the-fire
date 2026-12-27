@@ -34,12 +34,8 @@ static func request(carrier: Ship, sender: int, craft_id := 0) -> void:
 ## (its HUD's CommsReplyLabel): why a launch was refused, such as a picked
 ## ship that someone else took first (their list then refreshes).
 static func tell(carrier: Ship, who: Character, text: String) -> void:
-	if who == null or who.current_ship != carrier or not who.player_connected:
-		return
-	if who._plays_here():
-		carrier._receive_comms_reply(text)
-	elif who.multiplayer_id in carrier.multiplayer.get_peers():
-		carrier._receive_comms_reply.rpc_id(who.multiplayer_id, text)
+	if who and who.current_ship == carrier:
+		carrier.tell_player(who, carrier.comms._receive_comms_reply, text)
 
 
 ## Launches player [param player_id]'s character from [param carrier] in the
@@ -123,7 +119,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		cockpit.occupy(pilot)
 	old_pilot.queue_free()
 	if seen:
-		new_ship.tell_players(&"_receive_comms_reply", seen)
+		new_ship.comms.tell(seen)
 	if carrier.galaxy:
 		EscortRequest.remind(carrier.galaxy, new_ship)
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).

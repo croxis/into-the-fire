@@ -99,7 +99,7 @@ func request_from(ship: Ship) -> void:
 			for id in left:
 				units[id] = object.cargo.units(id)
 			why += ". Hold full, left behind: " + describe(units)
-	ship.tell_players(&"_receive_comms_reply", why)
+	ship.comms.tell(why)
 
 
 ## A client asks for it. The ship is the one its sender flies, whatever they

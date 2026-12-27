@@ -316,7 +316,7 @@ func test_a_ship_keeps_its_roll_against_the_vortex_through_a_jump() -> void:
 
 # --- Waiting at the beacon -----------------------------------------------------
 # A ship that reaches the beacon while the gate can't open hears why by comms
-# (Ship._receive_comms_reply, as a refused request in normal space), and again
+# (Ship.comms._receive_comms_reply, as a refused request in normal space), and again
 # each WAIT_NOTICE_SECONDS while it waits, not every tick.
 
 ## A Starfury with a connected player aboard, playing on this machine (peer 1),
@@ -346,9 +346,9 @@ func test_a_ship_waiting_while_the_gate_recharges_hears_why() -> void:
 	var ship := _crewed()
 	_arrive(ship, 2)
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "still recharging")
-	assert_string_contains(ship.comms_reply, "recharging")
-	assert_string_contains(ship.comms_reply, "ready in 2:00", "2 min less two ticks, rounded up")
-	assert_true(CommsReplyLabel.shows(ship, ship.comms_reply_usec + 1000))
+	assert_string_contains(ship.comms.reply, "recharging")
+	assert_string_contains(ship.comms.reply, "ready in 2:00", "2 min less two ticks, rounded up")
+	assert_true(CommsReplyLabel.shows(ship, ship.comms.reply_usec + 1000))
 
 
 func test_the_clock_counts_in_minutes_and_rounds_up_to_five_seconds() -> void:
@@ -361,14 +361,14 @@ func test_the_wait_is_told_again_only_after_a_while() -> void:
 	_recharging_from(1)
 	var ship := _crewed()
 	_arrive(ship, 2)
-	var first := ship.comms_reply
-	ship.comms_reply = ""
+	var first := ship.comms.reply
+	ship.comms.reply = ""
 	var every := roundi(JumpGateControl.WAIT_NOTICE_SECONDS / NetworkTime.ticktime)
 	_run(4, 2 + every)
-	assert_eq(ship.comms_reply, "", "not every tick")
+	assert_eq(ship.comms.reply, "", "not every tick")
 	_run(3 + every, 3 + every)
-	assert_ne(ship.comms_reply, "", "again while it still waits, so the HUD line stays up")
-	assert_ne(ship.comms_reply, first, "with the clock gone down")
+	assert_ne(ship.comms.reply, "", "again while it still waits, so the HUD line stays up")
+	assert_ne(ship.comms.reply, first, "with the clock gone down")
 	assert_true(every * NetworkTime.ticktime * 1e6 <= CommsReplyLabel.SHOW_USEC,
 			"told again before the HUD line goes")
 
@@ -378,14 +378,14 @@ func test_a_ship_waiting_while_the_gate_is_busy_hears_why() -> void:
 	var ship := _crewed()
 	_arrive(ship, 1)
 	assert_eq(drive.direction(), JumpVortex.Direction.ENTRY, "not opened for it")
-	assert_string_contains(ship.comms_reply, "busy")
+	assert_string_contains(ship.comms.reply, "busy")
 
 
 func test_a_ship_it_opens_for_hears_nothing() -> void:
 	var ship := _crewed()
 	_arrive(ship, 1)
 	assert_eq(drive.target, TimedEffect.Target.OPEN)
-	assert_eq(ship.comms_reply, "", "the vortex opening says it")
+	assert_eq(ship.comms.reply, "", "the vortex opening says it")
 
 
 func test_every_ship_waiting_hears_not_only_the_nearest() -> void:
@@ -396,8 +396,8 @@ func test_every_ship_waiting_hears_not_only_the_nearest() -> void:
 	near.place(Transform3D(Basis(), POINT + Vector3(0, 0, 5000)))
 	far.place(Transform3D(Basis(), POINT + Vector3(0, 14000, 0)))
 	_tick(3)
-	assert_string_contains(near.comms_reply, "recharging")
-	assert_string_contains(far.comms_reply, "recharging")
+	assert_string_contains(near.comms.reply, "recharging")
+	assert_string_contains(far.comms.reply, "recharging")
 
 
 func test_once_recharged_it_opens_and_says_no_more() -> void:
@@ -405,20 +405,20 @@ func test_once_recharged_it_opens_and_says_no_more() -> void:
 	var ship := _crewed()
 	_arrive(ship, 2)
 	var ready := 1 + drive.recharge_ticks()
-	ship.comms_reply = ""
+	ship.comms.reply = ""
 	_run(ready, ready)
 	assert_eq(drive.target, TimedEffect.Target.OPEN, "opens as soon as it can")
 	assert_eq(drive.direction(), JumpVortex.Direction.EXIT)
-	assert_eq(ship.comms_reply, "")
+	assert_eq(ship.comms.reply, "")
 
 
 func test_a_ship_that_turned_away_and_came_back_is_told_at_once() -> void:
 	_recharging_from(1)
 	var ship := _crewed()
 	_arrive(ship, 2)
-	ship.comms_reply = ""
+	ship.comms.reply = ""
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 20000)))
 	_tick(4)
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
 	_tick(5)
-	assert_string_contains(ship.comms_reply, "recharging")
+	assert_string_contains(ship.comms.reply, "recharging")

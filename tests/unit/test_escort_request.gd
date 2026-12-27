@@ -107,18 +107,18 @@ func _order() -> Objective:
 
 func test_a_player_asks_and_two_fighters_come() -> void:
 	_pilots(3)
-	home.request_escort()  # The host's own call: the sender is this machine.
+	home.comms.request_escort()  # The host's own call: the sender is this machine.
 	assert_not_null(_order())
 	assert_eq(_order().claims.size(), 2, "doctrine's most")
 	assert_eq(_order().params.anchor_ship_id, home.ship_id)
-	assert_eq(ship.escort_from, home.ship_id)
-	assert_string_contains(ship.comms_reply, "2 fighters")
+	assert_eq(ship.comms.escort_from, home.ship_id)
+	assert_string_contains(ship.comms.reply, "2 fighters")
 
 
 func test_no_hostiles_need_be_remembered_but_patrols_come_first() -> void:
 	_pilots(3)
 	galaxy.state.objectives.post(Objective.Type.PATROL, 0, ea.faction_id, 2, {"anchor_ship_id": home.ship_id}, "Patrol")
-	home.request_escort()
+	home.comms.request_escort()
 	assert_eq(_order().claims.size(), 1, "the third")
 
 
@@ -133,49 +133,49 @@ func test_it_is_refused_with_a_reason() -> void:
 	assert_eq(EscortRequest.refusal(galaxy, home, _shuttle(ea, Vector3(0, 0, EscortRequest.RANGE + 1000))), "too far away")
 	ea.doctrine.escort_fighters = 0
 	assert_eq(EscortRequest.refusal(galaxy, home, ship), "sends no escorts")
-	home.request_escort()
+	home.comms.request_escort()
 	assert_null(_order())
-	assert_string_contains(ship.comms_reply, "sends no escorts")
+	assert_string_contains(ship.comms.reply, "sends no escorts")
 
 
 func test_a_ship_has_one_escort_at_a_time() -> void:
 	_pilots(4)
-	home.request_escort()
-	ship.escort_from = 0  # As after boarding anew: the player's machine doesn't know.
-	home.request_escort()
+	home.comms.request_escort()
+	ship.comms.escort_from = 0  # As after boarding anew: the player's machine doesn't know.
+	home.comms.request_escort()
 	assert_eq(_order().claims.size(), 2)
-	assert_string_contains(ship.comms_reply, "already")
-	assert_eq(ship.escort_from, home.ship_id, "it is told again")
+	assert_string_contains(ship.comms.reply, "already")
+	assert_eq(ship.comms.escort_from, home.ship_id, "it is told again")
 
 
 func test_only_who_flies_the_ship_may_ask() -> void:
 	_pilots(3)
 	me.current_console.vacate()
-	home.request_escort()
+	home.comms.request_escort()
 	assert_null(_order())
 
 
 func test_the_player_sends_them_home() -> void:
 	var pilots := _pilots(2)
-	home.request_escort()
-	other.cancel_escort()
+	home.comms.request_escort()
+	other.comms.cancel_escort()
 	assert_not_null(_order(), "not that station's to call off")
-	home.cancel_escort()
+	home.comms.cancel_escort()
 	assert_null(_order())
-	assert_eq(ship.escort_from, 0)
+	assert_eq(ship.comms.escort_from, 0)
 	for p in pilots:
 		assert_eq(galaxy.state.objectives.claimed_by(p.pilot_id), [] as Array[Objective])
-	home.request_escort()
+	home.comms.request_escort()
 	assert_not_null(_order(), "and can ask again")
 
 
 func test_the_player_is_told_when_they_are_gone() -> void:
 	var pilots := _pilots(2)
-	home.request_escort()
+	home.comms.request_escort()
 	EscortDuty.lost(galaxy, pilots[0].pilot_id)
-	assert_eq(ship.escort_from, home.ship_id, "one is left")
+	assert_eq(ship.comms.escort_from, home.ship_id, "one is left")
 	EscortDuty.lost(galaxy, pilots[1].pilot_id)
-	assert_eq(ship.escort_from, 0)
+	assert_eq(ship.comms.escort_from, 0)
 
 
 ## The ship docks at Other and is stored there, its player aboard the station.
@@ -194,7 +194,7 @@ func _store_at_other() -> ObjectRecord:
 
 func test_they_go_home_when_the_ship_stays_docked_elsewhere() -> void:
 	_pilots(2)
-	home.request_escort()
+	home.comms.request_escort()
 	var order := _order()
 	_store_at_other()
 	assert_false(EscortDuty.is_over(galaxy, order), "it may be trading")
@@ -203,12 +203,12 @@ func test_they_go_home_when_the_ship_stays_docked_elsewhere() -> void:
 	NetworkTime._tick += 1
 	assert_true(EscortDuty.is_over(galaxy, order), "10 minutes: its player has left it there")
 	EscortDuty.finish(galaxy, order)
-	assert_string_contains(other.comms_reply, "goes home", "the player hears it aboard the station")
+	assert_string_contains(other.comms.reply, "goes home", "the player hears it aboard the station")
 
 
 func test_they_go_home_when_the_player_is_gone() -> void:
 	_pilots(2)
-	home.request_escort()
+	home.comms.request_escort()
 	var order := _order()
 	me.player_connected = false
 	assert_false(EscortDuty.is_over(galaxy, order), "they may come back")
@@ -218,7 +218,7 @@ func test_they_go_home_when_the_player_is_gone() -> void:
 
 func test_flying_on_starts_the_ten_minutes_afresh() -> void:
 	_pilots(2)
-	home.request_escort()
+	home.comms.request_escort()
 	galaxy.state.objectives.set_params(_order().id, {"idle_tick": 1})
 	assert_false(EscortDuty.is_over(galaxy, _order()))
 	assert_eq(_order().params.idle_tick, -1)
@@ -226,31 +226,31 @@ func test_flying_on_starts_the_ten_minutes_afresh() -> void:
 
 func test_the_player_is_reminded_on_launching_again() -> void:
 	_pilots(2)
-	home.request_escort()
+	home.comms.request_escort()
 	var id := ship.ship_id
 	_store_at_other()
 	assert_eq(ShipLaunch.launch(other, me, galaxy.ids, id), "")
 	ship = CrewOrders.ship_by_id(galaxy, "Here", id)
-	assert_eq(ship.escort_from, home.ship_id)
+	assert_eq(ship.comms.escort_from, home.ship_id)
 
 
 func test_a_player_has_one_escort_whatever_they_fly() -> void:
 	_pilots(4)
-	home.request_escort()
+	home.comms.request_escort()
 	var first := _order()
 	me.current_console.vacate()
 	me.queue_free()
 	ship = _shuttle(ea, Vector3(0, 0, -12_000))
 	me = _player_flies(ship)
-	home.request_escort()
+	home.comms.request_escort()
 	assert_not_null(_order())
 	assert_true(first.params.has("ended") or first.is_closed(), "the first is sent home")
 
 
 func test_only_a_player_in_command_is_told_who_asked() -> void:
 	_pilots(2)
-	home.request_escort()
-	assert_eq(home.comms_reply, "", "an NPC commands")
+	home.comms.request_escort()
+	assert_eq(home.comms.reply, "", "an NPC commands")
 
 
 func test_a_ship_docked_or_in_another_system_is_refused() -> void:
@@ -268,7 +268,7 @@ func test_a_ship_docked_or_in_another_system_is_refused() -> void:
 func test_nobody_guards_a_ship_found_to_be_hostile() -> void:
 	# An undercover player's cover, blown.
 	_pilots(2)
-	home.request_escort()
+	home.comms.request_escort()
 	var order := _order()
 	narn.relations[ea.faction_id] = -10
 	ship.faction_id = narn.faction_id
@@ -284,7 +284,7 @@ func test_a_disguised_ship_gets_the_escort_of_the_side_it_poses_as() -> void:
 	ship.faction_id = narn.faction_id
 	assert_ne(EscortRequest.refusal(galaxy, home, ship), "", "a Narn ship")
 	ship.transponder.cover_faction_id = ea.faction_id
-	home.request_escort()
+	home.comms.request_escort()
 	var order := _order()
 	assert_not_null(order)
 	assert_false(EscortDuty.is_over(galaxy, order))
@@ -296,7 +296,7 @@ func test_the_menu_offers_it_to_the_pilot_after_docking() -> void:
 	var actions := func(target: SpaceObject) -> Array:
 		return CommsMenu.options_for(me, target).map(func(o: Dictionary) -> String: return o.action)
 	assert_eq(actions.call(home), ["request_docking", "request_escort"])
-	ship.escort_from = home.ship_id
+	ship.comms.escort_from = home.ship_id
 	assert_eq(actions.call(home), ["request_docking", "cancel_escort"])
 	assert_eq(actions.call(other), ["request_docking", "request_escort"])
 	assert_does_not_have(actions.call(_shuttle(ea, Vector3(0, 0, -9000))), "request_escort", "no carrier")

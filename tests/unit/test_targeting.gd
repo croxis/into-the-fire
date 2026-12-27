@@ -70,7 +70,7 @@ func test_comms_offers_docking_with_an_own_side_carrier() -> void:
 	var options := CommsMenu.options_for(me, hyperion)
 	assert_eq(options.size(), 1)
 	assert_eq(options[0].action, "request_docking")
-	fighter.dock_status = {"state": "waiting", "carrier": hyperion.ship_id, "place": 2}
+	fighter.comms.dock_status = {"state": "waiting", "carrier": hyperion.ship_id, "place": 2}
 	assert_eq(CommsMenu.options_for(me, hyperion)[0].action, "cancel_docking", "once asked")
 	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
 	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "request_docking", "the Narn aren't hostile (Q6)")
@@ -107,10 +107,10 @@ func test_the_pilot_is_told_where_they_stand() -> void:
 	assert_eq(status.state, "cleared")
 	assert_eq(status.carrier, hyperion.ship_id)
 	assert_true(String(status.bay).begins_with("Spawner/Bay"))
-	assert_eq(fighter.dock_status, status, "sent to the pilot (here, as the host's own)")
+	assert_eq(fighter.comms.dock_status, status, "sent to the pilot (here, as the host's own)")
 	hyperion.deck.release(fighter)
 	hyperion.deck.update(11)
-	assert_eq(fighter.dock_status.state, "none", "told once it is over")
+	assert_eq(fighter.comms.dock_status.state, "none", "told once it is over")
 
 
 func test_status_lines() -> void:
@@ -129,7 +129,7 @@ func test_the_cleared_bay_is_marked() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
 	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	assert_eq(ContactBrackets.cleared_bay_position(galaxy, fighter), Vector3.INF, "nothing to mark")
-	fighter.dock_status = {"state": "cleared", "carrier": hyperion.ship_id, "bay": "Spawner/Bay2", "seconds": 60}
+	fighter.comms.dock_status = {"state": "cleared", "carrier": hyperion.ship_id, "bay": "Spawner/Bay2", "seconds": 60}
 	var middle := (hyperion.get_node("Spawner/Bay2").get_child(0) as Node3D).global_position
 	assert_almost_eq(ContactBrackets.cleared_bay_position(galaxy, fighter), middle, Vector3.ONE * 0.01)
 
@@ -163,15 +163,15 @@ func test_only_the_pilot_asks_for_their_ship() -> void:
 
 func test_a_refusal_fades_and_another_carriers_none_keeps_a_clearance() -> void:
 	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
-	fighter._receive_dock_status({"state": "refused", "carrier": 3, "reason": "x"})
-	assert_true(DockStatusLabel.shows(fighter, fighter.dock_status_usec + 1000))
-	assert_false(DockStatusLabel.shows(fighter, fighter.dock_status_usec + DockStatusLabel.REFUSED_USEC + 1),
+	fighter.comms._receive_dock_status({"state": "refused", "carrier": 3, "reason": "x"})
+	assert_true(DockStatusLabel.shows(fighter, fighter.comms.dock_status_usec + 1000))
+	assert_false(DockStatusLabel.shows(fighter, fighter.comms.dock_status_usec + DockStatusLabel.REFUSED_USEC + 1),
 			"a refusal is said once, then goes")
-	fighter._receive_dock_status({"state": "cleared", "carrier": 2, "bay": "Spawner/Bay1", "seconds": 90})
-	fighter._receive_dock_status({"state": "none", "carrier": 3})
-	assert_eq(fighter.dock_status.state, "cleared", "carrier 3 having nothing doesn't end carrier 2's clearance")
-	fighter._receive_dock_status({"state": "none", "carrier": 2})
-	assert_eq(fighter.dock_status.state, "none")
+	fighter.comms._receive_dock_status({"state": "cleared", "carrier": 2, "bay": "Spawner/Bay1", "seconds": 90})
+	fighter.comms._receive_dock_status({"state": "none", "carrier": 3})
+	assert_eq(fighter.comms.dock_status.state, "cleared", "carrier 3 having nothing doesn't end carrier 2's clearance")
+	fighter.comms._receive_dock_status({"state": "none", "carrier": 2})
+	assert_eq(fighter.comms.dock_status.state, "none")
 
 
 func test_a_pilot_who_rejoins_is_told_their_docking_again() -> void:
@@ -180,10 +180,10 @@ func test_a_pilot_who_rejoins_is_told_their_docking_again() -> void:
 	_pilot(fighter)
 	hyperion.deck.request_dock(fighter)
 	hyperion.deck.update(10)
-	assert_eq(fighter.dock_status.state, "cleared")
-	fighter.dock_status = {}  # A rejoining client starts with none.
+	assert_eq(fighter.comms.dock_status.state, "cleared")
+	fighter.comms.dock_status = {}  # A rejoining client starts with none.
 	DeckControl.resend_to(fighter, system)
-	assert_eq(fighter.dock_status.state, "cleared", "said again though nothing changed")
+	assert_eq(fighter.comms.dock_status.state, "cleared", "said again though nothing changed")
 
 
 func test_comms_key_with_a_modifier_does_not_open_comms() -> void:

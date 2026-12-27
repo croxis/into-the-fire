@@ -265,21 +265,21 @@ func test_a_player_buys_and_sells_back_from_the_ready_room() -> void:
 	_room(europa).request_buy_ship(String(SHUTTLE), false)
 	var mine := _owned_by(europa, ann.pilot_id)
 	assert_eq(mine.size(), 1, "bought")
-	assert_string_contains(europa.comms_reply, "Bought")
+	assert_string_contains(europa.comms.reply, "Bought")
 	assert_eq(_room(europa).offers[0].available, 2, "the lists sent again")
 	var row: Dictionary = _room(europa).choices.filter(func(r: Dictionary) -> bool:
 		return int(r.id) == mine[0].object_id)[0]
 	assert_eq(int(row.sell_price), ShipSales.sell_price(mine[0]), "her own ship shows what it fetches")
 	_room(europa).request_sell_ship(mine[0].object_id)
 	assert_false(mine[0].ownership.is_private(), "sold back")
-	assert_string_contains(europa.comms_reply, "Sold")
+	assert_string_contains(europa.comms.reply, "Sold")
 
 
 func test_a_refused_purchase_is_told() -> void:
 	var europa := _station("Europa Trade Station")
 	_seated(europa, 10)
 	_room(europa).request_buy_ship(String(SHUTTLE), false)
-	assert_eq(europa.comms_reply, "Purchase refused: not enough money")
+	assert_eq(europa.comms.reply, "Purchase refused: not enough money")
 
 
 func test_nobody_outside_the_ready_room_buys() -> void:

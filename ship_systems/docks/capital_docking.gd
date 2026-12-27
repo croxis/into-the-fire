@@ -156,7 +156,7 @@ func tell_refusal(at: Ship, why: String) -> void:
 		return
 	_told = why
 	Log.log([object.name, " touches a dock of ", at.name, " but can't dock: ", why], Log.MessageType.INFO)
-	(object as Ship).tell_players(&"_receive_comms_reply", "%s dock: %s" % [at.name, why])
+	(object as Ship).comms.tell("%s dock: %s" % [at.name, why])
 
 
 ## Its crew come back and it backs out. Returns why not ("" when it leaves).

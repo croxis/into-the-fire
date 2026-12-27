@@ -1,7 +1,7 @@
 class_name EscortRequest
 extends RefCounted
 ## Server: a player asks a station or carrier, by comms, for fighters to escort the
-## ship they fly, or sends them home (Ship.request_escort, cancel_escort; escorts step
+## ship they fly, or sends them home (Ship.comms.request_escort, cancel_escort; escorts step
 ## 5, #71). Free, for ships of its side only (owner, 2026-12-23).
 ##
 ## Whoever commands it, NPC or player, grants it when fighters are free: patrols and
@@ -75,7 +75,7 @@ static func dismiss(galaxy: Galaxy, station: Ship, ship: Ship) -> void:
 ## Tells the players aboard [param ship] whose escort it has now ([param from_id]: a
 ## ship ID, 0 for none) and [param text].
 static func tell(ship: Ship, from_id: int, text: String) -> void:
-	ship.tell_players(&"_receive_escort_status", {"from": from_id, "text": text})
+	ship.tell_players(ship.comms._receive_escort_status, {"from": from_id, "text": text})
 
 
 ## [param ship] has just launched: its players hear of the escort it still has, since

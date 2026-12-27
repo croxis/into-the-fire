@@ -192,7 +192,7 @@ func _draw_bay(own: Ship, font: Font) -> void:
 		draw_texture_rect(BAY_ICON, Rect2(-Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
 				BAY_COLOR)
 		draw_string(font, Vector2(BRACKET + 4.0, -8.0),
-				String(own.dock_status.get("bay", "")).get_file(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
+				String(own.comms.dock_status.get("bay", "")).get_file(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
 	else:
 		_draw_arrow(Vector2.ZERO, mark.angle, BAY_COLOR, false)
 
@@ -237,10 +237,10 @@ static func waypoint_text(shift: Dictionary, tick: int, tickrate: int) -> String
 ## Where [param own]'s cleared bay is (its middle, world space), or INF when
 ## it isn't cleared or this client doesn't know the carrier.
 static func cleared_bay_position(galaxy: Galaxy, own: Ship) -> Vector3:
-	if own == null or own.dock_status.get("state", "") != "cleared":
+	if own == null or own.comms.dock_status.get("state", "") != "cleared":
 		return Vector3.INF
-	var carrier := DockStatusLabel.find_carrier(galaxy, own.dock_status)
-	var bay := carrier.get_node_or_null(NodePath(own.dock_status.get("bay", ""))) as Node3D if carrier else null
+	var carrier := DockStatusLabel.find_carrier(galaxy, own.comms.dock_status)
+	var bay := carrier.get_node_or_null(NodePath(own.comms.dock_status.get("bay", ""))) as Node3D if carrier else null
 	if bay == null:
 		return Vector3.INF
 	for child in bay.get_children():

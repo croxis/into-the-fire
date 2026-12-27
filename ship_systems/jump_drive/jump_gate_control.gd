@@ -6,7 +6,7 @@ extends SpaceObjectComponent
 ## is in it for [member idle_close_seconds], it closes itself.
 ##
 ## A refusal is logged on the server and told to the players aboard the asking
-## ship (Ship._receive_comms_reply, shown by CommsReplyLabel).
+## ship (Ship.comms._receive_comms_reply, shown by CommsReplyLabel).
 ##
 ## From hyperspace (placeholder routes, owner 2026-12-12): its system's point
 ## there has a nav beacon, whose BeaconRoute hands it ships arriving within
@@ -56,7 +56,7 @@ func request_from(ship: Ship, tick: int) -> void:
 	var why := refusal_for(ship, tick)
 	if why:
 		Log.log([ship.name, " asks ", object.name, " for a jump: ", why], Log.MessageType.INFO)
-		ship.tell_players(&"_receive_comms_reply", "%s refuses a jump: %s" % [object.name, why])
+		ship.comms.tell("%s refuses a jump: %s" % [object.name, why])
 		return
 	var drive := _drive()
 	if drive.open(tick):
@@ -155,7 +155,7 @@ func tell_waiting(ships: Array[Ship], tick: int) -> void:
 				told[id] = last
 				continue
 			told[id] = [reason, tick]
-			ship.tell_players(&"_receive_comms_reply", _wait_text(reason, tick))
+			ship.comms.tell(_wait_text(reason, tick))
 	_told = told  # Ships gone, or no longer waiting, are told afresh next time.
 
 

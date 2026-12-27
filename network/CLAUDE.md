@@ -30,7 +30,8 @@ hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
   (`SpawnService.check_spawn_point`).
 - `FogOfWar.refresh` runs every 0.5 s and at once when a client connects, a ship is launched (after
   it is placed: showing a ship sends its spawn with its transform at that moment) or crew board (Godot
-  refuses an RPC to a peer that can't see the node).
+  refuses an RPC to a peer that can't see the node, but not one of a ship's child nodes such as `Comms`:
+  send those through `Ship.tell_players` or check `interest` first).
 - Detection (`Ship.sensor_check` calls `ShipSensors.detects`; `Sensor`): EM, neutrino and gravimetric fall off with distance squared
   (sensitivity S picks up signals down to 1/S). A ship gives off its base (EM: its subsystems' power use,
   no power system yet) plus what its drive gives off with thrust each tick (`Ship.drive`, `DriveProfile`

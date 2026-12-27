@@ -171,11 +171,11 @@ func _settle(c: Character, ship: Ship, s: Shift, anchor: Ship) -> void:
 	if fund == null or fund.balance < pay:
 		Log.log([anchor.name, " can't pay ", c.name, "'s patrol shift (", pay, " cr)"], Log.MessageType.WARNING)
 		if c.is_player():
-			ship.tell_players(&"_receive_comms_reply", "%s can't pay your patrol shift (%d cr)" % [anchor.name, pay])
+			ship.comms.tell("%s can't pay your patrol shift (%d cr)" % [anchor.name, pay])
 		return
 	if c.is_player():
 		ledger.transfer(fund, _galaxy.state.economy.wallet_of(c), pay, "patrol shift")
-		ship.tell_players(&"_receive_comms_reply", "Patrol shift: %d waypoints, %d cr from %s" % [
+		ship.comms.tell("Patrol shift: %d waypoints, %d cr from %s" % [
 				s.hits, pay, anchor.name])
 	else:
 		ledger.sink(fund, pay, "patrol wage")
