@@ -53,6 +53,9 @@ var health := 1.0:
 		_shown_power = power
 		if has_node(^"OmniLight3D"):
 			$OmniLight3D.light_energy = power * 4.0
+			# Off, not just dark: a light at no energy still has its shadows drawn. Those of
+			# a system's idle engines took a Steam Deck from 59 fps to 20 (2026-12-27).
+			$OmniLight3D.visible = power > 0.0
 		calculate_force()
 ## The power its light and plume were last set for. NAN until the first time, so
 ## that one counts even at zero: the scene's plume starts shown.

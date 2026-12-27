@@ -134,6 +134,20 @@ func test_plumes_and_lights_follow_the_throttle() -> void:
 			var light := t.get_node_or_null("OmniLight3D") as OmniLight3D
 			if light:
 				assert_almost_eq(light.light_energy, throttle * 4.0, 1e-4, "%s at %s" % [t.name, throttle])
+				# Not only at no energy: its shadows are drawn as long as it is visible.
+				assert_eq(light.visible, throttle > 0.0, "%s's light at %s" % [t.name, throttle])
+
+
+## RenderWarmup draws ships nobody flies, to build what their lights' shadows need
+## before a game: those lights must be on, or the first burn in a game stutters.
+func test_an_engine_never_asked_for_thrust_has_its_light_on() -> void:
+	var lights := 0
+	for t in _starfury(Basis()).get_node("Engines").thrusters:
+		var light := t.get_node_or_null("OmniLight3D") as OmniLight3D
+		if light:
+			lights += 1
+			assert_true(light.visible, t.name)
+	assert_gt(lights, 0)
 
 
 ## Damage changes the plume while the throttle is held.
