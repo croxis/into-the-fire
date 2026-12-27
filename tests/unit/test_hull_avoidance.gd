@@ -107,14 +107,14 @@ func test_a_pilot_looks_again_when_its_way_changes() -> void:
 	pilot.follow(route, false)
 	pilot.steer(ship)  # Within reach of the first already: on to the second.
 	assert_eq(pilot.waypoint_index, 1)
-	assert_false(pilot._way_round.is_empty(), "the second is behind the station")
+	assert_false(pilot._detour.is_clear(), "the second is behind the station")
 	pilot.fly_to(Vector3(-9000, 0, -2000))
 	pilot.engage(enemy)
 	pilot.steer(ship)
-	assert_false(pilot._way_round.is_empty(), "so is the enemy")
+	assert_false(pilot._detour.is_clear(), "so is the enemy")
 	pilot.disengage()
 	pilot.steer(ship)
-	assert_true(pilot._way_round.is_empty(), "back to its route: nothing in the way")
+	assert_true(pilot._detour.is_clear(), "back to its route: nothing in the way")
 
 
 func test_a_pilot_fights_round_the_station_not_through_it() -> void:

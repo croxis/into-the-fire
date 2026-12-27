@@ -74,7 +74,7 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
 
 ## Fighting
 
-`Engagement` picks the target, `trees/fight.tres` says why a pilot isn't fighting, `AiPilot.engage` aims.
+`Engagement` picks the target, `trees/fight.tres` says why a pilot isn't fighting, `GunFight` (`AiPilot.engage`) aims.
 
 - Targets come only from its side's fog-of-war picture. Arena wings are one side, which knows all its own
   ships, so range, not sensors, decides there. Players see the same hostility rule: `ContactBrackets` red.
@@ -83,7 +83,7 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
 - It aims its guns, not its nose, and holds fire unless the first hull along them is the target's (`GunAim.line_clear`).
   Use `ShotField.first_hull_along` for such tests: world rays missed hulls in Ran, and a bounding sphere was too
   coarse near Babylon 5 and slowed the server to a third of real time.
-- `STANDOFF`, `FIRE_RANGE` and the 15 m miss distance are placeholders; tuning is the owner's.
+- `GunFight.STANDOFF`, `FIRE_RANGE` and the 15 m miss distance are placeholders; tuning is the owner's.
 
 ## AI pilot
 

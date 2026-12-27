@@ -303,7 +303,7 @@ func test_no_fire_through_a_wingman() -> void:
 
 func test_no_fire_out_of_range() -> void:
 	var me := _npc_fighter(Vector3.ZERO)
-	var enemy := _rival(Vector3(0, 0, -(AiPilot.FIRE_RANGE + 500.0)))
+	var enemy := _rival(Vector3(0, 0, -(GunFight.FIRE_RANGE + 500.0)))
 	me.ai_pilot.engage(enemy)
 	me.ai_pilot.steer(me.current_ship)
 	assert_false(me.ai_pilot.wants_fire())

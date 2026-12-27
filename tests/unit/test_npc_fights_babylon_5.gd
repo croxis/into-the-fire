@@ -29,7 +29,7 @@ func test_a_raider_stands_off_and_keeps_hitting_the_station() -> void:
 	(raider.get_node("Consoles/Cockpit") as Console).occupy(pilot)
 	# Ahead of the station on its orbit, at the standoff.
 	var ahead := b5.motion_velocity().normalized()
-	var standoff := AiPilot.STANDOFF + GunAim.reach_of(b5)
+	var standoff := GunFight.STANDOFF + GunAim.reach_of(b5)
 	raider.place(Transform3D(Basis.looking_at(-ahead), b5.global_position + ahead * standoff))
 	raider.linear_velocity = b5.motion_velocity()
 	var full := b5.health

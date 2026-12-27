@@ -77,7 +77,7 @@ static func line_clear(ship: Ship, enemy: Ship, axis: Vector3, distance: float,
 
 ## How far [param enemy]'s hull reaches from its origin, for standing off and
 ## firing: a station's or capital's (Babylon 5 is kilometres long; PvE Raiders
-## attack it, owner 2026-12-07), so a fighter keeps AiPilot.STANDOFF from its hull, not
+## attack it, owner 2026-12-07), so a fighter keeps GunFight.STANDOFF from its hull, not
 ## its middle; 0 for small craft, whose standoff is from their origin.
 static func reach_of(enemy: Ship) -> float:
 	return enemy.visual_radius() if enemy.is_station or enemy.is_capital else 0.0

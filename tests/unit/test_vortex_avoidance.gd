@@ -185,7 +185,7 @@ func test_an_enemy_close_to_the_vortex_is_fired_at_from_outside() -> void:
 	var fired := false
 	for i in 60:
 		tick = await _run(0.3, tick)
-		fired = fired or pilot.ai_pilot._fire
+		fired = fired or pilot.ai_pilot.wants_fire()
 		if fired or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 			break
 	assert_true(fired, "it shot at it")
