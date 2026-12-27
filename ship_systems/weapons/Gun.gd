@@ -43,7 +43,7 @@ func fire_at(tick: int, rewind := 0, client_tick := -1, by: Character = null) ->
 	var ship := ShotField._ship_of(self)
 	var system := System.find_for(self)
 	# The server's shot is the real one, and it tells the clients that know the
-	# ship (Ship.announce_shot). The pilot's own client fires its copy at once
+	# ship (Ship.guns.announce_shot). The pilot's own client fires its copy at once
 	# (prediction). Any other client waits for the server's fire event.
 	var serving := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 	var predicting := ship != null and ship.is_predicted_here()
@@ -58,7 +58,7 @@ func fire_at(tick: int, rewind := 0, client_tick := -1, by: Character = null) ->
 		shot.gun_index = index
 		system.shots.add(shot)
 		if serving and ship and multiplayer.has_multiplayer_peer():
-			ship.announce_shot(index, shot)
+			ship.guns.announce_shot(index, shot)
 	fired.emit(self, tick)
 	return true
 

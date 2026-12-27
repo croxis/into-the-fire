@@ -116,7 +116,7 @@ func test_a_client_drops_the_shot_that_hit() -> void:
 	other.gun_index = 1
 	system.shots.add(mine)
 	system.shots.add(other)
-	ship._shot_hit(ShotField.encode_hit(1, 40, Vector3(0, 0, -100)))
+	ship.guns._shot_hit(ShotField.encode_hit(1, 40, Vector3(0, 0, -100)))
 	assert_eq(system.shots.all(), [other], "only the shot named: gun 1 at tick 40")
 
 

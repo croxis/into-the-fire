@@ -56,7 +56,7 @@ func test_a_client_flies_a_shot_it_is_told_about() -> void:
 	var ship := _starfury()
 	_as_client()
 	var shot := Shot.new(Vector3(5, 0, 0), Vector3(0, 0, -900), 77, 20.0)
-	ship._shot_fired(ShotField.encode_fire(1, shot))
+	ship.guns._shot_fired(ShotField.encode_fire(1, shot))
 	assert_eq(system.shots.count(), 1)
 	var told: Shot = system.shots.all()[0]
 	assert_eq(told.fire_tick, 77)
@@ -68,7 +68,7 @@ func test_a_client_flies_a_shot_it_is_told_about() -> void:
 func test_a_fire_event_for_a_gun_that_does_not_exist_is_ignored() -> void:
 	var ship := _starfury()
 	_as_client()
-	ship._shot_fired(ShotField.encode_fire(200, Shot.new(Vector3.ZERO, Vector3.ZERO, 1, 1.0)))
+	ship.guns._shot_fired(ShotField.encode_fire(200, Shot.new(Vector3.ZERO, Vector3.ZERO, 1, 1.0)))
 	assert_eq(system.shots.count(), 0)
 
 
@@ -119,7 +119,7 @@ func test_a_told_shot_has_its_guns_bolt_size() -> void:
 	var ship := _starfury()
 	_as_client()
 	var gun := ship.get_node("Guns").get_child(1) as Gun
-	ship._shot_fired(ShotField.encode_fire(1, Shot.new(Vector3.ZERO, Vector3(0, 0, -900), 5, 1.0)))
+	ship.guns._shot_fired(ShotField.encode_fire(1, Shot.new(Vector3.ZERO, Vector3(0, 0, -900), 5, 1.0)))
 	var told: Shot = system.shots.all()[0]
 	assert_eq(told.radius, gun.bolt_radius)
 	assert_eq(told.growth, gun.growth)

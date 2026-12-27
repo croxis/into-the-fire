@@ -148,8 +148,8 @@ func step(tick: int) -> void:
 				if _system.multiplayer.has_multiplayer_peer():
 					var told: Array[int] = []
 					if shot.shooter and is_instance_valid(shot.shooter):
-						told = shot.shooter.announce_hit(shot, _last_hit_at)
-					target.announce_struck(_last_hit_at, told)
+						told = shot.shooter.guns.announce_hit(shot, _last_hit_at)
+					target.guns.announce_struck(_last_hit_at, told)
 				continue
 		if shot.expired_at(tick):
 			_remove(shot)

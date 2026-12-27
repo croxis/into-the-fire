@@ -1,7 +1,12 @@
 extends Node
 
 const PROTOCOL := "ITF"
-const SUPPORTED_PROTOCOL_VERSION : int = 1
+## Raised when a client of an older build could no longer talk to a server of this
+## one, or the other way round: they are then refused at login, with a reason.
+## Moving or changing an RPC is such a change, as Godot finds it by its node's
+## path and its name (test_ship_rpcs.gd).
+## 2: a ship's RPCs moved from the ship to its Guns, Comms and Crew nodes (#87).
+const SUPPORTED_PROTOCOL_VERSION : int = 2
 
 
 # Stolen from Bomb demo

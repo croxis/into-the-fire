@@ -34,9 +34,9 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
 
 ## Fire events and prediction (W3)
 
-- The server's shot is the real one. `Gun.fire_at` on the server calls `Ship.announce_shot`: a fire event
+- The server's shot is the real one. `Gun.fire_at` on the server calls `Ship.guns.announce_shot`: a fire event
   (`ShotField.encode_fire`: gun index, tick, origin as doubles, velocity, 41 bytes, unreliable) to the clients
-  that know the ship (`ShipSnapshots.recipients`), except its pilot's. Those clients fly it (`Ship._shot_fired`).
+  that know the ship (`ShipSnapshots.recipients`), except its pilot's. Those clients fly it (`Ship.guns._shot_fired`).
 - The pilot's own client fires its copy at once (`Ship.is_predicted_here`): `Shot.predicted`, its tick this
   client's, drawn at this machine's tick with the predicted ship (`Bolt.drawn_tick`). Other shots are drawn at
   `Galaxy.shown_tick`, the moment the shooter is drawn. Clients fire no other guns: an NPC's trigger exists only on the server.
@@ -58,11 +58,11 @@ owner's design choices: favour the shooter, fire events (not networked bolt node
 ## Hits (W5)
 
 - On a hit the server's `ShotField` lowers health (`Ship.take_shot`), emits `hit(shot, target, at)` and the
-  shooter announces it (`Ship.announce_hit`: gun, tick, position, 29 bytes, unreliable) to clients that know
+  shooter announces it (`Ship.guns.announce_hit`: gun, tick, position, 29 bytes, unreliable) to clients that know
   the shooter, its pilot too. Each names the shot by the tick that client knows it by: `Shot.client_tick`
   (the pilot's input tick) for the pilot, the server's fire tick for others. Clients drop it
   (`ShotField.remove_named`) and flash (`HitFlash`). Clients that know the target but not the shooter get a
-  struck event instead (`Ship.announce_struck`, 24 bytes, from the target's node): just the flash.
+  struck event instead (`Ship.guns.announce_struck`, 24 bytes, from the target's node): just the flash.
 - Server log `Shots in SYSTEM: N fired, M hits` every 5 s (`ShotField.report`). `--fire` (test player) holds
   the trigger once flying.
 - Sound: each `Bolt` plays its gun's `AudioStreamPlayer3D` (`Gun.play_fire_sound`) once, the first frame it is
