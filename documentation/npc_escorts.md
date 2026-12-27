@@ -119,13 +119,13 @@ vortex within 4 s of the shuttle, nobody closer than 114 m to another.
 
 ## The formation
 
-`AiPilot.escort(leader, place)` only steers.
+`AiPilot.escort(leader, place)` (`EscortFlight`) only steers.
 
-- **Places** (`formation_offset`): one each side, slightly behind, 200 m plus both ships' own size.
-- **Which way it faces** (`formation_frame`): the way the leader flies, not its nose, which it turns about to brake.
+- **Places** (`Formation.offset`): one each side, slightly behind, 200 m plus both ships' own size.
+- **Which way it faces** (`frame`): the way the leader flies, not its nose, which it turns about to brake.
   It swings round at 0.08 rad/s at most. It is kept on the leader, so all its escorts agree.
-- **Swinging** (`formation_spin`): the places move at up to 20 m/s as the leader turns, and escorts allow for it.
-- **Apart** (`_apart`): escorts steer clear of each other and the leader, 100 m between hulls. While they wait at a station
+- **Swinging** (`spin`): the places move at up to 20 m/s as the leader turns, and escorts allow for it.
+- **Apart** (`apart`): escorts steer clear of each other and the leader, 100 m between hulls. While they wait at a station
   too (`keep_clear_of`).
 - **Getting there** (`way_past`): round the leader, never closer than 100 m between hulls.
 

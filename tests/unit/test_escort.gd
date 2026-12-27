@@ -128,23 +128,23 @@ func _fly(seconds: float, each := Callable()) -> void:
 # Places ------------------------------------------------------------------------
 
 func test_places_are_either_side_and_slightly_behind() -> void:
-	var left := AiPilot.formation_offset(0, 20.0)
-	var right := AiPilot.formation_offset(1, 20.0)
+	var left := Formation.offset(0, 20.0)
+	var right := Formation.offset(1, 20.0)
 	assert_lt(left.x * right.x, 0.0, "one each side")
 	assert_gt(left.z, 0.0, "behind: the nose is -Z")
 	assert_almost_eq(left.length(), 220.0, 1.0, "200 m off, and the ships' own size")
-	assert_gt(AiPilot.formation_offset(0, 300.0).length(), 480.0, "further from a big ship")
-	assert_gt(AiPilot.formation_offset(2, 20.0).distance_to(left), 150.0, "a third has a place of its own")
+	assert_gt(Formation.offset(0, 300.0).length(), 480.0, "further from a big ship")
+	assert_gt(Formation.offset(2, 20.0).distance_to(left), 150.0, "a third has a place of its own")
 
 
 func test_the_way_to_its_place_goes_round_the_charge() -> void:
 	var place := Vector3(200, 0, 50)
-	assert_eq(AiPilot.way_past(Vector3(900, 0, 0), place, 120.0), place, "nothing in between")
-	var corner := AiPilot.way_past(Vector3(-900, 10, 0), place, 120.0)
+	assert_eq(Formation.way_past(Vector3(900, 0, 0), place, 120.0), place, "nothing in between")
+	var corner := Formation.way_past(Vector3(-900, 10, 0), place, 120.0)
 	assert_ne(corner, place, "the charge is in between")
 	assert_gt(corner.length(), 120.0)
-	assert_eq(AiPilot.way_past(corner, place, 120.0), place, "from there it is clear")
-	assert_gt(AiPilot.way_past(Vector3(-900, 0, 0), Vector3(900, 0, 0), 120.0).length(), 120.0, "dead ahead")
+	assert_eq(Formation.way_past(corner, place, 120.0), place, "from there it is clear")
+	assert_gt(Formation.way_past(Vector3(-900, 0, 0), Vector3(900, 0, 0), 120.0).length(), 120.0, "dead ahead")
 
 
 func test_an_escort_whose_charge_is_gone_stops() -> void:

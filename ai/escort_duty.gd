@@ -60,7 +60,7 @@ static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilot
 	_close_open_slots(galaxy, order)
 	if order.is_closed():
 		return null
-	charge.remove_meta(&"formation_swapped")  # An earlier escort's sides (AiPilot).
+	charge.remove_meta(&"formation_swapped")  # An earlier escort's sides (Formation).
 	Log.log([home.name, " sends ", order.claims.size(), " to escort ", charge.name], Log.MessageType.INFO)
 	return order
 
@@ -288,7 +288,7 @@ static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
 	return null
 
 
-## Which place in the formation (AiPilot.formation_offset) is [param pilot_id]'s, for
+## Which place in the formation (Formation.offset) is [param pilot_id]'s, for
 ## good: one left alone doesn't cross to the other side.
 static func place_of(order: Objective, pilot_id: int) -> int:
 	return maxi(0, (order.params.get("places", []) as Array).find(pilot_id))
