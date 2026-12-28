@@ -101,36 +101,33 @@ func test_a_slot_matches_only_its_own_input() -> void:
 
 
 func test_binding_an_input_to_an_action() -> void:
-	assert_eq(bindings.bind(SLOT, ACTION_A), "")
+	bindings.bind(SLOT, ACTION_A)
 	assert_eq(bindings.actions_on(SLOT), [ACTION_A] as Array[StringName])
-	var made := bindings.bind(SLOT, ACTION_A)
-	assert_eq(made, "", "binding it again is harmless")
+	bindings.bind(SLOT, ACTION_A)
 	var count := 0
 	for event in InputMap.action_get_events(ACTION_A):
 		if ControllerBindings.slot_matches(SLOT, event):
 			count += 1
-	assert_eq(count, 1, "and adds no second copy")
+	assert_eq(count, 1, "binding it again adds no second copy")
 
 
 func test_rebinding_an_input_moves_it_to_the_new_action() -> void:
 	bindings.bind(SLOT, ACTION_A)
-	assert_eq(bindings.bind(SLOT, ACTION_B), "")
+	bindings.bind(SLOT, ACTION_B)
 	assert_eq(bindings.actions_on(SLOT), [ACTION_B] as Array[StringName])
 	assert_eq(InputMap.action_get_events(ACTION_A).size(), 1, "A keeps its key")
 
 
-func test_an_action_is_never_left_without_an_input() -> void:
+func test_an_actions_only_input_can_be_taken() -> void:
 	InputMap.action_erase_events(ACTION_A)
 	InputMap.action_add_event(ACTION_A, ControllerBindings.make_event(SLOT))
-	var problem := bindings.bind(SLOT, ACTION_B)
-	assert_ne(problem, "", "refused: it is A's only input")
-	assert_eq(bindings.actions_on(SLOT), [ACTION_A] as Array[StringName], "nothing changed")
-	assert_eq(bindings.bind(SLOT, &""), problem, "clearing it is refused too")
+	bindings.bind(SLOT, ACTION_B)
+	assert_true(InputMap.action_get_events(ACTION_A).is_empty(), "owner, 2026-12-28 (#95)")
 
 
 func test_unbinding_leaves_the_input_free() -> void:
 	bindings.bind(SLOT, ACTION_A)
-	assert_eq(bindings.bind(SLOT, &""), "")
+	bindings.bind(SLOT, &"")
 	assert_true(bindings.actions_on(SLOT).is_empty())
 
 

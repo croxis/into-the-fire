@@ -63,3 +63,26 @@ just after it closes. A flight stick has no button for it until the player binds
 Code, in `ui/hud/`: `HelpTopics` (what to show when: add a control or moment there), `InputHints` (bindings in
 words), `HelpProgress` (the option and the counts), `HelpPanel` (drawing). Test players (`--launch`, `--gun`) don't
 use up the player's help.
+
+## Changing the key bindings
+
+Main menu, Options, Set Keybindings (`DeviceBindingsMenu`): a page for keyboard and mouse and one per controller, a
+gamepad's as a picture, a flight stick's as a list (issue #95).
+
+- **A new key or button**: press an entry in a list, then the input. After 5 seconds the window stops listening and
+  moves to its buttons (Listen again, Clear, Close), so they can be reached without a mouse. On a gamepad's picture,
+  press a control and pick what it does.
+- **Clear** takes away that one key, or all a gamepad's button does. An action may be left with nothing: the menus
+  don't use these actions, so they always work.
+- **Already in use**: the game names the actions that have the input and asks. Replace takes it from them, Use for both
+  leaves it on all, Cancel (chosen as it opens) changes nothing.
+- **What counts as in use**: each direction of an axis is an input of its own, and so is a key with Shift, Alt or Ctrl.
+  Two controllers don't clash, but a binding made on a gamepad's picture is for every controller, so it does clash with
+  the same button of a flight stick. Flying, the tactical camera and the console may share a key without a question.
+- **Reset** brings back the defaults of every device, for cleared actions too.
+
+Saved in `user://player_config.cfg`: an action's inputs in section `InputSettings` (the options addon's), actions left
+with nothing in `cleared_actions` in section `input`, because the addon drops an empty list at the next start.
+
+Code: `ui/options/input_bindings.gd` (the rules and saving), `binding_conflict_prompt.gd` (the question), and our
+scripts over the addon's list and window in `ui/options/scenes/menus/options_menu/input/`.

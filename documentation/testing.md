@@ -47,7 +47,8 @@ selection, or when a test script doesn't load (GUT skips a script with a parse e
 report everything else as passed), and shows the end of the log when GUT crashed before its summary. Engine errors go to
 stderr and GUT's lines to stdout, so now and then an error line lands in the next test's block; the
 full log has the exact order. Test runs never write to the game's own log folder (`--log-file`): Godot keeps only the
-newest logs there (20, `max_log_files`), and playtest logs must stay. Set `TEST_LOG=path` to keep the log somewhere specific.
+newest logs there (20, `max_log_files`), and playtest logs must stay. Nor to the player's `user://` folder, with
+their settings and key bindings: each run has an empty one of its own (`XDG_DATA_HOME`). Set `TEST_LOG=path` to keep the log somewhere specific.
 
 Why a wrapper: a passing run of the plain command prints about 1000 lines (colours, orphan listings,
 the game's own log, leak warnings at shutdown), which buries the few lines that matter.

@@ -84,6 +84,10 @@ fi
 # test runs pushed a playtest's log out (#101).
 own_log="$(mktemp -d)"
 trap 'rm -rf "$own_log"' EXIT
+# Nor its own user:// folder, where the player's settings and key bindings are: a headless
+# run writes there (#95).
+mkdir "$own_log/data"
+export XDG_DATA_HOME="$own_log/data"
 timeout 900 "$godot" --headless --log-file "$own_log/godot.log" --fixed-fps 60 --path "$project" -s addons/gut/gut_cmdln.gd \
 	"${config[@]}" -gdisable_colors -ghide_orphans "${args[@]}" >"$log" 2>&1
 status=$?
