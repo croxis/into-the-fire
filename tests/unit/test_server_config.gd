@@ -118,3 +118,36 @@ func test_config_flag_sets_the_path() -> void:
 	var options := LaunchOptions.parse(PackedStringArray(["--server", "--config=/srv/itf.cfg"]))
 	assert_eq(options.config_path, "/srv/itf.cfg")
 	assert_eq(options.unknown, PackedStringArray(), "--config is a known flag")
+
+
+func test_discord_settings_reach_the_options() -> void:
+	var path := _write("discord.cfg", "[server]\ndiscord_token_file = \"/etc/itf/token\"\n" +
+			"discord_guild = \"123456789012345678\"\ndiscord_admins = \"111,222\"\n" +
+			"discord_webhook_file = \"/etc/itf/hook\"\n")
+	var options := LaunchOptions.parse(PackedStringArray(["--server"]) + ServerConfig.read(path).flags)
+	assert_eq(options.discord_token_file, "/etc/itf/token")
+	assert_eq(options.discord_guild, "123456789012345678")
+	assert_eq(options.discord_admins, PackedStringArray(["111", "222"]))
+	assert_eq(options.discord_webhook_file, "/etc/itf/hook")
+	assert_true(options.wants_discord_bot(), "a token file turns the bot on")
+	assert_eq(options.unknown, PackedStringArray())
+
+
+func test_discord_bot_is_off_without_a_token_file() -> void:
+	assert_false(LaunchOptions.parse(PackedStringArray(["--server"])).wants_discord_bot())
+	assert_false(LaunchOptions.parse(PackedStringArray(["--testserver", "--discord-token-file=/t"])).wants_discord_bot(),
+			"only a dedicated server runs the bot")
+
+
+func test_discord_flags_take_numeric_ids_only() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--server", "--discord-guild=abc", "--discord-admins=111,x"]))
+	assert_eq(options.discord_guild, "")
+	assert_eq(options.discord_admins, PackedStringArray())
+	assert_true("--discord-guild=abc" in options.unknown)
+	assert_true("--discord-admins=111,x" in options.unknown)
+
+
+func test_token_is_read_from_a_file_not_the_command_line() -> void:
+	var options := LaunchOptions.parse(PackedStringArray(["--server", "--discord-token-file=/etc/itf/token"]))
+	assert_eq(options.discord_token_file, "/etc/itf/token")
+	assert_false("discord_token" in options.unknown)

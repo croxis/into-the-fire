@@ -21,6 +21,7 @@ const KEYS: Array[String] = [
 	"game", "password", "port", "max_rewind", "pause_when_empty", "quiet_ticks",
 	"save_dir", "no_save", "world", "scenario", "autosave", "absent_players",
 	"absent_grace", "ledger_days",
+	"discord_token_file", "discord_guild", "discord_admins", "discord_webhook_file",
 ]
 
 
@@ -132,5 +133,19 @@ static func default_text() -> String:
 		"",
 		"; Real days of transfer history to keep; 0 keeps all of it.",
 		"ledger_days = 0",
+		"",
+		"; Discord bot. Commented out: no bot. The token and webhook are secrets, so they live in",
+		"; files, not here: keep those files readable by the server only.",
+		"; File holding the bot token. Setting it turns the bot on.",
+		"; discord_token_file = \"/etc/itf/discord_token\"",
+		"",
+		"; The Discord server (guild) the bot works in, by its numeric ID.",
+		"; discord_guild = \"123456789012345678\"",
+		"",
+		"; Discord user IDs allowed to run admin commands, separated by commas.",
+		"; discord_admins = \"111111111111111111,222222222222222222\"",
+		"",
+		"; File holding a channel webhook URL that game events are posted to. Optional.",
+		"; discord_webhook_file = \"/etc/itf/discord_webhook\"",
 		"",
 	])

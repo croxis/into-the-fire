@@ -70,6 +70,15 @@ var absent_grace_minutes := 5.0
 var ledger_days := 0
 ## The most --ledger-days takes (100 years): far below where the cutoff's seconds wrap.
 const MAX_LEDGER_DAYS := 36_500
+## Discord bot (dedicated server): the token and webhook live in files, so no
+## secret is on the command line or in the process list. See documentation/command_line.md.
+var discord_token_file := ""
+## --discord-guild=ID: the Discord server (guild) the bot works in, by numeric ID.
+var discord_guild := ""
+## --discord-admins=ID,ID: Discord user IDs allowed to run admin commands.
+var discord_admins := PackedStringArray()
+## --discord-webhook-file=PATH: a file holding a webhook URL that events are posted to.
+var discord_webhook_file := ""
 ## The test server's scenario when none is given (owner, 2026-12-12: Testbox
 ## is the default for gameplay testing).
 const TEST_SCENARIO := &"b5:testbox"
@@ -188,6 +197,23 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 	options.scenario = StringName(flags.get("scenario", ""))
 	if options.scenario.is_empty() and options.mode == Mode.TEST_SERVER:
 		options.scenario = TEST_SCENARIO
+	options.discord_token_file = flags.get("discord-token-file", "")
+	options.discord_webhook_file = flags.get("discord-webhook-file", "")
+	if flags.has("discord-guild"):
+		var guild: String = flags["discord-guild"]
+		if _is_snowflake(guild):
+			options.discord_guild = guild
+		else:
+			options.unknown.append("--discord-guild=" + guild)
+	if flags.has("discord-admins"):
+		var admins: PackedStringArray = flags["discord-admins"].split(",", false)
+		var valid := true
+		for admin in admins:
+			valid = valid and _is_snowflake(admin)
+		if valid and not admins.is_empty():
+			options.discord_admins = admins
+		else:
+			options.unknown.append("--discord-admins=" + flags["discord-admins"])
 	options.spawn_at = flags.get("spawn-at", "")
 	options.wing = flags.get("wing", "")
 	if flags.get("name", "") != "":
@@ -270,7 +296,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			options.unknown.append("--quiet-ticks=" + q)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config", "discord-token-file", "discord-guild", "discord-admins", "discord-webhook-file"]:
 			options.unknown.append("--" + key)
 	return options
 
@@ -292,6 +318,16 @@ func dump_path() -> String:
 	if "/" in dump_save or dump_save.ends_with(".sqlite"):
 		return dump_save
 	return worlds_dir().path_join(dump_save + ".sqlite")
+
+
+## True when a Discord bot should run: a dedicated server with a token file set.
+func wants_discord_bot() -> bool:
+	return mode == Mode.DEDICATED and not discord_token_file.is_empty()
+
+
+## A Discord ID (snowflake): digits only, and not empty.
+static func _is_snowflake(text: String) -> bool:
+	return not text.is_empty() and text.length() <= 25 and text.lstrip("0123456789").is_empty()
 
 
 ## Arguments for restarting the game with XR on or off (the in-game VR setting).

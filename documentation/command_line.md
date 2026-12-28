@@ -51,6 +51,10 @@ The soundtrack (`music/music_player.gd`) plays for a player with a screen, start
 | `--ledger-days=N` | with saves | `0` | How many real days of money transfers, and of factions' spending audits, the save keeps (whole days, up to 36500). At each save, older transfers are folded into one summary row per account (`transfer_checkpoints`: balance, total in, total out, count) and older audit rows are deleted. Balances never change. `0` keeps everything. Archived rows can't be brought back. |
 | `--absent-players=MODE` | with saves | `dock` | After a restart (crash or clean), player characters come back from the journal where they were, away until their players log in. One whose player hasn't come back after `--absent-grace` is moved aboard the nearest carrier on their side in their system (`dock`, their craft goes) or flown there by the AI (`ai`). Already aboard a carrier: they stay. |
 | `--absent-grace=MINUTES` | with saves | `5` | How long those characters wait for their players first, in game time: a world paused while empty waits too. |
+| `--discord-token-file=PATH` | `--server` | (empty) | File holding the Discord bot token. Setting it turns the bot on (`wants_discord_bot`). The token is never a flag, so it stays out of the process list. Keep the file readable by the server only. |
+| `--discord-guild=ID` | `--server` | (empty) | The Discord server (guild) the bot works in, by its numeric ID. Digits only; anything else is ignored and logged. |
+| `--discord-admins=ID,ID` | `--server` | (empty) | Discord user IDs allowed to run admin commands, comma-separated, digits only. |
+| `--discord-webhook-file=PATH` | `--server` | (empty) | File holding a channel webhook URL that game events are posted to. Optional. Treat the URL as a secret. |
 | `--config=PATH` | `--server` | `server.cfg` beside the game (see above) | The settings file a dedicated server reads. |
 | `--log-detail[=LIST]` | any mode | off | Log routine detail too, which is hidden otherwise. A comma-separated list of categories, or all of them with no list: `crew` (each character appearing and sitting down), `ships` (the steps of adding and launching a ship) and `network` (traffic reports while nobody is connected). An unknown category is ignored and logged. Warnings and errors always show. New lines: `Log.detail` (`logger.gd`). |
 | `--host=ADDR` | `--testplayer` | `127.0.0.1` | Server to join, as an IP or hostname. Set this when the test player runs on another device. |
@@ -87,6 +91,7 @@ format). `boot/server_config.gd` (`ServerConfig`) reads it; the keys are listed 
 - **Problems** (an unknown key or section, a list where one value goes) are logged as warnings and the rest of
   the file is used.
 - `--testserver`, the test player and `--dump-save` do not read it.
+- Discord keys (`discord_token_file`, `discord_guild`, `discord_admins`, `discord_webhook_file`) mirror the `--discord-*` flags above. Secrets go in files, never in the file itself.
 - The file can hold a `password`: keep it readable by the server only, and never in the repository (`/server.cfg`
   is git-ignored).
 
