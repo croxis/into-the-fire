@@ -4,19 +4,17 @@ extends Node
 ## (guild) and the server answers. Started by entry.gd when LaunchOptions
 ## wants_discord_bot(), i.e. a token file is set.
 ##
-## Commands today: /status. Every command is checked here, on the server, against
-## the admin list from server.cfg (discord_admins). Discord's own permissions are
-## not relied on. The token is read from a file and never logged.
+## Commands today: /status, open to anyone in the guild. A command that needs an admin
+## is checked here, on the server, against the admin list from server.cfg (discord_admins);
+## Discord's own permissions are not relied on. The token is read from a file and never logged.
 ##
 ## The bot is discord.gd (addons/discord_gd), which runs on the main thread and
 ## needs no extra process. Pure helpers are static, so tests need no network.
 
 const STATUS_COMMAND := "status"
-const INFO_COMMAND := "b5info"
 ## Each command's description, as Discord shows it. Every command is registered.
 const DESCRIPTIONS := {
-	"status": "Show the server's status (admins only)",
-	"b5info": "Show the server's address, players, uptime and world time (admins only)",
+	"status": "Show the server's address, players online, uptime and world time",
 }
 
 var bot: DiscordBot
@@ -43,23 +41,14 @@ static func is_admin(user_id: String, admins: PackedStringArray) -> bool:
 
 
 ## The reply to a slash command, as discord.gd's reply() takes it. [param text] is the
-## command's reply, "" for a command the bot does not know. A DM or a non-admin gets a
-## refusal, never the text. [param user_id] is the member who ran it.
-static func command_reply(command: String, in_guild: bool, user_id: String,
-		admins: PackedStringArray, text: String) -> Dictionary:
+## command's reply, "" for a command the bot does not know. Outside a server (a DM)
+## there is no server to report on, so it is refused.
+static func command_reply(command: String, in_guild: bool, text: String) -> Dictionary:
 	if text.is_empty():
 		return {"content": "Unknown command.", "ephemeral": true}
 	if not in_guild:
 		return {"content": "Use /%s in a server." % command, "ephemeral": true}
-	if not is_admin(user_id, admins):
-		return {"content": "Only server admins can use this.", "ephemeral": true}
 	return {"content": text, "ephemeral": true}
-
-
-## The one-line status: the game, its world, players connected, and whether the world is paused.
-static func status_text(game: String, world: String, players: int, paused: bool) -> String:
-	return "%s, world %s: %d player%s connected, %s." % [
-		game, world, players, "" if players == 1 else "s", "paused" if paused else "running"]
 
 
 ## Connects the bot with [param token] and serves [param guild_id] (empty: global
@@ -101,15 +90,9 @@ func _register_commands() -> void:
 func _on_interaction(_bot: DiscordBot, interaction: DiscordInteraction) -> void:
 	if not interaction.is_command():
 		return
-	var user_id := ""
-	if interaction.in_guild():
-		user_id = str(interaction.member.get("user", {}).get("id", ""))
 	var name := str(interaction.data.get("name", ""))
 	var producer: Callable = _texts.get(name, Callable())
 	var text: String = producer.call() if producer.is_valid() else ""
-	var reply := command_reply(name, interaction.in_guild(), user_id, _admins, text)
-	if not is_admin(user_id, _admins) and interaction.in_guild():
-		Log.log(["Discord bot: refused /", name, " from user ", user_id], Log.MessageType.WARNING)
-	elif not text.is_empty() and interaction.in_guild():
-		Log.log(["Discord bot: /", name, " from admin ", user_id], Log.MessageType.INFO)
-	await interaction.reply(reply)
+	if not text.is_empty():
+		Log.log(["Discord bot: /", name, " run"], Log.MessageType.INFO)
+	await interaction.reply(command_reply(name, interaction.in_guild(), text))

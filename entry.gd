@@ -214,7 +214,7 @@ func _start_discord_bot() -> void:
 	admin.name = "DiscordAdmin"
 	add_child(admin)
 	admin.start(token, options.discord_guild, options.discord_admins,
-			{DiscordAdmin.STATUS_COMMAND: _discord_status, DiscordAdmin.INFO_COMMAND: _discord_info})
+			{DiscordAdmin.STATUS_COMMAND: _discord_status})
 
 
 ## The Discord webhook (boot/discord_webhook.gd): the start message, and the join, leave
@@ -234,15 +234,11 @@ func _start_discord_webhook() -> void:
 	$network.player_left.connect(func(player_name: String) -> void:
 		hook.post(ServerInfo.left_text(player_name)))
 	$Galaxy.empty_pause.world_paused.connect(func() -> void: hook.post(ServerInfo.paused_text()))
-	hook.post("Server started.\n" + _discord_info())
+	hook.post("Server started.\n" + _discord_status())
 
 
+## /status: the address, players, uptime and world time. The webhook's start message shows the same.
 func _discord_status() -> String:
-	return DiscordAdmin.status_text($Galaxy.game_name, options.world, _players_online(), get_tree().paused)
-
-
-## /b5info: the address, players, uptime and world time, as the webhook's start message shows them.
-func _discord_info() -> String:
 	return ServerInfo.status_block($Galaxy.game_name, options.world, options.public_address,
 			_players_online(), roundi((Time.get_ticks_msec() - _started_msec) / 1000.0),
 			NetworkTime.tick / NetworkTime.tickrate, get_tree().paused)

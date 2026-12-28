@@ -1,6 +1,6 @@
 class_name ServerInfo
 extends RefCounted
-## The text a dedicated server posts to Discord: the /b5info block and the start,
+## The text a dedicated server posts to Discord: the /status block and the start,
 ## join, leave and pause messages. Pure text, so it is unit tested without Discord.
 ##
 ## The public address is shown as the server.cfg sets it (public_address). The
@@ -15,7 +15,7 @@ static func duration_text(seconds: int) -> String:
 	return "%d day%s %s" % [days, "" if days == 1 else "s", clock] if days > 0 else clock
 
 
-## The block /b5info and the start message show. [param uptime_seconds] is how long
+## The block /status and the start message show. [param uptime_seconds] is how long
 ## the server has run; [param world_seconds] is the game time the world has counted
 ## (its ticks, which a save keeps and a pause stops).
 static func status_block(game: String, world: String, address: String, players: int,

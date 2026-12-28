@@ -80,7 +80,7 @@ var discord_admins := PackedStringArray()
 ## --discord-webhook-file=PATH: a file holding a webhook URL that events are posted to.
 var discord_webhook_file := ""
 ## --public-address=ADDRESS: the address players connect to (a domain or IP, with the port),
-## shown by /b5info and the start message. Never the password.
+## shown by /status and the start message. Never the password.
 var public_address := ""
 ## The test server's scenario when none is given (owner, 2026-12-12: Testbox
 ## is the default for gameplay testing).

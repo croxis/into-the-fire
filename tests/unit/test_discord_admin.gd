@@ -34,38 +34,18 @@ func test_only_listed_users_are_admins() -> void:
 	assert_false(DiscordAdmin.is_admin("111", PackedStringArray()), "with no admins, nobody is")
 
 
-func test_status_runs_for_admins_in_a_server() -> void:
-	var reply := DiscordAdmin.command_reply("status", true, "111", ADMINS, "Sandbox, world default: 0 players connected, running.")
-	assert_eq(reply.content, "Sandbox, world default: 0 players connected, running.")
-	assert_true(reply.ephemeral, "the status is shown only to the one who asked")
+func test_status_is_shown_to_anyone_in_a_server() -> void:
+	var info := "**Sandbox**, world default\nConnect: game.example.org:2258"
+	assert_eq(DiscordAdmin.command_reply("status", true, info).content, info)
+	assert_true(DiscordAdmin.command_reply("status", true, info).ephemeral,
+			"the reply is shown only to the one who asked")
 
 
-func test_non_admins_are_refused() -> void:
-	var reply := DiscordAdmin.command_reply("status", true, "333", ADMINS, "secret status")
-	assert_eq(reply.content, "Only server admins can use this.", "the status is not shown")
-
-
-func test_commands_outside_a_server_are_refused() -> void:
-	var reply := DiscordAdmin.command_reply("status", false, "111", ADMINS, "secret status")
-	assert_eq(reply.content, "Use /status in a server.")
+func test_status_outside_a_server_is_refused() -> void:
+	assert_eq(DiscordAdmin.command_reply("status", false, "secret").content, "Use /status in a server.",
+			"a DM has no server to report on, so the text is not shown")
 
 
 func test_unknown_commands_are_refused() -> void:
-	var reply := DiscordAdmin.command_reply("shutdown", true, "111", ADMINS, "")
-	assert_eq(reply.content, "Unknown command.", "no other command runs, even for an admin")
-
-
-func test_b5info_shows_the_info_to_admins_only() -> void:
-	var info := "**Sandbox**, world default\nConnect: game.example.org:2258"
-	assert_eq(DiscordAdmin.command_reply("b5info", true, "111", ADMINS, info).content, info)
-	var refused := DiscordAdmin.command_reply("b5info", true, "333", ADMINS, info)
-	assert_eq(refused.content, "Only server admins can use this.", "the address is not shown")
-	assert_false(refused.content.contains("game.example.org"))
-	assert_eq(DiscordAdmin.command_reply("b5info", false, "111", ADMINS, info).content, "Use /b5info in a server.")
-
-
-func test_status_line_counts_players() -> void:
-	assert_eq(DiscordAdmin.status_text("Sandbox", "default", 0, false),
-			"Sandbox, world default: 0 players connected, running.")
-	assert_eq(DiscordAdmin.status_text("Sandbox", "default", 1, true),
-			"Sandbox, world default: 1 player connected, paused.")
+	assert_eq(DiscordAdmin.command_reply("shutdown", true, "").content, "Unknown command.",
+			"only the names the bot knows get a reply")
