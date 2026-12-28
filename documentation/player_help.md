@@ -6,7 +6,7 @@ A panel at the bottom right shows the controls that are useful at the moment, by
 | Moment | What it shows |
 | --- | --- |
 | Aboard a carrier, at no console | Take the ReadyRoom |
-| In the ready room | Click Launch |
+| In the ready room | Click Launch, and where there is a Trade console, the key that goes to it |
 | Flying | Turn, thrust, autobreak, next target |
 | A hostile is targeted | Fire, next target, aim at a part of it |
 | A ship or station that takes yours is targeted | Comms: request docking |
@@ -28,7 +28,7 @@ Above the controls, a new player's first few steps (`FirstSteps`), one list per 
 | List | Steps |
 | --- | --- |
 | `patrol` (Earthforce) | Launch, accept a patrol, reach a waypoint, dock |
-| `trade` (Interplanetary Expeditions) | Buy goods into a stored shuttle, launch it, dock at another station, sell |
+| `trade` (Interplanetary Expeditions) | Buy goods into a stored shuttle at the Trade console, launch it, dock at another station, sell at its Trade console |
 | `raid` (Raiders) | Launch, target a ship, dock |
 
 It ticks itself off, one step at a time, from what the player does. It pays nothing and blocks nothing, goes once
@@ -48,6 +48,7 @@ What a gamepad does before the player binds anything (`ui/options/controller_def
 | A, X | Fire |
 | RB, LB | Next, previous target |
 | Y, held | Radial menu |
+| B | Trade: open or close (`trading_screen.md`) |
 
 A flight stick keeps `project.godot`'s bindings: its buttons and axes differ by maker, and its throttle is the axis
 that is a gamepad's right stick sideways. Each gamepad has its set under its own device ID, so both can be plugged in.

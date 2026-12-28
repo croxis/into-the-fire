@@ -20,6 +20,8 @@ Built for GitLab #97; owner's decisions 2026-12-27 (#98) and 2026-12-28. Code: `
   sale are worked out apart.
 - You can sell your own cargo, or your faction's (its own and its stations'), never another player's. "Pay from" on
   the trade screen picks which, for buying and selling.
+- The trade screen says who paid for the selected good, what it cost, and what a sale would bring after the share or
+  the cut, contract rewards included (`SaleQuote`, from the same rules; how to open it: `trading_screen.md`).
 - Example: bought for 900, sold for 1,000. Own money: 990 for the player, 10 for the faction. Faction money: 975 for the
   faction, 25 for the seller.
 

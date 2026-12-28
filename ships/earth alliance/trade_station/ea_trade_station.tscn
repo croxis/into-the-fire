@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://c10wfajfppypm" path="res://ships/earth alliance/trade_station/ea_outpost_rot.glb" id="3_iho7q"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="3_juguk"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_ship_vendor.tscn" id="vendor"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_trade.tscn" id="trade"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="4_0k2ot"]
 [ext_resource type="Script" uid="uid://bmf6p1656luf0" path="res://ships/rotating_section.gd" id="4_4xh62"]
 [ext_resource type="PackedScene" uid="uid://eo2m7y5ei4nq" path="res://ship_systems/docks/capital_dock.tscn" id="9_0k2ot"]
@@ -63,6 +64,8 @@ ship = NodePath("../../..")
 [node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=572930439 instance=ExtResource("4_0k2ot")]
 
 [node name="ShipVendor" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" instance=ExtResource("vendor")]
+
+[node name="Trade" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="4" instance=ExtResource("trade")]
 
 [node name="ea_outpost_fix2" parent="." index="11" unique_id=1292187234 instance=ExtResource("2_8fsea")]
 

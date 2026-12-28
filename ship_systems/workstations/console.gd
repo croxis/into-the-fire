@@ -7,8 +7,9 @@ class_name Console
 ## Seats: [member seats] characters at once (0: any number, a ready room).
 ## Access: a character must be aboard this console's ship, on its side, and
 ## hold at least [member min_rank] in its faction's ladder, and allowed by its
-## captain (ShipCaptain.access_refusal, players only) (refusal); a ready
-## room or ship vendor (ConsoleCapability.is_public) also seats visitors not hostile to its side. A player
+## captain (ShipCaptain.access_refusal, players only) (refusal). A ready
+## room, ship vendor or Trade console (ConsoleCapability.is_public) seats anyone of its side, whatever
+## their rank, and visitors not hostile to it. A player
 ## who qualifies takes a full console from an NPC (take): the NPC steps aside.
 ## Players never displace players. NPC crew fill empty consoles by
 ## [member priority] (CrewConsoles).
@@ -155,11 +156,13 @@ func refusal(character: Character) -> String:
 			return ""
 		return "not this ship's side"
 	# Its captain's access (economy slice 7a, #35): crew list, rank, or anyone
-	# of the side. Not for the ready room, which anyone may wait in to launch, or the ship vendor.
-	if not is_public():
-		var barred := ShipCaptain.access_refusal(here, character)
-		if barred:
-			return barred
+	# of the side. Not for the ready room, which anyone may wait in to launch, the ship vendor or the Trade console.
+	# Nor any rank there: a trading company's lowest is on no ladder but its own.
+	if is_public():
+		return ""
+	var barred := ShipCaptain.access_refusal(here, character)
+	if barred:
+		return barred
 	# min_rank is on the ship's ladder: its faction's, or the character's own
 	# when the ship has none (no faction). A side with no ranks at all (PvE's
 	# Raiders) has nobody to tell apart: anyone of it may sit.

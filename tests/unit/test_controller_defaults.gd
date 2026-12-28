@@ -34,6 +34,7 @@ func test_a_gamepad_has_buttons_for_targets_and_the_radial_menu() -> void:
 	assert_eq(_on(&"target_next", 0), ["button %d" % JOY_BUTTON_RIGHT_SHOULDER])
 	assert_eq(_on(&"target_prev", 0), ["button %d" % JOY_BUTTON_LEFT_SHOULDER])
 	assert_eq(_on(&"radial_menu", 0), ["button %d" % JOY_BUTTON_Y])
+	assert_eq(_on(&"trade", 0), ["button %d" % JOY_BUTTON_B])
 
 
 func test_a_gamepad_rolls_both_ways_with_the_triggers() -> void:

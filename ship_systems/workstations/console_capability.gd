@@ -31,8 +31,8 @@ func execute(command: String, args: Dictionary = {}) -> Variant:
 
 
 ## Whether anyone may sit at its console: a visitor not hostile to the ship's side
-## too, whatever its captain's access allows (Console.refusal). The ready room and
-## the ship vendor are; a console that works the ship never is.
+## too, whatever its captain's access allows (Console.refusal). The ready room,
+## the ship vendor and the Trade console are; a console that works the ship never is.
 func is_public() -> bool:
 	return false
 

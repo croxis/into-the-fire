@@ -317,14 +317,19 @@ func test_an_arenas_carrier_does_not_trade() -> void:
 	assert_eq((wave.get_component(Market) as Market).goods(), [] as Array[StringName])
 
 
-func test_the_trade_screen_shows_in_the_ready_room_not_over_a_turret() -> void:
+func test_the_trade_key_goes_to_the_trade_console_but_never_from_a_turret() -> void:
+	var trade := TradeScreen.console_of(carrier)
+	assert_eq(trade, carrier.get_node("Consoles/Trade"))
 	(carrier.get_node("Consoles/ReadyRoom") as Console).occupy(raider)
-	assert_true(TradeScreen.may_show_aboard(raider))
+	assert_true(TradeScreen.may_go_to_console(raider))
+	assert_false(TradeScreen.at_console(raider), "it does not open by itself")
 	raider.current_console.vacate()
-	assert_true(TradeScreen.may_show_aboard(raider), "just docked, at no console")
+	assert_true(TradeScreen.may_go_to_console(raider), "just docked, at no console")
 	var gunner := (carrier.get_node("Consoles/Turret1") as Console).occupant
-	assert_false(TradeScreen.may_show_aboard(gunner))
-	assert_false(TradeScreen.may_show_aboard(null))
+	assert_false(TradeScreen.may_go_to_console(gunner))
+	assert_false(TradeScreen.may_go_to_console(null))
+	assert_eq(trade.take(raider), "")
+	assert_true(TradeScreen.at_console(raider))
 
 
 func test_a_client_shows_the_same_totals_from_what_it_was_sent() -> void:

@@ -9,8 +9,8 @@ extends RefCounted
 const LISTS := {
 	&"patrol": [[&"launch", "Launch a fighter"], [&"patrol", "Accept a patrol, at the top right"],
 			[&"waypoint", "Fly to its marker"], [&"dock", "Dock again"]],
-	&"trade": [[&"buy", "Buy goods, in the Trade window"], [&"launch_loaded", "Launch the shuttle you loaded"],
-			[&"dock_elsewhere", "Dock at another station"], [&"sell", "Sell them there"]],
+	&"trade": [[&"buy", "Buy goods at the Trade console"], [&"launch_loaded", "Launch the shuttle you loaded"],
+			[&"dock_elsewhere", "Dock at another station"], [&"sell", "Sell them at its Trade console"]],
 	&"raid": [[&"launch", "Launch a ship"], [&"target", "Target another ship"],
 			[&"dock", "Dock at your carrier or base"]],
 }

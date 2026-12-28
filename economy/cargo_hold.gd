@@ -105,15 +105,10 @@ func take(good_id: StringName, count: int, whose := Callable(), first_buyer := 0
 ## Lists the units in no lot as the owner's, at the normal price (Good.base_price), so
 ## that they stay theirs and have a cost once sold or moved.
 func settle() -> void:
-	var to: CargoLot = null
 	for id in _units:
 		var count := _unlisted(id)
-		if count < 1:
-			continue
-		if to == null:
-			to = _owner()
-		var good := (content if content else Content.registry).good(id)
-		_list(to.with(id, count, count * (good.base_price if good else 0)))
+		if count > 0:
+			_list(_unlisted_lot(id, count))
 
 
 ## The lots of [param good_id] that [param whose] says yes to become [param to]'s, at what they
@@ -154,6 +149,20 @@ func lots() -> Array[CargoLot]:
 	return out
 
 
+## What take would take [param good_id] from, in its order, without taking any or settling:
+## copies of the lots [param whose] says yes to, the unlisted units among the owner's.
+func lots_to_take(good_id: StringName, whose: Callable, first_buyer := 0) -> Array[CargoLot]:
+	var here: Array[CargoLot] = []
+	for lot: CargoLot in _lots.get(good_id, []):
+		here.append(lot.copy())
+	var rest := _unlisted(good_id)
+	if rest > 0:
+		_join(here, _unlisted_lot(good_id, rest))
+	var out: Array[CargoLot] = []
+	out.assign(_ordered(here, first_buyer).filter(whose))
+	return out
+
+
 func _unlisted(good_id: StringName) -> int:
 	var out: int = _units.get(good_id, 0)
 	for lot: CargoLot in _lots.get(good_id, []):
@@ -165,8 +174,18 @@ func _owner() -> CargoLot:
 	return payer if payer else CargoPayers.owner_of(object)
 
 
+## [param count] units in no lot, as the owner's lot.
+func _unlisted_lot(good_id: StringName, count: int) -> CargoLot:
+	var good := (content if content else Content.registry).good(good_id)
+	return _owner().with(good_id, count, count * (good.base_price if good else 0))
+
+
 func _list(lot: CargoLot) -> void:
-	var here: Array = _lots.get_or_add(lot.good_id, [])
+	_join(_lots.get_or_add(lot.good_id, []), lot)
+
+
+## Adds [param lot] to the same payer and buyer's in [param here], or as a new one.
+static func _join(here: Array, lot: CargoLot) -> void:
 	for had: CargoLot in here:
 		if had.paid_by(lot) and had.buyer_id == lot.buyer_id:
 			had.units += lot.units
@@ -179,6 +198,10 @@ func _list(lot: CargoLot) -> void:
 func _in_order(good_id: StringName, first_buyer := 0) -> Array[CargoLot]:
 	var out: Array[CargoLot] = []
 	out.assign(_lots.get(good_id, []))
+	return _ordered(out, first_buyer)
+
+
+func _ordered(out: Array[CargoLot], first_buyer: int) -> Array[CargoLot]:
 	if out.size() > 1:
 		var mine := _owner()
 		var key := func(lot: CargoLot) -> Array:

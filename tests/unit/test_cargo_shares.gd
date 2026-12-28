@@ -154,8 +154,8 @@ func test_another_side_sells_neither() -> void:
 	var eve := _player("Eve", 44, traders)
 	_load(_factions(50, 500))
 	var hold := StoredHold.hold_of(craft)
-	assert_eq(Purse.whose(hold, eve), {"yours": {}, "factions": {}})
-	assert_eq(Purse.whose(hold, bob), {"yours": {}, "factions": {WATER: 50}})
+	assert_eq([Purse.whose(hold, eve).yours, Purse.whose(hold, eve).factions], [{}, {}])
+	assert_eq([Purse.whose(hold, bob).yours, Purse.whose(hold, bob).factions], [{}, {WATER: 50}])
 	hold.free()
 
 
@@ -409,3 +409,88 @@ func test_no_credit_is_made_or_lost_by_a_thousand_odd_trades() -> void:
 	assert_eq(craft.cargo.units.get(FOOD, 0) + market.stock(FOOD), 500)
 	assert_eq(CargoPayers.tied_up(galaxy).get(economy.tied_key(ea.faction_id, ann.get_player_id()), 0),
 			economy.tied_up_by(ann), "the limit counts just what is aboard")
+
+
+# What the trade screen says a sale will bring (#96: SaleQuote) -------------------
+
+## Ann's or Bob's client's view of selling [param count], from what the server tells it.
+func _quote(who: Character, count: int, for_faction := false, good := WATER) -> Dictionary:
+	var row := StoredHold.rows_for(who).filter(func(r: Dictionary) -> bool: return r.id == craft.object_id)[0] as Dictionary
+	var terms := economy.trade_terms(who.faction)
+	return SaleQuote.of(market, good, count, row.lots["factions" if for_faction else "yours"].get(good, []),
+			for_faction, terms.share, terms.cut, func(n: int) -> int:
+				return galaxy.state.objectives.reward_for(b5.ship_id, good, n, who.faction, galaxy.factions))
+
+
+func _check(who: Character, count: int, for_faction := false, good := WATER) -> Dictionary:
+	var said := _quote(who, count, for_faction, good)
+	var before := [_wallet(who).balance, _treasury()]
+	assert_eq(_sell(who, count, for_faction, good), "")
+	assert_eq(_wallet(who).balance - before[0], said.get, "what they get")
+	if not for_faction:
+		assert_eq(_treasury() - before[1], said.taken, "what their faction takes")
+	return said
+
+
+func test_a_quote_for_own_cargo() -> void:
+	var worth := market.quote_sell(WATER, 50)
+	_load(_own(50, worth - 100))
+	assert_eq(_check(ann, 50), {"sale": worth, "reward": 0, "paid": worth - 100, "profit": 100,
+			"taken": 10, "get": worth - 10})
+
+
+func test_a_quote_for_part_of_a_load_costs_its_part() -> void:
+	_load(_own(50, 101))
+	assert_eq(_check(ann, 20).paid, 40, "rounded down, as the hold does")
+
+
+func test_a_quote_at_a_loss() -> void:
+	var worth := market.quote_sell(WATER, 50)
+	_load(_own(50, worth + 30))
+	var said := _check(ann, 50)
+	assert_eq([said.profit, said.taken, said.get], [-30, 0, worth])
+
+
+func test_faction_cargo_of_two_payers() -> void:
+	_load(_factions(20, 10, bob))
+	_load(_factions(20, 50, ann))
+	_load(CargoLot.of(CargoLot.Payer.STATION, b5.ship_id).with(WATER, 20, 0))
+	var said := _check(ann, 60, true)
+	assert_gt(said.get, 0)
+	assert_lt(said.get, said.profit / 4, "nothing for the station's own goods brought back")
+
+
+func test_unlisted_cargo_is_its_owners_at_the_normal_price() -> void:
+	craft = _stow(ann)
+	craft.cargo = ObjectRecord.Cargo.new()
+	craft.cargo.units = {WATER: 7} as Dictionary[StringName, int]
+	assert_eq(_check(ann, 7).paid, 70)
+
+
+func test_a_contracts_reward_counts() -> void:
+	_load(_own(50, 100))
+	var board := galaxy.state.objectives
+	assert_not_null(board.post_delivery(0, ea.faction_id, b5.ship_id, WATER, 30, 5, economy.treasury(ea), "Water", 0))
+	var said := _check_reward(50)
+	assert_eq(said.reward, 150, "30 wanted, at 5 each")
+
+
+func _check_reward(count: int) -> Dictionary:
+	var said := _quote(ann, count)
+	var before := _wallet(ann).balance
+	assert_eq(_sell(ann, count), "")
+	assert_eq(_wallet(ann).balance - before, said.get)
+	return said
+
+
+func test_no_quote_without_the_cost() -> void:
+	assert_eq(SaleQuote.of(market, WATER, 5, [], false, 10, 25, Callable()), {}, "a server from before #96")
+	assert_eq(SaleQuote.of(market, WATER, 0, [], false, 10, 25, Callable()), {})
+
+
+func test_asking_changes_no_hold() -> void:
+	craft = _stow(ann)
+	craft.cargo = ObjectRecord.Cargo.new()
+	craft.cargo.units = {WATER: 7} as Dictionary[StringName, int]
+	_quote(ann, 7)
+	assert_true(craft.cargo.lots.is_empty())

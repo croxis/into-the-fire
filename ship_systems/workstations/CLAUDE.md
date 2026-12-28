@@ -55,6 +55,8 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
 - **Ship vendor** (`console_ship_vendor.tscn`: `ShipVendorCapability`, HUD `ui/hud/ship_vendor_hud.tscn`; owner 2026-12-26: apart
   from Launch, which confused): buys and sells small ships (`ShipSales`). Whatever sells ships needs one: Babylon 5, the
   trade stations, the Raider carrier. Test: `test_ship_sales.gd`.
+- **Trade console** (`console_trade.tscn`: `TradeCapability`, #96): sitting there opens `TradeScreen`, which a docked helm shares, so
+  it has no HUD scene of its own. Whatever has a `Market` needs one. `documentation/trading_screen.md`; `test_trade_console.gd`.
 - **Hyperion** (added in the editor): `Consoles/Bridge` (`console_command.tscn`, min rank 5, priority 10),
   `Consoles/Helm` (`console_helm.tscn`: a Console with a Helm, min rank 3, priority 8, bound to `Engines`),
   both on the ship's `Camera3D`, switching to `Camera3DChase` and back (`Console.other_cameras`;

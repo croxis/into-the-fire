@@ -88,7 +88,8 @@ Add instances of `sfx/Thruster.tscn` or `sfx/Thruster_Cold.tscn` under `Engines`
 
 Instance consoles from `ship_systems/workstations/` under `Consoles`: a cockpit for a fighter; a bridge,
 `Helm`, turret consoles, `DeckControl` and `ReadyRoom` for a capital ship; `StationCommand`, `DeckControl`
-and `ReadyRoom` for a station; `ShipVendor` for whatever sells ships (a station with stock to spare, or `Ship.sells_ships`). For each:
+and `ReadyRoom` for a station; `ShipVendor` for whatever sells ships (a station with stock to spare, or `Ship.sells_ships`);
+`Trade` (`console_trade.tscn`) for whatever has a `Market`. For each:
 
 - set `camera_path`, `min_rank` and `priority`;
 - turn on **Editable Children** and point its capability's `ship` (and the helm's `system_node_path`) at your

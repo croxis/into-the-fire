@@ -118,6 +118,24 @@ func deliver(station_id: int, good_id: StringName, count: int, faction: Faction,
 	return paid
 
 
+## What deliver would pay for [param count] units of [param good_id] sold to station
+## [param station_id], from what this board knows: a client's has only the open ones it was sent.
+func reward_for(station_id: int, good_id: StringName, count: int, faction: Faction,
+		registry: FactionRegistry, cover: Faction = null) -> int:
+	var wanted: Array[Objective] = []
+	for o: Objective in _objectives.values():
+		if o.is_contract() and not o.is_closed() and o.params.get("station_id") == station_id \
+				and o.params.get("good") == good_id and _in_scope(o, faction, registry, 0, cover):
+			wanted.append(o)
+	wanted.sort_custom(func(a: Objective, b: Objective) -> bool: return a.id < b.id)
+	var paid := 0
+	for o in wanted:
+		var taken := clampi(count, 0, o.units_left())
+		count -= taken
+		paid += taken * o.reward
+	return paid
+
+
 ## The goods contracts out for [param good_id] at station [param station_id],
 ## oldest first.
 func contracts_for(station_id: int, good_id: StringName) -> Array[Objective]:

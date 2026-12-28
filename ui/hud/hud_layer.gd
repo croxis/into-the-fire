@@ -75,8 +75,9 @@ func _init() -> void:
 	add_child(DamageNotice.new())  # And what was just hit or lost.
 	add_child(help)  # New players: the controls useful now (#99).
 	add_child(SupplyLabel.new())  # Aboard something short of food or water.
-	var trade := TradeScreen.new()  # Docked at a station with a market.
+	var trade := TradeScreen.new()  # At a Trade console, or opened at a docked helm.
 	trade.traded.connect(help.steps.traded)
+	add_child(trade.opener)
 	add_child(trade)
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.
 	add_child(CockpitFlash.new())  # White going into hyperspace, over everything here.
@@ -189,6 +190,7 @@ func _show(slot: Slot, owner_node: Node, hud: Control) -> void:
 	slot.hud = hud
 	slot.owner = owner_node
 	add_child(hud)
+	move_child(hud, get_node("TradeOpener").get_index())  # Under the trade screen, over the panels before it.
 	owner_node.tree_exiting.connect(_clear.bind(slot), CONNECT_ONE_SHOT)
 
 

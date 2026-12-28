@@ -68,7 +68,7 @@ restart, because the new world's factions reuse the old faction IDs.
 - **`MarketMemory`** (owner 2026-12-23): what a side knows of a market, for NPC commanders: its own side's live,
   others' as its sensors last saw them. Not saved.
 - **`Purse`** (`Galaxy.purse`): what each player's client is told about their own money and cargo, theirs alone.
-  HUD: `BalanceLabel`, `TradeScreen`, `SupplyLabel` in `ui/hud/`.
+  HUD: `BalanceLabel`, `TradeScreen` (`documentation/trading_screen.md`), `SupplyLabel` in `ui/hud/`.
 
 Prices, recipe amounts, planet numbers, `SUPPLY_HOURS` and `minutes_per_budget` are placeholders.
 

@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://dwdl2krk70wrg" path="res://ships/earth alliance/babylon 5/spawner.gd" id="24_empfd"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="40_ready"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_ship_vendor.tscn" id="vendor"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_trade.tscn" id="trade"]
 [ext_resource type="Script" uid="uid://dga8l07b5h3dp" path="res://economy/production.gd" id="52_production"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="41_deck"]
 [ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="51_market"]
@@ -158,6 +159,8 @@ ship = NodePath("../../..")
 [node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=703418529 instance=ExtResource("41_deck")]
 
 [node name="ShipVendor" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" instance=ExtResource("vendor")]
+
+[node name="Trade" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="4" instance=ExtResource("trade")]
 
 [node name="CollisionShape3D" parent="EscortRange" parent_id_path=PackedInt32Array(2057081485) index="0" unique_id=277168668]
 transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)

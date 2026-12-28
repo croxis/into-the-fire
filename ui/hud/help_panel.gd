@@ -180,7 +180,7 @@ func _note_moment(now: HelpTopics.Moment, ship_id: int) -> void:
 	if now == M.NONE:
 		return
 	if now in [M.FLYING, M.HOSTILE, M.DOCKING, M.GATE]:
-		if _moment == M.READY_ROOM and ship_id != _ship_id:
+		if _moment in [M.READY_ROOM, M.MARKET] and ship_id != _ship_id:
 			progress.used(&"launch")
 		elif _moment == M.HYPERSPACE and ship_id == _ship_id:
 			progress.used(&"hyperspace", true)

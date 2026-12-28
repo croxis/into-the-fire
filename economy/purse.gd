@@ -13,7 +13,8 @@ extends Node
 const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
 const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": [],
-		"patrol": {}, "must_dock": false, "yours": {}, "factions": {}, "cargo_budget": -1, "share": 0, "cut": 0, "leads": {}}
+		"patrol": {}, "must_dock": false, "yours": {}, "factions": {}, "cargo_budget": -1, "share": 0, "cut": 0, "leads": {},
+		"lots": {}}
 
 ## The server has said what this player has.
 var known := false
@@ -29,6 +30,9 @@ var capacity := 0.0
 ## The rest is somebody else's. The rows of holds have the same.
 var yours := {}
 var factions := {}
+## What those cost, for the trade screen (SaleQuote): {"yours", "factions"}, each good ID ->
+## [units, paid, payer, payer ID] lots in the order a sale takes them.
+var lots := {}
 ## Credits of their faction's money they may still spend on cargo; -1: none (Economy.may_buy_cargo).
 var cargo_budget := -1
 ## Percent of the profit their faction takes from their own trades, and they get from its.
@@ -129,16 +133,18 @@ func purse_of(character: Character) -> Dictionary:
 
 
 ## Server: of what is in [param hold], {"yours", "factions"}: what [param character] may sell, as
-## good ID -> units.
+## good ID -> units; and "lots", what it cost (lots).
 static func whose(hold: CargoHold, character: Character) -> Dictionary:
-	var out := {"yours": {}, "factions": {}}
+	var out := {"yours": {}, "factions": {}, "lots": {"yours": {}, "factions": {}}}
+	var buyer := character.get_player_id() if character.is_player() else 0
+	var may := {"yours": CargoPayers.is_own.bind(character), "factions": CargoPayers.is_factions.bind(character)}
 	for id in hold.goods():
-		var own := hold.units_of(id, func(lot: CargoLot) -> bool: return CargoPayers.is_own(lot, character))
-		var sides := hold.units_of(id, func(lot: CargoLot) -> bool: return CargoPayers.is_factions(lot, character))
-		if own > 0:
-			out.yours[id] = own
-		if sides > 0:
-			out.factions[id] = sides
+		for side: String in may:
+			var rows := hold.lots_to_take(id, may[side], buyer).map(func(lot: CargoLot) -> Array:
+					return [lot.units, lot.paid, lot.payer, lot.payer_id])
+			if not rows.is_empty():
+				out[side][id] = rows.reduce(func(sum: int, row: Array) -> int: return sum + int(row[0]), 0)
+				out.lots[side][id] = rows
 	return out
 
 
@@ -175,6 +181,7 @@ func receive(data: Dictionary) -> void:
 	share = data.get("share", 0)
 	cut = data.get("cut", 0)
 	leads = data.get("leads", {})
+	lots = data.get("lots", {})  # Not from a server before #96.
 	known = true
 
 

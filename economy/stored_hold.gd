@@ -92,7 +92,7 @@ static func is_cargo_ship(record: ObjectRecord) -> bool:
 
 ## Rows for [param character]'s trade screen (sent to their client alone, by
 ## Purse): each stored ship at the station they are aboard that they may trade
-## with, {id, content_id, hangar, cargo (good ID -> units), yours and factions (Purse.whose), capacity}, oldest
+## with, {id, content_id, hangar, cargo (good ID -> units), yours, factions and lots (Purse.whose), capacity}, oldest
 ## first. None where the station has no market or it trades nothing (an arena's
 ## Babylon 5). A stocked ship with no ID yet is left out: it holds nothing.
 static func rows_for(character: Character) -> Array[Dictionary]:
@@ -114,7 +114,7 @@ static func rows_for(character: Character) -> Array[Dictionary]:
 			if capacity == 0.0 or (capacity > 0.0 and capacity < MIN_LISTED_M3 and cargo.is_empty()):
 				continue
 			var row := {"id": record.object_id, "content_id": String(record.content_id),
-					"hangar": hangar.display_name(), "cargo": cargo, "capacity": capacity, "yours": {}, "factions": {}}
+					"hangar": hangar.display_name(), "cargo": cargo, "capacity": capacity, "yours": {}, "factions": {}, "lots": {}}
 			if not cargo.is_empty():
 				var hold := hold_of(record, CargoPayers.owner_by(hangar.ownership_of(record), station.galaxy))
 				row.merge(Purse.whose(hold, character), true)

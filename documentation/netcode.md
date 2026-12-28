@@ -218,8 +218,8 @@ How a ship appears and disappears on a client:
     naming one).
   - `DeckControlCapability.command` (the deck controller's buttons: only the player seated at that deck
     console is heard; the ids only pick ships and pilots from the server's own queues).
-  - `Market.request_trade` (docked trade: the sender must be at the helm of a ship held at that station's
-    dock and not hostile to it; the good, amount and total are checked against stock, hold and money,
+  - `Market.request_trade` (the sender must be at the helm of a ship held at that station's dock, or aboard the station
+    with a ship kept there that they may use, and not hostile to it; the good, amount and total are checked against stock, hold and money,
     and a trade happens whole or not at all).
   - `Purse.request_terms` (a faction leader's share and cargo limit: `FactionLeaders.set_terms` checks that the sender
     leads their faction, and keeps both numbers in range).

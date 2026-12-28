@@ -33,7 +33,7 @@ func _huds() -> Array:
 					and not c is TargetSelector and not c is CommsMenu and not c is DockStatusLabel \
 					and not c is CommsReplyLabel and not c is CockpitFlash \
 					and not c is PriorityIndicator and not c is WaveCountdownLabel and not c is BalanceLabel \
-					and not c is TradeScreen and not c is EndScreen and not c is SupplyLabel \
+					and not c is TradeScreen and c.name != "TradeOpener" and not c is EndScreen and not c is SupplyLabel \
 					and not c is DamagePanel and not c is DamageNotice \
 					and not c is HelpPanel and not c is RadialMenu)
 

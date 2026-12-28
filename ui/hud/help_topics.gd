@@ -3,7 +3,7 @@ extends RefCounted
 ## What the help panel says at each moment (#99; owner, 2026-12-27): only the controls
 ## useful then, MAX_ROWS at most. HelpPanel draws it; InputHints names the keys.
 
-enum Moment { NONE, ABOARD, READY_ROOM, FLYING, HOSTILE, DOCKING, GATE, HYPERSPACE }
+enum Moment { NONE, ABOARD, READY_ROOM, FLYING, HOSTILE, DOCKING, GATE, HYPERSPACE, MARKET }
 
 const MAX_ROWS := 5
 
@@ -27,12 +27,14 @@ const CONTROLS := {
 			"radial": ["up: request docking", "request_docking"]},
 	&"jump": {"what": "Comms: request jump", "keys": [&"comms"],
 			"radial": ["up: request jump", "request_jump"]},
+	&"trade": {"what": "Trade: load a ship kept here", "keys": [&"trade"]},
 }
 
 ## Each moment: its title, words (known as the hint `text`) and controls.
 const TOPICS := {
 	Moment.ABOARD: {"title": "Go flying", "text": &"launch", "words": ["Take the ReadyRoom, in the list", "at the top left."], "controls": []},
 	Moment.READY_ROOM: {"title": "Go flying", "text": &"launch", "words": ["Click Launch."], "controls": []},
+	Moment.MARKET: {"title": "Ready room", "text": &"launch", "words": ["Click Launch to go flying."], "controls": [&"trade"]},
 	Moment.FLYING: {"title": "Flying", "controls": [&"turn", &"forward", &"back", &"autobreak", &"target"]},
 	Moment.HOSTILE: {"title": "Hostile targeted", "controls": [&"fire", &"target", &"subsystem"]},
 	Moment.DOCKING: {"title": "Docking", "controls": [&"dock"]},
@@ -50,7 +52,9 @@ static func moment_of(me: Character, galaxy: Galaxy) -> Moment:
 	if ForwardMarker.flown_by(me) == null:
 		var console := me.current_console
 		if galaxy.hud.passenger or (console and console.get_capability(HangarCapability)):
-			return Moment.READY_ROOM
+			var market := Market.aboard(me)
+			var trades := TradeScreen.console_of(ship) != null and market != null and not market.goods().is_empty()
+			return Moment.MARKET if trades else Moment.READY_ROOM
 		# At work at another console: they know the list.
 		return Moment.ABOARD if console == null and ship.ready_room() else Moment.NONE
 	if ship.is_docked():
