@@ -237,4 +237,61 @@ func test_a_refused_pick_is_told_to_the_player() -> void:
 	var carrier := _carrier()
 	_player(carrier)
 	_room(carrier).request_launch_ship(987654)  # Gone: someone took it first.
-	assert_eq(carrier.comms.reply, "Launch refused: no such ship aboard")
+	assert_eq(carrier.comms.reply, "Launch refused: that ship is no longer aboard. Pick another")
+
+
+func test_each_refusal_says_why_in_words() -> void:
+	var carrier := _carrier()
+	var me := _player(carrier)
+	var record: ObjectRecord = _hangar(carrier).stored()[0]
+	record.ownership = ShipOwnership.for_faction(ea.faction_id)
+	record.ownership.assigned_pilot_id = me.pilot_id + 100
+	_room(carrier).request_launch_ship(record.object_id)
+	assert_eq(carrier.comms.reply, "Launch refused: that ship is assigned to another pilot")
+	carrier.ready_room().vacate(me)
+	carrier.crew.request_launch()
+	assert_eq(carrier.comms.reply, "Launch refused: you must be in the ready room")
+
+
+func test_an_empty_hangar_says_so_in_the_ready_room() -> void:
+	var carrier := _carrier(0)
+	_player(carrier)
+	_room(carrier).request_ships()
+	assert_eq(_room(carrier).choices.size(), 0)
+	assert_eq(_room(carrier).note, "There are no ships in the hangar")
+
+
+func test_a_launch_that_waits_for_a_bay_says_so_until_it_goes() -> void:
+	var carrier := _carrier()
+	_player(carrier)
+	carrier.get_node("Spawner").bays_closed = true  # As if each were taken.
+	_room(carrier).request_launch_ship(0)
+	assert_eq(carrier.comms.reply, "Waiting to launch: every launch bay is in use")
+	_room(carrier).request_ships()
+	assert_eq(_room(carrier).note, "Waiting to launch: every launch bay is in use", "and it stays in the ready room")
+	assert_eq(_room(carrier).choices.size(), 3)
+
+
+func test_deck_controls_no_is_told_and_so_is_asking_again() -> void:
+	var carrier := _carrier()
+	var me := _player(carrier)
+	carrier.get_node("Spawner").bays_closed = true
+	_room(carrier).request_launch_ship(0)
+	carrier.deck.deny_launch(me.pilot_id)
+	assert_eq(carrier.comms.reply, "Launch refused: deck control turned you down. You can ask again in 30 s")
+	carrier.comms.reply = ""
+	_room(carrier).request_launch_ship(0)
+	assert_eq(carrier.comms.reply, "Launch refused: deck control turned you down. You can ask again in 30 s")
+	assert_eq(carrier.deck.launches_waiting(), 0)
+
+
+func test_losing_the_place_in_the_launch_queue_is_told() -> void:
+	var carrier := _carrier()
+	var me := _player(carrier)
+	carrier.get_node("Spawner").bays_closed = true
+	var picked := _stored_ids(carrier)[0]
+	_room(carrier).request_launch_ship(picked)
+	_hangar(carrier).take(_hangar(carrier).stored()[0])  # Someone else's now.
+	carrier.deck.update(5)
+	assert_eq(carrier.comms.reply, "Launch refused: that ship is no longer aboard. Pick another")
+	assert_eq(carrier.deck.launch_wait(me), "")

@@ -27,7 +27,35 @@ static func request(carrier: Ship, sender: int, craft_id := 0) -> void:
 	if refusal:
 		Log.log(["Launch refused for ", player.name, " from ", carrier.name, ": ", refusal],
 				Log.MessageType.WARNING)
-		tell(carrier, galaxy.zones.player_character(player.player_id), "Launch refused: " + refusal)
+		tell(carrier, galaxy.zones.player_character(player.player_id), "Launch refused: " + in_words(refusal))
+		return
+	var who := galaxy.zones.player_character(player.player_id)
+	if who and who.current_ship == carrier:  # Not launched yet.
+		tell(carrier, who, carrier.deck.launch_wait(who))
+
+
+## [param why] a launch was refused (launch_player, AccessRules), as the player reads it.
+static func in_words(why: String) -> String:
+	match why:
+		"not in the ready room":
+			return "you must be in the ready room"
+		"no such ship aboard":
+			return "that ship is no longer aboard. Pick another"
+		"no craft in the hangar":
+			return "there are no ships in the hangar"
+		"no launch bays":
+			return "there are no launch bays here"
+		"not yours":
+			return "that ship isn't yours"
+		"not assigned to you":
+			return "that ship isn't assigned to you"
+		"assigned to another pilot":
+			return "that ship is assigned to another pilot"
+		"its mod is gone":
+			return "that kind of ship isn't in this game any more"
+	if why.begins_with("needs rank "):
+		return "that ship %s" % why
+	return why
 
 
 ## Tells [param who] (a player aboard [param carrier]) [param text] by comms
@@ -55,14 +83,20 @@ static func launch_player(carrier: Ship, player_id: int, ids: WorldIds, craft_id
 			if picked.has("why"):
 				return none if none and craft_id == 0 else String(picked.why)
 			if carrier.deck.launch_needs_approval():
-				carrier.deck.queue_launch(c, craft_id)  # The deck controller decides (ships wait to dock).
-				return ""
+				return _wait(carrier, c, craft_id)  # The deck controller decides (ships wait to dock).
 			var why := launch(carrier, c, ids, craft_id)
 			if why == NO_FREE_BAY:
-				carrier.deck.queue_launch(c, craft_id)  # Goes when a bay is free (deck control).
-				return ""
+				return _wait(carrier, c, craft_id)  # Goes when a bay is free (deck control).
 			return why
 	return "not aboard"
+
+
+## Player [param c] waits to launch (DeckControl.queue_launch): "", or why they may not.
+static func _wait(carrier: Ship, c: Character, craft_id: int) -> String:
+	var denied := carrier.deck.launch_denial(c)
+	if denied == "":
+		carrier.deck.queue_launch(c, craft_id)
+	return denied
 
 
 ## Launches [param passenger] (a player or an NPC aboard [param carrier]) in a

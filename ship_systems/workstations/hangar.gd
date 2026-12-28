@@ -22,7 +22,8 @@ signal choices_changed(rows: Array)
 ## first; id 0 is a new ship (a carrier without a kept one, ShipLaunch.choices_for).
 ## A row of our own ship has yours, one assigned to us assigned.
 var choices: Array = []
-## Client: why the fighter assigned to us isn't among them (AssignedFighter.ensure); "" when it is, or we have none.
+## Client: why we can't launch now: the fighter assigned to us isn't among them (AssignedFighter.ensure),
+## our launch waits (DeckControl.launch_wait), or there is no ship for us. "" when we can.
 var note := ""
 
 
@@ -70,6 +71,12 @@ func _send_choices(peer: int) -> void:
 	var rows: Variant = ships_for_peer(peer)
 	if rows == null:
 		return
+	var carrier := (get_parent() as Console).ship()
+	if none == "":
+		none = carrier.deck.launch_wait(who)
+	if none == "" and (rows as Array).is_empty():
+		none = ShipLaunch.in_words(String(ShipLaunch.pick_craft(carrier, who).get("why", "")))
+		none = none.left(1).to_upper() + none.substr(1)
 	if peer == multiplayer.get_unique_id():
 		_receive_ships(rows, none)  # The host's own player.
 	elif peer in multiplayer.get_peers():

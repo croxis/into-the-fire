@@ -198,6 +198,24 @@ func launch_craft(character: Character) -> int:
 	return _launch_crafts.get(character.get_instance_id(), 0)
 
 
+## Why [param character] still waits to launch, as players read it; "" when it doesn't.
+func launch_wait(character: Character) -> String:
+	_prune(_launch_queue)
+	for i in _launch_queue.size():
+		if _launch_queue[i].get_ref() == character:
+			if launch_needs_approval():
+				return "Waiting to launch: deck control decides, as ships are waiting to dock"
+			return "Waiting to launch: every launch bay is in use" + (". %d ahead of you" % i if i > 0 else "")
+	return ""
+
+
+## Why [param character] may not even wait to launch: the controller said no a moment ago
+## (deny_launch). "" when it may.
+func launch_denial(character: Character) -> String:
+	var ticks: int = _launch_denied.get(character.pilot_id, 0) - _now
+	return "deck control turned you down. You can ask again in %d s" % ceili(ticks / 60.0) if ticks > 0 else ""
+
+
 ## How many wait to launch.
 func launches_waiting() -> int:
 	_prune(_launch_queue)
@@ -319,6 +337,8 @@ func _launch(c: Character) -> String:
 	_launch_crafts.erase(c.get_instance_id())
 	if why:
 		Log.log([c.name, " stops waiting to launch from ", _carrier.name, ": ", why], Log.MessageType.INFO)
+		if c.is_player():
+			ShipLaunch.tell(_carrier, c, "Launch refused: " + ShipLaunch.in_words(why))
 	return ""
 
 
@@ -331,7 +351,7 @@ func _still_waiting(c: Character) -> String:
 		return "disconnected"
 	var room := _carrier.ready_room()
 	if c.is_player() and room and c.current_console != room:
-		return "left the ready room"
+		return "you left the ready room"
 	if not c.is_player() and c.current_console and not c.current_console.get_capability(HangarCapability):
 		return "at a console"
 	return ""
@@ -483,6 +503,8 @@ func deny_launch(pilot_id: int) -> String:
 	_launch_crafts.erase(c.get_instance_id())
 	_launch_denied[c.pilot_id] = _now + DENY_TICKS
 	Log.log([c.name, " denied a launch from ", _carrier.name], Log.MessageType.INFO)
+	if c.is_player():
+		ShipLaunch.tell(_carrier, c, "Launch refused: " + launch_denial(c))
 	return ""
 
 

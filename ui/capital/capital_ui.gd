@@ -16,7 +16,7 @@ const REFRESH_SECONDS := 2.0
 
 var _hangar: HangarCapability
 var _list: ItemList
-var _note: Label  # Why the fighter assigned to us isn't there.
+var _note: Label  # Why we can't launch now (HangarCapability.note).
 var _ids: Array[int] = []
 
 
