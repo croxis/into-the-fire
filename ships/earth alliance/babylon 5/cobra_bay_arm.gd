@@ -6,12 +6,22 @@ extends Node3D
 ## tick and a client at the moment it draws the station (Galaxy.shown_tick). So
 ## every client's arm is where the server's is at that moment. The server holds
 ## the ship at the arm's spawn point until the deploy ends, then lets it go.
+##
+## The bays turn past parts of the station that don't (Babylon 5's upper frame).
+## While one would be in the ship's way, the deploy starts later: the launch is
+## held (owner, 2026-12-27), not moved to another bay.
 
 ## Ticks from a ship arriving to the arm swinging out: one second.
 const WAIT_TICKS := 60
 ## Speed the ship leaves the arm at, along its nose (about Babylon 5's spin
 ## at the bays).
 const LAUNCH_SPEED := 30.0
+## How far out of the bay the way must be clear, in metres: 17 s at LAUNCH_SPEED.
+const CLEAR_WAY := 500.0
+## Room to leave on every side of the ship, in metres: pilots steer at once.
+const CLEAR_MARGIN := 25.0
+## Ticks between the moments tried for a clear way (Babylon 5 turns 1.1 degrees).
+const CLEAR_STEP := 15
 
 var is_empty := false:
 	get:
@@ -25,6 +35,8 @@ var is_ready := true
 var ship: Ship
 ## The server tick the deploy animation starts, or -1 with no launch under way.
 var deploy_start_tick := -1
+## Server: how much longer than usual this launch waits for a clear way, in seconds.
+var held_seconds := 0.0
 ## Client: the launching ship's name (it may not have spawned here yet).
 var _ship_name := ""
 ## Client: where this arm last put our own still-frozen ship, relative to the
@@ -73,14 +85,75 @@ func spawn_ship(_newship: Ship):
 	ship = _newship
 	ship.freeze = true
 	is_ready = false
-	deploy_start_tick = NetworkTime.tick + WAIT_TICKS
+	var held := _ticks_until_clear(NetworkTime.tick + WAIT_TICKS)
+	held_seconds = held * NetworkTime.ticktime
+	deploy_start_tick = NetworkTime.tick + WAIT_TICKS + held
 	_place_ship()
+	# Moved over each step, as the station is, not put a tick (46 m) ahead before it: a
+	# neighbour let go just then hit it and lost the station's speed.
+	ship.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	var station := _station()
 	if multiplayer.has_multiplayer_peer() and station:
 		for peer in multiplayer.get_peers():
 			if station.interest.is_known_to(peer):
 				_deploy.rpc_id(peer, deploy_start_tick, String(ship.name))
 	Log.detail(Log.Category.SHIPS, ["Spawn Ship:", _newship])
+
+
+## Server: how many ticks after [param start] the deploy must start for the ship to
+## have a clear way out when it is let go. At most one turn of the section: with no
+## clear moment in it the ship goes at once, rather than never.
+func _ticks_until_clear(start: int) -> int:
+	var station := _station()
+	var section := _section()
+	if station == null or section == null or is_zero_approx(section.rpm):
+		return 0  # Nothing changes by waiting.
+	# Where it is let go, on the station as the section is turned now.
+	_pose("deploy", deploy_ticks() * NetworkTime.ticktime)
+	var to_station := station.global_transform.orthonormalized().affine_inverse()
+	var release := to_station * _spawn_transform()
+	_pose("deploy", 0.0)
+
+	var hull: Array[PhysicsBody3D] = [station]
+	hull.append_array(OrbitRails.hull_of(station))  # Not what turns with the bay.
+	var way := CapsuleShape3D.new()
+	way.radius = ship.visual_radius() + CLEAR_MARGIN
+	way.height = CLEAR_WAY + 2.0 * way.radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = way
+	# The hull is where the last step left it, a tick behind the nodes on rails (46 m).
+	var station_now: Transform3D = PhysicsServer3D.body_get_state(station.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
+	station_now = station_now.orthonormalized()
+	var axis := to_station * section.global_transform.orthonormalized()
+	var let_go := start + ceili(deploy_ticks())
+	var others: Array[RID] = [ship.get_rid()]
+	var turn := ceili(60.0 / absf(section.rpm) / NetworkTime.ticktime)
+	for held in range(0, turn, CLEAR_STEP):
+		var angle := RotatingSection.angle_at(section._start_angle, section.rpm, let_go + held, NetworkTime.ticktime)
+		var turned := Basis(Vector3.BACK, angle - section.rotation.z)
+		var from := station_now * axis * Transform3D(turned) * axis.affine_inverse() * release
+		var out := -from.basis.z  # It gets no push from the turning (update_to).
+		query.transform = Transform3D(Basis(Quaternion(Vector3.UP, out)), from.origin + out * CLEAR_WAY * 0.5)
+		if not _touches(query, hull, others):
+			return held
+	Log.log(["No clear way out of ", name, " on ", station.name, ": launching anyway"], Log.MessageType.WARNING)
+	return 0
+
+
+## Whether [param query] touches one of [param hull]. Anything else it finds goes in
+## [param others], not looked for again: a query returns only so many.
+func _touches(query: PhysicsShapeQueryParameters3D, hull: Array[PhysicsBody3D], others: Array[RID]) -> bool:
+	var space := get_world_3d().direct_space_state
+	while true:
+		query.exclude = others
+		var hits := space.intersect_shape(query)
+		if hits.is_empty():
+			return false
+		for hit in hits:
+			if hit.collider in hull:
+				return true
+			others.append(hit.rid)
+	return false
 
 
 ## Clients: this arm launches [param ship_name], its deploy starting at server
@@ -133,8 +206,9 @@ func update_to(server_ticks: float) -> void:
 		_own_from_station = null
 		_holding = false
 	if ship:  # Server: the deploy is over.
-		_place_ship()
 		ship.freeze = false
+		ship.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+		_place_ship()
 		# Off the arm at LAUNCH_SPEED relative to the station, which may be
 		# moving (on rails, 2,257 m/s): from rest the ship was left behind.
 		var station := _station()
@@ -227,6 +301,16 @@ func _own_ship_here() -> Ship:
 	var system := System.find_for(self)
 	var found := system.get_node_or_null(NodePath("ships/" + _ship_name)) as Ship if system else null
 	return found if found and found.is_predicted_here() else null
+
+
+## The turning section the arm is on, or null.
+func _section() -> RotatingSection:
+	var n := get_parent()
+	while n and not n is Ship:
+		if n is RotatingSection:
+			return n
+		n = n.get_parent()
+	return null
 
 
 func _station() -> Ship:

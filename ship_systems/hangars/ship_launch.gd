@@ -154,14 +154,19 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 		cockpit.occupy(pilot)
 	pilot.tell_launched(carrier)  # Their own machine's flight assist (LaunchAssist).
 	old_pilot.queue_free()
-	if seen:
-		new_ship.comms.tell(seen)
+	# A bay that turns waits for a clear way out (Babylon 5's cobra bays).
+	var held: float = spawn[0].held_seconds if &"held_seconds" in spawn[0] else 0.0
+	var news := PackedStringArray([seen] if seen else [])
+	if held >= 1.0:
+		news.append("Launch held: the station's frame is in the way, %d s" % ceili(held))
+	if news:
+		new_ship.comms.tell("\n".join(news))  # Together: a second answer replaces the first.
 	if carrier.galaxy:
 		EscortRequest.remind(carrier.galaxy, new_ship)
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
 	if pilot.is_player():
 		carrier.crew.hide_passenger_hud(pilot.multiplayer_id)
-	_finish(carrier.get_tree(), new_ship, pilot)
+	_finish(carrier.get_tree(), new_ship, pilot, held)
 	return ""
 
 
@@ -322,9 +327,10 @@ static func _build(carrier: Ship, record: ObjectRecord, faction_id: int, ids: Wo
 			carrier.multiplayer.get_unique_id()) as Ship
 
 
-## The launched craft is clear of the bay after a moment.
-static func _finish(tree: SceneTree, new_ship: Ship, pilot: Character) -> void:
-	await tree.create_timer(2.0, false).timeout  # Stops while the game is paused (EmptyPause).
+## The launched craft is clear of the bay a moment after the [param held] seconds
+## its bay keeps it.
+static func _finish(tree: SceneTree, new_ship: Ship, pilot: Character, held: float) -> void:
+	await tree.create_timer(2.0 + held, false).timeout  # Stops while the game is paused (EmptyPause).
 	if not is_instance_valid(new_ship):
 		return
 	new_ship.is_spawning = false
