@@ -408,6 +408,11 @@ func destroy(why := "") -> void:
 	queue_free()
 
 
+## Whether it is destroyed, or out of this world or zone (leave): freed at the end of the frame.
+func is_lost_or_left() -> bool:
+	return _destroyed
+
+
 ## For the log (#101): which object was destroyed, where, and what did it: [param why],
 ## the damage it took (_damage_report), or that nobody knows.
 func loss_report(why := "") -> String:

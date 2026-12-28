@@ -124,6 +124,22 @@ func test_a_player_comes_back_by_the_respawn_rules() -> void:
 	assert_eq(back.size(), 1, "aboard their side's station, in another system")
 
 
+func test_the_player_is_aboard_there_when_clients_are_told_what_they_know() -> void:
+	# Playtest, 2026-12-28: the first refresh found their old character, still aboard the lost ship. Their
+	# client wasn't sent the station yet, and its view and ready room HUD, sent next, found nothing there.
+	# Only for a home after hyperspace among the zones: characters are looked for in tree order.
+	var home := Build.station(galaxy, Build.system(galaxy, "Io", RAN), "Home", ea)
+	home.has_spawn_points = true
+	var ship := Build.starfury(galaxy, hyperspace, ea, NOWHERE)
+	var id: int = Build.player(galaxy, ship, "Ann").get_player_id()
+	var aboard: Array[Ship] = []
+	galaxy.interest_refreshed.connect(func() -> void:
+			aboard.append(galaxy.zones.player_character(id).current_ship))
+	ship.destroy()
+	assert_gt(aboard.size(), 0, "told as they come back")
+	assert_eq(aboard.filter(func(s: Ship) -> bool: return s != home), [], "never aboard the lost ship")
+
+
 func test_a_ship_on_a_vortex_ride_is_not_lost() -> void:
 	var ship := Build.starfury(galaxy, hyperspace, ea, NOWHERE)
 	ship.rides.exit = VortexRide.out_of(Transform3D(Basis(), NOWHERE), Vector2.ZERO, 9500.0, 200.0, 1000, 90)
