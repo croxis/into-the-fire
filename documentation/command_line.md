@@ -51,6 +51,7 @@ The soundtrack (`music/music_player.gd`) plays for a player with a screen, start
 | `--ledger-days=N` | with saves | `0` | How many real days of money transfers, and of factions' spending audits, the save keeps (whole days, up to 36500). At each save, older transfers are folded into one summary row per account (`transfer_checkpoints`: balance, total in, total out, count) and older audit rows are deleted. Balances never change. `0` keeps everything. Archived rows can't be brought back. |
 | `--absent-players=MODE` | with saves | `dock` | After a restart (crash or clean), player characters come back from the journal where they were, away until their players log in. One whose player hasn't come back after `--absent-grace` is moved aboard the nearest carrier on their side in their system (`dock`, their craft goes) or flown there by the AI (`ai`). Already aboard a carrier: they stay. |
 | `--absent-grace=MINUTES` | with saves | `5` | How long those characters wait for their players first, in game time: a world paused while empty waits too. |
+| `--config=PATH` | `--server` | `server.cfg` beside the game (see above) | The settings file a dedicated server reads. |
 | `--log-detail[=LIST]` | any mode | off | Log routine detail too, which is hidden otherwise. A comma-separated list of categories, or all of them with no list: `crew` (each character appearing and sitting down), `ships` (the steps of adding and launching a ship) and `network` (traffic reports while nobody is connected). An unknown category is ignored and logged. Warnings and errors always show. New lines: `Log.detail` (`logger.gd`). |
 | `--host=ADDR` | `--testplayer` | `127.0.0.1` | Server to join, as an IP or hostname. Set this when the test player runs on another device. |
 | `--scenario=ID` | `--server`, `--testserver` | `b5:sandbox` (`--testserver`: `b5:testbox`) | The scenario a new world starts from, by content ID (`documentation/scenarios.md`), e.g. `--scenario=b5:pvp`. |
@@ -71,6 +72,23 @@ The soundtrack (`music/music_player.gd`) plays for a player with a screen, start
 Flags take their value after `=`. A space-separated value (`--port 3000`) is not read: `3000` is
 reported as an unknown argument. Unknown arguments are logged at startup ("Ignored arguments") and
 otherwise ignored.
+
+## Server settings file
+
+A dedicated server (`--server`, or `--headless` with no mode flag) starts with the settings in `server.cfg`, and
+any flag on the command line overrides it. The file is a Godot `ConfigFile`: one `[server]` section, keys named
+as the flags with `_` for `-` (`port = 2258` is `--port=2258`), and `;` for comments (`#` is not a comment in this
+format). `boot/server_config.gd` (`ServerConfig`) reads it; the keys are listed there.
+
+- **Where:** next to the exported game's executable (`itf.x86_64` in the same folder as `server.cfg`), or in the
+  project folder when running from the editor or from source. `--config=PATH` names another file.
+- **Created:** the first time a dedicated server starts with no file there, with the defaults written out. An
+  existing file is never overwritten, and a file that cannot be written leaves the defaults in force.
+- **Problems** (an unknown key or section, a list where one value goes) are logged as warnings and the rest of
+  the file is used.
+- `--testserver`, the test player and `--dump-save` do not read it.
+- The file can hold a `password`: keep it readable by the server only, and never in the repository (`/server.cfg`
+  is git-ignored).
 
 ## Engine flags
 

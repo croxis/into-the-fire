@@ -16,6 +16,9 @@ const DEFAULT_PORT := 2258
 const DEFAULT_HOST := "127.0.0.1"
 
 var mode: Mode = Mode.CLIENT
+## --config=PATH: the server.cfg a dedicated server reads (ServerConfig). Empty:
+## the default place; entry.gd fills it in.
+var config_path := ""
 var game_name := "default"
 var password := ""
 var port := DEFAULT_PORT
@@ -151,6 +154,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			key = key.substr(0, equals)
 		flags[key] = value
 
+	options.config_path = flags.get("config", "")
 	if flags.has("server") or dedicated_feature:
 		options.mode = Mode.DEDICATED
 	elif flags.has("testserver"):
@@ -266,7 +270,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			options.unknown.append("--quiet-ticks=" + q)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config"]:
 			options.unknown.append("--" + key)
 	return options
 

@@ -35,3 +35,6 @@ export/*
 
 # Python bytecode (tests/lag tools)
 __pycache__/
+
+# A dedicated server's settings file, written beside the game or in the project folder
+/server.cfg

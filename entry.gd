@@ -40,12 +40,35 @@ func register_console_commands(galaxy: Galaxy) -> void:
 
 
 func _ready():
-	options = LaunchOptions.parse(OS.get_cmdline_args(),
+	var args := OS.get_cmdline_args()
+	options = LaunchOptions.parse(args,
 			DisplayServer.get_name() == "headless", OS.has_feature("dedicated_server"))
+	# A dedicated server starts with server.cfg's settings; the command line overrides them.
+	# Not for --dump-save, which only reads a save.
+	var config_problems := PackedStringArray()
+	var config_error := OK
+	if options.mode == LaunchOptions.Mode.DEDICATED and options.dump_save.is_empty():
+		var config_path := options.config_path
+		if config_path.is_empty():
+			config_path = ServerConfig.default_path(not OS.has_feature("editor"),
+					OS.get_executable_path(), ProjectSettings.globalize_path("res://"))
+		config_error = ServerConfig.write_default_if_missing(config_path)
+		var config := ServerConfig.read(config_path)
+		config_problems = config.problems
+		options = LaunchOptions.parse(config.flags + args,
+				DisplayServer.get_name() == "headless", OS.has_feature("dedicated_server"))
+		options.config_path = config_path
 	Log.shown_detail = options.log_detail
 	Log.log(["Launch: ", options], Log.MessageType.INFO)
 	Log.log([Log.clock_line(Time.get_datetime_dict_from_system(), Time.get_time_zone_from_system().bias)],
 			Log.MessageType.INFO)
+	if options.mode == LaunchOptions.Mode.DEDICATED and options.dump_save.is_empty():
+		if config_error != OK:
+			Log.log(["Could not write ", options.config_path, ": ", error_string(config_error)],
+					Log.MessageType.WARNING)
+		for problem in config_problems:
+			Log.log(["server.cfg: ", problem], Log.MessageType.WARNING)
+		Log.log(["Server settings: ", options.config_path], Log.MessageType.INFO)
 	if not options.unknown.is_empty():
 		Log.log(["Ignored arguments: ", options.unknown], Log.MessageType.INFO)
 	if options.dump_save:
