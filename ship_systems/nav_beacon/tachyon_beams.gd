@@ -11,7 +11,9 @@ extends RefCounted
 ## 2026-12-13). A sensor's tachyon channel (Sensor.tachyon_sensitive, S) widens
 ## that sqrt(S) times, whatever the zone does to the other channels
 ## (SensorMedium). While a ship has any signal it detects both the beam's
-## beacons (Ship.sensor_check), so fog of war shows them on its side's HUD.
+## beacons (Ship.sensor_check), so fog of war shows them on its side's HUD. In a
+## beacon's halo it detects those joined to it too, on a beam or not (owner,
+## 2026-12-28): a gate's exit points down one beam, off the others.
 
 ## How many of its nearest each beacon is joined to.
 const LINKS := 3
@@ -89,11 +91,17 @@ func signal_at(from: Vector3, sensor: Sensor) -> Dictionary:
 	return best
 
 
-## Whether [param sensor] at [param from] receives a beam that ends at
-## [param object], so detects it.
+## Whether a ship at [param from] detects [param object] by a beam that ends at
+## it: [param sensor] receives the beam, or the ship is in the halo of the beacon
+## at the other end (any sensor will do, as for the halo itself).
 func reveals(sensor: Sensor, from: Vector3, object: SpaceObject) -> bool:
 	for beam in _beams:
-		if (beam[0] == object or beam[1] == object) and _strength(beam, from, sensor) > 0.0:
+		if not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
+			continue
+		if beam[0] != object and beam[1] != object:
+			continue
+		var other: SpaceObject = beam[1] if beam[0] == object else beam[0]
+		if other.in_tachyon_halo(from) or _strength(beam, from, sensor) > 0.0:
 			return true
 	return false
 

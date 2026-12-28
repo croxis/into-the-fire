@@ -226,6 +226,12 @@ func _make_cargo() -> void:
 	_components.clear()
 
 
+## Whether [param at] is inside this object's tachyon halo (tachyon_halo_m).
+func in_tachyon_halo(at: Vector3) -> bool:
+	return tachyon_halo_m > 0.0 \
+			and at.distance_squared_to(global_position) <= tachyon_halo_m * tachyon_halo_m
+
+
 func _ready() -> void:
 	if not _health_set:
 		health = max_health

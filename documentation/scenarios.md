@@ -98,7 +98,10 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   beam's signal is 100% in its middle and falls off with the square of the distance from it: 90% at 300 m, 50%
   at 900 m, nothing past 3 km (a tachyon sensitivity of 1, `Sensor.tachyon_sensitive`, every ship's default);
   hyperspace doesn't dull it. A ship with any signal detects the beacons at both the beam's ends: coming out
-  of Ran's gate onto the beam, Sol's beacon shows 315 km away (105 in Testbox). Drift off it and Sol is gone from the HUD. The
+  of Ran's gate onto the beam, Sol's beacon shows 315 km away (105 in Testbox). A ship
+  anywhere in a beacon's halo also detects the beacons joined to it, on their beams or not (owner 2026-12-28): the exit
+  from Sol's gate points down the beam to Proxima, off the one to Ran. Out of the halo and off the beam, they are gone
+  from the HUD. The
   pilot's HUD shows the signal (`BeamCue`, owner 2026-12-13): a circle straight ahead, dull grey with none,
   dull white up to 50%, bright green from 90%, and below 90% a purple arrow toward the beam's middle. The Starfury's
   cockpit also shows the signal as a percent (owner 2026-12-14). Not

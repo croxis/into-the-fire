@@ -7,7 +7,8 @@ extends RefCounted
 ## by its tachyon halo (SpaceObject.tachyon_halo_m, 30 km), whatever hyperspace
 ## does to sensors; fog of war then shows it on the HUD and lets it be
 ## targeted like a station. Beacons are joined by tachyon beams (TachyonBeams):
-## a ship that picks one up detects the beacons at its ends.
+## a ship that picks one up detects the beacons at its ends, and one in a
+## beacon's halo those joined to it.
 
 const SCENE_ID := &"b5:nav_beacon"
 

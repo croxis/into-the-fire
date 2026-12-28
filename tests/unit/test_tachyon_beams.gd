@@ -5,7 +5,8 @@ extends GutTest
 ## distance from its line and is received up to TachyonBeams.REACH_M from it by a
 ## sensor's tachyon channel (Sensor.tachyon_sensitive), whatever hyperspace does
 ## to the other channels. A ship that picks up a beam detects the beacons at
-## both its ends: on the beam from Ran, Sol shows on the HUD.
+## both its ends: on the beam from Ran, Sol shows on the HUD. So does a ship
+## anywhere in the halo of one of them (owner, 2026-12-28).
 
 const RAN := Vector3.ZERO
 const SOL := Vector3(-100000, 0, 0)  # 100 km: the middle is outside both halos.
@@ -77,7 +78,7 @@ func test_a_better_tachyon_sensor_holds_the_beam_further_out() -> void:
 	assert_true(ship.sensor_check(_beacon("Sol")))
 
 
-func test_without_a_tachyon_channel_only_the_halo_finds_a_beacon() -> void:
+func test_without_a_tachyon_channel_only_a_halo_finds_beacons() -> void:
 	NavBeacons.place_all(galaxy)
 	var ship := _starfury(MIDDLE)
 	ship.sensor = ship.sensor.duplicate()
@@ -85,6 +86,29 @@ func test_without_a_tachyon_channel_only_the_halo_finds_a_beacon() -> void:
 	assert_false(ship.sensor_check(_beacon("Sol")), "right on the beam, but blind to tachyons")
 	ship.place(Transform3D(Basis(), SOL + Vector3(1000, 0, 0)))
 	assert_true(ship.sensor_check(_beacon("Sol")), "the halo still works")
+	assert_true(ship.sensor_check(_beacon("Ran")), "and tells of the beacons joined to it")
+
+
+func test_in_a_halo_the_beacons_joined_to_it_are_detected() -> void:
+	# As coming out of Sol's gate in the Sandbox: the exit faces the nearest
+	# beacon (Proxima), so the ship is soon off the beam to Ran.
+	_system("Proxima", SOL + Vector3(0, 0, 60000))
+	NavBeacons.place_all(galaxy)
+	var ship := _starfury(SOL + Vector3(0, 0, 10000))  # 10 km off the beam to Ran.
+	assert_true(ship.sensor_check(_beacon("Proxima")), "on its beam")
+	assert_true(ship.sensor_check(_beacon("Ran")), "in Sol's halo, and joined to Sol")
+	ship.place(Transform3D(Basis(), SOL + Vector3(0, 29900, 0)))
+	assert_true(ship.sensor_check(_beacon("Ran")), "at the halo's edge")
+	ship.place(Transform3D(Basis(), SOL + Vector3(0, 30100, 0)))
+	assert_false(ship.sensor_check(_beacon("Ran")), "out of the halo and off the beam")
+
+
+func test_a_halo_tells_nothing_of_beacons_not_joined_to_it() -> void:
+	NavBeacons.place_all(galaxy)
+	hyperspace.beams.list().clear()
+	var ship := _starfury(SOL + Vector3(1000, 0, 0))
+	assert_true(ship.sensor_check(_beacon("Sol")))
+	assert_false(ship.sensor_check(_beacon("Ran")), "no beam from Sol to Ran")
 
 
 func test_past_a_beams_end_it_fades_with_distance_from_the_beacon() -> void:
