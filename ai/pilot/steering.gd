@@ -29,6 +29,9 @@ const SPIN_DAMPING := 1.0
 const TURN_DAMPING_RATIO := 0.8
 ## A standing aim error is corrected at most this fast (an integral, per second).
 const AIM_INTEGRAL_GAIN := 2.0
+## With its nose within this of straight up or down (the sine of the angle), which way to roll
+## level says little and swings about: it doesn't roll.
+const LEVEL_LEAST := 0.3
 ## Below this velocity change (m/s) it points at the target instead.
 const SETTLE_SPEED := 5.0
 ## The last stretch to an approach point, or to a place to wait beside it (m): flown
@@ -204,13 +207,15 @@ static func aligned_throttle(ship: Ship, change: Vector3, along: Vector3, a: Dic
 
 
 ## Rotation throttle turning the nose (-Z) toward the velocity change wanted,
-## or toward the target once that change is small; roll is only damped.
+## or toward the target once that change is small; roll is only damped, unless
+## [param up] (system space) is given: then it rolls its top toward that, as hard as
+## that is long (at most 1).
 ## [param aim_spin]: how fast the aim itself turns (system space, rad/s), as a
 ## crossing target's line of sight does. Spin is damped toward it, not to zero,
 ## so the nose keeps up instead of trailing by spin x damping / gain (2.5
 ## degrees, 40 m at 1 km, for a Starfury crossing at 100 m/s).
 static func turn_toward(ship: Ship, to_local: Basis, change: Vector3, to_target: Vector3,
-		aim_spin := Vector3.ZERO) -> Vector3:
+		aim_spin := Vector3.ZERO, up := Vector3.ZERO) -> Vector3:
 	var aim := change if change.length() > SETTLE_SPEED else to_target
 	var spin := ship.local_angular_velocity
 	var want_spin := to_local * aim_spin
@@ -227,4 +232,7 @@ static func turn_toward(ship: Ship, to_local: Basis, change: Vector3, to_target:
 			var turn := axis.normalized() * angle * TURN_GAIN
 			rotation.x += turn.x
 			rotation.y += turn.y
+	var top := to_local * up.normalized()
+	if Vector2(top.x, top.y).length() > LEVEL_LEAST:
+		rotation.z += atan2(-top.x, top.y) * TURN_GAIN * up.length()  # About +Z, its top (+Y) goes toward -X.
 	return rotation.clamp(-Vector3.ONE, Vector3.ONE)

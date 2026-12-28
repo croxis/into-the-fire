@@ -104,6 +104,9 @@ func _stop(ship: Ship) -> Array[Vector3]:
 
 ## From the approach point into the bay, [param to_bay] away, slowly, along the
 ## centre line. All the way in: Babylon 5's bay is only 2.8 m deep along the way.
+## It rolls level with the carrier on the way: a Hyperion's bays are low and wide, and a
+## Starfury rolled 35 degrees or more jammed at the edge (2026-12-27). Only as hard as its side
+## jets have to spare: the same jets roll a cargo shuttle, which slid 100 m off the line.
 func _go_in(ship: Ship, to_bay: Vector3) -> Array[Vector3]:
 	var a := Steering.accelerations(ship)
 	var inward := _way_in()
@@ -117,8 +120,10 @@ func _go_in(ship: Ship, to_bay: Vector3) -> Array[Vector3]:
 	var aim := inward
 	if minf(a.lateral, a.vertical) <= 0.0 and change.length() > Steering.JETLESS_DRIFT:
 		aim = change
-	return [Steering.throttle_toward(to_local * change, a, Steering.HOLD_RESPONSE),
-			Steering.turn_toward(ship, to_local, Vector3.ZERO, aim)]
+	var throttle := Steering.throttle_toward(to_local * change, a, Steering.HOLD_RESPONSE)
+	var spare := 1.0 - maxf(absf(throttle.x), absf(throttle.y))
+	return [throttle, Steering.turn_toward(ship, to_local, Vector3.ZERO, aim, Vector3.ZERO,
+			_carrier.frame.basis.y.normalized() * spare)]
 
 
 ## How fast [param ship] goes in, [param to_bay] away.

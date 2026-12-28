@@ -32,6 +32,36 @@ func test_a_starfury_docks_without_dawdling() -> void:
 	await _all_dock(&"b5:aurora_starfury", 60 * 42)
 
 
+## Its bays are low and wide: a Starfury rolled 35 degrees or more jammed at the edge (2026-12-27).
+func test_a_starfury_docks_at_a_hyperion_however_it_was_rolled() -> void:
+	await _all_dock(&"b5:aurora_starfury", 60 * 42, &"b5:hyperion")
+
+
+## The same jets roll a cargo shuttle and push it sideways: rolling flat out, one slid 100 m
+## off the centre line and into the trade station's edge.
+func test_a_ship_rolls_level_only_with_jets_to_spare() -> void:
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	var system: System = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "Here"
+	galaxy.zones.add_system(system)
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	station.ship_id = galaxy.ids.next_ship()
+	system.add_station(station)
+	var ship: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	ship.ship_id = galaxy.ids.next_ship()
+	system.add_ship(ship)
+	var way := BayApproach.to(station, station.global_position)
+	var inward := (way[1] - way[0]).normalized()
+	var rolled := Basis(inward, PI / 2) * Basis.looking_at(inward)
+	var docking := BayDocking.new(station, way, HullDetour.new())
+	docking.stage = BayDocking.Stage.IN
+	ship.place(Transform3D(rolled, way[0]))
+	assert_gt(docking.steer(ship)[1].z, 0.5, "on the centre line: it rolls level, the short way round")
+	ship.place(Transform3D(rolled, way[0] + inward.cross(Vector3.UP).normalized() * 100.0))
+	assert_almost_eq(docking.steer(ship)[1].z, 0.0, 0.01, "off it: its jets push it back first")
+
+
 func test_a_ship_closing_on_the_centre_line_goes_in_without_stopping() -> void:
 	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
 	add_child_autofree(galaxy)
@@ -61,10 +91,10 @@ func test_a_ship_closing_on_the_centre_line_goes_in_without_stopping() -> void:
 	assert_true(docking.is_lined_up(ship), "at rest beside it")
 
 
-## STARTS ships of [param craft], each at its own trade station, cleared where they
+## STARTS ships of [param craft], each at its own [param host], cleared where they
 ## waited (AiPilot.hold_off): spread round the approach point, facing anywhere and
 ## drifting a little. All must be aboard in [param max_ticks].
-func _all_dock(craft: StringName, max_ticks := MAX_TICKS) -> void:
+func _all_dock(craft: StringName, max_ticks := MAX_TICKS, host := &"b5:ea_trade_station") -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1  # The same starts every run.
 	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
@@ -75,10 +105,13 @@ func _all_dock(craft: StringName, max_ticks := MAX_TICKS) -> void:
 	galaxy.zones.add_system(system)
 	var flights := []  # Untyped: the ships are freed as they dock.
 	for i in STARTS:
-		var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+		var station: Ship = Content.instantiate(host)
 		station.ship_id = galaxy.ids.next_ship()
 		station.name = "Station %d" % i
-		system.add_station(station)
+		if station.is_station:
+			system.add_station(station)
+		else:
+			system.add_ship(station)
 		station.place(Transform3D(Basis(), Vector3(i * 40000.0, 0, 0)))
 		station.faction_id = ea.faction_id
 		var ship: Ship = Content.instantiate(craft)
