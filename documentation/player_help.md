@@ -84,5 +84,15 @@ gamepad's as a picture, a flight stick's as a list (issue #95).
 Saved in `user://player_config.cfg`: an action's inputs in section `InputSettings` (the options addon's), actions left
 with nothing in `cleared_actions` in section `input`, because the addon drops an empty list at the next start.
 
-Code: `ui/options/input_bindings.gd` (the rules and saving), `binding_conflict_prompt.gd` (the question), and our
+**Flight sticks** are recognised by name, so a stick's bindings follow it whatever its device number is that day.
+`stick_numbers` in section `input` says which stick the saved numbers belong to; at the start, and whenever a
+controller is plugged in or out, `StickNumbers` renumbers the saved bindings to match. An unplugged stick's bindings
+wait for it, and no gamepad gets them.
+
+- Two sticks of the same name are told apart by the order they were plugged in.
+- Bindings saved before this list was kept go to the stick that has their number, else to the only stick plugged in,
+  else they wait until one of those is so. A stick that has bindings already gets no other stick's.
+- A gamepad's page and the question above leave out an unplugged stick's bindings.
+
+Code: `ui/options/input_bindings.gd` (the rules and saving), `stick_numbers.gd`, `binding_conflict_prompt.gd` (the question), and our
 scripts over the addon's list and window in `ui/options/scenes/menus/options_menu/input/`.

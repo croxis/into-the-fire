@@ -5,6 +5,9 @@ extends InputActionsDeviceTable
 ## saving, are InputBindings' (input_options_menu.gd). Keys are named as in the help panel.
 
 
+const StickNumbers := preload("res://ui/options/stick_numbers.gd")
+
+
 ## The input in the entry being edited, or null.
 func editing_event() -> InputEvent:
 	return button_input_event_map.get(_get_button_by_action(editing_action_name, editing_action_group))
@@ -51,10 +54,14 @@ func _add_assigned_input_event(_input_event: InputEvent, _action_name: String) -
 
 
 ## The column [param input_event] goes in: each of the action's inputs takes the first free
-## one for its device. The addon puts all of them in the first of two alike.
+## one for its device, and an unplugged flight stick's none (-1). The addon puts all of them in the first of two alike.
 func _get_available_event_device_group(input_event: InputEvent, input_events: Array[InputEvent]) -> int:
 	var taken: Array[int] = []
 	for event in input_events:
+		if event.device >= StickNumbers.WAITING:
+			if event == input_event:
+				return -1
+			continue
 		var kinds: Array = INPUT_HELPER_DEVICE_NAME_ENUMS_MAP[InputEventHelper.get_input_device_name(event)]
 		var column := -1
 		for i in action_group_input_devices.size():

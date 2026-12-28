@@ -6,6 +6,8 @@ extends RefCounted
 ## An action may be left with no input at all. The menus use Godot's own ui_* actions,
 ## which are never listed or changed here, so nobody can lock themselves out of them.
 
+const StickNumbers := preload("res://ui/options/stick_numbers.gd")
+
 ## Set false in tests so they do not write the player's config.
 var persist := true
 
@@ -38,6 +40,8 @@ static func same_input(a: InputEvent, b: InputEvent) -> bool:
 		return a.button_index == b.button_index
 	if a.device != b.device and a.device != -1 and b.device != -1:
 		return false
+	if a.device != b.device and maxi(a.device, b.device) >= StickNumbers.WAITING:
+		return false  # An unplugged stick's: it keeps what it had.
 	if a is InputEventJoypadButton and b is InputEventJoypadButton:
 		return a.button_index == b.button_index
 	if a is InputEventJoypadMotion and b is InputEventJoypadMotion:
@@ -53,7 +57,7 @@ func has_input(event: InputEvent, action: StringName) -> bool:
 ## device does change one that only a flight stick has.
 func already_does(event: InputEvent, action: StringName) -> bool:
 	return InputMap.action_get_events(action).any(func(held: InputEvent) -> bool:
-			return same_input(held, event) and not (event.device == -1 and held.device in sticks))
+			return same_input(held, event) and not (event.device == -1 and StickNumbers.is_sticks(held.device, sticks)))
 
 
 ## The other actions [param event] is in use for, that the player is asked about before

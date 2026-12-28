@@ -60,12 +60,12 @@ static func make_event(slot: Dictionary) -> InputEvent:
 	return motion
 
 
-## The actions bound to `slot`, in action order.
+## The actions bound to `slot`, in action order; not those of a flight stick that isn't there.
 func actions_on(slot: Dictionary) -> Array[StringName]:
 	var found: Array[StringName] = []
 	for action in actions():
 		for event in InputMap.action_get_events(action):
-			if slot_matches(slot, event):
+			if slot_matches(slot, event) and event.device < StickNumbers.WAITING:
 				found.append(action)
 				break
 	return found

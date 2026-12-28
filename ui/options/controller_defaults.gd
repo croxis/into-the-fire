@@ -9,6 +9,8 @@ extends Node
 ## (ControllerLayouts) keep the project's. An action the player has bound themself
 ## (AppSettings' saved bindings) is left alone.
 
+const StickNumbers := preload("res://ui/options/stick_numbers.gd")
+
 ## Each action's input on a gamepad: a button, or an axis with its sign. The thrust names
 ## are reversed: throttle_backward pushes the ship forward (InputSynchronizer).
 const GAMEPAD := {
@@ -39,8 +41,16 @@ static func apply_now() -> void:
 
 
 ## For [param pads] ({device ID: name}), with the player's saved bindings: an action they
-## left without any input (InputBindings.cleared) gets no default either.
+## left without any input (InputBindings.cleared) gets no default either. First puts what was
+## saved for a flight stick on the number it has now (StickNumbers).
 static func apply_for(pads: Dictionary) -> void:
+	var sticks: Dictionary[int, String] = {}
+	for device in _of_kind(pads, true):
+		sticks[device] = pads[device]
+	var defaults := {}
+	for action: StringName in GAMEPAD:
+		defaults[String(action)] = _slot(GAMEPAD[action])
+	StickNumbers.follow(sticks, _of_kind(pads, false), defaults)
 	ControllerBindings.apply_cleared()
 	var saved := ControllerBindings.cleared()
 	if PlayerConfig.has_section(AppSettings.INPUT_SECTION):
@@ -54,17 +64,14 @@ static func apply_for(pads: Dictionary) -> void:
 ## no other's default. With no pad at all, a gamepad's set for any device: that is what
 ## the options show then.
 static func apply(pads: Dictionary, saved: Array[StringName]) -> void:
-	var sticks: Array[int] = []
-	var gamepads: Array[int] = []
-	for device: int in pads:
-		var is_stick := ControllerLayouts.layout_for_joy_name(pads[device]) == ControllerLayouts.STICK
-		(sticks if is_stick else gamepads).append(device)
+	var sticks := _of_kind(pads, true)
+	var gamepads := _of_kind(pads, false)
 	if pads.is_empty():
 		gamepads.append(-1)
 	for action: StringName in GAMEPAD:
 		var slot := _slot(GAMEPAD[action])
 		if action in saved:
-			if not pads.is_empty() and _take_default(action, slot, sticks):
+			if not pads.is_empty() and not gamepads.is_empty() and _take_default(action, slot, sticks):
 				_give(action, slot, gamepads)
 			continue
 		InputMap.action_erase_events(action)
@@ -73,6 +80,15 @@ static func apply(pads: Dictionary, saved: Array[StringName]) -> void:
 				InputMap.action_add_event(action, copy)
 		if not _is_taken(slot, saved, sticks):
 			_give(action, slot, gamepads)
+
+
+## The flight sticks among [param pads], or the gamepads.
+static func _of_kind(pads: Dictionary, stick: bool) -> Array[int]:
+	var devices: Array[int] = []
+	for device: int in pads:
+		if (ControllerLayouts.layout_for_joy_name(pads[device]) == ControllerLayouts.STICK) == stick:
+			devices.append(device)
+	return devices
 
 
 static func _give(action: StringName, slot: Dictionary, gamepads: Array[int]) -> void:
@@ -88,7 +104,7 @@ static func _give(action: StringName, slot: Dictionary, gamepads: Array[int]) ->
 static func _take_default(action: StringName, slot: Dictionary, sticks: Array[int]) -> bool:
 	var had := false
 	for event in InputMap.action_get_events(action):
-		if ControllerBindings.slot_matches(slot, event) and event.device != -1 and not event.device in sticks:
+		if ControllerBindings.slot_matches(slot, event) and event.device != -1 and not StickNumbers.is_sticks(event.device, sticks):
 			InputMap.action_erase_event(action, event)
 			had = true
 	return had
@@ -100,7 +116,7 @@ static func _is_taken(slot: Dictionary, saved: Array[StringName], sticks: Array[
 	return saved.any(func(action: StringName) -> bool:
 			return not action.begins_with("ui_") and InputMap.has_action(action) \
 					and InputMap.action_get_events(action).any(func(e: InputEvent) -> bool:
-							return ControllerBindings.slot_matches(slot, e) and not e.device in sticks))
+							return ControllerBindings.slot_matches(slot, e) and not StickNumbers.is_sticks(e.device, sticks)))
 
 
 ## The project's [param event] without the gamepads: one for any device becomes one for each
