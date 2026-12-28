@@ -307,6 +307,7 @@ func _make(type: Objective.Type, issuer_id: int, faction_id: int, params: Dictio
 
 
 func _add(o: Objective) -> Objective:
+	o.posted_tick = NetworkTime.tick
 	_objectives[o.id] = o
 	if o.is_contract():
 		_contracts[o.id] = o

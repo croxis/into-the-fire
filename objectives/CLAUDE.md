@@ -17,6 +17,8 @@ world's and is the only thing that changes them on the server.
   `params.players_only`, that NPCs never take and that never fills (`CommanderPatrol.keep_player_patrol_posted`).
   `claim` refuses it unless `by_player`, which only `WorldReplicator.claim_for_peer` passes. Code that looks for
   "the" patrol, or counts its open slots, must skip it (`Objective.is_for_players`).
+- **Players first** (#90): NPCs leave a new PATROL or HYPERSPACE_PATROL posting alone for 30 s while some player
+  could take it (`CrewOrders.claim_posted`). Other types are urgent and don't wait.
 - **Players patrol from home** (owner, 2026-12-27): of either kind of PATROL posting, a player is offered and may
   claim only those round their `wing_carrier_id` (none if 0: trading companies, undercover starts). Other types and
   NPCs are not held to it. Pass `by_player` to `open_for` too: a host's HUD reads the server's whole board.
