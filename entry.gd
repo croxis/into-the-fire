@@ -194,6 +194,27 @@ func _start_dedicated() -> void:
 	if not await _start_world(false):
 		Log.log(["No world to serve: the scenario is missing or invalid"], Log.MessageType.ERROR)
 		get_tree().quit(1)
+		return
+	if options.wants_discord_bot():
+		_start_discord_bot()
+
+
+## The Discord bot (boot/discord_admin.gd), when server.cfg or the flags give it a token file.
+func _start_discord_bot() -> void:
+	var token := DiscordAdmin.read_token(options.discord_token_file)
+	if token.is_empty():
+		Log.log(["Discord bot: no token in ", options.discord_token_file, ", so it is not started"],
+				Log.MessageType.WARNING)
+		return
+	var admin := DiscordAdmin.new()
+	admin.name = "DiscordAdmin"
+	add_child(admin)
+	admin.start(token, options.discord_guild, options.discord_admins, _discord_status)
+
+
+func _discord_status() -> String:
+	return DiscordAdmin.status_text($Galaxy.game_name, options.world,
+			multiplayer.get_peers().size(), get_tree().paused)
 
 
 func _start_test_server() -> void:
