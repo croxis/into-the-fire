@@ -18,6 +18,12 @@ extends RefCounted
 
 ## How far away an objective may be before distance counts fully against it.
 const FAR_KM := 50.0
+## How long NPCs leave a new mission to the players (owner's playtest, 2026-12-27;
+## #90): they took every patrol about a second after it was posted.
+const PLAYERS_FIRST_SECONDS := 30.0
+## The missions that wait: routine ones. Intercepts, escorts, reinforcements,
+## raids and their scouts are urgent and are taken at once.
+const PLAYERS_FIRST_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL]
 
 
 ## Whether [param character] has behaviour for [param objective].
@@ -149,13 +155,42 @@ static func claim_assigned(character: Character, galaxy: Galaxy) -> bool:
 
 
 ## Claims the best scored of the open postings [param character] can carry out
-## for its faction. True when it did.
+## for its faction, but for those still left to the players. True when it did.
 static func claim_posted(character: Character, galaxy: Galaxy) -> bool:
 	if character.faction == null:
 		return false
-	var best := _best_of(character, galaxy.state.objectives.open_for(character.faction, galaxy.factions,
-			character.wing_carrier_id), galaxy)
+	var options := galaxy.state.objectives.open_for(character.faction, galaxy.factions,
+			character.wing_carrier_id).filter(
+			func(o: Objective) -> bool: return not _left_to_players(o, galaxy))
+	var best := _best_of(character, options, galaxy)
 	return best != null and _claim(character, best, galaxy) != null
+
+
+## Whether NPCs still leave [param objective] to the players: a routine mission,
+## new, that some player could take now. With none who could, waiting would only
+## leave it undone.
+static func _left_to_players(objective: Objective, galaxy: Galaxy) -> bool:
+	if not objective.type in PLAYERS_FIRST_TYPES \
+			or NetworkTime.tick - objective.posted_tick >= PLAYERS_FIRST_SECONDS * NetworkTime.tickrate:
+		return false
+	return galaxy.zones.characters().any(
+			func(c: Character) -> bool: return _player_could_take(c, objective, galaxy))
+
+
+## Whether [param character] is a player who would be let take [param objective]
+## now: at their machine, holding nothing else, and passing what
+## WorldReplicator.claim_for_peer and the board check.
+static func _player_could_take(character: Character, objective: Objective, galaxy: Galaxy) -> bool:
+	if not character.is_player() or not character.player_connected or character.is_queued_for_deletion() \
+			or character.faction == null:
+		return false
+	var board := galaxy.state.objectives
+	if not board.claimed_by(character.pilot_id).is_empty():
+		return false
+	if objective.type == Objective.Type.PATROL and galaxy.patrol_shifts.must_dock(character):
+		return false
+	return objective in board.open_for(character.faction, galaxy.factions, character.wing_carrier_id,
+			null, true)
 
 
 ## The best scored of [param options] for [param character], or null when it

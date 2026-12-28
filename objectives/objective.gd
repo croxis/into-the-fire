@@ -99,6 +99,10 @@ var claims: Array[int] = []
 ## (its content ID) and "station_id" (where to).
 var params := {}
 var state := State.OPEN
+## Server: the tick it was put on the board (NPCs leave a new posting to players
+## for a while, CrewOrders.claim_posted). Not sent or saved: a world just loaded
+## has nobody in it to wait for.
+var posted_tick := 0
 ## The server tick it expires at; 0 for never.
 var expires_tick := 0
 ## Credits it pays: a goods contract for each unit delivered, anything else in
