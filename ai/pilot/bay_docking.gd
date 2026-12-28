@@ -1,6 +1,6 @@
 class_name BayDocking
 extends Manoeuvre
-## Into a carrier's bay (AiPilot.dock): to its approach point, stop there, then slowly
+## Into a carrier's bay (AiPilot.dock): to its approach point, steady there, then
 ## in along the centre line. DockingPolicy takes the ship in once it is inside and slow.
 ## This only flies the stage it is in: the docking tree's tasks (ai/trees/dock.tres:
 ## FlyToBay, StopAtBay, DockIn) say when the next one starts.
@@ -8,9 +8,16 @@ extends Manoeuvre
 enum Stage { APPROACH, STOP, IN }
 
 ## The last leg in is flown no faster than this relative to the carrier (m/s;
-## DockingPolicy allows 30).
-const SPEED := 15.0
-## At the approach point it stops, and goes in once this slow (m/s).
+## DockingPolicy allows 30), slowing to LAST_SPEED for the bay itself: Babylon 5's is
+## 2.8 m deep.
+const SPEED := 25.0
+const LAST_SPEED := 5.0
+## The same for a ship whose side jets push it less than STRONG_JETS (m/s²): faster, a cargo
+## shuttle or a Raider fighter wasn't on the centre line in time, and jammed at a trade station's bay.
+const CAREFUL_SPEED := 15.0
+const STRONG_JETS := 2.0
+## At the approach point it goes in once its velocity is this near the one it goes in with
+## (m/s): slow and close to the centre line, not at a full stop (#94).
 const LINED_UP := 5.0
 ## On the way in, how many times steeper than straight for the bay it closes on the
 ## centre line: on it well before the bay's edge (a trade station's bay leaves a cargo
@@ -49,9 +56,19 @@ func is_at_approach(ship: Ship) -> bool:
 	return ship.global_position.distance_to(_carrier.refresh() * _approach) < AiPilot.HOLD_RADIUS
 
 
-## Whether [param ship] is slow enough to go in from where it stopped.
+## Whether [param ship] can go in from where it is: about stopped, or going no faster than it
+## would on the way in and hardly across that. One already closing on the centre line needn't
+## stop first.
 func is_lined_up(ship: Ship) -> bool:
-	return (ship.linear_velocity - _carrier.velocity(ship)).length() <= LINED_UP
+	var to_bay := _carrier.refresh() * _bay - ship.global_position
+	var moving := ship.linear_velocity - _carrier.velocity(ship)
+	if moving.length() <= LINED_UP:
+		return true
+	var inward := _way_in()
+	var along := moving.dot(inward)
+	var speed := _speed_in(ship, to_bay)
+	return along > -LINED_UP and along < speed + LINED_UP \
+			and (moving - inward * along - _sideways(to_bay, inward, speed)).length() <= LINED_UP
 
 
 func steer(ship: Ship) -> Array[Vector3]:
@@ -91,10 +108,8 @@ func _go_in(ship: Ship, to_bay: Vector3) -> Array[Vector3]:
 	var a := Steering.accelerations(ship)
 	var inward := _way_in()
 	var along := to_bay.dot(inward)
-	var to_line := to_bay - inward * along
-	var speed := minf(SPEED, to_bay.length() * Steering.APPROACH_RATE)
-	var sideways := (to_line * LINE_GAIN * speed / maxf(absf(along), 1.0)).limit_length(speed)
-	var wanted := inward * speed * signf(along) + sideways + _carrier.velocity(ship)
+	var speed := _speed_in(ship, to_bay)
+	var wanted := inward * speed * signf(along) + _sideways(to_bay, inward, speed) + _carrier.velocity(ship)
 	var change := wanted - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	# Nose the way in, its jets correct the rest. Without side jets it has to turn its main
@@ -104,6 +119,20 @@ func _go_in(ship: Ship, to_bay: Vector3) -> Array[Vector3]:
 		aim = change
 	return [Steering.throttle_toward(to_local * change, a, Steering.HOLD_RESPONSE),
 			Steering.turn_toward(ship, to_local, Vector3.ZERO, aim)]
+
+
+## How fast [param ship] goes in, [param to_bay] away.
+func _speed_in(ship: Ship, to_bay: Vector3) -> float:
+	var a := Steering.accelerations(ship)
+	var distance := to_bay.length()
+	var most := SPEED if minf(a.lateral, a.vertical) >= STRONG_JETS else CAREFUL_SPEED
+	return minf(clampf(distance * Steering.APPROACH_RATE, LAST_SPEED, most), distance)
+
+
+## Its velocity across the way in ([param inward]), onto the centre line, going in at [param speed].
+func _sideways(to_bay: Vector3, inward: Vector3, speed: float) -> Vector3:
+	var along := to_bay.dot(inward)
+	return ((to_bay - inward * along) * LINE_GAIN * speed / maxf(absf(along), 1.0)).limit_length(speed)
 
 
 ## The direction from the approach point to the bay, system space.

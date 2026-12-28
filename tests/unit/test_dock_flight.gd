@@ -27,10 +27,44 @@ func test_a_cargo_shuttle_docks_with_weak_side_jets() -> void:
 	await _all_dock(&"b5:ea_shuttle_cargo")
 
 
+## #94: it stopped dead at the approach point, then flew in at half the speed allowed: 47 to 50 s.
+func test_a_starfury_docks_without_dawdling() -> void:
+	await _all_dock(&"b5:aurora_starfury", 60 * 42)
+
+
+func test_a_ship_closing_on_the_centre_line_goes_in_without_stopping() -> void:
+	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
+	add_child_autofree(galaxy)
+	var system: System = preload("res://systems/system_template.tscn").instantiate()
+	system.name = "Here"
+	galaxy.zones.add_system(system)
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	station.ship_id = galaxy.ids.next_ship()
+	system.add_station(station)
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	system.add_ship(ship)
+	var way := BayApproach.to(station, station.global_position)
+	var inward := (way[1] - way[0]).normalized()
+	var aside := inward.cross(Vector3.UP).normalized()
+	var docking := BayDocking.new(station, way, HullDetour.new())
+	ship.place(Transform3D(Basis(), way[0] + aside * 40.0))
+	ship.linear_velocity = -aside * 7.0
+	assert_true(docking.is_lined_up(ship), "toward the line")
+	ship.linear_velocity = -aside * 7.0 + inward * 15.0
+	assert_true(docking.is_lined_up(ship), "and on its way in")
+	ship.linear_velocity = aside * 7.0
+	assert_false(docking.is_lined_up(ship), "away from it")
+	ship.linear_velocity = inward * 60.0
+	assert_false(docking.is_lined_up(ship), "too fast to go in")
+	ship.linear_velocity = Vector3.ZERO
+	assert_true(docking.is_lined_up(ship), "at rest beside it")
+
+
 ## STARTS ships of [param craft], each at its own trade station, cleared where they
 ## waited (AiPilot.hold_off): spread round the approach point, facing anywhere and
-## drifting a little. All must be aboard in MAX_TICKS.
-func _all_dock(craft: StringName) -> void:
+## drifting a little. All must be aboard in [param max_ticks].
+func _all_dock(craft: StringName, max_ticks := MAX_TICKS) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1  # The same starts every run.
 	var galaxy: Galaxy = preload("res://Galaxy.tscn").instantiate()
@@ -68,7 +102,7 @@ func _all_dock(craft: StringName) -> void:
 	var flying := func(f: Dictionary) -> bool:
 		return is_instance_valid(f.ship) and not f.ship.is_queued_for_deletion()
 	var tick := 0
-	while tick < MAX_TICKS and flights.any(flying):
+	while tick < max_ticks and flights.any(flying):
 		NetworkTime._tick = tick
 		await Ticks.run(20, tick, 10)
 		tick += 20
