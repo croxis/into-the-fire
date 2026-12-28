@@ -728,6 +728,100 @@ func test_each_state_says_how_far_ahead_our_predicted_ship_runs() -> void:
 	assert_eq(clock.target, 7.0, "eased toward (PredictionClock)")
 
 
+## A predicted Starfury moving at [param velocity], about to run tick 1000, its clock settled:
+## the server applies our input [param k] ticks after we send it.
+func _settled_starfury(velocity: Vector3, k := 4) -> Ship:
+	var ship := _predicted_starfury_in_a_zone()
+	var clock := PredictionClock.new()
+	clock.tick_for(900)
+	clock.observe(k)
+	clock.tick_for(999)
+	ship.reconciler.prediction_clock_override = clock
+	ship.reconciler.settling = false
+	ship.place(_coasting_at(velocity, 1000 + k).transform)
+	ship.linear_velocity = velocity
+	return ship
+
+
+func test_inputs_held_up_do_not_move_our_ship() -> void:
+	# Issue 100: the link stops for 0.4 s. The server gets none of our inputs, holds the last
+	# one and ticks on, so its states move 46 m a tick (Babylon 5's 2,765 m/s) while the input
+	# they include stays the same. Read as extra distance, that put our ship 20 ticks (920 m)
+	# ahead of Babylon 5, and back again once the server had skipped the backlog.
+	var velocity := Vector3(0, 0, -2765)
+	var k := 4
+	var ship := _settled_starfury(velocity, k)
+	var clock := ship.reconciler.prediction_clock_override
+	var largest := 0.0
+	var furthest := 0.0
+	for tick in range(1000, 1060):
+		await Ticks.run(1, tick)
+		var state_tick := tick + k - 2  # The server tick its newest state is from.
+		var held := state_tick > 1014 and state_tick <= 1034
+		var applied_at := 1013 if held else state_tick - 1
+		clock.observe(k)  # As receive() does.
+		ship.reconciler.reconcile(_coasting_at(velocity, state_tick), applied_at - k, tick, false,
+				applied_at, state_tick)
+		largest = maxf(largest, ship.reconciler.smoother.last_correction)
+		furthest = maxf(furthest, ship.global_position.distance_to(
+				_coasting_at(velocity, tick + 1 + k).transform.origin))
+	assert_lt(largest, 1.0, "nothing to correct")
+	assert_lt(furthest, 1.0, "always where the server has it at the tick Babylon 5 is drawn at")
+
+
+func test_a_server_catching_up_does_not_move_our_ship() -> void:
+	# The other way round: the server's process stalled. Our inputs piled up there meanwhile, so
+	# as it catches up it applies them at ticks well before the usual ones.
+	var velocity := Vector3(0, 0, -2765)
+	var ship := _settled_starfury(velocity)
+	await Ticks.run(1, 1000)
+	ship.reconciler.reconcile(_coasting_at(velocity, 980), 996, 1000, false, 979, 980)
+	assert_lt(ship.reconciler.smoother.last_correction, 1.0)
+
+
+func test_the_clock_follows_the_server_where_nothing_rides_rails() -> void:
+	# In hyperspace no station asks the clock each tick, and only being asked moves it: the
+	# replay must ask, or a k that changes later leaves our ship off the server's for good.
+	var velocity := Vector3(0, 0, -2000)
+	var ship := _settled_starfury(velocity, 7)
+	var clock := ship.reconciler.prediction_clock_override
+	var k := 3
+	for tick in range(1000, 1060):
+		await Ticks.run(1, tick)
+		clock.observe(k)
+		ship.reconciler.reconcile(_coasting_at(velocity, tick - 1 + k), tick - 2, tick, false,
+				tick - 2 + k, tick - 1 + k)
+	assert_almost_eq(clock.offset(), float(k), 0.001)
+	assert_almost_eq(ship.global_position, _coasting_at(velocity, 1060 + k).transform.origin, Vector3.ONE)
+
+
+func test_a_turning_ship_keeps_its_heading_while_inputs_are_held_up() -> void:
+	# The held ticks turned the server's ship too.
+	var ship := _settled_starfury(Vector3.ZERO)
+	var helm := (ship.get_node("Consoles/Cockpit") as Console).get_capability(HelmCapability) as HelmCapability
+	helm.autospin = false
+	await Ticks.run(1, 1000)
+	var server := _state_at(Vector3.ZERO)
+	server.angular_velocity = Vector3(0, 1, 0)
+	server.transform.basis = Basis(Vector3.UP, 20 * Ticks.DT)  # 20 held ticks after input 1000.
+	ship.reconciler.reconcile(server, 1000, 1000, false, 1004, 1025)
+	assert_almost_eq(ship.global_basis.z, Vector3(0, 0, 1), Vector3.ONE * 0.01)
+
+
+func test_a_ship_still_held_at_launch_counts_from_the_states_own_tick() -> void:
+	# Settling (hold_tick) moves the latest state on from the tick it is from, not from the
+	# tick our last input was applied at, or held inputs would push it ahead too.
+	var velocity := Vector3(0, 0, -2765)
+	var ship := _predicted_starfury_in_a_zone()
+	var clock := PredictionClock.new()
+	ship.reconciler.prediction_clock_override = clock
+	await Ticks.run(10)
+	clock.observe(6)
+	ship.reconciler.reconcile(_coasting_at(velocity, 14), 2, 9, false, 8, 14)  # Five ticks held.
+	await Ticks.run(1, 10)
+	assert_almost_eq(ship.global_position.z, velocity.z * Ticks.DT * (clock.tick_for(10) + 1.0), 0.01)
+
+
 func test_thrust_is_recorded_while_frozen() -> void:
 	# So the replay after release includes what the pilot did as the arm let
 	# go, which the server applied as soon as its ship was free.

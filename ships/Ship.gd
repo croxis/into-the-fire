@@ -388,7 +388,7 @@ func _receive_snapshot(tick: int, server_transform: Transform3D, server_velocity
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Vector3,
 		server_spin: Vector3, frozen := false, queued := -1, cushion := 0,
-		turrets := PackedByteArray(), applied_at := -1) -> void:
+		turrets := PackedByteArray(), applied_at := -1, state_tick := -1) -> void:
 	# The pilot gets no snapshots of their own ship, so its turrets come here.
 	if not turrets.is_empty():
 		guns.show_turret_angles(Guns.decode_turret_angles(turrets))
@@ -398,7 +398,7 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 	server.transform = server_transform
 	server.linear_velocity = server_velocity
 	server.angular_velocity = server_spin
-	reconciler.receive(ack, server, frozen, queued, cushion, applied_at)
+	reconciler.receive(ack, server, frozen, queued, cushion, applied_at, state_tick)
 
 
 ## The pilot's client: how well the ship receives a beam (BeamSense). Not

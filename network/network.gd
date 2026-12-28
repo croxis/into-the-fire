@@ -7,7 +7,8 @@ const PROTOCOL := "ITF"
 ## path and its name (test_ship_rpcs.gd).
 ## 2: a ship's RPCs moved from the ship to its Guns, Comms and Crew nodes (#87).
 ## 4: SpawnService's spawn points carry a note, and it has a refusal (#89).
-const SUPPORTED_PROTOCOL_VERSION : int = 4
+## 5: a pilot's ship state carries the server tick it is from (#100).
+const SUPPORTED_PROTOCOL_VERSION : int = 5
 
 
 # Stolen from Bomb demo
@@ -36,6 +37,8 @@ var _joining_port := 0
 var _joining_pin: X509Certificate
 ## Logs this machine's traffic every 5 s, once hosting or joined.
 var _traffic := TrafficReport.new()
+## Server: logs when its ticks stop for a moment, while anyone is connected.
+var _stalls := TickStalls.new()
 
 signal connection_succeeded()
 ## Client: the server went (it closed, or the link was lost). This machine is
@@ -55,6 +58,19 @@ signal auth_failed(peer, reason)
 func _exit_tree() -> void:
 	if peer and multiplayer.multiplayer_peer == peer:
 		multiplayer.multiplayer_peer = null  # Offline: the spawners send nothing more.
+
+
+func _ready() -> void:
+	NetworkTime.before_tick_loop.connect(_watch_ticks)
+
+
+func _watch_ticks() -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() or multiplayer.get_peers().is_empty():
+		_stalls.reset()
+		return
+	var line := _stalls.tick_loop(Time.get_ticks_usec())
+	if line:
+		Log.log([line], Log.MessageType.WARNING)
 
 
 func _process(delta: float) -> void:
@@ -107,6 +123,8 @@ func start_server(new_game_name, s_password:="", port: int=DEFAULT_PORT) -> bool
 func _player_disconnected(client_id):
 	Log.log(["Client %d disconnected!" % [client_id]], Log.MessageType.INFO)
 	players.player_disconnect(client_id)
+	if Array(multiplayer.get_peers()).all(func(id: int) -> bool: return id == client_id):
+		_stalls.reset()  # Nobody left: the world may pause at once (EmptyPause), not a stall.
 
 
 ## Server: the multiplayer settings a server runs with, set before its peer.

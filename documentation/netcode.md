@@ -96,7 +96,8 @@ rounded to float32 when made (`make_record`), so the client flies exactly what t
 
 Packets arrive in clumps, so the server keeps a small **cushion** of inputs before using them (2 to
 8 ticks, growing when it runs dry and shrinking after a steady spell). Two things can go wrong, and
-each costs a correction of one tick of motion (speed x 1/60 s, about 40 m at 2.5 km/s):
+each makes your client's guess a tick wrong. What is corrected is what you steered differently in that
+tick, and a few metres while the client's clock follows, not the ship's whole motion (see below):
 
 - **A hold**: the queue ran dry, so the server repeated your last input for a tick you never flew.
 - **A skip**: a backlog built up, so the server dropped your oldest input.
@@ -114,6 +115,11 @@ sends your ship's state and the last input it applied (`ShipReconciler.send_stat
 back to that state and replays its own input since (`ShipReconciler.reconcile`): if the result
 differs from where it had you, that is a **correction**. Flight assist is worked out again during
 the replay from the replayed speed and spin, as the server did.
+
+The state also says which server tick it is from. Usually that follows from the input it includes, but not
+while something stalls: with your inputs held up, the server repeats the last one and moves on. Your client
+first moves the state, at its own speed and spin, to the tick that input normally ends at
+(`ShipReconciler._coasted`), so both ships are compared at the same moment.
 
 A position correction is eased in over about 100 ms (`CorrectionSmoother`). Rotation and velocity
 snap, since thrust follows the way the ship points.
@@ -248,6 +254,7 @@ What the logs tell you:
 | Log line | Where | Healthy |
 | --- | --- | --- |
 | `Input from X: H held, S skipped, Q queued, cushion C` | server, every 5 s | 0 held and 0 skipped once flying; queued near the cushion + 1 |
+| `The server fell behind: no ticks for M ms` | server, at most every 5 s, only with players connected | Absent. At a ping spike: with it the server stalled, without it the network or the client did |
 | `Prediction for X: N corrections, largest D m` | client, every 5 s, only when there were some | One at launch (the arm's release), then rare and small |
 | `Drawing X: N ticks behind the newest snapshot, M of F frames past it` | client, every 5 s | About 5 behind (6, less the time since the last arrival); few frames past it |
 | `Interest: peer X now knows N ships (+ more, leaving, gone)` | server, on change | Matches what that player's side can see |
@@ -279,6 +286,9 @@ Each of these cost a debugging session; the code and its tests now guard against
   appeared at the origin and snapped 5.8 km.
 - **A server that falls behind runs several ticks in one frame,** with what arrived meanwhile already
   queued. Checked in the first of them, that looked like a backlog.
+- **Beside Babylon 5 everything moves 46 m a tick, so a mistake in time looks like a jump in space.** In a
+  0.4 s stall the server flew on without new input; the client took those 20 ticks as 0.9 km of extra
+  flight, then took them back. On the server the ship had never left its place beside the station.
 - **Loading a scene on a worker thread while the main thread loads it, or its scripts, deadlocked or
   failed to parse.** `Content` and the loading screen load on the main thread.
 - **Jolt builds a concave hull shape the first time a body uses it** (Babylon 5's: 277 ms). `Content`

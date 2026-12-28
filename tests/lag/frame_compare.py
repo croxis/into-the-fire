@@ -13,7 +13,8 @@ line from its origin, so its offset at `at` is computed exactly.
 
 Prints, per client and per ship (and for shots), how many frames were compared
 and the error's median, 95th percentile and maximum in metres, split by distance
-from B5 (inside its 300 km frame or not), and the frames around a change of the
+from B5 (inside its 300 km frame or not), the client's own predicted ship (against
+the server's at `shown`, the tick it stands for; its worst second by second), and the frames around a change of the
 drawn body (FrameShift's 1 s blend). Each error is measured from the body the
 client drew it with: B5, or one FrameShift holds still (zone frame).
 """
@@ -111,6 +112,7 @@ def compare(server, client_path):
     last_body = {}
     changes = defaultdict(list)  # ship id -> at of each change of drawn body
     rows = []
+    own_errors = {}  # name -> [(shown, error)]
     for p in lines(client_path):
         if p[0] != "C":
             continue
@@ -123,6 +125,10 @@ def compare(server, client_path):
                 changes[sid].append(at)
             last_body[sid] = body
             rows.append((sid, at, shown, body, drawn))
+        elif kind == "OWN":
+            truth = lerp_series(ships.get(int(p[4]), {}), shown)
+            if truth is not None:
+                own_errors.setdefault(p[5], []).append((shown, length(sub(vec(p[6:9]), truth))))
         elif kind == "SHOT":
             key = (int(p[4]), int(p[5]), int(p[6]))
             if key not in shots:
@@ -151,6 +157,13 @@ def compare(server, client_path):
     own = sorted(names[i] for i in ships if names[i] not in by_ship)
     print("  Not drawn from snapshots here (its own ship, or never seen): %s" % ", ".join(own))
     print("  B5 node vs Ephemeris at rails_tick: %s" % stats(body_errors))
+    for name, errors in sorted(own_errors.items()):
+        print("  Own ship %s, relative to B5: %s" % (name, stats([e for _, e in errors])))
+        seconds = defaultdict(float)
+        for shown, e in errors:
+            seconds[int(shown // 60)] = max(seconds[int(shown // 60)], e)
+        bad = ["%d: %.0f m" % (s * 60, e) for s, e in sorted(seconds.items()) if e > 20.0]
+        print("    Over 20 m, by server tick (worst in that second): %s" % (", ".join(bad) or "never"))
     for name, buckets in sorted(by_ship.items()):
         far = buckets.pop("max distance from B5 (km)", [])
         print("  Ship %s (up to %.1f km from B5):" % (name, max(far) if far else 0.0))

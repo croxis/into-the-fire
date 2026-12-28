@@ -63,11 +63,12 @@ func send_state() -> bool:
 		return false
 	# With how many of their inputs are queued, and the cushion: their client
 	# steers how far ahead it runs from that (time dilation, InputLead). And the
-	# server tick the acked input was applied at (PredictionClock).
+	# server tick the acked input was applied at (PredictionClock), and the one this
+	# state is from, which runs on without the ack while inputs are held up.
 	_ship._receive_state.rpc_id(pilot.multiplayer_id, pilot.input_channel.last_applied_tick,
 			_ship.global_transform, _ship.linear_velocity, _ship.angular_velocity, _ship.freeze,
 			pilot.input_channel.queued(), pilot.input_channel.cushion, _ship.guns.encode_turret_angles(),
-			pilot.input_channel.last_applied_at)
+			pilot.input_channel.last_applied_at, NetworkTime.tick)
 	return true
 
 
@@ -85,16 +86,17 @@ func can_send_to(pilot: Character, peers: PackedInt32Array) -> bool:
 ## The pilot's client: what Ship._receive_state brought. The server had
 ## [param queued] of our inputs waiting (-1: not sent), with a cushion of
 ## [param cushion], and applied input [param ack] at its tick
-## [param applied_at] (-1: not sent).
+## [param applied_at] (-1: not sent). The state is from server tick
+## [param state_tick] (-1: not sent).
 func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queued: int,
-		cushion: int, applied_at := -1) -> void:
+		cushion: int, applied_at := -1, state_tick := -1) -> void:
 	if queued >= 0:
 		_steer_lead(queued, cushion)
 	if applied_at >= 0 and ack >= 0:
 		var clock := _clock()
 		if clock:
 			clock.observe(applied_at - ack)
-	reconcile(server, ack, NetworkTime.tick - 1, frozen, applied_at)
+	reconcile(server, ack, NetworkTime.tick - 1, frozen, applied_at, state_tick)
 
 
 ## The pilot's client: start again from [param server] (the server's state
@@ -115,10 +117,21 @@ func receive(ack: int, server: FlightIntegrator.FlightState, frozen: bool, queue
 ## it keeps beside B5; once the clock has settled, the replay starts where it
 ## already is. Meanwhile the pilot's input shows after a round trip, as on a
 ## launch arm (about 1 s at 50 ms; inside the launch's 2 s).
+##
+## [param state_tick] is the server tick the state is from (-1: not known), which
+## the ack alone doesn't say: while our inputs are held up (the link or a machine
+## stalls) the server holds the last one and ticks on, and after its own stall it
+## uses a pile of them early. The replay starts from the state moved, coasting, to
+## the server tick our clock says input [param ack] ends at, the one rails are drawn
+## by. Left where it was, each held tick counted as a tick further on: beside
+## Babylon 5 (46 m a tick) a 0.4 s stall threw the ship 1.1 km ahead of it, then
+## back (issue 100).
 func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
-		frozen := false, applied_at := -1) -> void:
+		frozen := false, applied_at := -1, state_tick := -1) -> void:
 	var ship := _ship
-	var riding := ride_overrides(server, ack, last_tick, frozen, applied_at)
+	if state_tick < 0 and applied_at >= 0:
+		state_tick = applied_at + 1  # After the step of the tick it applied our input at.
+	var riding := ride_overrides(server, ack, last_tick, frozen, state_tick - 1 if state_tick >= 0 else -1)
 	if riding.size() == 1:
 		prediction.confirm(ack)
 		_held = null
@@ -128,8 +141,9 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		ack = riding[1]
 		frozen = false
 		# Our ride placed it from the tick, as the server's: nothing to hold
-		# for, and the server's applied_at isn't this state's tick.
+		# for, and the server's ticks aren't this state's.
 		settling = false
+		state_tick = -1
 	if frozen:
 		if not prediction.confirm(ack):
 			return  # Older than a state already used.
@@ -147,7 +161,7 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		smoother.reset()
 		_held = server
 		_held_from_spawn = false
-		_held_tick = applied_at + 1  # After the step of the tick it applied our input at.
+		_held_tick = state_tick
 		_held_placed = true
 		if _settle_started < 0:
 			_settle_started = last_tick
@@ -158,6 +172,11 @@ func reconcile(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
 		ship.freeze = false  # Released by the arm.
 	if ship.flight == null:
 		ship.flight = FlightIntegrator.from_body(PhysicsServer3D.body_get_direct_state(ship.get_rid()))
+	var clock := _clock()
+	if clock and state_tick >= 0:
+		# Asking eases it: in a system without rails nothing else does.
+		var ahead := clock.tick_for(last_tick) - last_tick
+		server = _coasted(server, ack + 1 + ahead - state_tick)
 	var now := prediction.reconcile(server, ack, last_tick, ship.flight, NetworkTime.ticktime,
 			ship.replay_thrust, ship.forces.total, _entry_crossing)
 	if now == null:
@@ -224,12 +243,19 @@ func hold_tick(tick: int) -> void:
 	var clock := _clock()
 	if clock == null:
 		return
-	var dt := (clock.tick_for(tick) + 1.0 - _held_tick) * NetworkTime.ticktime
-	var spin := _held.angular_velocity
-	var basis := _held.transform.basis
+	_ship.place(_coasted(_held, clock.tick_for(tick) + 1.0 - _held_tick).transform)
+
+
+## [param state] moved on by [param ticks] (back when negative), keeping its speed
+## and spin.
+static func _coasted(state: FlightIntegrator.FlightState, ticks: float) -> FlightIntegrator.FlightState:
+	var s := state.duplicate()
+	var dt := ticks * NetworkTime.ticktime
+	var spin := s.angular_velocity
 	if spin.length_squared() > 0.0:
-		basis = Basis(spin.normalized(), spin.length() * dt) * basis
-	_ship.place(Transform3D(basis.orthonormalized(), _held.transform.origin + _held.linear_velocity * dt))
+		s.transform.basis = (Basis(spin.normalized(), spin.length() * dt) * s.transform.basis).orthonormalized()
+	s.transform.origin += s.linear_velocity * dt
+	return s
 
 
 ## A client: [param state] is where this ship's spawn put it, at server tick
@@ -265,7 +291,7 @@ func _entry_crossing(before: FlightIntegrator.FlightState, after: FlightIntegrat
 
 
 ## The pilot's client, for a server state [param server] after input
-## [param ack] (at its tick [param applied_at], -1: unknown) while we have run
+## [param ack] (from the server's tick [param served], -1: unknown) while we have run
 ## to [param last_tick]: what the ship's ride out
 ## of an exit vortex (Ship.rides.exit) changes. The ride is a function of the tick,
 ## so we follow it ourselves and the server's (frozen, older) states on it
@@ -282,9 +308,10 @@ func _entry_crossing(before: FlightIntegrator.FlightState, after: FlightIntegrat
 ## a state [param frozen] false from ENTRY_SLACK_TICKS after its start shows
 ## the server's ship still flying: then the ride is dropped and it is [].
 func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: int,
-		frozen := false, applied_at := -1) -> Array:
-	# The server's tick of that state: as it said, or as our clock has it.
-	var served := applied_at if applied_at >= 0 else _ship.rides.tick_here(ack)
+		frozen := false, served := -1) -> Array:
+	var told := served >= 0
+	if not told:
+		served = _ship.rides.tick_here(ack)  # As our clock has it.
 	var entry := _ship.rides.entry
 	if entry:
 		if _ship.rides.entry_confirmed or frozen or served < entry.start_tick + ENTRY_SLACK_TICKS:
@@ -300,7 +327,7 @@ func ride_overrides(server: FlightIntegrator.FlightState, ack: int, last_tick: i
 	# (lag run 2026-12-08: 41 m), hence the server's own tick. Without it, a
 	# frozen state is taken as from the ride. With it, a frozen state after the
 	# end is a new hold (a launch arm), the server's.
-	if served + 1 > ride.end_tick and (applied_at >= 0 or not frozen):
+	if served + 1 > ride.end_tick and (told or not frozen):
 		return []
 	var shift := _ship.rides.tick_here(last_tick) - last_tick
 	if last_tick + shift + 1 < ride.end_tick:

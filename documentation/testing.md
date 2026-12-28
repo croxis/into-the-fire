@@ -441,6 +441,21 @@ hosting itself, skipping our login), and only in the editor.
 The proxy can also go in front of a game you play in a window: run it, start `--server` (or
 `--testserver`) as usual, and join with `--testplayer --port=2259`.
 
+### When something stalls (stall run)
+
+`tests/lag/stall_run.sh KIND [STALL_SECONDS] [AT] [SECONDS] [TEST PLAYER FLAGS]` freezes the `server`
+process, the `client` process or the `link` (all traffic, held and then let through in a burst) for a
+moment while a test player flies beside Babylon 5, as when a host's frame hangs or Wi-Fi drops out:
+
+```bash
+GODOT=$GODOT tests/lag/stall_run.sh server 0.4
+```
+
+It prints the largest corrections and how far the player's own ship was from where the server had it,
+relative to Babylon 5, at the same tick. For a 0.4 s stall expect under 25 m, eased; it was 1.1 km
+(issue 100). Only a server stall logs "The server fell behind". Ports: `STALL_PORT` (default 2290) and
+the next; `STALL_LOGS` keeps the logs.
+
 ### Other ships beside Babylon 5 (frame run)
 
 A client draws other ships, and their shots, relative to the body they move with (`FrameShift`,

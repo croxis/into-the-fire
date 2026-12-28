@@ -15,6 +15,8 @@ extends Node
 ##                                                 client: another ship as drawn
 ##   C <at> <shown> SHOT <shooter> <fire_tick> <gun> <body> <dx> <dy> <dz>
 ##                                                 client: another ship's shot as drawn
+##   C <at> <shown> OWN <id> <name> <dx> <dy> <dz>
+##                                                 client: the ship it flies itself, at <shown>
 ##   C <at> <shown> B5 <error>                      client: body node vs Ephemeris
 ## <at> is the server tick the client draws other ships at (Galaxy.shown_tick),
 ## <shown> the one it shows bodies at (Galaxy.rails_tick).
@@ -88,6 +90,9 @@ func _client(system: System, b5: SpaceObject) -> void:
 		var error := body.distance_to(ephemeris.position_of(BODY, System.seconds_at(shown)))
 		print("FRAMELOG C %.3f %.3f B5 %.3f" % [at, shown, error])
 	for o in system.get_objects():
+		if o is Ship and o.is_predicted_here():
+			print("FRAMELOG C %.3f %.3f OWN %d %s %s" % [at, shown, o.ship_id, _n(o),
+					_v(o.global_position - body)])
 		if o is Ship and not o.on_rails() and o.snapshots.is_drawn_here() and o.visible:  # Not hidden (ShipSnapshots.draw).
 			print("FRAMELOG C %.3f %.3f SHIP %d %s %s %s" % [at, shown, o.ship_id, _n(o),
 					_b(o.snapshots.frame.body), _v(o.global_position - body)])
