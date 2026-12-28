@@ -16,10 +16,12 @@ extends Node
 ##   station patrolled round) pays from its operating fund, whole or not at
 ##   all: one that can't cover it pays nothing, and the pilot is told. An NPC's
 ##   shift costs the same, sunk: its wage, upkeep (owner).
-## - A new shift starts at once while the claim is kept. Dropping it, or
-##   docking (aboard a capital ship or station), ends the shift unpaid.
+## - An NPC's new shift starts at once while its claim is kept. A player's patrol is
+##   over: its claim is released, and they take no other until they have been aboard a
+##   capital ship or station (must_dock; owner, 2026-12-27).
+## - Dropping the claim, or docking, ends the shift unpaid; a drop needs no docking.
 ## - Not saved: a shift under way when the server stops is lost (5 minutes at
-##   most). Numbers are placeholders (owner: 25 cr a hit).
+##   most), and who must dock. Numbers are placeholders (owner: 25 cr a hit).
 ##
 ## A child of Galaxy (Galaxy.patrol_shifts); tests drive it with check(tick).
 
@@ -33,6 +35,7 @@ const CHECK_TICKS := 10
 
 var _galaxy: Galaxy
 var _shifts := {}  # Pilot ID -> Shift.
+var _to_dock := {}  # Pilot ID -> true: a player whose patrol is over and who hasn't docked since.
 var _last_check := -CHECK_TICKS
 
 
@@ -62,7 +65,14 @@ func _process(_delta: float) -> void:
 ## At [param tick]: starts, counts, pays and ends shifts.
 func check(tick: int) -> void:
 	var working := {}
-	var people := {}  # Pilot ID -> Character, found once a check, only if anyone patrols.
+	var over := {}  # Pilot ID -> the Objective: players whose patrol ends now.
+	var people := {}  # Pilot ID -> Character, found once a check, only if anyone patrols or must dock.
+	if not _to_dock.is_empty():
+		people = _characters()
+		for pilot_id: int in _to_dock.keys():
+			var c: Character = people.get(pilot_id)
+			if c and _is_aboard(c):
+				_to_dock.erase(pilot_id)
 	for o in _galaxy.state.objectives.all():
 		if o.type != Objective.Type.PATROL or o.is_closed() or o.claims.is_empty():
 			continue
@@ -75,7 +85,7 @@ func check(tick: int) -> void:
 		for pilot_id: int in o.claims:
 			var c: Character = people.get(pilot_id)
 			var ship := c.current_ship if c else null
-			if ship == null or ship.is_capital or ship.is_station or System.find_for(ship) != zone:
+			if ship == null or _is_aboard(c) or System.find_for(ship) != zone:
 				continue  # Not out (waiting to launch, docked, elsewhere): no shift.
 			working[pilot_id] = true
 			var s: Shift = _shifts.get(pilot_id)
@@ -84,10 +94,17 @@ func check(tick: int) -> void:
 				_shifts[pilot_id] = s
 			_count(s, ship, patrol)
 			if tick >= s.ends_tick:
-				_settle(c, ship, s, patrol.anchor)
+				var said := _settle(c, s, patrol.anchor)
+				if c.is_player():
+					over[pilot_id] = o
+					ship.comms.tell(said + ". Dock to take another patrol")
 				s.ends_tick = tick + SHIFT_SECONDS * NetworkTime.tickrate
 				s.hits = 0
 				s.unbroken = true
+	for pilot_id: int in over:
+		_shifts.erase(pilot_id)
+		_to_dock[pilot_id] = true
+		_galaxy.state.objectives.release((over[pilot_id] as Objective).id, pilot_id)
 	for pilot_id: int in _shifts.keys():
 		if not working.has(pilot_id):
 			_shifts.erase(pilot_id)  # Dropped, docked or gone: unpaid.
@@ -104,6 +121,16 @@ func status_of(c: Character) -> Dictionary:
 			"next": s.next, "hits": s.hits, "unbroken": s.unbroken, "ends_tick": s.ends_tick}
 
 
+## Whether [param c]'s last patrol is over and they must dock before they take another.
+func must_dock(c: Character) -> bool:
+	return c != null and _to_dock.has(c.pilot_id) and not _is_aboard(c)
+
+
+## Whether [param c] is aboard a capital ship or station: not out in a small craft.
+static func _is_aboard(c: Character) -> bool:
+	return c.current_ship != null and (c.current_ship.is_capital or c.current_ship.is_station)
+
+
 ## Every living character in the world, by pilot ID.
 func _characters() -> Dictionary:
 	var out := {}
@@ -116,6 +143,7 @@ func _characters() -> Dictionary:
 ## The world ended: its shifts go with it.
 func forget_world() -> void:
 	_shifts.clear()
+	_to_dock.clear()
 
 
 ## What [param hits] earn, unbroken or not.
@@ -161,21 +189,19 @@ func _count(s: Shift, ship: Ship, patrol: Dictionary) -> void:
 	s.point = route[s.next]
 
 
-func _settle(c: Character, ship: Ship, s: Shift, anchor: Ship) -> void:
+## Pays [param c] for [param s] from [param anchor]'s fund. What a player is told of it.
+func _settle(c: Character, s: Shift, anchor: Ship) -> String:
 	var pay := pay_for(s.hits, s.unbroken)
 	if pay <= 0:
-		return
+		return "Patrol over: no waypoints reached, no pay"
 	var ledger := _galaxy.state.economy.ledger
 	var fund := ledger.account(Account.Owner.STATION, anchor.ship_id, Account.FUND_OPERATING) \
 			if ledger.has_account(Account.Owner.STATION, anchor.ship_id, Account.FUND_OPERATING) else null
 	if fund == null or fund.balance < pay:
 		Log.log([anchor.name, " can't pay ", c.name, "'s patrol shift (", pay, " cr)"], Log.MessageType.WARNING)
-		if c.is_player():
-			ship.comms.tell("%s can't pay your patrol shift (%d cr)" % [anchor.name, pay])
-		return
+		return "Patrol over: %s can't pay you for it (%d cr)" % [anchor.name, pay]
 	if c.is_player():
 		ledger.transfer(fund, _galaxy.state.economy.wallet_of(c), pay, "patrol shift")
-		ship.comms.tell("Patrol shift: %d waypoints, %d cr from %s" % [
-				s.hits, pay, anchor.name])
 	else:
 		ledger.sink(fund, pay, "patrol wage")
+	return "Patrol over: %d waypoints, %d cr from %s" % [s.hits, pay, anchor.name]

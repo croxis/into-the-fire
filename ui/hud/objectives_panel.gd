@@ -47,12 +47,13 @@ func _process(delta: float) -> void:
 	if character == null:
 		_show_nothing()
 		return
-	refresh(_galaxy.state.objectives, character, _galaxy.factions)
+	refresh(_galaxy.state.objectives, character, _galaxy.factions, _galaxy.purse.must_dock)
 
 
 ## Shows [param character]'s objectives from [param board]: rebuilt only when
-## something it shows changed, so buttons stay put under the mouse.
-func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegistry) -> void:
+## something it shows changed, so buttons stay put under the mouse. With
+## [param must_dock] (PatrolShifts) a patrol says to dock instead of offering Accept.
+func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegistry, must_dock := false) -> void:
 	var mine := board.claimed_by(character.pilot_id)
 	var orders: Array[Objective] = board.assigned_to(character.pilot_id).filter(
 			func(o: Objective) -> bool: return not o in mine)
@@ -66,7 +67,7 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 		contracts = board.open_for(character.faction, registry, character.wing_carrier_id,
 				character.cover_faction()).filter(
 				func(o: Objective) -> bool: return o.is_contract())
-	var h := var_to_str([mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
+	var h := var_to_str([must_dock, mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			orders.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			open.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			contracts.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
@@ -81,11 +82,11 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 	if not orders.is_empty() and mine.is_empty():
 		_title("Orders")
 		for o in orders:
-			_row(o, "Accept", accept_requested)
+			_offer(o, must_dock)
 	if not open.is_empty():
 		_title("Open for your side")
 		for o in open:
-			_row(o, "Accept", accept_requested)
+			_offer(o, must_dock)
 	if not contracts.is_empty():
 		_title("Deliveries wanted")
 		for o in contracts:
@@ -103,6 +104,16 @@ func _title(text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	add_child(label)
+
+
+## [param o] with Accept; a patrol with what to do first instead, for a player who
+## [param must_dock].
+func _offer(o: Objective, must_dock: bool) -> void:
+	if not (must_dock and o.type == Objective.Type.PATROL):
+		_row(o, "Accept", accept_requested)
+		return
+	_text(o, self)
+	_title("Dock to take another patrol")
 
 
 func _row(o: Objective, action: String, requested: Signal) -> void:

@@ -4,9 +4,10 @@ extends GutTest
 ## within 1 km of it is a hit and moves the mark on. At the end of a shift the
 ## posting carrier's operating fund pays 25 cr a hit, half again for an
 ## unbroken run in order; no hits, no pay; a fund that can't cover it pays
-## nothing and the pilot is told. Shifts repeat while the claim is kept;
-## dropping it or docking ends one unpaid. An NPC's shift costs the fund the
-## same, sunk (its wage, upkeep).
+## nothing and the pilot is told. An NPC's shifts repeat while its claim is kept;
+## a player's patrol is over after one, and they must dock before they take another
+## (owner, 2026-12-27). Dropping it or docking ends one unpaid. An NPC's shift costs
+## the fund the same, sunk (its wage, upkeep).
 
 const SHIFT := PatrolShifts.SHIFT_SECONDS * 60  # Ticks, at 60 a second.
 const NEAR := Vector3(0, 0, -5000)  # Waypoint 0, from the carrier.
@@ -116,9 +117,6 @@ func test_an_unbroken_run_pays_half_again() -> void:
 	shifts.check(SHIFT)
 	assert_eq(_wallet(), 75, "2 hits x 25, x 1.5 for an unbroken run")
 	assert_eq(_fund(), 925)
-	var s := shifts.status_of(pilot)
-	assert_eq(s.hits, 0, "the next shift has begun")
-	assert_eq(s.ends_tick, SHIFT * 2)
 	assert_string_contains(fighter.comms.reply, "75")
 
 
@@ -158,6 +156,8 @@ func test_an_npcs_shift_is_sunk_from_the_fund() -> void:
 	shifts.check(0)
 	shifts.check(SHIFT)
 	assert_eq(_fund(), 975, "1 hit, its wage")
+	assert_eq(patrol.claims, [pilot.pilot_id] as Array[int], "it flies on")
+	assert_eq(shifts.status_of(pilot).ends_tick, SHIFT * 2, "the next shift has begun")
 	assert_eq(_wallet(), 0, "nothing to the NPC")
 
 
@@ -224,3 +224,74 @@ func test_no_hits_in_another_zone() -> void:
 	pilot = fighter.get_crew()[0]
 	shifts.check(10)
 	assert_eq(shifts.status_of(pilot), {}, "the patrol is round its anchor, in its zone")
+
+
+## The player's fighter docks: they are aboard the carrier, the same pilot.
+func _dock() -> void:
+	var data := pilot.serialize()
+	fighter.crew.remove_passenger(pilot)
+	pilot.free()
+	pilot = carrier.get_node("CrewMultiplayerSpawner").spawn(data)
+
+
+func test_a_players_patrol_is_over_after_its_shift_until_they_dock() -> void:
+	var me := multiplayer.get_unique_id()
+	_launch(NEAR)
+	shifts.check(0)
+	shifts.check(SHIFT)
+	assert_eq(patrol.claims, [] as Array[int], "over")
+	assert_eq(shifts.status_of(pilot), {}, "no new shift")
+	assert_string_contains(fighter.comms.reply, "25 cr")
+	assert_string_contains(fighter.comms.reply, "Dock")
+	assert_true(galaxy.purse.purse_of(pilot).must_dock, "their HUD knows")
+	assert_eq(galaxy.replicator.claim_for_peer(me, patrol.id), "dock before you take another patrol")
+	assert_eq(patrol.claims, [] as Array[int])
+	_dock()
+	assert_eq(galaxy.replicator.claim_for_peer(me, patrol.id), "", "at once, aboard")
+	shifts.check(SHIFT + 10)
+	assert_false(galaxy.purse.purse_of(pilot).must_dock)
+
+
+func test_a_patrol_without_a_hit_is_over_too() -> void:
+	_launch(Vector3(30000, 0, 0))
+	shifts.check(0)
+	shifts.check(SHIFT)
+	assert_eq(patrol.claims, [] as Array[int])
+	assert_string_contains(fighter.comms.reply, "no waypoints")
+	assert_true(shifts.must_dock(pilot))
+
+
+func test_docking_is_remembered_after_they_launch_again() -> void:
+	_launch(NEAR)
+	shifts.check(0)
+	shifts.check(SHIFT)
+	_dock()
+	shifts.check(SHIFT + 10)  # Aboard.
+	var data := pilot.serialize()
+	carrier.crew.remove_passenger(pilot)
+	pilot.free()
+	pilot = fighter.get_node("CrewMultiplayerSpawner").spawn(data)
+	assert_false(shifts.must_dock(pilot))
+	assert_eq(galaxy.replicator.claim_for_peer(multiplayer.get_unique_id(), patrol.id), "")
+
+
+func test_dropping_a_patrol_early_needs_no_docking() -> void:
+	_launch(NEAR)
+	shifts.check(0)
+	galaxy.replicator.release_for_peer(multiplayer.get_unique_id(), patrol.id)
+	shifts.check(10)
+	assert_eq(galaxy.replicator.claim_for_peer(multiplayer.get_unique_id(), patrol.id), "")
+
+
+func test_the_hud_says_dock_instead_of_accept() -> void:
+	_launch(NEAR)
+	shifts.check(0)
+	shifts.check(SHIFT)
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	panel.refresh(galaxy.state.objectives, pilot, galaxy.factions, true)
+	assert_null(panel.find_child("Accept%d" % patrol.id, true, false), "nothing to press")
+	var texts := panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_true(texts.any(func(t: String) -> bool: return "Dock to take" in t), str(texts))
+	panel.refresh(galaxy.state.objectives, pilot, galaxy.factions, false)
+	assert_not_null(panel.find_child("Accept%d" % patrol.id, true, false), "docked: offered again")

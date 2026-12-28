@@ -37,7 +37,8 @@ world's and is the only thing that changes them on the server.
   delivers, several at once. Expiry runs on the economy tick (`EconomyTick`), once a minute.
 - **Patrol pay** (economy slice 7b, #35; owner 2026-12-22: no salaries): `PatrolShifts` (`Galaxy.patrol_shifts`),
   5-minute shifts for a PATROL claimant out in a small craft; waypoint hits paid by the anchor's operating fund
-  (an NPC's sunk, its wage); rules in its doc comment. The client gets its shift in `Purse.patrol`; the next
+  (an NPC's sunk, its wage); rules in its doc comment. A player's patrol is over after one shift, and they must
+  dock before they take another (owner, 2026-12-27; `must_dock`). The client gets its shift in `Purse.patrol`; the next
   waypoint is drawn by `ContactBrackets`. Not saved. Test: `test_patrol_shifts.gd`.
 - **Checked claims.** `claim` returns why a claim is refused ("" when made). When players can claim they will
   send an objective ID; check it here, never trust it.

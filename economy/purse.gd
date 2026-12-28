@@ -13,7 +13,7 @@ extends Node
 const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
 const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": [],
-		"patrol": {}}
+		"patrol": {}, "must_dock": false}
 
 ## The server has said what this player has.
 var known := false
@@ -38,6 +38,8 @@ var short_of: Array = []
 ## Their patrol shift under way (economy slice 7b, PatrolShifts.status_of): the
 ## next waypoint, relative to its anchor, hits so far, when it ends; {} with none.
 var patrol := {}
+## Their last patrol is over: they must dock before they take another (PatrolShifts.must_dock).
+var must_dock := false
 
 var _galaxy: Galaxy
 var _since := 0.0
@@ -102,6 +104,7 @@ func purse_of(character: Character) -> Dictionary:
 		out.short_of.assign(LifeSupport.short_of(ship))
 	out.holds.assign(StoredHold.rows_for(character))  # Untyped: compared with what was sent.
 	out.patrol = _galaxy.patrol_shifts.status_of(character)
+	out.must_dock = _galaxy.patrol_shifts.must_dock(character)
 	return out
 
 
@@ -114,6 +117,7 @@ func receive(data: Dictionary) -> void:
 	holds = data.get("holds", [])
 	short_of = data.get("short_of", [])
 	patrol = data.get("patrol", {})
+	must_dock = data.get("must_dock", false)
 	known = true
 
 

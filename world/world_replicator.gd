@@ -244,6 +244,9 @@ func claim_for_peer(peer: int, id: int) -> String:
 	var board := _galaxy.state.objectives
 	if not board.claimed_by(character.pilot_id).is_empty():
 		return "already holds an objective"
+	var wanted := board.get_objective(id)
+	if wanted and wanted.type == Objective.Type.PATROL and _galaxy.patrol_shifts.must_dock(character):
+		return "dock before you take another patrol"
 	var refusal := board.claim(id, character.pilot_id, character.faction, _galaxy.factions,
 			character.wing_carrier_id, true)
 	if not refusal:
