@@ -95,7 +95,7 @@ func test_only_while_cleared_for_a_capital_dock() -> void:
 	ship.comms.dock_status.state = "waiting"
 	assert_null(DockingGuide.cleared_dock(ship), "not cleared yet")
 	ship.comms.dock_status.state = "cleared"
-	ship.comms.dock_status.bay = "rotation/Area3DDockRotate"
+	ship.comms.dock_status.bay = "rotation/Main Docking Bay"
 	assert_null(DockingGuide.cleared_dock(ship), "a bay for small craft")
 	ship.comms.dock_status = {}
 	assert_null(DockingGuide.cleared_dock(ship))

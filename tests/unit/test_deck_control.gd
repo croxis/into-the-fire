@@ -30,12 +30,12 @@ func _hyperion() -> Ship:
 	return carrier
 
 
-func _fighter(at := Vector3(0, 0, 3000)) -> Ship:
+func _fighter(at := Vector3(0, 0, 3000), peer := 0) -> Ship:
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
 	fighter.ship_id = galaxy.ids.next_ship()
 	system.add_ship(fighter)
 	fighter.faction_id = aircrew.faction_id
-	fighter.spawn_crew(Character.pilot_data("Alpha %d" % fighter.ship_id, aircrew.faction_id, 0,
+	fighter.spawn_crew(Character.pilot_data("Alpha %d" % fighter.ship_id, aircrew.faction_id, peer,
 			galaxy.ids.next_pilot()))
 	fighter.place(Transform3D(Basis(), at))
 	return fighter
@@ -52,7 +52,7 @@ func test_the_hyperions_bays_are_its_lanes_and_b5_has_one() -> void:
 	var b5: Ship = Content.instantiate(&"b5:babylon_5")
 	system.add_ship(b5)
 	assert_eq(b5.deck.lanes().size(), 1)
-	assert_eq(b5.deck.lanes()[0].name, &"Area3DDockRotate", "the main bay; the root port is for capitals")
+	assert_eq(b5.deck.lanes()[0].name, &"Main Docking Bay", "the main bay; the root port is for capitals")
 
 
 func test_a_clearance_names_a_bay_and_the_fourth_ship_waits() -> void:
@@ -314,6 +314,7 @@ func test_the_view_shows_bays_and_queues() -> void:
 	var view := hyperion.deck.view()
 	assert_eq(view.lanes.size(), 3)
 	assert_eq(view.lanes[0].state, "free")
+	assert_eq(view.lanes[0].name, "Bay 1", "as players read it")
 	assert_eq(view.docks.size(), 1)
 	assert_eq(view.docks[0].id, fighter.ship_id)
 	assert_true(view.manual)
@@ -356,3 +357,70 @@ func test_a_denied_launch_is_not_asked_again_at_once() -> void:
 	assert_true(hyperion.deck.queue_launch(npc))
 	hyperion.deck.deny_launch(npc.pilot_id)
 	assert_false(hyperion.deck.queue_launch(npc), "refused for a while")
+
+
+# What a waiting pilot is told (playtest 2026-12-27) ------------------------------
+
+## The Hyperion with a near fighter cleared for each of its bays.
+func _full_hyperion() -> Ship:
+	var hyperion := _hyperion()
+	for i in 3:
+		assert_not_null(hyperion.deck.request_dock(_fighter()))
+	return hyperion
+
+
+## A fighter flown by a player on this machine (peer 1), so what they are told arrives here.
+func _player_fighter(at := Vector3(0, 0, 3000)) -> Ship:
+	var fighter := _fighter(at, 1)
+	fighter.get_crew()[0]._player_pilot_id = 5
+	return fighter
+
+
+func test_a_waiting_ship_hears_how_many_go_before_it() -> void:
+	var hyperion := _full_hyperion()
+	var deck := hyperion.deck
+	var far := _fighter(Vector3(0, 0, 25000))
+	var near := _fighter()
+	var last := _fighter()
+	for f: Ship in [far, near, last]:
+		deck.request_dock(f)
+	assert_eq(deck.status_of(near), {"state": "waiting", "carrier": hyperion.ship_id, "ahead": 3},
+			"the three docking now; the far one asked first, but goes after it")
+	assert_eq(deck.status_of(last).ahead, 4)
+	assert_eq(deck.status_of(far).ahead, 5, "both near ones go before it")
+	far.place(Transform3D(Basis(), Vector3(0, 0, 3000)))
+	assert_eq(deck.status_of(far).ahead, 3, "near now, and first in the queue")
+	assert_eq(deck.status_of(near).ahead, 4)
+
+
+func test_a_waiting_pilot_is_told_when_fewer_are_ahead() -> void:
+	var hyperion := _full_hyperion()
+	var first := _fighter()
+	var player := _player_fighter()
+	hyperion.deck.request_dock(first)
+	hyperion.deck.request_dock(player)
+	hyperion.deck.update(5)
+	assert_eq(player.comms.dock_status.get("ahead"), 4)
+	hyperion.deck.release(first)
+	hyperion.deck.update(10)
+	assert_eq(player.comms.dock_status.get("ahead"), 3)
+
+
+func test_the_next_ship_waits_only_for_the_bay_to_rest() -> void:
+	var hyperion := _hyperion()
+	for bay in hyperion.deck.lanes():
+		hyperion.deck.mark_used(bay)
+	var fighter := _fighter()
+	hyperion.deck.request_dock(fighter)
+	assert_eq(hyperion.deck.status_of(fighter).get("ahead"), 0)
+
+
+func test_with_a_controller_the_queue_goes_in_its_order() -> void:
+	var hyperion := _hyperion()
+	_controller(hyperion)
+	var far := _fighter(Vector3(0, 0, 25000))
+	var near := _fighter()
+	hyperion.deck.request_dock(far)
+	hyperion.deck.request_dock(near)
+	assert_eq(hyperion.deck.status_of(near).get("ahead"), 1)
+	assert_eq(hyperion.deck.status_of(far).get("ahead"), 0)

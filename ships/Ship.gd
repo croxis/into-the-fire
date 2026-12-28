@@ -89,7 +89,7 @@ var is_spawning := false
 ## How fast a ship may be moving, relative to this one, to dock in its bays (m/s).
 @export var max_docking_speed := 30.0
 ## The bays small craft dock at, one ship at a time each (deck control's lanes,
-## DeckControl); empty: its Area3DDock* areas. Babylon 5: rotation/Area3DDockRotate
+## DeckControl); empty: its Area3DDock* areas. Babylon 5: rotation/Main Docking Bay
 ## (its root Area3DDock is the capital ships' port, for capital docking, a later
 ## feature); the Hyperion: its launch bays, Spawner/Bay1..3. Capital ships dock
 ## at its CapitalDocks instead, wherever they are in the scene.

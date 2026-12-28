@@ -38,6 +38,6 @@ func _tick(_delta: float) -> Status:
 		if not character.ai_pilot.hold_off(carrier, ship.global_position, carrier.deck.hold_slot(ship)):
 			return FAILURE
 		_holding = true
-		Log.log([character.name, " holding off ", carrier.name, ", number ", carrier.deck.place_in_queue(ship),
-				" to dock"], Log.MessageType.INFO)
+		Log.log([character.name, " holding off ", carrier.name, ", ", carrier.deck.ships_ahead(ship),
+				" to dock before it"], Log.MessageType.INFO)
 	return RUNNING

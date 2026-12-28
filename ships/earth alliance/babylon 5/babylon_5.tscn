@@ -73,7 +73,7 @@ camera_path = NodePath("rotation/CnC/Camera3D")
 is_station = true
 has_spawn_points = true
 sensor = ExtResource("2_fo5hp")
-small_craft_bays = Array[NodePath]([NodePath("rotation/Area3DDockRotate")])
+small_craft_bays = Array[NodePath]([NodePath("rotation/Main Docking Bay")])
 max_health = 20000
 civilian_population = 250000
 
@@ -125,17 +125,17 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -35.5712, -35.6664, -3916.83
 transform = Transform3D(0, 0, -1, -0.707107, 0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 0)
 current = true
 
-[node name="Area3DDockRotate" type="Area3D" parent="rotation" index="4" unique_id=28789335]
+[node name="Main Docking Bay" type="Area3D" parent="rotation" index="4" unique_id=28789335]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="rotation/Area3DDockRotate" index="0" unique_id=2099955525]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="rotation/Main Docking Bay" index="0" unique_id=2099955525]
 transform = Transform3D(1, 0, 0, 0, 0.707108, -0.707108, 0, 0.707108, 0.707108, 3910.17, 0.699404, -0.363874)
 shape = SubResource("BoxShape3D_v4i4k")
 
-[node name="Approach" type="Marker3D" parent="rotation/Area3DDockRotate" index="1" unique_id=1659047200]
+[node name="Approach" type="Marker3D" parent="rotation/Main Docking Bay" index="1" unique_id=1659047200]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4510.17, 0.699404, -0.363874)
 
-[node name="Launch" type="Marker3D" parent="rotation/Area3DDockRotate" index="2" unique_id=360034197]
+[node name="Launch" type="Marker3D" parent="rotation/Main Docking Bay" index="2" unique_id=360034197]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3960.17, 0.699404, -0.363874)
 script = ExtResource("10_hmaih")
 
@@ -204,7 +204,7 @@ own_ships_only = true
 
 [node name="MainHangar" parent="." index="21" unique_id=1902770055 node_paths=PackedStringArray("launch_points") instance=ExtResource("20_act2k")]
 capacity = 50
-launch_points = [NodePath("../rotation/Area3DDockRotate/Launch")]
+launch_points = [NodePath("../rotation/Main Docking Bay/Launch")]
 
 [node name="CargoDesk" type="Node3D" parent="." index="22" unique_id=1660931278]
 script = ExtResource("54_desk")
@@ -212,6 +212,6 @@ script = ExtResource("54_desk")
 [node name="Production" type="Node3D" parent="." index="23" unique_id=1660931279]
 script = ExtResource("52_production")
 
-[connection signal="body_entered" from="rotation/Area3DDockRotate" to="." method="_on_area_3d_dock_body_entered"]
+[connection signal="body_entered" from="rotation/Main Docking Bay" to="." method="_on_area_3d_dock_body_entered"]
 
 [editable path="Consoles/StationCommand"]

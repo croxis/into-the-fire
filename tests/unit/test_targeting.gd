@@ -70,7 +70,7 @@ func test_comms_offers_docking_with_an_own_side_carrier() -> void:
 	var options := CommsMenu.options_for(me, hyperion)
 	assert_eq(options.size(), 1)
 	assert_eq(options[0].action, "request_docking")
-	fighter.comms.dock_status = {"state": "waiting", "carrier": hyperion.ship_id, "place": 2}
+	fighter.comms.dock_status = {"state": "waiting", "carrier": hyperion.ship_id, "ahead": 2}
 	assert_eq(CommsMenu.options_for(me, hyperion)[0].action, "cancel_docking", "once asked")
 	var narn_ship := _ship(&"b5:hyperion", narn, Vector3(-3000, 0, 0))
 	assert_eq(CommsMenu.options_for(me, narn_ship)[0].action, "request_docking", "the Narn aren't hostile (Q6)")
@@ -115,9 +115,13 @@ func test_the_pilot_is_told_where_they_stand() -> void:
 
 func test_status_lines() -> void:
 	assert_eq(DockStatusLabel.text_for({"state": "cleared", "bay": "Spawner/Bay2", "seconds": 112}, "EASS Hyperion"),
-			"Cleared to dock at EASS Hyperion, Bay2 (1:52 left)")
-	assert_eq(DockStatusLabel.text_for({"state": "waiting", "place": 2}, "Babylon 5"),
-			"Waiting to dock at Babylon 5: number 2")
+			"Cleared to dock at EASS Hyperion, Bay 2 (1:52 left)")
+	assert_eq(DockStatusLabel.text_for({"state": "cleared", "bay": "rotation/Main Docking Bay", "seconds": 112}, "Babylon 5"),
+			"Cleared to dock at Babylon 5, Main Docking Bay (1:52 left)")
+	# "Number 2" meant nothing to a player (playtest 2026-12-27).
+	for line: Array in [[0, "you're next"], [1, "1 ship ahead of you"], [2, "2 ships ahead of you"]]:
+		assert_eq(DockStatusLabel.text_for({"state": "waiting", "ahead": line[0]}, "Babylon 5"),
+				"Waiting for a free docking bay at Babylon 5: " + line[1])
 	assert_eq(DockStatusLabel.text_for({"state": "denied", "seconds": 25}, "Babylon 5"),
 			"Docking denied at Babylon 5: ask again in 25 s")
 	assert_string_contains(DockStatusLabel.text_for({"state": "refused", "reason": "not on X's side"}, "X"), "refuses")
@@ -132,6 +136,7 @@ func test_the_cleared_bay_is_marked() -> void:
 	fighter.comms.dock_status = {"state": "cleared", "carrier": hyperion.ship_id, "bay": "Spawner/Bay2", "seconds": 60}
 	var middle := (hyperion.get_node("Spawner/Bay2").get_child(0) as Node3D).global_position
 	assert_almost_eq(ContactBrackets.cleared_bay_position(galaxy, fighter), middle, Vector3.ONE * 0.01)
+	assert_eq(ContactBrackets.bay_text(fighter.comms.dock_status), "Dock here: Bay 2")
 
 
 func test_a_ship_that_did_not_ask_is_refused_at_the_bay() -> void:

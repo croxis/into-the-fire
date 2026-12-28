@@ -1,6 +1,6 @@
 extends GutTest
 ## Hangars slice 4 (#47): Babylon 5's main hangar, 50 spaces for any small ship,
-## empty at the start. Ships dock through the main bay (rotation/Area3DDockRotate):
+## empty at the start. Ships dock through the main bay (rotation/Main Docking Bay):
 ## Starfuries go to the cobra bays, every other small ship to the main hangar.
 ## Each hangar launches from its own bays: the cobra bays from their 28 arms,
 ## the main hangar from the main bay, which it shares with docking through deck
@@ -39,7 +39,7 @@ func _main() -> ShipStorage:
 
 
 func _bay() -> Area3D:
-	return b5.get_node("rotation/Area3DDockRotate") as Area3D
+	return b5.get_node("rotation/Main Docking Bay") as Area3D
 
 
 ## A small ship of [param content_id] with one pilot, out in front of the station.
@@ -119,7 +119,7 @@ func test_a_cargo_shuttle_docks_in_the_main_hangar_and_launches_from_the_main_ba
 	assert_eq(Content.registry.id_of(out.scene_file_path), SHUTTLE)
 	assert_eq(out.cargo.units(WATER), 40, "its cargo intact")
 	assert_eq(_main().stored().size(), 0)
-	var launch := b5.get_node("rotation/Area3DDockRotate/Launch") as Node3D
+	var launch := b5.get_node("rotation/Main Docking Bay/Launch") as Node3D
 	assert_almost_eq(out.global_position.distance_to(launch.global_position), 0.0, 0.5,
 			"out of the main bay, not off a cobra arm")
 	assert_false(out.freeze, "no arm holds it")
@@ -132,11 +132,11 @@ func test_a_cargo_shuttle_docks_in_the_main_hangar_and_launches_from_the_main_ba
 
 
 func test_the_main_bay_launch_points_out_of_the_bay() -> void:
-	var launch := b5.get_node_or_null("rotation/Area3DDockRotate/Launch") as Node3D
+	var launch := b5.get_node_or_null("rotation/Main Docking Bay/Launch") as Node3D
 	assert_not_null(launch)
 	if launch == null:
 		return
-	var approach := b5.get_node("rotation/Area3DDockRotate/Approach") as Node3D
+	var approach := b5.get_node("rotation/Main Docking Bay/Approach") as Node3D
 	var shape := _bay().get_child(0) as Node3D
 	var out := (approach.global_position - shape.global_position).normalized()
 	assert_gt(-launch.global_basis.z.normalized().dot(out), 0.99, "faces the approach")

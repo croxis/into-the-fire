@@ -201,7 +201,7 @@ func test_small_craft_use_babylon_5s_own_port() -> void:
 	var capital_port := station.get_node("Area3DDock/CollisionShape3D") as Node3D
 	var near_capital_port := capital_port.global_position + Vector3(0, 0, -2000)
 	var way := BayApproach.to(station, near_capital_port)
-	var small_port := station.get_node("rotation/Area3DDockRotate/CollisionShape3D") as Node3D
+	var small_port := station.get_node("rotation/Main Docking Bay/CollisionShape3D") as Node3D
 	assert_almost_eq(way[1], small_port.global_position, Vector3.ONE * 0.5, "into the sub-capital port")
 	assert_lt(way[0].z, way[1].z, "from out ahead, on -Z")
 

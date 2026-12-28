@@ -22,7 +22,7 @@ How each class works is in its doc comment; making bays and docks: `documentatio
   not hostile (capitals: own side only), room aboard, the clearance.
 - **Capital ships**: `CapitalDock` on a station, `CapitalDocking` on the ship. They stay in the world, held there
   each tick. Players only for now.
-- **Bays** (`bays_of`): `Ship.small_craft_bays` (B5: `rotation/Area3DDockRotate`; Hyperion: `Spawner/Bay1..3`, which
+- **Bays** (`bays_of`): `Ship.small_craft_bays` (B5: `rotation/Main Docking Bay`; Hyperion: `Spawner/Bay1..3`, which
   launch too), else `Area3DDock*`.
 - **Deck control** (`DeckControl`, `Ship.deck`, owner 2026-11-30): one ship per bay; a clearance names it
   (`request_dock`, first come first served; ships over 10 km out only when none nearer waits); the bay rests 3 s

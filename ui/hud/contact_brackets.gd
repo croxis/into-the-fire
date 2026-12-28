@@ -192,9 +192,14 @@ func _draw_bay(own: Ship, font: Font) -> void:
 		draw_texture_rect(BAY_ICON, Rect2(-Vector2.ONE * BRACKET, Vector2.ONE * BRACKET * 2.0), false,
 				BAY_COLOR)
 		draw_string(font, Vector2(BRACKET + 4.0, -8.0),
-				String(own.comms.dock_status.get("bay", "")).get_file(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
+				bay_text(own.comms.dock_status), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BAY_COLOR)
 	else:
 		_draw_arrow(Vector2.ZERO, mark.angle, BAY_COLOR, false)
+
+
+## The marker's words for the bay [param status] names.
+static func bay_text(status: Dictionary) -> String:
+	return "Dock here: " + DeckControl.bay_title(status.get("bay", ""))
 
 
 ## The player's patrol shift's next waypoint, marked where it is, with its

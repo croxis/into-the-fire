@@ -88,6 +88,7 @@ func test_a_waiting_capital_does_not_hold_up_a_fighter() -> void:
 	b5.deck.update(1)
 	assert_null(b5.deck.cleared_lane(second), "the one dock is taken")
 	assert_not_null(b5.deck.cleared_lane(fighter), "the bay is not")
+	assert_eq(b5.deck.status_of(second).get("ahead"), 1, "the capital docking now, not the fighter")
 
 
 func test_it_docks_and_stays_in_the_world_moving_with_the_station() -> void:

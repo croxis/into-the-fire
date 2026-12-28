@@ -102,6 +102,27 @@ func place_in_queue(ship: Ship) -> int:
 	return 0
 
 
+## How many ships of its kind dock before waiting [param ship]: those cleared now,
+## and those in the queue whose turn comes first (_next_to_dock).
+func ships_ahead(ship: Ship) -> int:
+	var ahead := 0
+	for lane in _all():
+		if lane.capital == ship.is_capital and lane.cleared_ship():
+			ahead += 1
+	var by_range := not is_manual()  # A controller goes by the queue they see.
+	var near := _is_near(ship)
+	var place := place_in_queue(ship) - 1
+	for i in _dock_queue.size():
+		var other: Ship = _dock_queue[i].get_ref()
+		if other == ship or other.is_capital != ship.is_capital:
+			continue
+		if by_range and _is_near(other) != near:
+			ahead += 0 if near else 1
+		elif i < place:
+			ahead += 1
+	return ahead
+
+
 ## Which holding spot [param ship] waits at (AiPilot.hold_off): the lowest no
 ## other waiting ship has, and the same one for as long as it waits, so a queue
 ## that moves up doesn't send ships through each other.
@@ -287,9 +308,13 @@ func _next_to_dock(capital: bool) -> int:
 			continue
 		if first < 0:
 			first = i
-		if ship.global_position.distance_to(_carrier.global_position) <= CLEARANCE_RANGE:
+		if _is_near(ship):
 			return i
 	return first
+
+
+func _is_near(ship: Ship) -> bool:
+	return ship.global_position.distance_to(_carrier.global_position) <= CLEARANCE_RANGE
 
 
 func _free_lane_for(ship: Ship) -> Lane:
@@ -520,7 +545,7 @@ func view() -> Dictionary:
 			state = "busy"
 		elif _now < lane.cool_until:
 			state = "resting %d s" % ceili((lane.cool_until - _now) / 60.0)
-		lanes_out.append({"name": String(lane.area.name), "state": state})
+		lanes_out.append({"name": bay_title(lane.area.name), "state": state})
 	_prune(_dock_queue)
 	_prune(_launch_queue)
 	var docks: Array[Dictionary] = []
@@ -562,9 +587,14 @@ static func _remove(queue: Array[WeakRef], node: Node) -> void:
 
 # Telling pilots (slice 3) --------------------------------------------------
 
+## A bay's name as players read it, from its node's name or path: "Spawner/Bay1" is "Bay 1".
+static func bay_title(bay: String) -> String:
+	return bay.get_file().capitalize()
+
+
 ## What [param ship]'s pilots are told about docking here: "state" is
 ## "cleared" (with "bay", the bay's path from the carrier, and "seconds" left),
-## "waiting" ("place" in the queue), "denied" ("seconds" until it may ask
+## "waiting" ("ahead": ships_ahead), "denied" ("seconds" until it may ask
 ## again) or "none"; "carrier" is this carrier's ship_id.
 func status_of(ship: Ship) -> Dictionary:
 	var out := {"state": "none", "carrier": _carrier.ship_id}
@@ -575,7 +605,7 @@ func status_of(ship: Ship) -> Dictionary:
 		out.seconds = maxi(0, ceili((lane.cleared_until - _now) / 60.0))
 	elif place_in_queue(ship) > 0:
 		out.state = "waiting"
-		out.place = place_in_queue(ship)
+		out.ahead = ships_ahead(ship)
 	elif _now < _denied.get(ship.get_instance_id(), 0):
 		out.state = "denied"
 		out.seconds = ceili((_denied[ship.get_instance_id()] - _now) / 60.0)

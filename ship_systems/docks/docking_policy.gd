@@ -39,9 +39,10 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 	if bay:
 		var cleared := carrier.deck.cleared_lane(ship)
 		if not bay in berths_for(carrier, ship):
-			return "%s is not for ships like this" % bay.name
+			return "%s is not for ships like this" % DeckControl.bay_title(bay.name)
 		if cleared != bay:
-			return "cleared for %s, not %s" % [cleared.name, bay.name] if cleared else "no clearance"
+			return "cleared for %s, not %s" % [DeckControl.bay_title(cleared.name), DeckControl.bay_title(bay.name)] \
+					if cleared else "no clearance"
 	# motion_velocity: a carrier on rails is kinematic, its linear_velocity zero (OrbitRails).
 	var speed := (ship.linear_velocity - carrier.motion_velocity()).length()
 	if speed > carrier.max_docking_speed:

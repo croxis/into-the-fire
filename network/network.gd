@@ -8,7 +8,8 @@ const PROTOCOL := "ITF"
 ## 2: a ship's RPCs moved from the ship to its Guns, Comms and Crew nodes (#87).
 ## 4: SpawnService's spawn points carry a note, and it has a refusal (#89).
 ## 5: a pilot's ship state carries the server tick it is from (#100).
-const SUPPORTED_PROTOCOL_VERSION : int = 5
+## 6: Babylon 5's bay is "Main Docking Bay", and a waiting ship is told how many are ahead.
+const SUPPORTED_PROTOCOL_VERSION : int = 6
 
 
 # Stolen from Bomb demo

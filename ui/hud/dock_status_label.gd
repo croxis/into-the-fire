@@ -2,7 +2,7 @@ class_name DockStatusLabel
 extends Label
 ## Client: one line on the HUD saying where the player's ship stands with a
 ## carrier's deck (deck control slice 3): cleared for a bay and how long it
-## holds, waiting and its place, denied, or refused. From the ship's
+## holds, waiting and how many ships go first, denied, or refused. From the ship's
 ## dock_status, which the server sends (DeckControl.status_of, Ship.comms.request_docking).
 ## ContactBrackets marks the cleared bay itself.
 
@@ -82,10 +82,12 @@ static func text_for(status: Dictionary, carrier: String) -> String:
 	match status.get("state", "none"):
 		"cleared":
 			var s: int = status.get("seconds", 0)
-			return "Cleared to dock at %s, %s (%d:%02d left)" % [carrier, String(status.get("bay", "")).get_file(),
+			return "Cleared to dock at %s, %s (%d:%02d left)" % [carrier, DeckControl.bay_title(status.get("bay", "")),
 					s / 60, s % 60]
 		"waiting":
-			return "Waiting to dock at %s: number %d" % [carrier, status.get("place", 0)]
+			var ahead: int = status.get("ahead", 0)
+			var turn := "you're next" if ahead == 0 else "%d ship%s ahead of you" % [ahead, "" if ahead == 1 else "s"]
+			return "Waiting for a free docking bay at %s: %s" % [carrier, turn]
 		"denied":
 			return "Docking denied at %s: ask again in %d s" % [carrier, status.get("seconds", 0)]
 		"refused":
