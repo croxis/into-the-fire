@@ -36,6 +36,7 @@ var identity: ServerIdentity
 var _joining_address := ""
 var _joining_port := 0
 var _joining_pin: X509Certificate
+var known_servers_path := KnownServers.DEFAULT_PATH  # Tests use their own.
 ## Logs this machine's traffic every 5 s, once hosting or joined.
 var _traffic := TrafficReport.new()
 ## Server: logs when its ticks stop for a moment, while anyone is connected.
@@ -46,6 +47,9 @@ signal connection_succeeded()
 ## offline now; its world is still to be taken down (entry: Galaxy.leave_world).
 signal server_lost()
 signal auth_failed(peer, reason)
+## Client: the server answers, but not with the certificate it showed before
+## (KnownServers): the player decides whether to trust it (trust_and_join_again).
+signal certificate_changed(server: String)
 
 
 ## Quitting: go offline before the world is freed. Freeing it online sends
@@ -300,7 +304,7 @@ func join_game(ip, port, new_player_name, s_password, p_password):
 	multiplayer.auth_callback = _client_auth_callback
 	_joining_address = str(ip)
 	_joining_port = int(port)
-	_joining_pin = KnownServers.new().pinned(_joining_address, _joining_port)
+	_joining_pin = KnownServers.new(known_servers_path).pinned(_joining_address, _joining_port)
 	var err = peer.create_client(ip, port)
 	if err == OK:
 		err = secure_client(peer, ip, _joining_pin)
@@ -324,23 +328,56 @@ func on_connected():
 
 
 func on_connection_failed():
-	Log.log(["Failed to connect to server"], Log.MessageType.ERROR)
-	_go_offline()
-	auth_failed.emit(1, connection_failed_reason(_joining_address, _joining_port, _joining_pin != null,
-			KnownServers.new().path))
+	_go_offline()  # First: a closed peer has no ID for the log's lines.
+	var server := KnownServers.key_for(_joining_address, _joining_port)
+	var there := _joining_pin != null and await answers(_joining_address, _joining_port)
+	# It may hold the certificate and have failed otherwise (full, lost packets).
+	var changed := there and not await answers(_joining_address, _joining_port, _joining_pin)
+	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return  # They joined or hosted something else meanwhile.
+	if changed:
+		Log.log(["Failed to connect to server: ", server, " has another certificate than before"],
+				Log.MessageType.ERROR)
+		certificate_changed.emit(server)
+		return
+	var reason := ("The server at %s answered, but joining it failed. Try again." if there
+			else "Could not reach the server at %s.") % server
+	Log.log(["Failed to connect to server: ", reason], Log.MessageType.ERROR)
+	auth_failed.emit(1, reason)
 
 
-## What a player is told when joining [param address] fails before any reply.
-## A server whose certificate is pinned ([param pinned]) and that can't prove
-## it holds it fails the same way as one that isn't there, so both are named.
-static func connection_failed_reason(address: String, port: int, pinned: bool, known_path: String) -> String:
-	var reason := "Could not reach the server at %s." % KnownServers.key_for(address, port)
-	if pinned:
-		reason += (" If it is running, it may not be the server you joined before: its certificate"
-				+ " changed, so someone could be pretending to be it. If its owner set it up again, remove"
-				+ " the line for %s from %s and join again.") % [KnownServers.key_for(address, port),
-				ProjectSettings.globalize_path(known_path)]
-	return reason
+## Client: whether a server answers at [param address] and [param port], nothing
+## sent: one that holds [param pin], or any at all with none. ENet doesn't say why
+## a link failed, so this tells a changed certificate from a server that isn't there.
+static func answers(address: String, port: int, pin: X509Certificate = null, seconds := 3.0) -> bool:
+	var udp := PacketPeerUDP.new()
+	var dtls := PacketPeerDTLS.new()
+	if udp.connect_to_host(address, port) != OK \
+			or dtls.connect_to_peer(udp, address, TLSOptions.client_unsafe(pin)) != OK:
+		return false
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while dtls.get_status() == PacketPeerDTLS.STATUS_HANDSHAKING and Time.get_ticks_msec() < end:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		dtls.poll()
+	var answered := dtls.get_status() == PacketPeerDTLS.STATUS_CONNECTED
+	dtls.disconnect_from_peer()
+	return answered
+
+
+## Client: what a player is asked when [param server] shows another certificate.
+## The login that follows holds their password, so it must be their choice.
+static func certificate_changed_text(server: String) -> String:
+	return ("The server at %s is not using the certificate it had when you last joined.\n\n"
+			+ "This is normal if its host moved it to another computer or set it up again. If you didn't"
+			+ " expect it, ask the host first: someone could be pretending to be this server, and joining"
+			+ " would send them your password.") % server
+
+
+## Client: the player trusts the server's new certificate: forgets the old one
+## and joins again, which remembers the new one.
+func trust_and_join_again() -> void:
+	KnownServers.new(known_servers_path).forget(_joining_address, _joining_port)
+	join_game(_joining_address, _joining_port, player_name, server_password, player_password)
 
 
 func on_server_disconnected():
@@ -411,7 +448,7 @@ func _client_auth_callback(client_id: int, buf : PackedByteArray):
 	# First join: remember the certificate, so later joins check it. A pinned
 	# one was already checked by the DTLS handshake.
 	if _joining_pin == null and _joining_address:
-		if KnownServers.new().remember(_joining_address, _joining_port, certificate_in(info)):
+		if KnownServers.new(known_servers_path).remember(_joining_address, _joining_port, certificate_in(info)):
 			Log.log(["Remembered the certificate of ", KnownServers.key_for(_joining_address, _joining_port)],
 					Log.MessageType.INFO)
 		else:

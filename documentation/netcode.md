@@ -236,9 +236,10 @@ How a ship appears and disappears on a client:
   sends its certificate with its details, and the first time a client joins a server (by address and
   port) it remembers it in `user://known_servers.cfg` (`KnownServers`). Later joins hand it to DTLS,
   which refuses a server that can't prove it holds that certificate's key, so someone pretending to be
-  the server can't read the login. The first join is trusted as it is. A refused join looks like an
-  unreachable server, so the player is told both and which line to remove if the server's owner set it
-  up again (a new `user://`, so a new certificate).
+  the server can't read the login. The first join is trusted as it is. ENet doesn't say why a join
+  failed, so the client then checks whether a server answers there at all (`Network.answers`). If one
+  does, its certificate changed (another computer, or a new `user://`): the player may trust the new
+  one, which forgets the old, or cancel.
 - A client without encryption can't connect at all.
 
 ## Testing under lag

@@ -45,3 +45,12 @@ func remember(address: String, port: int, pem: Variant) -> bool:
 	if _config.save(path) != OK:
 		Log.log(["KnownServers: could not save ", path], Log.MessageType.WARNING)
 	return true
+
+
+## Forgets [param address] and [param port]'s certificate: the next join is trusted as a first one is.
+func forget(address: String, port: int) -> void:
+	if not _config.has_section_key(SECTION, key_for(address, port)):
+		return
+	_config.erase_section_key(SECTION, key_for(address, port))
+	if _config.save(path) != OK:
+		Log.log(["KnownServers: could not save ", path], Log.MessageType.WARNING)

@@ -59,6 +59,7 @@ func _ready():
 	$Galaxy.leave_requested.connect(_leave_to_menu)
 	$Galaxy.zone_stepper.quiet_ticks = options.quiet_ticks  # Whoever hosts: a client slows nothing.
 	$network.server_lost.connect(_on_server_lost)
+	$network.certificate_changed.connect(_on_certificate_changed)
 	if not options.headless:
 		add_child(RenderWarmup.new())  # Draws every ship once behind the title screen.
 	if options.wants_music():
@@ -425,3 +426,23 @@ func _tell(text: String) -> void:
 func _on_network_auth_failed(peer: Variant, reason: String) -> void:
 	$AcceptDialog.dialog_text = reason
 	$AcceptDialog.popup_centered()
+
+
+## The server the player is joining shows another certificate than before: whether to trust it is
+## their choice, and Cancel is the easy one.
+func _on_certificate_changed(server: String) -> void:
+	if not options.has_ui() or options.headless:
+		return
+	var ask := ConfirmationDialog.new()
+	ask.title = "This server's certificate has changed"
+	ask.dialog_text = $network.certificate_changed_text(server)
+	ask.dialog_autowrap = true
+	ask.min_size = Vector2i(560, 0)
+	ask.ok_button_text = "Trust the new one"
+	ask.confirmed.connect($network.trust_and_join_again)
+	ask.visibility_changed.connect(func() -> void:
+			if not ask.visible:
+				ask.queue_free())
+	add_child(ask)
+	ask.popup_centered()
+	ask.get_cancel_button().grab_focus()

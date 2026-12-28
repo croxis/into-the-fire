@@ -95,10 +95,77 @@ func _connect_with(pin: X509Certificate) -> int:
 	return status
 
 
-func test_a_failed_join_names_a_changed_certificate_only_when_one_was_pinned() -> void:
-	var plain := Network.connection_failed_reason("10.0.0.1", 2258, false, PATH)
-	assert_string_contains(plain, "10.0.0.1:2258")
-	assert_false("certificate" in plain)
-	var pinned := Network.connection_failed_reason("10.0.0.1", 2258, true, PATH)
-	assert_string_contains(pinned, "certificate changed")
-	assert_string_contains(pinned, ProjectSettings.globalize_path(PATH), "says which file to edit")
+func test_a_forgotten_server_is_new_again_and_others_stay() -> void:
+	var known := KnownServers.new(PATH)
+	known.remember("10.0.0.1", 2258, _pem())
+	known.remember("10.0.0.2", 2258, _pem())
+	known.forget("10.0.0.1", 2258)
+	known.forget("10.0.0.3", 2258)  # Never joined: nothing to do.
+	assert_null(KnownServers.new(PATH).pinned("10.0.0.1", 2258))
+	assert_not_null(KnownServers.new(PATH).pinned("10.0.0.2", 2258))
+
+
+func test_a_server_whose_certificate_changed_still_answers() -> void:
+	var server := ENetMultiplayerPeer.new()
+	server.create_server(PORT, 2)
+	Network.secure_server(server, identity)
+	var poll := func() -> void: server.poll()
+	get_tree().process_frame.connect(poll)
+	assert_true(await Network.answers("127.0.0.1", PORT))
+	assert_true(await Network.answers("127.0.0.1", PORT, identity.certificate),
+			"a join that failed for another reason is not a changed certificate")
+	get_tree().process_frame.disconnect(poll)
+	server.close()
+
+
+func test_no_server_does_not_answer() -> void:
+	assert_false(await Network.answers("127.0.0.1", PORT, null, 0.3))
+	for e in get_errors():  # mbedtls reports the packets nobody takes.
+		if not e.handled and ("TLS" in str(e.code, e.rationale) or "0x" in str(e.code, e.rationale)
+				or "Sending failed" in str(e.code, e.rationale)):
+			e.handled = true
+
+
+func test_a_changed_certificate_is_put_to_the_player() -> void:
+	var text := Network.certificate_changed_text("10.0.0.1:2258")
+	assert_string_contains(text, "10.0.0.1:2258")
+	assert_string_contains(text, "password", "says what they risk")
+
+
+func test_the_player_is_asked_then_trusts_the_new_certificate_and_joins() -> void:
+	var other := ServerIdentity.new()
+	DirAccess.make_dir_recursive_absolute(DIR + "_other")
+	other.load_or_create(DIR + "_other")
+	KnownServers.new(PATH).remember("127.0.0.1", PORT, other.certificate.save_to_string())
+	var server := ENetMultiplayerPeer.new()
+	server.create_server(PORT, 4)
+	Network.secure_server(server, identity)
+	var poll := func() -> void: server.poll()
+	get_tree().process_frame.connect(poll)
+	var network: Node = Network.new()
+	network.known_servers_path = PATH
+	add_child_autofree(network)
+	var client := SceneMultiplayer.new()
+	client.multiplayer_peer = OfflineMultiplayerPeer.new()
+	get_tree().set_multiplayer(client, network.get_path())
+	watch_signals(network)
+	network.join_game("127.0.0.1", PORT, "Ivanova", "", "secret")
+	await Ticks.until_real(func() -> bool: return get_signal_emit_count(network, "certificate_changed") > 0 \
+			or get_signal_emit_count(network, "auth_failed") > 0, 10.0)
+	assert_signal_emitted_with_parameters(network, "certificate_changed", ["127.0.0.1:%d" % PORT])
+	assert_signal_not_emitted(network, "auth_failed")
+	assert_not_null(KnownServers.new(PATH).pinned("127.0.0.1", PORT), "kept until they say so")
+	network.trust_and_join_again()
+	assert_null(KnownServers.new(PATH).pinned("127.0.0.1", PORT))
+	assert_eq(network.player_password, "secret", "with the login they typed")
+	await Ticks.until_real(func() -> bool:
+		return network.peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTING, 5.0)
+	assert_eq(network.peer.get_connection_status(), MultiplayerPeer.CONNECTION_CONNECTED, "let in")
+	network._go_offline()
+	get_tree().set_multiplayer(null, network.get_path())
+	get_tree().process_frame.disconnect(poll)
+	server.close()
+	for e in get_errors():  # mbedtls reports the refused check, on both sides; the log says why it failed.
+		if not e.handled and ("TLS" in str(e.code, e.rationale) or "x509" in str(e.code, e.rationale).to_lower()
+				or "another certificate" in str(e.code, e.rationale)):
+			e.handled = true
