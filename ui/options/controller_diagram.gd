@@ -48,6 +48,8 @@ func refresh() -> void:
 
 
 func _rebuild_labels() -> void:
+	# The label in focus keeps it: a controller has no other way to one.
+	var focused := _buttons.find_custom(func(button: Button) -> bool: return button.has_focus())
 	for button in _buttons:
 		button.queue_free()
 	_buttons.clear()
@@ -64,6 +66,8 @@ func _rebuild_labels() -> void:
 		button.pressed.connect(control_pressed.emit.bind(control))
 		add_child(button)
 		_buttons.append(button)
+	if focused != -1 and focused < _buttons.size():
+		_buttons[focused].grab_focus()
 	_place.call_deferred()
 
 

@@ -4,12 +4,12 @@ extends VBoxContainer
 ## Keyboard & Mouse and every connected gamepad. A gamepad page shows a picture of
 ## that kind of pad with what each control does; press a control to change it.
 ##
-## This is a prototype beside the addon's own keybinding screen
-## (input_options_menu.tscn), not a replacement: nothing links to it yet.
-## Keyboard & Mouse reuses that screen as it is, so rebinding, conflict checks and
-## saving behave exactly as they do there.
+## Keyboard & Mouse, and flight sticks, are the addon's list of actions with our changes
+## (input_options_menu.tscn). Every page asks the same question about an input in use.
 
 const KEYBOARD_SCENE := "res://ui/options/scenes/menus/options_menu/input/input_options_menu.tscn"
+const Prompt := preload("res://ui/options/binding_conflict_prompt.gd")
+const CLEAR_ACTION := &"clear"
 const NO_ACTION_TEXT := "(nothing)"
 
 ## Keyboard & Mouse columns shown on the keyboard page (see InputActionsDeviceTable).
@@ -41,7 +41,13 @@ var _edit_dialog := ConfirmationDialog.new()
 var _slot_picker := OptionButton.new()
 var _action_picker := OptionButton.new()
 var _editing: Dictionary
-var _message := AcceptDialog.new()
+var _clear_button: Button
+## Asks about an input in use.
+var prompt := Prompt.new()
+var _slot: Dictionary  # What the prompt is about.
+var _action := &""
+## The keyboard's and the flight stick's lists.
+var _lists: Array[Control] = []
 
 
 ## The pages for a set of pads, {device id: name}: Keyboard & Mouse first, then
@@ -113,8 +119,11 @@ func _build() -> void:
 	form.add_child(_action_picker)
 	_edit_dialog.add_child(form)
 	_edit_dialog.confirmed.connect(_on_edit_confirmed)
+	_clear_button = _edit_dialog.add_button("Clear", false, CLEAR_ACTION)
+	_edit_dialog.custom_action.connect(_on_edit_action)
 	add_child(_edit_dialog)
-	add_child(_message)
+	prompt.answered.connect(_on_answered)
+	add_child(prompt)
 
 
 ## The addon's keybinding screen, showing the given device columns.
@@ -122,12 +131,16 @@ func _table_menu(columns: Array[int]) -> Control:
 	var menu: Control = (load(keyboard_scene_path) as PackedScene).instantiate()
 	var table: InputActionsDeviceTable = menu.get_node("%InputActionsDeviceTable")
 	table.action_group_input_devices = columns.duplicate()
-	# A reset goes back to project.godot's, which has no gamepad's own set. Deferred: after it.
-	(menu.get_node("%ResetConfirmation") as ConfirmationDialog).confirmed.connect(func() -> void:
-			ControllerDefaults.apply_now()
-			table.reset()
-			_diagram.refresh(), CONNECT_DEFERRED)
+	menu.connect(&"changed", _show_changes)
+	_lists.append(menu)
 	return menu
+
+
+## Every page shows the same bindings, so a change on one can show on another.
+func _show_changes() -> void:
+	for list in _lists:
+		list.call(&"refresh")
+	_diagram.refresh()
 
 
 ## A flight stick's page: a generic picture, and the list to the right of it.
@@ -165,6 +178,8 @@ func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
 func _refresh_pages() -> void:
 	var old_key: String = _pages[_page].key if _page < _pages.size() else ""
 	_pages = pages_for(_connected_pads())
+	bindings.sticks.assign(Input.get_connected_joypads().filter(func(device: int) -> bool:
+			return ControllerLayouts.layout_for_joy_name(Input.get_joy_name(device)) == ControllerLayouts.STICK))
 	_page = 0
 	for i in _pages.size():
 		if _pages[i].key == old_key:
@@ -178,6 +193,7 @@ func _step(direction: int) -> void:
 
 
 func _show_page() -> void:
+	_show_changes()
 	var page := _pages[_page]
 	_title.text = "%s    (%d of %d)" % [page.title, _page + 1, _pages.size()]
 	_previous.disabled = _pages.size() < 2
@@ -242,6 +258,7 @@ func _on_slot_picked(_index: int) -> void:
 ## Preselects the action the chosen slot is bound to now.
 func _select_current_action() -> void:
 	var bound := bindings.actions_on(_editing.slots[_slot_picker.selected])
+	_clear_button.disabled = bound.is_empty()
 	_action_picker.select(0)
 	if bound.is_empty():
 		return
@@ -250,13 +267,32 @@ func _select_current_action() -> void:
 			_action_picker.select(i)
 
 
+func _on_edit_action(action: StringName) -> void:
+	if action == CLEAR_ACTION:
+		_edit_dialog.hide()
+		_bind(_editing.slots[_slot_picker.selected], &"")
+
+
 func _on_edit_confirmed() -> void:
-	var slot: Dictionary = _editing.slots[_slot_picker.selected]
-	var action: StringName = &""
+	_slot = _editing.slots[_slot_picker.selected]
+	_action = &""
 	if _action_picker.selected > 0:
-		action = _action_picker.get_item_metadata(_action_picker.selected)
-	var problem := bindings.bind(slot, action)
-	if not problem.is_empty():
-		_message.dialog_text = problem
-		_message.popup_centered()
-	_diagram.refresh()
+		_action = _action_picker.get_item_metadata(_action_picker.selected)
+	var event := ControllerBindings.make_event(_slot)
+	if _action != &"" and not bindings.already_does(event, _action):
+		var others := bindings.clashes(event, _action)
+		if not others.is_empty():
+			prompt.ask(("%s %s" % [_editing.name, String(_slot.label).to_lower()]).strip_edges(),
+					others.map(ControllerBindings.action_title), ControllerBindings.action_title(_action))
+			return
+	_bind(_slot, _action)
+
+
+func _on_answered(choice: Prompt.Choice) -> void:
+	if choice != Prompt.Choice.CANCEL:
+		_bind(_slot, _action, choice == Prompt.Choice.REPLACE)
+
+
+func _bind(slot: Dictionary, action: StringName, replace := true) -> void:
+	bindings.bind(slot, action, replace)
+	_show_changes()

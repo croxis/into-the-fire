@@ -2,16 +2,29 @@
 
 [ext_resource type="PackedScene" uid="uid://dp3rgqaehb3xu" path="res://addons/maaacks_options_menus/base/nodes/menus/options_menu/input/input_options_menu.tscn" id="1_b6ygu"]
 [ext_resource type="PackedScene" uid="uid://bcp6f6yysejjk" path="res://ui/options/scenes/menus/options_menu/input/input_icon_mapper.tscn" id="3_y3sxr"]
+[ext_resource type="Script" path="res://ui/options/scenes/menus/options_menu/input/input_options_menu.gd" id="4_menu"]
+[ext_resource type="Script" path="res://ui/options/scenes/menus/options_menu/input/input_bindings_table.gd" id="5_table"]
+[ext_resource type="Script" path="res://ui/options/scenes/menus/options_menu/input/key_assignment_window.gd" id="6_window"]
 
 [node name="Controls" unique_id=1009658943 instance=ExtResource("1_b6ygu")]
+script = ExtResource("4_menu")
 
 [node name="InputActionsDeviceTable" parent="VBoxContainer/InputMappingContainer" parent_id_path=PackedInt32Array(1822865490) index="1" unique_id=1224713167 node_paths=PackedStringArray("input_icon_mapper")]
+script = ExtResource("5_table")
 input_icon_mapper = NodePath("../../../InputIconMapper")
 
 [node name="InputActionsTable" parent="VBoxContainer/InputMappingContainer" parent_id_path=PackedInt32Array(1822865490) index="2" unique_id=1055016923 node_paths=PackedStringArray("input_icon_mapper")]
+show_all_actions = false
 input_icon_mapper = NodePath("../../../InputIconMapper")
 
 [node name="InputActionsTree" parent="VBoxContainer/InputMappingContainer" parent_id_path=PackedInt32Array(1822865490) index="3" unique_id=895077546 node_paths=PackedStringArray("input_icon_mapper")]
+show_all_actions = false
 input_icon_mapper = NodePath("../../../InputIconMapper")
+
+[node name="ResetConfirmation" parent="." index="2" unique_id=1947199371]
+text = "Reset the controls of every device (keyboard, mouse, gamepads and flight sticks) to the defaults?"
+
+[node name="KeyAssignmentWindow" parent="." index="5" unique_id=892032109]
+script = ExtResource("6_window")
 
 [node name="InputIconMapper" parent="." index="6" unique_id=157869134 instance=ExtResource("3_y3sxr")]

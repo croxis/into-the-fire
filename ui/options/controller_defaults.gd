@@ -35,7 +35,14 @@ static func apply_now() -> void:
 	var pads := {}
 	for device in Input.get_connected_joypads():
 		pads[device] = Input.get_joy_name(device)
-	var saved: Array[StringName] = []
+	apply_for(pads)
+
+
+## For [param pads] ({device ID: name}), with the player's saved bindings: an action they
+## left without any input (InputBindings.cleared) gets no default either.
+static func apply_for(pads: Dictionary) -> void:
+	ControllerBindings.apply_cleared()
+	var saved := ControllerBindings.cleared()
 	if PlayerConfig.has_section(AppSettings.INPUT_SECTION):
 		for action in PlayerConfig.get_section_keys(AppSettings.INPUT_SECTION):
 			saved.append(StringName(action))
@@ -64,7 +71,7 @@ static func apply(pads: Dictionary, saved: Array[StringName]) -> void:
 		for event: InputEvent in ProjectSettings.get_setting("input/" + action).events:
 			for copy in _for_sticks(event, sticks, gamepads):
 				InputMap.action_add_event(action, copy)
-		if not _is_taken(slot, saved):
+		if not _is_taken(slot, saved, sticks):
 			_give(action, slot, gamepads)
 
 
@@ -87,12 +94,13 @@ static func _take_default(action: StringName, slot: Dictionary, sticks: Array[in
 	return had
 
 
-## Whether an action in [param saved] has [param slot]. The menus' own (ui_*) don't count.
-static func _is_taken(slot: Dictionary, saved: Array[StringName]) -> bool:
+## Whether an action in [param saved] has [param slot] on a gamepad. The menus' own (ui_*)
+## don't count.
+static func _is_taken(slot: Dictionary, saved: Array[StringName], sticks: Array[int]) -> bool:
 	return saved.any(func(action: StringName) -> bool:
 			return not action.begins_with("ui_") and InputMap.has_action(action) \
 					and InputMap.action_get_events(action).any(func(e: InputEvent) -> bool:
-							return ControllerBindings.slot_matches(slot, e)))
+							return ControllerBindings.slot_matches(slot, e) and not e.device in sticks))
 
 
 ## The project's [param event] without the gamepads: one for any device becomes one for each
