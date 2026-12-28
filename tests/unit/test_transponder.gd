@@ -166,6 +166,7 @@ func test_the_join_snapshot_names_no_members() -> void:
 	for entry: Dictionary in WorldReplicator.snapshot_of(galaxy.factions).factions.factions:
 		assert_false(entry.has("member_ids"))
 		assert_false(entry.has("leader_id"))
+		assert_false(entry.has("leader_player_id"))
 	assert_has(raiders.member_ids, 77, "the server's own stay")
 
 

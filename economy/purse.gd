@@ -13,7 +13,7 @@ extends Node
 const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
 const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": [],
-		"patrol": {}, "must_dock": false, "yours": {}, "factions": {}, "cargo_budget": -1, "share": 0, "cut": 0}
+		"patrol": {}, "must_dock": false, "yours": {}, "factions": {}, "cargo_budget": -1, "share": 0, "cut": 0, "leads": {}}
 
 ## The server has said what this player has.
 var known := false
@@ -34,6 +34,8 @@ var cargo_budget := -1
 ## Percent of the profit their faction takes from their own trades, and they get from its.
 var share := 0
 var cut := 0
+## The faction they lead, for its panel (LeaderPanel, #102): {"name", "share", "cargo_limit"}; {}: none.
+var leads := {}
 ## The holds of ships kept in the hangars of the station they are aboard that
 ## they may trade with (hangars #49, StoredHold.rows_for): {id, content_id,
 ## hangar, cargo, capacity}. Theirs alone: who may use a ship, and what it
@@ -108,6 +110,9 @@ func purse_of(character: Character) -> Dictionary:
 		var terms := economy.trade_terms(character.faction)
 		out.share = terms.share
 		out.cut = terms.cut
+		if character.faction.led_by(character):
+			out.leads = {"name": character.faction.resource_name, "share": terms.share,
+					"cargo_limit": terms.cargo_limit}
 	var ship := character.current_ship
 	var hold := ship.cargo if ship and not ship.is_station else null
 	if hold and hold.exists():
@@ -137,6 +142,22 @@ static func whose(hold: CargoHold, character: Character) -> Dictionary:
 	return out
 
 
+## A faction's leader asks to change its terms (FactionLeaders.set_terms, which checks that
+## the sender leads). Who asks comes from the connection.
+@rpc("any_peer", "call_local", "reliable")
+func request_terms(new_share: int, cargo_limit: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender == 0:
+		sender = multiplayer.get_unique_id()  # The host asking itself.
+	var player: Player = _galaxy.get_node("Players").find_player_by_netid(sender)
+	var character := _galaxy.zones.player_character(player.player_id) if player else null
+	var why := FactionLeaders.set_terms(_galaxy, character, new_share, cargo_limit)
+	if why:
+		Log.log(["Peer ", sender, " asks to change a faction's terms: ", why], Log.MessageType.WARNING)
+
+
 @rpc("authority", "call_remote", "reliable")
 func receive(data: Dictionary) -> void:
 	money = data.money
@@ -153,6 +174,7 @@ func receive(data: Dictionary) -> void:
 	cargo_budget = data.get("cargo_budget", budget)
 	share = data.get("share", 0)
 	cut = data.get("cut", 0)
+	leads = data.get("leads", {})
 	known = true
 
 

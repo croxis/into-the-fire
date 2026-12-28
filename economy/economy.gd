@@ -89,7 +89,10 @@ func treasury(faction: Faction) -> Account:
 func found_faction(factions: FactionRegistry, founder: Character, faction_name: String) -> Faction:
 	var f := factions.create(faction_name, true)
 	f.add_member(founder)
-	f.leader_id = founder.pilot_id
+	if founder.is_player():
+		f.leader_player_id = founder.get_player_id()
+	else:
+		f.leader_id = founder.pilot_id
 	treasury(f)
 	return f
 
@@ -179,7 +182,8 @@ func _spent_key(spender: Character, faction: Faction) -> String:
 ## [param faction]'s terms, in percent of the profit: [param share] it takes from its players'
 ## trades with their own money, [param cut] it gives whoever sells its cargo; and the credits of
 ## its money each member may have tied up in cargo ([param cargo_limit]; 0: only its leader buys
-## cargo with it). The scenario sets them once; a leader will change them here (#102).
+## cargo with it). The scenario sets them once; its leader changes
+## the share and the limit (FactionLeaders.set_terms, #102).
 func set_trade_terms(faction: Faction, share: int, cut: int, cargo_limit: int) -> void:
 	_trade_terms[faction.faction_id] = {"share": clampi(share, 0, 100), "cut": clampi(cut, 0, 100),
 			"cargo_limit": maxi(cargo_limit, 0)}
@@ -491,6 +495,11 @@ func add_service(c: Character, seconds: int) -> void:
 	_service[key] = _service.get(key, 0) + seconds
 
 
+## Seconds [param c] has served their faction online (add_service).
+func service_of(c: Character) -> int:
+	return _service.get("%d:%d" % [c.faction_id, wallet_of(c).id], 0)
+
+
 ## Server: [param c] leaves their faction. Their wallet stays theirs, and
 ## everything the faction owns stays with it; a faction with severance pays
 ## them (rank steps x hours served x rate, as much as its treasury holds).
@@ -512,8 +521,6 @@ func leave_faction(c: Character) -> int:
 	var owed: int = (c.rank + 1) * _severance.get(faction.faction_id, 0) * served / 3600
 	var paid := mini(owed, treasury(faction).balance)
 	ledger.transfer(treasury(faction), wallet_of(c), paid, "severance")
-	if _is_leader(c, faction):
-		faction.leader_id = 0
 	faction.remove_member(c)
 	return paid
 
@@ -524,7 +531,7 @@ func _pay_up_to(from: Account, to: Account, amount: int, reason: String) -> void
 
 
 func _is_leader(c: Character, faction: Faction) -> bool:
-	return faction.leader_id != 0 and faction.leader_id == c.pilot_id
+	return faction.led_by(c)
 
 
 ## Whether [param c] is in, and leads, faction [param faction_id].

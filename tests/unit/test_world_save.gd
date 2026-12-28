@@ -27,6 +27,7 @@ func _played_world() -> Galaxy:
 	var ea := galaxy.factions.create("Earth Alliance")
 	ea.ranks = PackedStringArray(["Ensign", "Lieutenant", "Commander"])
 	ea.leader_id = 4
+	ea.leader_player_id = 2
 	ea.accept_players = true
 	var b5 := galaxy.factions.create("Babylon 5")
 	b5.parent_faction = ea
@@ -138,6 +139,18 @@ func test_a_save_has_the_format_version() -> void:
 
 func _objectives(galaxy: Galaxy) -> Array:
 	return galaxy.state.objectives.all().map(func(o: Objective) -> Dictionary: return o.to_data())
+
+
+func test_a_format_19_save_has_no_player_leaders() -> void:
+	assert_eq(WorldSave.save(_played_world(), store, 1), OK)
+	assert_eq(store.transaction([["ALTER TABLE factions DROP COLUMN leader_player_id"],
+			store.version_statement(19)]), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
+	var after := _galaxy()
+	WorldSave.load_from(store).restore(after)
+	var ea := after.factions.find_by_name("Earth Alliance")
+	assert_eq([ea.leader_id, ea.leader_player_id], [4, 0])
 
 
 func test_a_format_11_save_keeps_its_objectives_without_rewards() -> void:

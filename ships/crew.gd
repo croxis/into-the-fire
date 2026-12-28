@@ -199,7 +199,7 @@ func request_access_view() -> void:
 		return
 	var character := _ship._requesting_character()
 	if character:
-		_ship.tell_player(character, _receive_access_view, ShipCaptain.view(_ship))
+		_ship.tell_player(character, _receive_access_view, ShipCaptain.view(_ship, character))
 
 
 ## The captain asks to set who may use the consoles ([param access], a
@@ -236,9 +236,11 @@ func _access_change(change: Callable) -> void:
 	var why: String = change.call(character)
 	if why:
 		Log.log([character.name, " asks to change access aboard ", _ship.name, ": ", why], Log.MessageType.WARNING)
-		_ship.tell_player(character, _receive_access_view, ShipCaptain.view(_ship))
+		_ship.tell_player(character, _receive_access_view, ShipCaptain.view(_ship, character))
 		return
-	_ship.tell_players(_receive_access_view, ShipCaptain.view(_ship))
+	for c in _ship.get_crew():  # Each their own: it says only whether they lead.
+		if c.is_player():
+			_ship.tell_player(c, _receive_access_view, ShipCaptain.view(_ship, c))
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -7,6 +7,7 @@ var ADMINS := PackedStringArray(["111", "222"])
 
 func before_each() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
+	_asked.clear()
 
 
 func after_each() -> void:
@@ -49,3 +50,65 @@ func test_status_outside_a_server_is_refused() -> void:
 func test_unknown_commands_are_refused() -> void:
 	assert_eq(DiscordAdmin.command_reply("shutdown", true, "").content, "Unknown command.",
 			"only the names the bot knows get a reply")
+
+
+# Commands with options, and those only an admin may run (#102) --------------------
+
+var _asked := []
+
+
+func _bot() -> DiscordAdmin:
+	var bot: DiscordAdmin = autofree(DiscordAdmin.new())
+	bot._admins = ADMINS
+	bot._texts = {
+		"status": func(_options: Dictionary) -> String: return "up",
+		"faction_leader": func(options: Dictionary) -> String:
+			_asked.append(options)
+			return "done",
+	}
+	return bot
+
+
+func test_only_an_admin_appoints_a_leader() -> void:
+	var options := {"faction": "Interplanetary Expeditions", "player": "Ann"}
+	for who: String in ["333", ""]:
+		assert_eq(_bot().answer("faction_leader", who, true, options).content,
+				"Only this server's admins can use /faction_leader.")
+	assert_eq(_asked, [], "refused before anything is done")
+	assert_eq(_bot().answer("faction_leader", "111", true, options).content, "done")
+	assert_eq(_asked, [options])
+
+
+func test_an_admin_command_outside_the_server_does_nothing() -> void:
+	assert_eq(_bot().answer("faction_leader", "111", false, {}).content, "Use /faction_leader in a server.")
+	assert_eq(_asked, [])
+
+
+func test_status_still_needs_no_admin() -> void:
+	assert_eq(_bot().answer("status", "333", true, {}).content, "up")
+
+
+func test_a_command_nobody_serves_is_unknown() -> void:
+	assert_eq(_bot().answer("shutdown", "111", true, {}).content, "Unknown command.")
+
+
+func test_options_and_sender_are_read_from_the_interaction() -> void:
+	var data := {"name": "faction_leader", "options": [{"name": "faction", "value": "Raiders"},
+			{"name": "player", "value": "Ann"}]}
+	assert_eq(DiscordAdmin.options_of(data), {"faction": "Raiders", "player": "Ann"})
+	assert_eq(DiscordAdmin.options_of({"name": "status"}), {})
+	var user := User.new(null, {"id": "111", "username": "a", "discriminator": "0", "avatar": ""})
+	assert_eq(DiscordAdmin.user_id_of({"user": user}), "111")
+	assert_eq(DiscordAdmin.user_id_of({}), "", "nobody: never an admin")
+
+
+func test_every_command_is_registered_with_its_options() -> void:
+	var made := DiscordAdmin.commands()
+	assert_eq(made.map(func(c: ApplicationCommand) -> String: return c.name), ["status", "faction_leader"])
+	assert_eq(made[0].options.size(), 0)
+	assert_eq(made[1].options.map(func(o: Dictionary) -> Array: return [o.name, o.get("required", false)]),
+			[["faction", true], ["player", false]])
+	for option: Dictionary in made[1].options:
+		assert_does_not_have(option.values(), null, "Discord need not accept an empty field")
+	made[0] = made[0]._to_dict(true)  # As the addon's register_commands does.
+	assert_true(made[0] is Dictionary)

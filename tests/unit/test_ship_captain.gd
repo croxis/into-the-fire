@@ -258,6 +258,15 @@ func test_the_view_carries_the_captain_and_access() -> void:
 	assert_eq(view.leaders, [])
 
 
+func test_only_a_leader_is_told_that_they_lead() -> void:
+	var leader := _player("Ann", CREWMAN)
+	var other := _player("Bob", CREWMAN)
+	ea.leader_player_id = leader.get_player_id()
+	assert_eq(ShipCaptain.view(ship, leader).leaders, [leader.pilot_id])
+	assert_eq(ShipCaptain.view(ship, other).leaders, [], "nor who does")
+	assert_eq(ShipCaptain.set_captain(ship, leader, other.pilot_id), "", "a player leader names one too")
+
+
 func test_a_client_shown_the_view_greys_consoles_as_the_server_refuses() -> void:
 	var captain := _player("Ann", COMMANDER)
 	var other := _player("Bob", CREWMAN)

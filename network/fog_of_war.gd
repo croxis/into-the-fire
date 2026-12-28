@@ -273,7 +273,7 @@ static func check_exclusion_change(requester: Character, target: Object) -> Stri
 		return "no faction owns that"
 	var f := faction
 	while f:
-		if f.leader_id != 0 and f.leader_id == requester.pilot_id:
+		if f.led_by(requester):
 			return ""
 		f = f.parent_faction
 	return "%s doesn't lead %s or a faction above it" % [requester.name, faction.resource_name]

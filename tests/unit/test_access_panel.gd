@@ -111,7 +111,7 @@ func test_the_leader_may_only_name_a_captain() -> void:
 	var me := _crew("Bob", 0)
 	ea.leader_id = me.pilot_id
 	ShipCaptain.captain_of(ship)
-	ship.crew.access_view = ShipCaptain.view(ship)
+	ship.crew.access_view = ShipCaptain.view(ship, me)
 	panel.refresh(me)
 	assert_eq(panel.find_children("*", "OptionButton", true, false).size(), 0)
 	var make := panel.find_children("*", "Button", true, false).filter(

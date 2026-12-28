@@ -100,6 +100,7 @@ static func _left_column() -> VBoxContainer:
 	column.add_theme_constant_override("separation", 16)
 	column.add_child(ConsolePanel.new())
 	column.add_child(AccessPanel.new())
+	column.add_child(LeaderPanel.new())  # A faction's leader: its share and cargo limit.
 	column.add_child(CargoDeskPanel.new())  # A station's commander: NPC cargo runs on or off.
 	return column
 

@@ -1,5 +1,8 @@
 extends Resource
 class_name Faction
+
+const SUCCESSOR_WANTED := -1
+
 @export_category("Faction Data")
 
 @export var relations := {} # These are $Factions: +-10 scale
@@ -22,7 +25,12 @@ var starting_rank := ""
 @export var accept_children := false
 @export var faction_id: int
 @export var member_ids: Array[int] = []
+## The NPC who leads it (a pilot ID), from the scenario. A player leader stands in for them:
+## ask led_by, not this.
 @export var leader_id: int
+## The player who leads it (a player ID, so in every life of theirs; FactionLeaders, #102);
+## 0: none, SUCCESSOR_WANTED: one left, and the next of its players to log in leads.
+var leader_player_id := 0
 @export var active := true
 
 # Reference to a parent guild resource to represent hierarchy (can be null)
@@ -155,7 +163,6 @@ func starting_rank_index() -> int:
 
 
 func add_member(pilot: Character) -> void:
-	#TODO: Remove the pilot as leader of its old faction too.
 	if pilot.faction and pilot.faction != self:
 		pilot.faction.remove_member(pilot)
 	pilot.faction_id = faction_id
@@ -163,7 +170,21 @@ func add_member(pilot: Character) -> void:
 		member_ids.append(pilot.pilot_id)
 
 
+## Whether [param who] leads it: the player who does, else its NPC leader.
+func led_by(who: Character) -> bool:
+	if who == null:
+		return false
+	if leader_player_id > 0:
+		return who.get_player_id() == leader_player_id
+	return leader_id != 0 and leader_id == who.pilot_id
+
+
+## A leader who leaves leads no more; a player's post then waits for a successor.
 func remove_member(pilot: Character) -> bool:
+	if leader_player_id > 0 and led_by(pilot):
+		leader_player_id = SUCCESSOR_WANTED
+	if leader_id == pilot.pilot_id:
+		leader_id = 0
 	member_ids.erase(pilot.pilot_id)
 	pilot.faction_id = FactionRegistry.NO_FACTION
 	return true

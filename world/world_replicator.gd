@@ -54,6 +54,7 @@ static func snapshot_of(factions: FactionRegistry, zones: Zones = null, world_se
 		# whose pilot is under a cover (Transponder).
 		entry.erase("member_ids")
 		entry.erase("leader_id")
+		entry.erase("leader_player_id")
 	return {"version": SNAPSHOT_VERSION, "factions": sides, "system_rules": rules,
 			"seed": world_seed}
 

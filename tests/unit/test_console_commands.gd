@@ -4,7 +4,8 @@ extends GutTest
 ## nobody keeps is freed at once and its command fails in the console
 ## ("Cannot call method 'get_method_list' on a null value").
 
-const NAMES: Array[String] = ["jump_open", "jump_close", "jump_exit", "npc_travel", "game_over"]
+const NAMES: Array[String] = ["jump_open", "jump_close", "jump_exit", "npc_travel", "game_over",
+		"faction_leader"]
 
 var _entry: Node
 var _before: Array

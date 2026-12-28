@@ -341,6 +341,7 @@ func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: 
 		return null
 	faction.add_member(player_pilot)
 	open_wallet(player_id)
+	FactionLeaders.joined(_galaxy, player_pilot)
 	Log.log(["Created pilot: ", player_pilot, " in faction ", faction.resource_name, " with mpid: ", player_pilot.multiplayer_id], Log.MessageType.SUCCESS)
 	if under_cover:
 		ShipLaunch.tell(spawn_ship, player_pilot, "You pass for %s here. Your fighter is in the hangar"
@@ -431,6 +432,7 @@ func _enter_system(system_name: String) -> void:
 ## [param peer] (a listen host's own: its world was continued): they take it over again, where it is, with its camera and HUD.
 func resume(character: Character, peer: int) -> void:
 	character.pilot_rejoined(peer)
+	FactionLeaders.joined(_galaxy, character)
 	UndercoverStart.lend_if_stranded(character)
 	_galaxy.fog.refresh()  # Their ship and its system spawn there before the RPCs below.
 	var system := System.find_for(character)

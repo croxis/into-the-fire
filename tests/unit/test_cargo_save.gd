@@ -167,7 +167,7 @@ func test_a_format_18_save_loads_with_its_cargo_the_ship_owners() -> void:
 	undo.append(store.version_statement(18))
 	assert_eq(store.transaction(undo), OK)
 	assert_eq(WorldSave.migrate(store), OK)
-	assert_eq(store.get_version(), 19)
+	assert_eq(store.get_version(), WorldSave.FORMAT_VERSION)
 	var galaxy := _continue()
 	var ship := _ship_of(galaxy, TRADER)
 	assert_eq(ship.cargo.units(WATER), 7)

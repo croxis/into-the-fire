@@ -38,6 +38,19 @@ func record(player_name: String) -> Dictionary:
 	return _records.get(player_name, {}).duplicate()
 
 
+## The names [param player_name] may mean: itself if known, else every name that differs
+## only in case, sorted.
+func names_like(player_name: String) -> PackedStringArray:
+	if _records.has(player_name):
+		return [player_name]
+	var names := PackedStringArray()
+	for known: String in _records:
+		if known.to_lower() == player_name.to_lower():
+			names.append(known)
+	names.sort()
+	return names
+
+
 ## Player [param player_id]'s login as [method to_data] lists it, or an empty
 ## dictionary. Holds a hash: never log it.
 func login_of(player_id: int) -> Dictionary:

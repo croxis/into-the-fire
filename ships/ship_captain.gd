@@ -145,12 +145,13 @@ static func set_captain(ship: Ship, by: Character, pilot_id: int) -> String:
 	return ""
 
 
-## What a client aboard [param ship] is shown (server): {captain_pilot_id,
+## What the client of [param to], aboard [param ship], is shown (server): {captain_pilot_id,
 ## captain_name, access, min_rank, crew ([{pilot_id, player_id, name}] in list
 ## order: NPCs, then players; a player's pilot_id is their life now, 0 when
 ## they have none),
-## leaders (pilot IDs who may name a captain)}.
-static func view(ship: Ship) -> Dictionary:
+## leaders ([param to]'s pilot ID if they may name a captain as a leader: nobody is told of
+## anyone else, who may be under a cover)}.
+static func view(ship: Ship, to: Character = null) -> Dictionary:
 	var captain := captain_of(ship)
 	var o := ShipOwnership.resolve(ship.ownership, ship.faction_id)
 	var zones := _zones(ship)
@@ -162,19 +163,13 @@ static func view(ship: Ship) -> Dictionary:
 		var c := zones.player_character(player_id) if zones else null
 		crew.append({"pilot_id": c.pilot_id if c else 0, "player_id": player_id,
 				"name": String(c.name) if c else _player_name(ship, player_id)})
-	var leaders := []
-	var f := _owner_faction(ship)
-	while f:
-		if f.leader_id != 0:
-			leaders.append(f.leader_id)
-		f = f.parent_faction
 	return {
 		"captain_pilot_id": captain.pilot_id if captain else 0,
 		"captain_name": String(captain.name) if captain else "",
 		"access": o.access,
 		"min_rank": o.access_min_rank,
 		"crew": crew,
-		"leaders": leaders,
+		"leaders": [to.pilot_id] if to and _leads(ship, to) else [],
 	}
 
 
@@ -235,7 +230,7 @@ static func _of_side(ship: Ship, c: Character) -> bool:
 static func _leads(ship: Ship, c: Character) -> bool:
 	var f := _owner_faction(ship)
 	while f:
-		if f.leader_id != 0 and f.leader_id == c.pilot_id:
+		if f.led_by(c):
 			return true
 		f = f.parent_faction
 	return false

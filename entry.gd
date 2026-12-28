@@ -35,6 +35,7 @@ func register_console_commands(galaxy: Galaxy) -> void:
 		CargoCommands.new(galaxy),  # npc_cargo, for testing NPC cargo runs.
 		EscortCommands.new(galaxy),  # npc_escort, for testing escorts.
 		WorldCommands.new(galaxy),  # game_over, for playtests.
+		LeaderCommands.new(galaxy),  # faction_leader: the host appoints a faction's leader.
 	]
 	for commands in console_commands:
 		commands.register()
@@ -214,7 +215,10 @@ func _start_discord_bot() -> void:
 	admin.name = "DiscordAdmin"
 	add_child(admin)
 	admin.start(token, options.discord_guild, options.discord_admins,
-			{DiscordAdmin.STATUS_COMMAND: _discord_status})
+			{DiscordAdmin.STATUS_COMMAND: func(_options: Dictionary) -> String: return _discord_status(),
+			DiscordAdmin.LEADER_COMMAND: func(options: Dictionary) -> String:
+				return FactionLeaders.appoint($Galaxy, str(options.get("faction", "")),
+						str(options.get("player", "")))})
 
 
 ## The Discord webhook (boot/discord_webhook.gd): the start message, and the join, leave

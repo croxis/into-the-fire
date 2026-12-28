@@ -88,6 +88,7 @@ func to_data() -> Dictionary:
 			"accept_children": f.accept_children,
 			"active": f.active,
 			"leader_id": f.leader_id,
+			"leader_player_id": f.leader_player_id,
 			"member_ids": f.member_ids.duplicate(),
 			"relations": f.relations.duplicate(),
 			"ranks": f.ranks.duplicate(),
@@ -114,6 +115,7 @@ static func from_data(data: Dictionary) -> FactionRegistry:
 		f.accept_children = entry.get("accept_children", false)
 		f.active = entry.get("active", true)
 		f.leader_id = entry.get("leader_id", 0)
+		f.leader_player_id = entry.get("leader_player_id", 0)
 		f.member_ids.assign(entry.get("member_ids", []))
 		f.relations = entry.get("relations", {}).duplicate()
 		f.ranks = PackedStringArray(entry.get("ranks", PackedStringArray()))

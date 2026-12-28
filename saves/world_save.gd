@@ -34,8 +34,9 @@ extends RefCounted
 ## 18: timed freight on its way (FREIGHT_TABLE, #73).
 ## 19: whose cargo is, and factions' trade terms (ObjectSave.LOTS_TABLE,
 ## EconomySave.TRADE_TABLES, #97).
+## 20: the players who lead factions (factions.leader_player_id, #102).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 19
+const FORMAT_VERSION := 20
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -66,7 +67,7 @@ const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS id_counters (name TEXT PRIMARY KEY, next_id BIGINT)",
 	"CREATE TABLE IF NOT EXISTS factions (id BIGINT PRIMARY KEY, name TEXT, parent_id BIGINT,"
 			+ " accept_players BIGINT, accept_children BIGINT, active BIGINT, leader_id BIGINT,"
-			+ " excluded_from_picture BIGINT)",
+			+ " excluded_from_picture BIGINT, leader_player_id BIGINT DEFAULT 0)",
 	"CREATE TABLE IF NOT EXISTS faction_members (faction_id BIGINT, place BIGINT, pilot_id BIGINT,"
 			+ " PRIMARY KEY (faction_id, place))",
 	"CREATE TABLE IF NOT EXISTS faction_relations (faction_id BIGINT, other_id BIGINT, stance BIGINT,"
@@ -284,11 +285,11 @@ static func upsert_player(login: Dictionary) -> Array:
 static func _faction_rows(registry: FactionRegistry, out: Array) -> void:
 	for f in registry.all():
 		out.append(["INSERT INTO factions (id, name, parent_id, accept_players, accept_children, active,"
-				+ " leader_id, excluded_from_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+				+ " leader_id, excluded_from_picture, leader_player_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 				[f.faction_id, f.resource_name,
 				f.parent_faction.faction_id if f.parent_faction else FactionRegistry.NO_FACTION,
 				int(f.accept_players), int(f.accept_children), int(f.active), f.leader_id,
-				int(f.excluded_from_picture)]])
+				int(f.excluded_from_picture), f.leader_player_id]])
 		for i in f.member_ids.size():
 			out.append(["INSERT INTO faction_members (faction_id, place, pilot_id) VALUES (?, ?, ?)",
 					[f.faction_id, i, f.member_ids[i]]])
@@ -313,6 +314,7 @@ static func _load_factions(store: SaveStore, next_id: int) -> FactionRegistry:
 		list.append({"id": id, "name": String(row.name), "parent_id": int(row.parent_id),
 				"accept_players": bool(row.accept_players), "accept_children": bool(row.accept_children),
 				"active": bool(row.active), "leader_id": int(row.leader_id),
+				"leader_player_id": int(row.leader_player_id),
 				"member_ids": members.map(func(m: Dictionary) -> int: return int(m.pilot_id)),
 				"relations": relations,
 				"ranks": PackedStringArray(ranks.map(func(r: Dictionary) -> String: return String(r.title)))})

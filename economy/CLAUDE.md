@@ -75,6 +75,6 @@ Prices, recipe amounts, planet numbers, `SUPPLY_HOURS` and `minutes_per_budget` 
 ## Open
 
 - No cap on a member's waiting requests.
-- Leadership: a leader who leaves sets `leader_id` to 0, stranding waiting requests; and `Faction.leader_id` is a
-  pilot ID, which a player who dies and spawns afresh loses.
+- Leaders (#102, `documentation/faction_leaders.md`): ask `Faction.led_by`, never `leader_id`. Spends waiting for
+  approval and the audit have no screen, so a player leader can't approve any.
 - `Faction.add_member` moves a character without `leave_faction` (no severance, service left behind).

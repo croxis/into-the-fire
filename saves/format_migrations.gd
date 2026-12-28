@@ -114,6 +114,11 @@ static func steps() -> Array:
 			if store.has_table("objects"):
 				out.append([ObjectSave.LOTS_TABLE])
 			return out},
+		# Players who lead factions (#102). Zero: none did, only the scenario's NPCs.
+		{to = 20, name = "player leaders", statements = func(store: SaveStore) -> Array:
+			if not store.has_table("factions") or store.has_column("factions", "leader_player_id"):
+				return []
+			return [["ALTER TABLE factions ADD COLUMN leader_player_id BIGINT DEFAULT 0"]]},
 	]
 
 

@@ -69,13 +69,13 @@ Every setting, with its default, is in [documentation/command_line.md](documenta
 file the server writes on its first start lists them all, commented out.
 
 ### Discord bot and webhook
-The server can post to a Discord channel and answer `/status`. The two parts are independent: set up either
+The server can post to a Discord channel and answer commands. The two parts are independent: set up either
 one, or both.
 
 - **Webhook** (channel posts, no bot): the server posts a start message with the same block `/status` shows,
   then a message when a player joins (new, or "is back"), when a player leaves, and when the world pauses
   because nobody is connected. Player names never ping anyone.
-- **Bot** (the `/status` command): anyone in the Discord server can run `/status` and see the connect address,
+- **Bot** (the `/status` and `/faction_leader` commands): anyone in the Discord server can run `/status` and see the connect address,
   players online, uptime and world time. The reply is visible only to the person who ran it.
 
 **Keep the secrets out of `server.cfg` and the command line.** Put the bot token and the webhook URL each in its
@@ -106,8 +106,13 @@ Treat the URL as a password: anyone who has it can post to the channel.
 6. Start the server. The log should say `Discord bot: commands registered in guild`. Then type `/status` in the
    Discord server to check it answers.
 
-`discord_admins` (a list of Discord user IDs) is for admin-only commands. No command needs it yet, so you can
-leave it out.
+#### Let admins appoint faction leaders
+`/faction_leader` makes a player a faction's leader, who then sets its share of members' trading profit
+([documentation/faction_leaders.md](documentation/faction_leaders.md)). Only the users in `discord_admins` can use it;
+without that setting, nobody can. With Developer Mode on, right-click a user and choose **Copy User ID**, then set:
+```ini
+discord_admins = "111111111111111111,222222222222222222"
+```
 
 #### If it doesn't work
 - `Discord bot: no token in ..., so it is not started`: the token file is missing, empty or in the wrong place.

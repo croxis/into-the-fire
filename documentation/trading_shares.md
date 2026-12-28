@@ -31,8 +31,8 @@ bought counts until somebody sells it. Lost or looted cargo stops counting when 
 (`CargoPayers.tied_up` counts what still exists). The hourly allowance and the approval limit are for other purchases,
 such as ships; the rank that may spend applies to both.
 
-Share, cut and limit are kept per faction and saved. The scenario sets them once, for old saves too. #102 lets a
-leader change them through `Economy.set_trade_terms`.
+Share, cut and limit are kept per faction and saved. The scenario sets them once, for old saves too. A leader
+changes the share and the limit in play (#102): `faction_leaders.md`.
 
 ## When cargo changes hands
 
