@@ -23,7 +23,7 @@ Zone properties on `System`, set in `hyperspace.tscn`, so normal space is untouc
   beacons its side detects, so this must stay well inside the 30 km halo. `test_hyperspace_currents.gd`.
 
 Following a beam: the server measures each ship's signal (`TachyonBeams.signal_at`: 1 in the middle, 0.9 at
-300 m, 0.5 at 900 m, none past 3 km) ten times a second (`BeamSense`, `Ship.beam`) and sends it, with the way to the
+300 m, 0.5 at 900 m, none past 3 km, or 30 in a halo narrowing to 3 at 50 km) ten times a second (`BeamSense`, `Ship.beam`) and sends it, with the way to the
 beam's middle, to that ship's pilot only. Never send clients the beams themselves: fog of war. `BeamCue` (in
 `targeting_hud.tscn`, set on the Starfury's glass by `use_glass`) draws it: a circle straight ahead, an arrow below 90%.
 The Starfury's cockpit adds a TACHYON percent line in the speed line's place (`center_ui.gd`), and the helm HUD of

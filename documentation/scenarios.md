@@ -98,7 +98,10 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 - **Tachyon beams** join each beacon to (at least) its 3 nearest (`TachyonBeams`, `System.beams`, server only). A
   beam's signal is 100% in its middle and falls off with the square of the distance from it: 90% at 300 m, 50%
   at 900 m, nothing past 3 km (a tachyon sensitivity of 1, `Sensor.tachyon_sensitive`, every ship's default);
-  hyperspace doesn't dull it. A ship with any signal detects the beacons at both the beam's ends: coming out
+  hyperspace doesn't dull it. Near its beacons a beam is received from further off (owner 2026-12-28): anywhere in the
+  30 km halo, narrowing to 3 km at 50 km out (`TachyonBeams.NARROW_FROM_M`), so that a ship can lose the speed its gate
+  gave it across its beam. With several received there, the arrow is for the beam whose far beacon the ship faces,
+  unless it is within 3 km of one. A ship with any signal detects the beacons at both the beam's ends: coming out
   of Ran's gate onto the beam, Sol's beacon shows 315 km away (105 in Testbox). A ship
   anywhere in a beacon's halo also detects the beacons joined to it, on their beams or not (owner 2026-12-28): the exit
   from Sol's gate points down the beam to Proxima, off the one to Ran. Out of the halo and off the beam, they are gone

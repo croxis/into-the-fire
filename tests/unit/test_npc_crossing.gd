@@ -150,6 +150,8 @@ func test_with_no_signal_it_still_makes_for_the_beam_to_its_beacon() -> void:
 	ship.ship_id = galaxy.ids.next_ship()
 	hyperspace.add_ship(ship)
 	ship.place(Transform3D(Basis(), ORIGIN_POINT + way * 20000.0 + aside * 10000.0))
+	ship.sensor = ship.sensor.duplicate()
+	ship.sensor.tachyon_sensitive = 0.0  # Near a beacon any other would read the beam.
 	ship.beam.sense()
 	assert_eq(ship.beam.strength, 0.0)
 	var beams := hyperspace.beams

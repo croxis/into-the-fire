@@ -49,6 +49,56 @@ func test_off_the_beam_there_is_nothing() -> void:
 	assert_eq(ship.beam.toward, Vector3.ZERO, "no direction given away either")
 
 
+
+# --- Wide near the beacons (owner, 2026-12-28) ------------------------------------
+
+func _sense_at(at: Vector3, facing := Vector3.FORWARD) -> BeamSense:
+	var ship := Build.starfury(galaxy, hyperspace, null, at)
+	ship.place(Transform3D(Basis.looking_at(facing, Vector3.BACK if absf(facing.y) > 0.9 else Vector3.UP), at))
+	ship.beam.sense()
+	return ship.beam
+
+
+func test_in_a_halo_the_beam_is_received_far_off_it() -> void:
+	# Playtest: burning for Ran with the exit's speed still across the beam, 100 s took the ship
+	# out of the halo, off the beam, and past 3 km the arrow that shows it was gone.
+	var beam := _sense_at(SOL + Vector3(15000, 20000, 0))
+	assert_gt(beam.strength, 0.0)
+	assert_lt(beam.strength, 0.01, "as weak as the distance makes it")
+	assert_almost_eq(beam.toward, Vector3.DOWN, Vector3.ONE * 1e-6)
+	assert_eq(BeamCue.percent(beam.strength), 1, "not 0, which is a lost beam")
+	assert_eq(BeamCue.percent(0.0), 0)
+
+
+func test_past_the_halo_it_narrows() -> void:
+	# 40 km from the beacon, half way from 30 to 50: received 16.5 km out.
+	assert_gt(_sense_at(SOL + Vector3(sqrt(40000.0 ** 2 - 16000.0 ** 2), 16000, 0)).strength, 0.0)
+	assert_eq(_sense_at(SOL + Vector3(sqrt(40000.0 ** 2 - 17000.0 ** 2), 17000, 0)).strength, 0.0)
+	assert_eq(_sense_at(MIDDLE + Vector3(0, 3300, 0)).strength, 0.0, "3 km at 50: Raider carriers wait there")
+
+
+func test_a_ship_just_out_of_a_halo_off_the_beam_is_not_lost() -> void:
+	var ship := Build.starfury(galaxy, hyperspace, null, SOL + Vector3(32000, 12000, 0))
+	assert_false(hyperspace.get_objects().any(func(o: SpaceObject) -> bool:
+			return o.in_tachyon_halo(ship.global_position)))
+	hyperspace.ship_scanner_check()
+	assert_false(ship.lost.is_lost())
+
+
+func test_in_a_halo_the_arrow_is_for_the_beam_the_ship_faces() -> void:
+	var down := SpaceObject.new()
+	add_child_autofree(down)
+	down.global_position = SOL + Vector3(0, -100000, 0)
+	var sol: SpaceObject = hyperspace.get_objects().filter(func(o: SpaceObject) -> bool:
+			return o.name == "Sol Beacon")[0]
+	hyperspace.beams.link(sol, down)
+	var at := SOL + Vector3(8000, -6000, 0)  # Nearer the beam to Ran.
+	assert_almost_eq(_sense_at(at, Vector3.RIGHT).toward, Vector3.UP, Vector3.ONE * 1e-6, "for Ran")
+	assert_almost_eq(_sense_at(at, Vector3.DOWN).toward, Vector3.LEFT, Vector3.ONE * 1e-6, "for the other")
+	assert_almost_eq(_sense_at(SOL + Vector3(8000, -2000, 0), Vector3.DOWN).toward, Vector3.UP,
+			Vector3.ONE * 1e-6, "but the beam it is on comes first")
+
+
 func test_no_tachyon_sensor_no_signal() -> void:
 	var ship := Build.starfury(galaxy, hyperspace, null, MIDDLE)
 	ship.sensor = ship.sensor.duplicate()

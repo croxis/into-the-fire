@@ -43,7 +43,7 @@ func update() -> void:
 	var galaxy := Galaxy.find_for(system) if system else null
 	_tachyon.visible = galaxy != null and galaxy.zones.hyperspace() == system
 	if _tachyon.visible:
-		_tachyon.text = "Tachyon: %d%%" % roundi(ship.beam.strength * 100.0)
+		_tachyon.text = "Tachyon: %d%%" % BeamCue.percent(ship.beam.strength)
 		_tachyon.modulate = BeamCue.color_for(ship.beam.strength)  # As the circle ahead.
 	_autobreak.visible = _helm.autobreak_works()  # Not in hyperspace.
 	_show(_autobreak, "Autobreak", _helm.autobreak)

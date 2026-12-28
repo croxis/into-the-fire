@@ -14,7 +14,7 @@ extends RefCounted
 ## every frame by itself.
 const INTERVAL_TICKS := 6
 
-## The strongest beam's signal here, 0 (none) to 1 (its middle).
+## The received beam's signal here (TachyonBeams.signal_at), 0 (none) to 1 (its middle).
 var strength := 0.0
 ## World direction to the nearest point of that beam's middle; zero for no
 ## signal, or right on it.
@@ -46,7 +46,7 @@ func server_tick(tick: int) -> void:
 ## Server: measures it now.
 func sense() -> void:
 	var system := _ship.get_current_system()
-	var found := system.beams.signal_at(_ship.global_position, _ship.sensor) if system else {}
+	var found := system.beams.signal_at(_ship.global_position, _ship.sensor, -_ship.global_basis.z) if system else {}
 	receive(found.get("strength", 0.0), found.get("toward", Vector3.ZERO))
 
 

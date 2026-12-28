@@ -42,7 +42,7 @@ func _process(_delta: float) -> void:
 	var galaxy := Galaxy.find_for(system) if system else null
 	$VBoxContainer/Tachyon.visible = galaxy != null and galaxy.zones.hyperspace() == system
 	if $VBoxContainer/Tachyon.visible:
-		$VBoxContainer/Tachyon.text = "TACHYON: %d%%" % roundi(ship.beam.strength * 100.0)
+		$VBoxContainer/Tachyon.text = "TACHYON: %d%%" % BeamCue.percent(ship.beam.strength)
 	# No autobreak in hyperspace: no line about it.
 	$VBoxContainer/AutoBreak.visible = $"../../Consoles/Cockpit/Helm".autobreak_works()
 	set_autospin($"../../Consoles/Cockpit/Helm".autospin)
