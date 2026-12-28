@@ -424,3 +424,86 @@ func test_with_a_controller_the_queue_goes_in_its_order() -> void:
 	hyperion.deck.request_dock(near)
 	assert_eq(hyperion.deck.status_of(near).get("ahead"), 1)
 	assert_eq(hyperion.deck.status_of(far).get("ahead"), 0)
+
+
+# A far ship's clearance goes to a near one (playtest 2026-12-27) ------------------
+
+func test_a_near_ship_takes_the_bay_a_far_one_holds() -> void:
+	# NPCs at the gate were cleared at once and held the bay for 2 minutes, while a player waited.
+	var hyperion := _hyperion()
+	var deck := hyperion.deck
+	for i in 2:
+		deck.request_dock(_fighter())
+	var far := _player_fighter(Vector3(0, 0, 25000))
+	var lane := deck.request_dock(far)
+	assert_not_null(lane, "nobody nearer waits")
+	deck.update(5)
+	var other := _fighter(Vector3(0, 0, 30000))
+	assert_null(deck.request_dock(other), "as far: it waits")
+	var near := _fighter()
+	assert_eq(deck.request_dock(near), lane)
+	assert_null(deck.cleared_lane(far))
+	assert_eq(deck.place_in_queue(far), 1, "at the front")
+	deck.update(10)
+	assert_eq(far.comms.dock_status.get("state"), "waiting", "its pilot is told")
+	assert_eq(far.comms.dock_status.get("ahead"), 3)
+	far.place(Transform3D(Basis(), Vector3(0, 0, 9000)))
+	deck.release(near)
+	deck.update(15)
+	assert_eq(deck.cleared_lane(far), lane, "next, once near")
+
+
+func test_the_farthest_ship_gives_up_its_bay() -> void:
+	var hyperion := _hyperion()
+	var deck := hyperion.deck
+	var far := _fighter(Vector3(0, 0, 20000))
+	var farthest := _fighter(Vector3(0, 0, 40000))
+	for f: Ship in [far, farthest, _fighter()]:
+		assert_not_null(deck.request_dock(f))
+	assert_not_null(deck.request_dock(_fighter()))
+	assert_null(deck.cleared_lane(farthest))
+	assert_not_null(deck.cleared_lane(far))
+
+
+func test_a_ship_that_came_near_keeps_its_bay() -> void:
+	# Drifting over the edge of the range must not pass the bay to and fro.
+	var hyperion := _hyperion()
+	var deck := hyperion.deck
+	var fighters: Array[Ship] = [_fighter(Vector3(0, 0, 25000)), _fighter(), _fighter()]
+	for f in fighters:
+		deck.request_dock(f)
+	fighters[0].place(Transform3D(Basis(), Vector3(0, 0, 9900)))
+	assert_null(deck.request_dock(_fighter()), "it is near now")
+	deck.update(5)
+	for f in fighters:
+		f.place(Transform3D(Basis(), Vector3(0, 0, 10100)))
+	deck.update(10)
+	for f in fighters:
+		assert_not_null(deck.cleared_lane(f))
+
+
+func test_no_bay_is_taken_back_that_the_near_ship_could_not_use() -> void:
+	var hyperion := _hyperion()
+	var deck := hyperion.deck
+	for i in 2:
+		deck.request_dock(_fighter())
+	var far := _fighter(Vector3(0, 0, 25000))
+	var lane := deck.request_dock(far)
+	deck.mark_used(lane)
+	assert_null(deck.request_dock(_fighter()))
+	assert_eq(deck.cleared_lane(far), lane)
+
+
+func test_a_controllers_clearances_stand() -> void:
+	var hyperion := _hyperion()
+	var deck := hyperion.deck
+	_controller(hyperion)
+	var held: Array[Ship] = []
+	for i in 3:
+		held.append(_fighter(Vector3(0, 0, 25000)))
+		deck.request_dock(held[i])
+		assert_eq(deck.approve_dock(held[i].ship_id), "")
+	assert_null(deck.request_dock(_fighter()))
+	deck.update(5)
+	for f in held:
+		assert_not_null(deck.cleared_lane(f))

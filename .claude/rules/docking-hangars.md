@@ -25,7 +25,8 @@ How each class works is in its doc comment; making bays and docks: `documentatio
 - **Bays** (`bays_of`): `Ship.small_craft_bays` (B5: `rotation/Main Docking Bay`; Hyperion: `Spawner/Bay1..3`, which
   launch too), else `Area3DDock*`.
 - **Deck control** (`DeckControl`, `Ship.deck`, owner 2026-11-30): one ship per bay; a clearance names it
-  (`request_dock`, first come first served; ships over 10 km out only when none nearer waits); the bay rests 3 s
+  (`request_dock`, first come first served; ships over 10 km out only when none nearer waits, and one still out there
+  gives its bay up to a nearer one, unless a player controls the deck); the bay rests 3 s
   after a ship leaves; launches wait for a free one (`queue_launch`). A player at a deck console decides
   (`ship_systems/workstations/CLAUDE.md`).
 - **Players** ask by comms (C: `Ship.comms.request_docking`, `cancel_docking`; answer `_receive_dock_status`; HUD

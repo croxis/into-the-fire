@@ -536,6 +536,38 @@ func test_a_pilot_whose_clearance_lapsed_asks_again() -> void:
 			"cleared again, or waiting for it")
 
 
+func test_a_pilot_whose_bay_goes_to_a_nearer_ship_holds_off_then_goes_in() -> void:
+	var carrier := _carrier()
+	var deck := carrier.deck
+	var seated := _recalled_fighter(carrier)
+	var ship := seated.current_ship
+	ship.place(Transform3D(Basis(), carrier.global_position + Vector3(0, 25000, 0)))
+	TakeOrders.claim(seated, galaxy)
+	assert_true(FlyOrders.fly(seated))
+	assert_not_null(deck.cleared_lane(ship), "nobody nearer waits")
+	assert_not_null(seated.ai_pilot.docking())
+	var near: Ship = null
+	for i in deck.lanes().size() + 1:  # Until one of them takes its bay.
+		near = Content.instantiate(&"b5:aurora_starfury")
+		system.add_ship(near)
+		near.faction_id = b5.faction_id
+		near.place(Transform3D(Basis(), carrier.global_position + Vector3(0, 2000.0 + 100.0 * i, 0)))
+		deck.request_dock(near)
+		if deck.cleared_lane(ship) == null:
+			break
+	assert_null(deck.cleared_lane(ship))
+	assert_true(FlyOrders.fly(seated))
+	assert_null(seated.ai_pilot.docking(), "no longer going in")
+	assert_true(seated.ai_pilot.has_orders(), "but on its way to wait there")
+	assert_eq(deck.place_in_queue(ship), 1)
+	ship.place(Transform3D(Basis(), carrier.global_position + Vector3(0, 5000, 0)))
+	deck.release(near)
+	deck.update(30)
+	assert_true(FlyOrders.fly(seated))
+	assert_not_null(deck.cleared_lane(ship))
+	assert_not_null(seated.ai_pilot.docking(), "in it goes")
+
+
 func test_docking_completes_the_order() -> void:
 	var carrier := _carrier()
 	var seated := _recalled_fighter(carrier)

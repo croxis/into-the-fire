@@ -15,7 +15,9 @@ extends RefCounted
 ## Docking needs a clearance (request_dock): a free lane is reserved for that
 ## ship, or it waits in a queue, first come first served among those near
 ## (CLEARANCE_RANGE), granted as lanes free up (update, a few times a second). A clearance lapses after CLEARANCE_TICKS,
-## or when its ship is gone or docked. Launches use a lane only when it is free
+## or when its ship is gone or docked. One given to a ship still far out is taken
+## back for a near ship that waits, and the far one goes to the front of the
+## queue (_take_back, owner 2026-12-27). Launches use a lane only when it is free
 ## (may_launch_from); a launch that finds no free bay waits in its own queue and
 ## goes when one is (queue_launch). Waiting ships come first: they are in space.
 ##
@@ -31,7 +33,8 @@ const CLEARANCE_TICKS := 7200
 ## A capital ship is slow to line up: its clearance holds this long (5 min; placeholder).
 const CAPITAL_CLEARANCE_TICKS := 18000
 ## A bay goes to the first waiting ship within this distance (m), so it isn't
-## held through a long flight home; to one farther only when none is (placeholder).
+## held through a long flight home; to one farther only when none is, and only
+## until one is (_take_back; placeholder).
 const CLEARANCE_RANGE := 10000.0
 ## How long a denied ship's requests are refused (30 s, owner).
 const DENY_TICKS := 1800
@@ -42,6 +45,7 @@ class Lane:
 	var capital := false  # A CapitalDock: for capital ships only.
 	var cleared: WeakRef = null  # The Ship cleared to dock here, if any.
 	var cleared_until := 0
+	var from_afar := false  # Its ship was cleared beyond CLEARANCE_RANGE, and hasn't been within it since.
 	var busy := false  # Something was inside at the last update.
 	var cool_until := 0
 
@@ -255,6 +259,8 @@ func update(tick: int) -> void:
 		lane.busy = occupied
 		# A clearance lapses, unless its ship is in the bay by then (slowing to dock).
 		var inside := lane.cleared_ship() != null and lane.area.overlaps_body(lane.cleared_ship())
+		if lane.cleared_ship() and _is_near(lane.cleared_ship()):
+			lane.from_afar = false
 		if lane.cleared and (lane.cleared_ship() == null or (tick > lane.cleared_until and not inside)):
 			var s: Ship = lane.cleared.get_ref()
 			if s and tick > lane.cleared_until and not s.is_queued_for_deletion():
@@ -282,7 +288,8 @@ func _grant_docking() -> void:
 		_grant_queue(capital)
 
 
-## Clears the ships of one kind in the queue while a lane of theirs is free.
+## Clears the ships of one kind in the queue while a lane of theirs is free, or
+## held for a far ship when a near one waits.
 func _grant_queue(capital: bool) -> void:
 	while true:
 		var next := _next_to_dock(capital)
@@ -290,12 +297,43 @@ func _grant_queue(capital: bool) -> void:
 			return
 		var ship: Ship = _dock_queue[next].get_ref()
 		var lane := _free_lane_for(ship)
+		if lane == null and _is_near(ship):
+			lane = _take_back(capital)
 		if lane == null:
 			return
-		_dock_queue.remove_at(next)
-		lane.cleared = weakref(ship)
-		lane.cleared_until = _now + (CAPITAL_CLEARANCE_TICKS if lane.capital else CLEARANCE_TICKS)
+		_clear(ship, lane)
 		Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", lane.area.name], Log.MessageType.INFO)
+
+
+func _clear(ship: Ship, lane: Lane) -> void:
+	_remove(_dock_queue, ship)
+	lane.cleared = weakref(ship)
+	lane.cleared_until = _now + (CAPITAL_CLEARANCE_TICKS if lane.capital else CLEARANCE_TICKS)
+	lane.from_afar = not _is_near(ship)
+
+
+## Takes the clearance of the farthest ship still on its way from beyond
+## CLEARANCE_RANGE, and returns its lane, free now; null when there is none. That
+## ship goes to the front of the queue. One that has been near keeps its bay, so
+## two ships at the edge of the range don't take it from each other.
+func _take_back(capital: bool) -> Lane:
+	var best: Lane = null
+	var farthest := CLEARANCE_RANGE
+	for lane in _all():
+		var ship := lane.cleared_ship()
+		if ship == null or lane.capital != capital or not lane.from_afar or not _usable(lane):
+			continue
+		var away := ship.global_position.distance_to(_carrier.global_position)
+		if away > farthest:
+			best = lane
+			farthest = away
+	if best:
+		var ship := best.cleared_ship()
+		best.cleared = null
+		_dock_queue.push_front(weakref(ship))
+		Log.log([ship.name, "'s clearance for ", best.area.name, " on ", _carrier.name,
+				" goes to a nearer ship"], Log.MessageType.INFO)
+	return best
 
 
 ## Whose turn it is in the docking queue among ships that are [param capital]
@@ -383,7 +421,12 @@ func _still_waiting(c: Character) -> String:
 
 
 func _free(lane: Lane) -> bool:
-	return lane.cleared_ship() == null and not lane.busy and not _occupied(lane.area) and _now >= lane.cool_until
+	return lane.cleared_ship() == null and _usable(lane)
+
+
+## Whether [param lane] is empty and rested, whoever is cleared for it.
+func _usable(lane: Lane) -> bool:
+	return not lane.busy and not _occupied(lane.area) and _now >= lane.cool_until
 
 
 ## Whether a body other than the carrier is inside [param area].
@@ -475,9 +518,7 @@ func approve_dock(ship_id: int) -> String:
 	var lane := _free_lane_for(ship)
 	if lane == null:
 		return "no free bay"
-	_remove(_dock_queue, ship)
-	lane.cleared = weakref(ship)
-	lane.cleared_until = _now + (CAPITAL_CLEARANCE_TICKS if lane.capital else CLEARANCE_TICKS)
+	_clear(ship, lane)
 	Log.log([ship.name, " cleared to dock on ", _carrier.name, " at ", lane.area.name, " by deck control"],
 			Log.MessageType.INFO)
 	return ""

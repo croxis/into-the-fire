@@ -1,7 +1,7 @@
 @tool
 extends CharacterAction
-## Pilot, a DOCK order, not cleared: holds off beside the nearest bay's
-## approach point (AiPilot.hold_off, at a spot of its own) and asks deck
+## Pilot, a DOCK order, not cleared (or no longer: DeckControl._take_back): holds
+## off beside the nearest bay's approach point (AiPilot.hold_off, at a spot of its own) and asks deck
 ## control for a clearance, now and then every ASK_TICKS. Asking renews a
 ## clearance, so only an uncleared pilot asks; a granted one is acted on by the
 ## tree the next time it thinks (HasDockClearance). RUNNING; FAILURE when the carrier has no

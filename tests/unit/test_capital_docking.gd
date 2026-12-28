@@ -91,6 +91,22 @@ func test_a_waiting_capital_does_not_hold_up_a_fighter() -> void:
 	assert_eq(b5.deck.status_of(second).get("ahead"), 1, "the capital docking now, not the fighter")
 
 
+func test_a_near_fighter_does_not_take_a_far_capitals_dock() -> void:
+	var capital := _hyperion(dock, 25000.0)
+	b5.deck.request_dock(capital)
+	assert_eq(b5.deck.cleared_lane(capital), dock)
+	for i in 2:  # One gets the bay, one waits.
+		var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+		fighter.ship_id = galaxy.ids.next_ship()
+		system.add_ship(fighter)
+		fighter.faction_id = ea.faction_id
+		fighter.place(Transform3D(Basis(), dock.global_position + dock.out() * (1000.0 + 500.0 * i)))
+		b5.deck.request_dock(fighter)
+	assert_eq(b5.deck.cleared_lane(capital), dock)
+	var near := _hyperion(dock, 3000.0)
+	assert_eq(b5.deck.request_dock(near), dock, "a near capital does")
+
+
 func test_it_docks_and_stays_in_the_world_moving_with_the_station() -> void:
 	var ship := await _docked(dock)
 	assert_true(ship.is_docked())
