@@ -28,6 +28,10 @@ the correction in (`CorrectionSmoother`). The host never predicts.
 - Work thrust out in the ship's own frame, never from its world orientation: the server and a client add a
   ship to the tree turned differently, and every tick of a turn mispredicted (2026-11-27, `test_thrusters.gd`).
   Lag runs with `--fly` steer, so they catch this.
+- An ack doesn't say when its state is from: while inputs are held up the server ticks on without a new one.
+  So each state carries its server tick, and the replay starts from the state coasted to the tick our clock
+  gives that ack. Without that a 0.4 s stall threw the ship 1.1 km from B5 (46 m a tick; #100). Test stalls
+  with `tests/lag/stall_run.sh`.
 - Only position is eased, over about 100 ms. Rotation, velocity and jumps over 100 m snap, since thrust follows
   the way the ship points.
 - Place ships with `Ship.place`: Godot sends a node's new transform to physics only at the start of the next

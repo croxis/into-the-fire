@@ -13,8 +13,8 @@ Loaded when working in `characters/`. Project-wide rules are in the top-level `C
   host's own input still goes through `InputsSync`. NPCs, on the server, fly from their `ai_pilot`
   (`InputSource.AI`, `ai/CLAUDE.md`), never from the server machine's controls.
 - The server keeps a cushion (jitter buffer) per pilot. Every hold (queue dry: the last input repeats) or skip
-  (backlog: the oldest is dropped) is a tick of motion the client didn't predict, a correction of speed x
-  1/60 s (about 40 m at 2.5 km/s). Autospin and autobreak presses in skipped or flooded-out inputs carry over.
+  (backlog: the oldest is dropped) is a tick the client didn't predict: what the pilot steered in it is
+  corrected, not the ship's whole motion (#100, `ship-netcode.md`). Autospin and autobreak presses in skipped or flooded-out inputs carry over.
 - The cushion adapts, 2 to 8 ticks: it grows a tick each time it runs dry and shrinks after a steady spell
   (5 s, doubling up to 40 s if it ran dry soon after the last shrink), without dropping an input.
 - Time dilation (`InputLead`): each state the server sends the pilot says how many of their inputs are queued
