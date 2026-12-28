@@ -29,6 +29,7 @@ static func for_options(run_options: LaunchOptions, in_galaxy: Galaxy) -> TestPl
 
 
 func _ready() -> void:
+	galaxy.hud.help.progress.persist = false  # Its key presses aren't the player's.
 	if options.launch:
 		_launch_when_aboard()
 	else:

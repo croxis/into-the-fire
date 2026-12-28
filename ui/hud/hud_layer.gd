@@ -30,6 +30,9 @@ class Slot:
 ## The player's selected ship (T): ContactBrackets frames it, CommsMenu talks to it.
 var targets := TargetSelector.new()
 
+## Help for new players, bottom right.
+var help := HelpPanel.new()
+
 ## The targeting HUD on screen, or null.
 var targeting: Control
 var _targeting_scene: PackedScene  # What it was made from.
@@ -63,6 +66,7 @@ func _init() -> void:
 	add_child(BalanceLabel.new())  # The player's own money, always.
 	add_child(DamagePanel.new())  # Flying: what of the ship is damaged.
 	add_child(DamageNotice.new())  # And what was just hit or lost.
+	add_child(help)  # New players: the controls useful now (#99).
 	add_child(SupplyLabel.new())  # Aboard something short of food or water.
 	add_child(TradeScreen.new())  # Docked at a station with a market.
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.

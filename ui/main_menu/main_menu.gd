@@ -67,6 +67,8 @@ func _ready():
 	_fill_hyperspace_options()
 	($HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonFlightAssist as CheckButton) \
 			.set_pressed_no_signal(LaunchAssist.wanted())
+	($HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonShowHelp as CheckButton) \
+			.set_pressed_no_signal(HelpProgress.wanted())
 	_fill_game_types()
 	_add_load_page()
 	$"HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/Set Keybindings".pressed.connect(
@@ -319,6 +321,11 @@ func _on_check_button_reduce_flashes_toggled(button_pressed: bool) -> void:
 ## Autospin and autobreak on after a launch (LaunchAssist); from the next launch.
 func _on_check_button_flight_assist_toggled(button_pressed: bool) -> void:
 	LaunchAssist.set_wanted(button_pressed)
+
+
+## The help panel for new players (HelpPanel); turned on again, it starts over.
+func _on_check_button_show_help_toggled(button_pressed: bool) -> void:
+	HelpProgress.set_wanted(button_pressed)
 
 
 func _set_hyperspace(key: String, value: Variant) -> void:
