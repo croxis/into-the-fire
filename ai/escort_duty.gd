@@ -371,13 +371,13 @@ static func dock_anywhere(galaxy: Galaxy, order: Objective, pilot_id: int) -> vo
 	var ship := pilot.current_ship
 	var here := System.find_for(ship)
 	var system := here
-	var carrier := here.nearest_carrier_for(pilot, ship) if here else null
+	var carrier := here.nearest_carrier_for(pilot, ship, true) if here else null
 	for other in galaxy.zones.systems():
 		if carrier:
 			break
 		if NpcTravel.can_reach(galaxy, here, other):
 			system = other
-			carrier = other.nearest_carrier_for(pilot, ship)
+			carrier = other.nearest_carrier_for(pilot, ship, true)
 	if carrier:
 		if system != here:
 			galaxy.state.objectives.assign(Objective.Type.TRAVEL, order.issuer_id, pilot_id, order.faction_id,

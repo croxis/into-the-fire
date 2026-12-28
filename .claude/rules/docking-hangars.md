@@ -19,7 +19,8 @@ How each class works is in its doc comment; making bays and docks: `documentatio
 
 - **Docking** (`DockingPolicy`, server): a small ship slowly inside a carrier's bay is in: its crew come aboard
   through the carrier's spawner, never reparented. Every check is in `refusal`: speed relative to the carrier,
-  not hostile (capitals: own side only), room aboard, the clearance.
+  not hostile (capitals: own side only), room aboard, the clearance, and whether its hull fits the bay's box
+  (`BayApproach.fits`, owner 2026-12-28: a cargo shuttle doesn't fit the Hyperion, nor does a Raider fighter).
 - **Capital ships**: `CapitalDock` on a station, `CapitalDocking` on the ship. They stay in the world, held there
   each tick. Players only for now.
 - **Bays** (`bays_of`): `Ship.small_craft_bays` (B5: `rotation/Main Docking Bay`; Hyperion: `Spawner/Bay1..3`, which

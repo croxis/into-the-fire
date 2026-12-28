@@ -134,15 +134,15 @@ static func is_guarded(character: Character, galaxy: Galaxy, run: Objective) -> 
 	return false
 
 
-## The nearest station or warship of [param ship]'s side in its system with a bay to go
-## to, or null.
+## The nearest station or warship of [param ship]'s side in its system with a bay it fits
+## (a Hyperion's are too small for a cargo shuttle), or null.
 static func nearest_refuge(ship: Ship) -> Ship:
 	var best: Ship = null
 	var best_distance := INF
 	for other in System.find_for(ship).get_ships():
 		if other == ship or not (other.is_station or other.is_capital) or not other.accepts_docking \
 				or other.is_queued_for_deletion() or not DockingPolicy.same_side(other, ship) \
-				or BayApproach.to(other, ship.global_position).is_empty():
+				or BayApproach.to(other, ship.global_position).is_empty() or not DockingPolicy.fits(other, ship):
 			continue
 		var d := ship.global_position.distance_to(other.global_position)
 		if d < best_distance:

@@ -7,6 +7,8 @@ extends GutTest
 const SHUTTLE := &"b5:ea_shuttle_cargo"
 const WATER := &"b5:water"
 const RAIDER := &"b5:raider_fighter"
+## A warship with bays a shuttle fits: a Hyperion's are too small.
+const BIG_BAYS := &"b5:raider_carrier"
 const STARFURY := &"b5:aurora_starfury"
 const TREE := preload("res://ai/trees/cargo_run.tres")
 
@@ -199,14 +201,22 @@ func test_a_hacked_transponder_fools_it_until_the_cover_is_blown() -> void:
 
 func test_a_warship_nearer_than_any_station_is_the_shelter() -> void:
 	var ship := _shuttle()
-	var hyperion := _ship(&"b5:hyperion", ea, ship, Vector3(0, 0, -9000))
+	var warship := _ship(BIG_BAYS, ea, ship, Vector3(0, 0, -9000))
 	_ship(&"b5:hyperion", raiders, ship, Vector3(0, 9000, 0))  # Hostile: a threat, no shelter.
 	assert_true(_look())
-	assert_eq(CargoRun.destination(galaxy, run), hyperion)
-	_gone(hyperion)
+	assert_eq(CargoRun.destination(galaxy, run), warship)
+	_gone(warship)
 	assert_false(_look(), "gone")
 	assert_true(_look())
 	assert_eq(CargoRun.destination(galaxy, run), home)
+
+
+func test_a_warship_whose_bays_are_too_small_is_no_shelter() -> void:
+	var ship := _shuttle()
+	_ship(&"b5:hyperion", ea, ship, Vector3(0, 0, -9000))
+	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
+	assert_true(_look())
+	assert_eq(CargoRun.destination(galaxy, run), home, "it would jam in the Hyperion's")
 
 
 # Escorts --------------------------------------------------------------------------
@@ -501,22 +511,22 @@ func test_a_guard_at_the_edge_does_not_make_it_waver() -> void:
 
 func test_a_warship_without_a_hangar_for_it_is_no_place_to_dock() -> void:
 	var ship := _shuttle()
-	var hyperion := _ship(&"b5:hyperion", ea, ship, Vector3(0, 0, -9000))
-	for hangar in ShipStorage.all_of(hyperion):
+	var warship := _ship(BIG_BAYS, ea, ship, Vector3(0, 0, -9000))
+	for hangar in ShipStorage.all_of(warship):
 		hangar.accepts = [&"b5:nothing"] as Array[StringName]
-	ship.place(Transform3D(Basis(), BayApproach.to(hyperion, ship.global_position)[0]))
-	assert_eq(ShipStorage.refusal(hyperion, ship), "", "nobody would refuse it, but it and its goods would be gone")
-	assert_false(CargoRun.may_ask(ship, hyperion))
+	ship.place(Transform3D(Basis(), BayApproach.to(warship, ship.global_position)[0]))
+	assert_eq(ShipStorage.refusal(warship, ship), "", "nobody would refuse it, but it and its goods would be gone")
+	assert_false(CargoRun.may_ask(ship, warship))
 
 
 func test_it_shelters_aboard_a_warship_and_goes_on_from_there() -> void:
 	var ship := _shuttle()
-	var hyperion := _ship(&"b5:hyperion", ea, ship, Vector3(0, 0, -9000))
+	var warship := _ship(BIG_BAYS, ea, ship, Vector3(0, 0, -9000))
 	var raider := _ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
 	assert_true(_look())
-	ship.place(Transform3D(Basis(), BayApproach.to(hyperion, ship.global_position)[0]))
-	assert_not_null(ShipStorage.for_ship(hyperion, ship), "a Hyperion can take it")
-	_dock(ship, hyperion)
+	ship.place(Transform3D(Basis(), BayApproach.to(warship, ship.global_position)[0]))
+	assert_not_null(ShipStorage.for_ship(warship, ship), "it can take it")
+	_dock(ship, warship)
 	assert_true(_work(), "stays in")
 	assert_eq(run.params.step, CargoRun.Step.SELL)
 	_gone(raider)

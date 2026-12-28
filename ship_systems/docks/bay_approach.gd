@@ -57,3 +57,42 @@ static func boxes_of(area: Area3D) -> Array[Vector3]:
 		if shape is CollisionShape3D:
 			out.append((shape as CollisionShape3D).global_position)
 	return out
+
+
+## Whether [param ship]'s hull goes in at [param bay] of [param carrier]: a craft wider
+## than the opening jams against the hull (a cargo shuttle, 24 m, at the Hyperion's 22 m
+## bays, 2026-12-28). The opening is the bay's box seen along the way in, so make that box
+## no bigger than the gap in the hull. The ship may be on its side, never at a slant. A bay
+## with no box can't tell: true.
+static func fits(carrier: Ship, ship: Ship, bay: Area3D) -> bool:
+	var way := to(carrier, ship.global_position, bay)
+	if way.is_empty():
+		return true
+	var hull := _hull_size(ship)
+	var across := Vector2(minf(hull.x, hull.y), maxf(hull.x, hull.y))  # It goes in nose first (-Z).
+	var boxes := 0
+	for node in bay.get_children():
+		var shape := node as CollisionShape3D
+		if shape == null or not shape.shape is BoxShape3D:
+			continue
+		boxes += 1
+		var size := (shape.shape as BoxShape3D).size
+		var inward := (shape.global_basis.inverse() * (way[1] - way[0])).abs()
+		var sides: Array[float] = [size.x, size.y, size.z]
+		sides.remove_at(inward.max_axis_index())
+		if across.x <= minf(sides[0], sides[1]) and across.y <= maxf(sides[0], sides[1]):
+			return true
+	return boxes == 0
+
+
+## The size of the box round [param ship]'s collision shapes, in its own frame.
+static func _hull_size(ship: Ship) -> Vector3:
+	var box := AABB()
+	var started := false
+	for shape_owner in ship.get_shape_owners():
+		for i in ship.shape_owner_get_shape_count(shape_owner):
+			var part := ship.shape_owner_get_transform(shape_owner) \
+					* ship.shape_owner_get_shape(shape_owner, i).get_debug_mesh().get_aabb()
+			box = box.merge(part) if started else part
+			started = true
+	return box.size

@@ -51,7 +51,9 @@ func test_full_ship_refuses_crew() -> void:
 func test_the_server_docks_a_ship_that_enters_the_dock() -> void:
 	var carrier := _ship()
 	var shape := CollisionShape3D.new()  # The base ship's dock has no shape: give it one, a bay.
-	shape.shape = BoxShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(30, 30, 30)  # One the fighter fits (BayApproach.fits).
+	shape.shape = box
 	carrier.get_node("Area3DDock").add_child(shape)
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")  # Has a hull to overlap with.
 	add_child_autofree(fighter)

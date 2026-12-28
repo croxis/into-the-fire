@@ -174,6 +174,7 @@ what they then do is in those (`OutrunThreat`, the way to its shelter, `WaitUnti
   running, so one at the edge doesn't turn it round and round). A patrol that passes by is no guard.
 - **Goods and money** stay as they are: only the place it docks at next changes (`CargoRun.destination`), not the run's
   step. If the shelter is the station it was bound for, it trades there first.
+- **Only a shelter it fits**: a Hyperion's bays are too small for a cargo shuttle, so it goes on to a station.
 - **Guards' pay**: docking at a shelter ends a trip for `combat_pay.md`, so the minutes until then are paid.
 - **An escort** whose charge shelters at home isn't over: it waits outside.
 - **Saves**: the order holds it all, so a shuttle goes on running, or waiting, after a restart.

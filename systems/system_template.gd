@@ -276,13 +276,15 @@ func spawn_points_for(faction: Faction) -> Array:
 ## group's carrier when it is here and not hostile (a Jovian station's
 ## Earthforce pilots, owner 2026-12-22), else the nearest capital ship or station
 ## here on [param pilot]'s side (a player's: or that they may start at) to [param destroyed], not counting it, or null.
-## [param destroyed] is still listed here: it is only queued for freeing.
-func nearest_carrier_for(pilot: Character, destroyed: Ship) -> Ship:
+## [param destroyed] is still listed here: it is only queued for freeing. With
+## [param to_dock] it is whole and goes there itself: only a carrier whose bays it fits.
+func nearest_carrier_for(pilot: Character, destroyed: Ship, to_dock := false) -> Ship:
 	if pilot.wing_carrier_id != 0:
 		for target in get_ships():
-			if target.ship_id == pilot.wing_carrier_id and takes_back(target, pilot, destroyed):
+			if target.ship_id == pilot.wing_carrier_id and takes_back(target, pilot, destroyed) \
+					and (not to_dock or DockingPolicy.fits(target, destroyed)):
 				return target
-	return nearest_carrier_on_side(pilot.faction, destroyed, pilot.is_player())
+	return nearest_carrier_on_side(pilot.faction, destroyed, pilot.is_player(), to_dock)
 
 
 ## Server: whether [param target], here, may take in [param pilot], who lost
@@ -302,7 +304,8 @@ static func takes_back(target: Ship, pilot: Character, destroyed: Ship) -> bool:
 ## to [param destroyed], not counting it, or null (nearest_carrier_for). Also
 ## where a destroyed carrier's wings go (SpawnService.on_ship_destroyed). For a player
 ## ([param for_player]), those their faction's players may start at count too.
-func nearest_carrier_on_side(faction: Faction, destroyed: Ship, for_player := false) -> Ship:
+## [param to_dock]: as for nearest_carrier_for.
+func nearest_carrier_on_side(faction: Faction, destroyed: Ship, for_player := false, to_dock := false) -> Ship:
 	if faction == null:
 		return null
 	var best: Ship = null
@@ -313,6 +316,8 @@ func nearest_carrier_on_side(faction: Faction, destroyed: Ship, for_player := fa
 		if not target.has_launch_bays():
 			continue  # A freighter: nobody could fly again from there.
 		if not (_on_side(target, faction) or (for_player and target.ship_id in faction.start_ids)):
+			continue
+		if to_dock and not DockingPolicy.fits(target, destroyed):
 			continue
 		var d := target.global_position.distance_to(destroyed.global_position)
 		if d < best_distance:

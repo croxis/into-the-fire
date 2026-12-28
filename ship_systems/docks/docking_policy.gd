@@ -17,6 +17,7 @@ const CHECK_TICKS := 15
 ## A ship whose port is this near a dock's face (m) as its world is built was
 ## docked there (hold_at_docks).
 const BUILT_AT_DOCK := 5.0
+const TOO_BIG := "too big for a bay"
 
 
 ## Why [param ship] may not dock with [param carrier] now, or "" when it may.
@@ -30,7 +31,9 @@ static func refusal(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 	if not carrier.accepts_docking:
 		return "%s takes no ships" % carrier.name
 	if berths_for(carrier, ship).is_empty():
-		return "too big for a bay" if ship.is_station or ship.is_capital else "%s has no bays" % carrier.name
+		return TOO_BIG if ship.is_station or ship.is_capital else "%s has no bays" % carrier.name
+	if not fits(carrier, ship):
+		return TOO_BIG
 	if ship.is_docked():
 		return "docked already"
 	var side := side_refusal(carrier, ship)
@@ -88,14 +91,16 @@ static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 ## player who didn't come back after a restart: AbsentPlayers): try_dock's work.
 ## The ship is kept in a hangar that takes it (ShipStorage, hangars #44), and
 ## its node freed; one no hangar takes is freed all the same, as before
-## hangars. Only if its whole crew fits aboard and a hangar that takes ships
-## like it has room; returns whether it docked.
+## hangars. Only if its whole crew fits aboard, a hangar that takes ships
+## like it has room and it fits a bay; returns whether it docked.
 static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 	var crew: Node = carrier.get_node("Crew")
 	if crew.get_child_count() + ship.get_crew().size() > crew.max_crew:
 		return false  # Its crew would be freed with it.
 	if ShipStorage.refusal(carrier, ship):
 		return false  # Its hangar is full.
+	if not fits(carrier, ship):
+		return false  # It could never fly out again.
 	var hangar := ShipStorage.for_ship(carrier, ship)
 	Transponder.docked(ship, carrier)  # Before it is kept, and its crew leave it.
 	if hangar:
@@ -203,6 +208,16 @@ static func berths_for(carrier: Ship, ship: Ship) -> Array[Area3D]:
 	return out
 
 
+## Whether any of [param carrier]'s bays is big enough for [param ship], a small craft
+## (BayApproach.fits). Always for a capital ship, whose docks are outside, and at a
+## carrier with no bays (berths_for says that).
+static func fits(carrier: Ship, ship: Ship) -> bool:
+	if ship.is_capital:
+		return true
+	var bays := berths_for(carrier, ship)
+	return bays.is_empty() or bays.any(func(bay: Area3D) -> bool: return BayApproach.fits(carrier, ship, bay))
+
+
 ## Why [param ship] may not dock with [param carrier] for who it is, or "".
 ## A small ship of any side not hostile to the carrier's may (owner 2026-12-21,
 ## Q6: anyone not hostile may store a ship; no fee yet); a capital ship only of
@@ -237,7 +252,9 @@ static func request_refusal(carrier: Ship, ship: Ship) -> String:
 	if not carrier.accepts_docking:
 		return "%s takes no ships" % carrier.name
 	if berths_for(carrier, ship).is_empty():
-		return "too big for a bay" if ship.is_station or ship.is_capital else "%s takes no ships" % carrier.name
+		return TOO_BIG if ship.is_station or ship.is_capital else "%s takes no ships" % carrier.name
+	if not fits(carrier, ship):
+		return TOO_BIG
 	if ship.is_docked():
 		return "docked already"
 	var side := side_refusal(carrier, ship)

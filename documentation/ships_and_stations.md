@@ -102,7 +102,8 @@ A ship in a bay is taken aboard: its crew join the carrier and the ship is gone.
 
 1. Put `ships/earth alliance/hyperion/spawner.gd` on the `Spawner` node.
 2. Below it add `Area3D`s named `Bay1`, `Bay2`, ... each with a box `CollisionShape3D` inside the hangar.
-   It holds one ship at a time.
+   It holds one ship at a time. Make the box no wider or higher than the opening in the hull: a craft bigger than
+   the box is refused ("too big for a bay").
 3. Below each bay add a `Marker3D` whose name starts with `Approach`, some 500 m out along the clear way in.
    NPC pilots fly to it first.
 4. List the bays in the root's `small_craft_bays`.

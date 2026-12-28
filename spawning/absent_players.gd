@@ -60,7 +60,7 @@ func _absent(c: Character) -> void:
 	if ship == null or ship.is_capital or ship.is_station:
 		return  # Aboard a carrier already: safe where they are.
 	var system := System.find_for(ship)
-	var carrier := system.nearest_carrier_for(c, ship) if system else null
+	var carrier := system.nearest_carrier_for(c, ship, true) if system else null
 	if carrier == null:
 		Log.log([c.name, "'s player didn't come back; no carrier near: they stay"], Log.MessageType.INFO)
 		return

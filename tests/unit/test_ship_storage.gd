@@ -188,7 +188,8 @@ func test_a_hangar_takes_only_its_types_and_others_dock_as_before() -> void:
 	# A type no hangar takes is freed on docking, as every docked ship was
 	# before hangars.
 	var carrier := _carrier()
-	var other := _fighter(&"b5:raider_fighter")
+	_hangar(carrier).accepts = [&"b5:raider_fighter"]
+	var other := _fighter()  # It fits the bay, but not this hangar.
 	assert_false(_hangar(carrier).takes(other))
 	assert_true(DockingPolicy.bring_aboard(carrier, other))
 	assert_true(other.is_queued_for_deletion())

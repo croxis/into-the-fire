@@ -129,3 +129,54 @@ func test_flying_in_fast_does_not_until_it_slows() -> void:
 	await Ticks.run(20)
 	assert_true(not is_instance_valid(fighter) or fighter.is_queued_for_deletion(),
 			"docked once slow, while still inside")
+
+
+# Too big for the bay (owner, 2026-12-28: refused, not left to jam against the hull) --
+
+func _craft(content_id: StringName, faction: Faction) -> Ship:
+	var ship: Ship = Content.instantiate(content_id)
+	system.add_ship(ship)
+	ship.faction_id = faction.faction_id
+	return ship
+
+
+func test_a_craft_wider_than_the_bays_is_refused() -> void:
+	# A cargo shuttle is 24 m wide, a Hyperion's bays 22: every one sent there jammed.
+	var f := _factions()
+	var carrier := _hyperion(f.ea)
+	carrier.place(Transform3D(Basis(Vector3(1, 2, 3).normalized(), 1.0), Vector3(5000, 0, 0)))
+	var shuttle := _craft(&"b5:ea_shuttle_cargo", f.ea)
+	assert_eq(DockingPolicy.request_refusal(carrier, shuttle), "too big for a bay", "told when it asks")
+	assert_eq(DockingPolicy.refusal(carrier, shuttle, carrier.deck.request_dock(shuttle)), "too big for a bay")
+	assert_false(DockingPolicy.bring_aboard(carrier, shuttle), "nor without asking: it could not fly out again")
+	assert_eq(DockingPolicy.request_refusal(carrier, _craft(&"b5:aurora_starfury", f.ea)), "", "a fighter fits")
+
+
+func test_a_craft_is_sent_home_to_a_carrier_it_fits() -> void:
+	# An absent player's shuttle (AbsentPlayers) beside a Hyperion, with a station farther off.
+	var f := _factions()
+	var hyperion := _hyperion(f.ea)
+	hyperion.ship_id = galaxy.ids.next_ship()
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	system.add_station(station)
+	station.faction_id = f.ea.faction_id
+	station.place(Transform3D(Basis(), Vector3(0, 0, 50_000)))
+	var shuttle := _craft(&"b5:ea_shuttle_cargo", f.ea)
+	var pilot := shuttle.spawn_crew(Character.pilot_data("Beta 1", f.ea.faction_id, 0, galaxy.ids.next_pilot()))
+	assert_eq(system.nearest_carrier_for(pilot, shuttle, true), station)
+	pilot.wing_carrier_id = hyperion.ship_id
+	assert_eq(system.nearest_carrier_for(pilot, shuttle, true), station, "even from the Hyperion's own air group")
+	assert_eq(system.nearest_carrier_for(pilot, shuttle), hyperion, "a respawn brings no craft")
+
+
+func test_a_cargo_shuttle_fits_the_other_carriers_bays() -> void:
+	var f := _factions()
+	var shuttle := _craft(&"b5:ea_shuttle_cargo", f.ea)
+	for id: StringName in [&"b5:raider_carrier", &"b5:ea_trade_station", &"b5:babylon_5"]:
+		var carrier: Ship = Content.instantiate(id)
+		if carrier.is_station:
+			system.add_station(carrier)
+		else:
+			system.add_ship(carrier)
+		carrier.faction_id = f.ea.faction_id
+		assert_eq(DockingPolicy.request_refusal(carrier, shuttle), "", id)
