@@ -22,6 +22,12 @@ extends RefCounted
 const CARGO_TABLE := "CREATE TABLE IF NOT EXISTS object_cargo (object_id BIGINT, good_id TEXT, units BIGINT,"\
 		+ " PRIMARY KEY (object_id, good_id))"
 
+## Whose cargo is, and what they paid (CargoHold.lots; format 19, #97). Units of
+## object_cargo in no lot are the ship's owner's, at the normal price: all of an older save's.
+const LOTS_TABLE := "CREATE TABLE IF NOT EXISTS object_cargo_lots (object_id BIGINT, good_id TEXT,"\
+		+ " payer BIGINT, payer_id BIGINT, buyer_id BIGINT, units BIGINT, paid BIGINT,"\
+		+ " PRIMARY KEY (object_id, good_id, payer, payer_id, buyer_id))"
+
 ## Hangars (#45): where a ship kept in one is (its carrier, the hangar's node
 ## name, its place, oldest first); each carrier's hangars a save knows (none:
 ## stocked from the scene); and the ships based out of each, keeping a space.
@@ -105,7 +111,7 @@ const SCHEMA := [
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
 ] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE, TRANSPONDER_TABLE,
-		ADRIFT_TABLE] + PLAYER_OWNER_TABLES
+		ADRIFT_TABLE, LOTS_TABLE] + PLAYER_OWNER_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -117,6 +123,7 @@ const COLUMNS := {
 	"object_rails": ["object_id", "body_id", "ox", "oy", "oz", "qx", "qy", "qz", "qw"],
 	"object_jump_drive": ["object_id", "target", "since_tick", "direction"],
 	"object_cargo": ["object_id", "good_id", "units"],
+	"object_cargo_lots": ["object_id", "good_id", "payer", "payer_id", "buyer_id", "units", "paid"],
 	"object_crew": ["object_id", "pilot_id", "place", "name", "faction_id", "rank", "on_duty", "wing",
 			"wing_carrier_id", "seat"],
 	"object_stowed": ["object_id", "carrier_id", "hangar", "place"],
@@ -136,7 +143,7 @@ const COLUMNS := {
 
 ## The component tables, each keyed by object_id.
 const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_rails", "object_jump_drive",
-		"object_cargo", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
+		"object_cargo", "object_cargo_lots", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
 		"object_owner", "object_access", "object_production", "object_hangar_replacing", "object_captain",
 		"object_owner_player", "object_access_players", "object_transponder",
 		"object_adrift"]
@@ -353,6 +360,11 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			if r.cargo == null:
 				r.cargo = ObjectRecord.Cargo.new()
 			r.cargo.units[StringName(row.good_id)] = int(row.units)
+	for row in _rows(store, "object_cargo_lots", "object_id, good_id, payer, payer_id, buyer_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r and r.cargo:
+			r.cargo.lots.append(CargoLot.of(int(row.payer) as CargoLot.Payer, int(row.payer_id), int(row.buyer_id)) \
+					.with(StringName(row.good_id), int(row.units), int(row.paid)))
 	for row in _rows(store, "object_crew", "object_id, place"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -506,6 +518,9 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 		goods.sort()  # In one order, so an unchanged hold compares equal.
 		out["object_cargo"] = goods.map(
 				func(good: String) -> Array: return [id, good, r.cargo.units[StringName(good)]])
+		if not r.cargo.lots.is_empty():
+			out["object_cargo_lots"] = r.cargo.lots.map(func(lot: CargoLot) -> Array:
+				return [id, String(lot.good_id), lot.payer, lot.payer_id, lot.buyer_id, lot.units, lot.paid])
 	var crew := []
 	for i in r.crew.size():
 		var c := r.crew[i]

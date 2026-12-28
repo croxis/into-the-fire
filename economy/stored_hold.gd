@@ -45,12 +45,14 @@ static func find(station: SpaceObject, trader: Character, craft_id: int) -> Dict
 
 ## A hold for [param record]'s cargo, to trade with, sized as its type's (the
 ## CargoHold node in its scene). Not in the tree, so the server only changes
-## it; write_back puts what it holds after the trade into the record.
-static func hold_of(record: ObjectRecord) -> CargoHold:
+## it; write_back puts what it holds after the trade into the record. [param owner]: whose its
+## unlisted cargo is (CargoHold.payer); needed to take, sell or ask whose it is.
+static func hold_of(record: ObjectRecord, owner: CargoLot = null) -> CargoHold:
 	var hold := CargoHold.new()
+	hold.payer = owner
 	hold.capacity_m3 = capacity_of(record)
 	if record.cargo:
-		hold.restore(record.cargo.units)
+		hold.restore(record.cargo.units, record.cargo.lots, true)  # Loading the world warned already.
 	return hold
 
 
@@ -59,12 +61,22 @@ static func hold_of(record: ObjectRecord) -> CargoHold:
 ## one on a type with no hold would be warned about at every load.
 static func write_back(record: ObjectRecord, hold: CargoHold) -> void:
 	var units := hold.contents()
+	var lots := hold.lots()
 	hold.free()
 	if record.cargo == null:
 		if not units.values().any(func(count: int) -> bool: return count > 0):
 			return
 		record.cargo = ObjectRecord.Cargo.new()
 	record.cargo.units = units
+	record.cargo.lots = lots
+
+
+## Who owns the ship [param record], kept at [param station] (ShipStorage.ownership_of).
+static func ownership_of(station: SpaceObject, record: ObjectRecord) -> ShipOwnership:
+	for hangar in ShipStorage.all_of(station):
+		if record in hangar.stored():
+			return hangar.ownership_of(record)
+	return ShipOwnership.resolve(record.ownership, record.faction_id)
 
 
 ## Cubic metres of hold a ship of [param record]'s type has (0: none, -1: infinite).
@@ -80,7 +92,7 @@ static func is_cargo_ship(record: ObjectRecord) -> bool:
 
 ## Rows for [param character]'s trade screen (sent to their client alone, by
 ## Purse): each stored ship at the station they are aboard that they may trade
-## with, {id, content_id, hangar, cargo (good ID -> units), capacity}, oldest
+## with, {id, content_id, hangar, cargo (good ID -> units), yours and factions (Purse.whose), capacity}, oldest
 ## first. None where the station has no market or it trades nothing (an arena's
 ## Babylon 5). A stocked ship with no ID yet is left out: it holds nothing.
 static func rows_for(character: Character) -> Array[Dictionary]:
@@ -101,6 +113,11 @@ static func rows_for(character: Character) -> Array[Dictionary]:
 						cargo[id] = record.cargo.units[id]
 			if capacity == 0.0 or (capacity > 0.0 and capacity < MIN_LISTED_M3 and cargo.is_empty()):
 				continue
-			out.append({"id": record.object_id, "content_id": String(record.content_id),
-					"hangar": hangar.display_name(), "cargo": cargo, "capacity": capacity})
+			var row := {"id": record.object_id, "content_id": String(record.content_id),
+					"hangar": hangar.display_name(), "cargo": cargo, "capacity": capacity, "yours": {}, "factions": {}}
+			if not cargo.is_empty():
+				var hold := hold_of(record, CargoPayers.owner_by(hangar.ownership_of(record), station.galaxy))
+				row.merge(Purse.whose(hold, character), true)
+				hold.free()
+			out.append(row)
 	return out

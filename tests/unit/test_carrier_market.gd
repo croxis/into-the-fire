@@ -59,7 +59,8 @@ func _dock_shuttle(cargo: Dictionary, at := carrier) -> int:
 	System.find_for(at).add_ship(ship)
 	ship.faction_id = raiders.faction_id
 	for id: StringName in cargo:
-		ship.cargo.add(id, cargo[id])
+		# The raider's loot, at a cost that leaves no profit to share (test_cargo_shares).
+		ship.cargo.put(CargoPayers.wallet_payer(raider).with(id, cargo[id], 1_000_000))
 	assert_true(DockingPolicy.bring_aboard(at, ship), "docked")
 	return ship.ship_id
 
@@ -159,7 +160,7 @@ func test_passing_cargo_round_makes_no_money() -> void:
 	var once := _money() + _money(other) - before
 	for i in 5:
 		assert_eq(_buy(ORE, 100, id, other), "")
-		assert_eq(_sell(ORE, 100, id), "")
+		assert_eq(_sell(ORE, 100, id, other), "", "whoever bought it sells it (#97)")
 	assert_lt(_money() + _money(other) - before, once)
 
 

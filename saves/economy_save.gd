@@ -14,6 +14,15 @@ extends RefCounted
 ##
 ## Portable SQL (SaveStore). Account 0 is the world's money source (a mint).
 
+## What factions take and give in trade, and what each member has tied up in cargo and is
+## still owed or owes, in hundredths of a credit (format 19, #97; Economy.set_trade_terms).
+const TRADE_TABLES := [
+	"CREATE TABLE IF NOT EXISTS faction_trade_terms (faction_id BIGINT PRIMARY KEY, share BIGINT, cut BIGINT,"
+			+ " cargo_limit BIGINT)",
+	"CREATE TABLE IF NOT EXISTS faction_trade_members (faction_id BIGINT, wallet_id BIGINT, tied BIGINT,"
+			+ " share_owed BIGINT, cut_owed BIGINT, PRIMARY KEY (faction_id, wallet_id))",
+]
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS accounts (id BIGINT PRIMARY KEY, owner_kind BIGINT, owner_id BIGINT,"
 			+ " fund TEXT, balance BIGINT)",
@@ -41,11 +50,12 @@ const SCHEMA := [
 			+ " faction_id BIGINT, wallet_id BIGINT, to_id BIGINT, amount BIGINT, reason TEXT, outcome TEXT)",
 	"CREATE INDEX IF NOT EXISTS faction_audit_by_faction ON faction_audit (faction_id, seq)",
 	"CREATE INDEX IF NOT EXISTS faction_audit_by_unix ON faction_audit (unix)",
-]
+] + TRADE_TABLES
 
 ## The tables a save rewrites, emptied first. Never the history.
 const REWRITTEN := ["accounts", "faction_spending_rules", "faction_allowances_spent",
-		"faction_spend_requests", "faction_payments", "faction_service"]
+		"faction_spend_requests", "faction_payments", "faction_service", "faction_trade_terms",
+		"faction_trade_members"]
 
 
 ## [param economy]'s rows, for a save's transaction. Its counters are apart
@@ -84,6 +94,17 @@ static func statements(economy: Economy) -> Array:
 	for key: String in data.service:
 		out.append(["INSERT INTO faction_service (faction_id, wallet_id, seconds) VALUES (?, ?, ?)",
 				_ids(key) + [data.service[key]]])
+	for id: int in data.trade_terms:
+		var t: Dictionary = data.trade_terms[id]
+		out.append(["INSERT INTO faction_trade_terms (faction_id, share, cut, cargo_limit) VALUES (?, ?, ?, ?)",
+				[id, t.share, t.cut, t.cargo_limit]])
+	var trading := {}
+	for of_members: Dictionary in [data.tied, data.share_owed, data.cut_owed]:
+		trading.merge(of_members)
+	for key: String in trading:
+		out.append(["INSERT INTO faction_trade_members (faction_id, wallet_id, tied, share_owed, cut_owed)"
+				+ " VALUES (?, ?, ?, ?, ?)", _ids(key) + [data.tied.get(key, 0), data.share_owed.get(key, 0),
+				data.cut_owed.get(key, 0)]])
 	for r: Dictionary in data.requests.values():
 		out.append(["INSERT INTO faction_spend_requests (id, faction_id, wallet_id, to_id, amount, reason)"
 				+ " VALUES (?, ?, ?, ?, ?, ?)", [r.id, r.faction_id, r.wallet_id, r.to, r.amount, r.reason]])
@@ -157,12 +178,25 @@ static func load_from(store: SaveStore, next: Dictionary) -> Economy:
 			taxes[int(r.faction_id)] = int(r.tax)
 		if int(r.severance):
 			severance[int(r.faction_id)] = int(r.severance)
+	var terms := {}
+	var tied := {}
+	var share_owed := {}
+	var cut_owed := {}
+	if store.has_table("faction_trade_terms"):
+		for r in store.query("SELECT * FROM faction_trade_terms"):
+			terms[int(r.faction_id)] = {"share": int(r.share), "cut": int(r.cut), "cargo_limit": int(r.cargo_limit)}
+		for r in store.query("SELECT * FROM faction_trade_members"):
+			var key := "%d:%d" % [r.faction_id, r.wallet_id]
+			for pair: Array in [[tied, r.tied], [share_owed, r.share_owed], [cut_owed, r.cut_owed]]:
+				if int(pair[1]):
+					pair[0][key] = int(pair[1])
 	var economy := Economy.from_data({
 		"ledger": {"next_id": next.get("account", 1), "next_seq": next_seq, "saved_through": next_seq - 1,
 				"accounts": store.query("SELECT * FROM accounts ORDER BY id")},
 		"rules": rules, "spent": spent, "requests": requests, "next_request": next.get("spend_request", 1),
 		"next_audit": next_audit, "audit_saved_through": next_audit - 1,
 		"stipends": stipends, "taxes": taxes, "severance": severance, "service": service,
+		"trade_terms": terms, "tied": tied, "share_owed": share_owed, "cut_owed": cut_owed,
 	})
 	economy.history = store
 	return economy

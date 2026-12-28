@@ -3,9 +3,10 @@ extends PanelContainer
 ## Client: trading while docked (economy slice 3, #31; X4 style, owner
 ## 2026-12-19). Shown to the pilot of a ship held at the dock of a station with
 ## a market: each good's price, the station's stock, what it still buys and
-## what is aboard, with an amount to buy or sell, and who pays (the player, or
-## their faction where they may spend its money). Trade, at the top, folds it
-## away.
+## what is aboard, with an amount to buy or sell, and whose trade it is ("Pay from"): the
+## player's own, or their faction's, where they may spend its money or it has cargo aboard.
+## Aboard counts that one's cargo, since only it can be sold that way (#97). Trade, at the
+## top, folds it away.
 ##
 ## Aboard a station (hangars slice 6, #49) it trades with the hold of a ship
 ## kept in the station's hangars: it shows when the server has sent any the
@@ -38,6 +39,7 @@ var _hold_row := HBoxContainer.new()
 var _hold_pick := OptionButton.new()
 var _hold_ids: Array[int] = []  # Per _hold_pick item: 0 the ship flown, else a stored ship's ID.
 var _hold_label := Label.new()
+var _help := Label.new()
 var _answer := Label.new()
 var _grid := GridContainer.new()
 
@@ -68,6 +70,8 @@ func _init() -> void:
 	_grid.columns = 8
 	_grid.add_theme_constant_override("h_separation", 16)
 	_body.add_child(_grid)
+	_help.modulate = Color(1, 1, 1, 0.6)
+	_body.add_child(_help)
 	_body.add_child(_answer)
 
 
@@ -125,9 +129,11 @@ func refresh(market: Market, purse: Purse, me: Character, at_helm := true) -> vo
 	if _rows.keys() != market.goods():
 		_build(market)
 	_header.text = "Trade with %s" % market.object.name
-	_show_payers(purse, me)
 	var chosen := _show_holds(purse, at_helm)
+	_show_payers(purse, me, not (chosen.factions as Dictionary).is_empty())
+	_help.text = help_text(purse) if me and me.faction else ""
 	var cargo: Dictionary = chosen.cargo
+	var sellable: Dictionary = chosen.factions if _for_faction() else chosen.yours
 	var capacity: float = chosen.capacity
 	var used := 0.0
 	for id: StringName in cargo:
@@ -138,12 +144,14 @@ func refresh(market: Market, purse: Purse, me: Character, at_helm := true) -> vo
 			else "Hold: %.1f of %.1f m³" % [used, capacity]
 	for id: StringName in _rows:
 		var row: Dictionary = _rows[id]
-		var aboard: int = cargo.get(id, 0)
+		var aboard: int = sellable.get(id, 0)
+		var others: int = cargo.get(id, 0) - aboard
 		var fits := 0x7fffffff if infinite else floori((capacity - used + 1e-6) / Content.registry.good(id).volume_m3)
 		row.price.text = str(market.price(id))
 		row.stock.text = str(market.stock(id))
 		row.wanted.text = str(market.buys_up_to(id))
-		row.aboard.text = str(aboard)
+		row.aboard.text = "%d (+%d not %s)" % [aboard, others, "theirs" if _for_faction() else "yours"] if others > 0 \
+				else str(aboard)
 		var count := int(row.amount.value)
 		var can_buy := mini(market.sells_up_to(id), maxi(fits, 0))
 		var can_sell := mini(market.buys_up_to(id), aboard)
@@ -151,7 +159,7 @@ func refresh(market: Market, purse: Purse, me: Character, at_helm := true) -> vo
 		# Totals only within what can be traded: a quote counts unit by unit.
 		row.buy_total = market.quote_buy(id, count) if count <= can_buy else 0
 		row.sell_total = market.quote_sell(id, count) if count <= can_sell else 0
-		var funds := purse.budget if _for_faction() else purse.money
+		var funds := purse.cargo_budget if _for_faction() else purse.money
 		row.buy.disabled = count > can_buy or row.buy_total > funds
 		row.sell.disabled = count > can_sell
 		row.buy.text = "Buy" if count > can_buy else "Buy  %d" % row.buy_total
@@ -188,11 +196,21 @@ func _build(market: Market) -> void:
 		_rows[id] = row
 
 
-## Their own money, and their faction's where they may spend it.
-func _show_payers(purse: Purse, me: Character) -> void:
+## The rule of trading for oneself and for the faction, with this faction's numbers (owner's
+## words, 2026-12-27).
+static func help_text(purse: Purse) -> String:
+	if purse.share == 0 and purse.cut == 0:
+		return ""  # Nothing is shared.
+	return ("Whoever pays for cargo gets the money when it's sold.\n"
+			+ "Trade with your own money and your faction takes %d%% of the profit.\n" % purse.share
+			+ "Trade with your faction's money and you get %d%% of the profit." % purse.cut)
+
+
+## Their own money, and their faction's where they may spend it or ([param has_cargo]) sell its cargo.
+func _show_payers(purse: Purse, me: Character, has_cargo: bool) -> void:
 	var names := ["You: %s" % BalanceLabel.credits(purse.money)]
-	if purse.budget >= 0 and me and me.faction:
-		names.append("%s: up to %s" % [me.faction.resource_name, BalanceLabel.credits(purse.budget)])
+	if me and me.faction and (purse.cargo_budget >= 0 or has_cargo):
+		names.append("%s: up to %s" % [me.faction.resource_name, BalanceLabel.credits(maxi(purse.cargo_budget, 0))])
 	while _payer.item_count > names.size():
 		_payer.remove_item(_payer.item_count - 1)
 	while _payer.item_count < names.size():
@@ -205,7 +223,7 @@ func _show_payers(purse: Purse, me: Character) -> void:
 
 ## Fills Hold with the holds [param purse] offers (the ship flown first when
 ## [param at_helm]), keeping the one picked by its ID; hidden while the ship
-## flown is the only one. Returns the picked one's {cargo, capacity}.
+## flown is the only one. Returns the picked one's {cargo, capacity, yours, factions}.
 func _show_holds(purse: Purse, at_helm: bool) -> Dictionary:
 	var was := _craft_id()
 	var names: Array[String] = []
@@ -214,12 +232,14 @@ func _show_holds(purse: Purse, at_helm: bool) -> Dictionary:
 	if at_helm:
 		names.append("This ship")
 		ids.append(0)
-		picks.append({"cargo": purse.cargo, "capacity": purse.capacity})
+		picks.append({"cargo": purse.cargo, "capacity": purse.capacity, "yours": purse.yours,
+				"factions": purse.factions})
 	for row: Dictionary in purse.holds:
 		var kind := String(row.content_id).get_slice(":", 1).capitalize()
 		names.append("%s  #%d  (%s)" % [kind, int(row.id), row.hangar])
 		ids.append(int(row.id))
-		picks.append({"cargo": row.cargo, "capacity": float(row.capacity)})
+		picks.append({"cargo": row.cargo, "capacity": float(row.capacity), "yours": row.get("yours", row.cargo),
+				"factions": row.get("factions", {})})
 	if ids != _hold_ids:
 		_hold_pick.clear()
 		for n in names:
@@ -228,7 +248,7 @@ func _show_holds(purse: Purse, at_helm: bool) -> Dictionary:
 		_hold_pick.select(maxi(ids.find(was), 0) if not ids.is_empty() else -1)
 	_hold_row.visible = not (at_helm and ids.size() == 1)
 	var at := _hold_pick.selected
-	return picks[at] if at >= 0 and at < picks.size() else {"cargo": {}, "capacity": 0.0}
+	return picks[at] if at >= 0 and at < picks.size() else {"cargo": {}, "capacity": 0.0, "yours": {}, "factions": {}}
 
 
 ## The hold picked: 0 the ship flown, else a stored ship's ID.

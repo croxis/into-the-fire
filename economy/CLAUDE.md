@@ -14,7 +14,10 @@ restart, because the new world's factions reuse the old faction IDs.
 - Only `Ledger` changes a balance: `transfer` moves money, `mint` brings it into the world, `sink` takes it out.
 - Everything is checked before anything moves, and a client's numbers are only compared, never trusted: a quote
   that got worse is refused. Ask `Economy.may_spend` before a purchase: `spend` over the approval limit leaves a
-  request that would later pay for cargo never loaded.
+  request that would later pay for something never handed over. Cargo has its own: `buy_cargo`.
+- Cargo belongs to whoever paid for it, and the profit is shared (#97, owner 2026-12-27/28):
+  `documentation/trading_shares.md`. Goods bought, sold or found go through `CargoHold.put`/`take` (lots with a payer
+  and a cost); `add`/`remove` are for stock and supplies.
 - New state needs a column or table in `EconomySave` or `ObjectSave` and a format step (`saves/CLAUDE.md`).
 - Starting money and stock go in once: `Ledger.open_with` and `Market.open` skip what a save already had.
 
@@ -44,7 +47,7 @@ restart, because the new world's factions reuse the old faction IDs.
   `Content.registry.good(id)` / `.recipe(id)`. IDs are shared by every kind, so recipes are `make_*`.
 - **`CargoHold`** (#30): one pool of m³ on every `SpaceObject` (`object.cargo`), a node in
   `ships/space_object.tscn` that every object scene inherits, sized by its `capacity_m3` (owner 2026-12-22; set it
-  there, never add a second one): 0 is no hold, -1 infinite. The cargo is its object's owner's. Clients see
+  there, never add a second one): 0 is no hold, -1 infinite. Cargo in no lot is its object's owner's. Clients see
   a ship's through `Purse`, a station's through `Market`. A target is a wish, not a cap.
   Damaged cargo ships dump theirs (#62): `documentation/dumped_cargo.md`.
 - **`Market`** (#31): a station's trade in the goods its hold has a target for, each unit priced at the stock it
@@ -71,8 +74,6 @@ Prices, recipe amounts, planet numbers, `SUPPLY_HOURS` and `minutes_per_budget` 
 
 ## Open
 
-- Whoever flies a ship may sell its cargo into their own wallet: ships have owners now (`ShipOwnership`, #46),
-  but `Market.trade` doesn't check them at the helm.
 - No cap on a member's waiting requests.
 - Leadership: a leader who leaves sets `leader_id` to 0, stranding waiting requests; and `Faction.leader_id` is a
   pilot ID, which a player who dies and spawns afresh loses.

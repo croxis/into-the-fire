@@ -114,6 +114,72 @@ func test_bought_cargo_its_price_and_the_stations_stock_come_back() -> void:
 	assert_eq(_market(galaxy).target(WATER), 6000, "still trades it: targets come from the scenario")
 
 
+func test_who_paid_for_cargo_comes_back() -> void:
+	var world := _world()
+	var pilot := _trader(world)
+	var side := pilot.faction
+	world.state.economy.set_trade_terms(side, 15, 30, 700)
+	_buy(world, pilot, 7)
+	world.state.economy.ledger.mint(world.state.economy.treasury(side), 5000, "test")
+	assert_eq(_market(world).trade(pilot, WATER, 5, false, 1_000_000, true), "")
+	var tied := world.state.economy.tied_up_by(pilot)
+	assert_gt(tied, 0)
+	var stored := ObjectRecord.new()  # In a hangar: the same tables.
+	stored.kind = &"ship"
+	stored.content_id = &"b5:ea_shuttle_cargo"
+	stored.object_id = world.ids.next_ship()
+	stored.faction_id = side.faction_id
+	stored.cargo = ObjectRecord.Cargo.new()
+	stored.cargo.units = {WATER: 9} as Dictionary[StringName, int]
+	stored.cargo.lots.assign([CargoPayers.wallet_payer(pilot).with(WATER, 4, 44)])
+	(_ship_of(world, SHOP).get_component(ShipStorage) as ShipStorage).put(stored)
+	var before := _lots(_hold(_ship_of(world, TRADER)).lots())
+	assert_eq(before.size(), 2)
+	assert_eq(world.saver.save_now(), OK)
+	_stop(world)
+
+	var galaxy := _continue()
+	assert_eq(_lots(_hold(_ship_of(galaxy, TRADER)).lots()), before)
+	var economy := galaxy.state.economy
+	var again := galaxy.factions.get_by_id(side.faction_id)
+	assert_eq(economy.trade_terms(again), {"share": 15, "cut": 30, "cargo_limit": 700}, "not the scenario's again")
+	assert_eq(economy._tied[economy.tied_key(side.faction_id, PLAYER_ID)], tied)
+	for r in (_ship_of(galaxy, SHOP).get_component(ShipStorage) as ShipStorage).stored():
+		if r.object_id == stored.object_id:
+			assert_eq(_lots(r.cargo.lots), [[WATER, CargoLot.Payer.PLAYER, PLAYER_ID, 0, 4, 44]])
+			return
+	fail_test("the stored ship is gone")
+
+
+func _lots(lots: Array[CargoLot]) -> Array:
+	return lots.map(func(l: CargoLot) -> Array: return [l.good_id, l.payer, l.payer_id, l.buyer_id, l.units, l.paid])
+
+
+func test_a_format_18_save_loads_with_its_cargo_the_ship_owners() -> void:
+	var world := _world()
+	var pilot := _trader(world)
+	_buy(world, pilot, 7)
+	assert_eq(world.saver.save_now(), OK)
+	_stop(world)
+	var undo := []
+	for table in ["object_cargo_lots", "faction_trade_terms", "faction_trade_members"]:
+		undo.append(["DROP TABLE " + table])
+	undo.append(store.version_statement(18))
+	assert_eq(store.transaction(undo), OK)
+	assert_eq(WorldSave.migrate(store), OK)
+	assert_eq(store.get_version(), 19)
+	var galaxy := _continue()
+	var ship := _ship_of(galaxy, TRADER)
+	assert_eq(ship.cargo.units(WATER), 7)
+	assert_eq(ship.cargo.lots().size(), 0)
+	var taken := ship.cargo.take(WATER, 7)
+	assert_true(taken[0].paid_by(CargoPayers.owner_of(ship)))
+	assert_eq(taken[0].paid, 7 * Content.registry.good(WATER).base_price)
+	assert_eq(galaxy.state.economy.trade_terms(ship.faction).share, 10)
+	var b5 := galaxy.factions.find_by_name("Babylon 5")
+	assert_eq(galaxy.state.economy.trade_terms(b5).cargo_limit, 5000, "the scenario's, for an old save too")
+
+
 func test_a_crash_takes_cargo_and_money_back_to_the_same_save() -> void:
 	var world := _world()
 	var pilot := _trader(world)

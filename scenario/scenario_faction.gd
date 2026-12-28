@@ -43,6 +43,12 @@ extends Resource
 ## The most each of them may spend in a period, and the most at once.
 @export var spend_allowance := 0
 @export var spend_approval_over := 0
+## Percent of the profit it takes when its players trade with their own money, and gives a
+## player who sells its cargo (Economy.set_trade_terms, #97).
+@export_range(0, 100) var profit_share := Economy.PROFIT_SHARE
+@export_range(0, 100) var seller_cut := Economy.SELLER_CUT
+## Credits of its money a member may have tied up in cargo. 0: only its leader buys cargo with it.
+@export var cargo_limit := 0
 ## A trading company (CompanyTrade): the station (its ship_name) it is based at, which may be
 ## another faction's. Its players start there. Empty: no company.
 @export var based_at := ""

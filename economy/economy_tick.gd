@@ -146,7 +146,7 @@ func _run_world(seconds: float, from: int, to: int, period: int) -> void:
 	for c: Character in online_characters.call():
 		economy.add_service(c, roundi(seconds))
 	if minutes_per_budget > 0 and _due(0, from, to, period * minutes_per_budget):
-		economy.run_period(world.factions)
+		economy.run_period(world.factions, CargoPayers.tied_up(_galaxy) if _galaxy else null)
 
 
 func _period() -> int:

@@ -3,7 +3,9 @@ extends SpaceObjectComponent
 ## Cargo adrift in a container of its own (#62): what CargoDump drops, and any
 ## ship with a hold may pick up. The goods are the container's CargoHold's, and
 ## only move between holds on the server's main thread within one call, so two
-## ships never both get them. Nobody's: no faction, not marked stolen (owner).
+## ships never both get them. The container is nobody's: no faction, not marked stolen
+## (owner). Whoever paid for the cargo, or a member of the faction that did, picks it up as
+## it was; to anyone else it is loot, theirs and at no cost (owner, 2026-12-27 and 28).
 ##
 ## It hangs still beside the body it was dropped near (OrbitRails), placed by
 ## the clock on every machine: no snapshots, no physics. In hyperspace, which has
@@ -78,10 +80,18 @@ func pick_up(ship: Ship) -> Dictionary[StringName, int]:
 		return taken
 	var ids := object.cargo.goods()
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return _worth(a) > _worth(b))
+	var pilot: Character = null
+	for c in ship.get_crew():
+		if DockingPolicy.piloted_by(c) == ship:
+			pilot = c
+	var finder := CargoPayers.wallet_payer(pilot) if pilot and pilot.is_player() else CargoPayers.owner_of(ship)
 	for id in ids:
-		var units := ship.cargo.add(id, object.cargo.units(id))
-		if units > 0:
-			taken[id] = object.cargo.remove(id, units)
+		var units := mini(object.cargo.units(id), ship.cargo.units_that_fit(id))
+		if units < 1:
+			continue
+		taken[id] = units
+		for lot in object.cargo.take(id, units):
+			ship.cargo.put(lot if CargoPayers.may_sell(lot, pilot) else finder.with(id, lot.units, 0))
 	Log.log([ship.name, " picked up ", describe(taken)], Log.MessageType.INFO)
 	if object.cargo.goods().is_empty():
 		object.leave()

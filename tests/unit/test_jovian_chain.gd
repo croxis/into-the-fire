@@ -112,7 +112,8 @@ func test_the_chain_trades_end_to_end() -> void:
 	ran.add_ship(hauler)
 	hauler.faction_id = ship.faction_id
 	for id in ship.cargo.goods():
-		hauler.cargo.add(id, ship.cargo.remove(id, ship.cargo.units(id)))
+		for lot in ship.cargo.take(id, ship.cargo.units(id)):
+			hauler.cargo.put(lot)
 	ship = hauler
 	pilot = galaxy.spawns.enter_world(hauler, "Trader", ship.faction, 1, 7)
 	assert_eq((hauler.get_node("Consoles/Helm") as Console).take(pilot), "")

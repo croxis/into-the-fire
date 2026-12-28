@@ -13,7 +13,7 @@ extends Node
 const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
 const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": [],
-		"patrol": {}, "must_dock": false}
+		"patrol": {}, "must_dock": false, "yours": {}, "factions": {}, "cargo_budget": -1, "share": 0, "cut": 0}
 
 ## The server has said what this player has.
 var known := false
@@ -25,6 +25,15 @@ var budget := -1
 ## (0: no hold).
 var cargo := {}
 var capacity := 0.0
+## Of cargo, what they paid for, and what their faction did (CargoPayers): good ID -> units.
+## The rest is somebody else's. The rows of holds have the same.
+var yours := {}
+var factions := {}
+## Credits of their faction's money they may still spend on cargo; -1: none (Economy.may_buy_cargo).
+var cargo_budget := -1
+## Percent of the profit their faction takes from their own trades, and they get from its.
+var share := 0
+var cut := 0
 ## The holds of ships kept in the hangars of the station they are aboard that
 ## they may trade with (hangars #49, StoredHold.rows_for): {id, content_id,
 ## hangar, cargo, capacity}. Theirs alone: who may use a ship, and what it
@@ -94,17 +103,37 @@ func purse_of(character: Character) -> Dictionary:
 	var out := NOTHING.duplicate(true)
 	out.money = economy.wallet_of(character).balance
 	out.budget = economy.budget_left(character)
+	out.cargo_budget = economy.cargo_budget_left(character)
+	if character.faction:
+		var terms := economy.trade_terms(character.faction)
+		out.share = terms.share
+		out.cut = terms.cut
 	var ship := character.current_ship
 	var hold := ship.cargo if ship and not ship.is_station else null
 	if hold and hold.exists():
 		out.capacity = hold.capacity_m3
 		for id in hold.goods():
 			out.cargo[id] = hold.units(id)
+		out.merge(whose(hold, character), true)
 	if ship:
 		out.short_of.assign(LifeSupport.short_of(ship))
 	out.holds.assign(StoredHold.rows_for(character))  # Untyped: compared with what was sent.
 	out.patrol = _galaxy.patrol_shifts.status_of(character)
 	out.must_dock = _galaxy.patrol_shifts.must_dock(character)
+	return out
+
+
+## Server: of what is in [param hold], {"yours", "factions"}: what [param character] may sell, as
+## good ID -> units.
+static func whose(hold: CargoHold, character: Character) -> Dictionary:
+	var out := {"yours": {}, "factions": {}}
+	for id in hold.goods():
+		var own := hold.units_of(id, func(lot: CargoLot) -> bool: return CargoPayers.is_own(lot, character))
+		var sides := hold.units_of(id, func(lot: CargoLot) -> bool: return CargoPayers.is_factions(lot, character))
+		if own > 0:
+			out.yours[id] = own
+		if sides > 0:
+			out.factions[id] = sides
 	return out
 
 
@@ -118,6 +147,12 @@ func receive(data: Dictionary) -> void:
 	short_of = data.get("short_of", [])
 	patrol = data.get("patrol", {})
 	must_dock = data.get("must_dock", false)
+	# A server from before #97 says nothing of whose cargo it is: any of it can be sold there.
+	yours = data.get("yours", cargo)
+	factions = data.get("factions", cargo if budget >= 0 else {})
+	cargo_budget = data.get("cargo_budget", budget)
+	share = data.get("share", 0)
+	cut = data.get("cut", 0)
 	known = true
 
 

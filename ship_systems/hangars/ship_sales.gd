@@ -22,7 +22,8 @@ extends RefCounted
 ##   SELL_BACK of its price times its condition (ShipLaunch.condition_of: its
 ##   hull), from the station's fund, whole or not at all. The station's stock
 ##   again (its faction's, based there), for sale above the minimum. A hacked
-##   transponder stays fitted, for its next owner (owner, 2026-12-22).
+##   transponder stays fitted, for its next owner (owner, 2026-12-22). The station buys the
+##   cargo aboard with it, and a ship with cargo it won't buy is refused (owner, 2026-12-28).
 
 const SELL_BACK := 0.75
 
@@ -105,6 +106,7 @@ static func buy(station: Ship, who: Character, content_id: StringName, for_facti
 				return "you may not spend your faction's money"
 		if economy.spend(who, fund, price, reason) != Economy.Spend.SPENT:
 			return "you may not spend your faction's money"
+		CargoPayers.clear_for(station, record, null)  # Whoever left cargo in it is paid.
 		# Assigned to the buyer: station stock is assigned to nobody, so this one
 		# never counts as the station's again, even once its first launch bases
 		# it here (ShipLaunch). The faction may reassign it.
@@ -113,7 +115,13 @@ static func buy(station: Ship, who: Character, content_id: StringName, for_facti
 	else:
 		if not economy.ledger.transfer(economy.wallet_of(who), fund, price, reason):
 			return "not enough money"
+		CargoPayers.clear_for(station, record, null)  # Whoever left cargo in it is paid.
 		record.ownership = ShipOwnership.for_owner(who)
+	if record.cargo:  # What the station could not take goes with the ship, as its own cargo does.
+		var cargo := StoredHold.hold_of(record, CargoPayers.owner_by(record.ownership, station.galaxy))
+		for good_id in cargo.goods():
+			cargo.give(good_id, func(_lot: CargoLot) -> bool: return true, cargo.payer)
+		StoredHold.write_back(record, cargo)
 	Log.log([who.name, " bought a ", content_id, " at ", station.name, " for ", price,
 			" (faction)" if for_faction else ""], Log.MessageType.INFO)
 	return ""
@@ -133,8 +141,19 @@ static func sell(station: Ship, who: Character, record_id: int) -> String:
 	var price := sell_price(record)
 	var economy := station.galaxy.state.economy
 	var fund := economy.ledger.account(Account.Owner.STATION, station.ship_id, Account.FUND_OPERATING)
+	var cargo := StoredHold.hold_of(record, CargoPayers.wallet_payer(who))
+	var market := station.get_component(Market) as Market
+	if not cargo.goods().is_empty():
+		why = market.why_not_all(cargo, price) if market else "it buys no cargo"
+		if why:
+			cargo.free()
+			return "sell its cargo first: %s" % why
 	if not economy.ledger.transfer(fund, economy.wallet_of(who), price, "sold %s" % record.content_id):
+		cargo.free()
 		return "the station can't pay"
+	if not cargo.goods().is_empty():
+		market.buy_left(cargo, func(_lot: CargoLot) -> bool: return true)
+	StoredHold.write_back(record, cargo)
 	record.ownership = ShipOwnership.for_faction(station.faction_id, station.ship_id)
 	Log.log([who.name, " sold ", record.content_id, " #", record_id, " to ", station.name, " for ", price],
 			Log.MessageType.INFO)

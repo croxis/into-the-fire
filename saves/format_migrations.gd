@@ -107,6 +107,13 @@ static func steps() -> Array:
 		# Timed freight (#73). Empty: that game had none on the way.
 		{to = 18, name = "timed freight", statements = func(_store: SaveStore) -> Array:
 			return [[WorldSave.FREIGHT_TABLE]]},
+		# Who paid for cargo (#97). Empty: cargo in no lot is its ship's owner's, at the
+		# normal price (owner, 2026-12-27), and the scenario gives factions their terms.
+		{to = 19, name = "cargo payers", statements = func(store: SaveStore) -> Array:
+			var out: Array = EconomySave.TRADE_TABLES.map(func(sql: String) -> Array: return [sql])
+			if store.has_table("objects"):
+				out.append([ObjectSave.LOTS_TABLE])
+			return out},
 	]
 
 

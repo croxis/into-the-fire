@@ -69,6 +69,13 @@ func _cargo() -> CargoHold:
 	return ship.get_component(CargoHold) as CargoHold
 
 
+## Water aboard that the pilot paid for: [param cost], or what it sells for, so there is no
+## profit to share (test_cargo_shares has those).
+func _load(count: int, cost := -1) -> void:
+	var paid := cost if cost >= 0 else market.quote_sell(&"b5:water", count)
+	_cargo().put(CargoPayers.wallet_payer(pilot).with(&"b5:water", count, paid))
+
+
 func _buy(count: int, id := &"b5:water") -> String:
 	return market.trade(pilot, id, count, false, 1_000_000)
 
@@ -94,7 +101,7 @@ func test_buying_moves_cargo_and_money() -> void:
 
 
 func test_selling_moves_cargo_and_money_back() -> void:
-	_cargo().add(&"b5:water", 10)
+	_load(10)
 	var worth := market.quote_sell(&"b5:water", 10)
 	assert_eq(_sell(10), "")
 	assert_eq(_cargo().units(&"b5:water"), 0)
@@ -127,14 +134,14 @@ func test_nobody_pays_more_than_they_have() -> void:
 	assert_ne(_buy(1), "", "5 credits left")
 	assert_eq(_cargo().units(&"b5:water"), 0)
 	ledger.transfer(market.fund(), _wallet(), market.fund().balance, "test")
-	_cargo().add(&"b5:water", 1)
+	_load(1)
 	assert_ne(_sell(1), "", "the station has nothing to pay with")
 	assert_eq(_cargo().units(&"b5:water"), 1)
 
 
 func test_a_station_stops_buying_at_its_target() -> void:
 	market.hold.add(&"b5:water", 50)
-	_cargo().add(&"b5:water", 1)
+	_load(1)
 	assert_ne(_sell(1), "")
 	assert_eq(_cargo().units(&"b5:water"), 1)
 
@@ -145,7 +152,7 @@ func test_a_price_that_moved_against_the_trader_is_refused() -> void:
 	market.hold.remove(&"b5:water", 20)
 	assert_ne(market.trade(pilot, &"b5:water", 5, false, shown), "")
 	assert_eq(_cargo().units(&"b5:water"), 0)
-	_cargo().add(&"b5:water", 5)
+	_load(5)
 	shown = market.quote_sell(&"b5:water", 5)
 	market.hold.add(&"b5:water", 20)
 	assert_ne(market.trade(pilot, &"b5:water", 5, true, shown), "")
@@ -199,16 +206,15 @@ func test_a_faction_budget_pays_by_its_spending_rules() -> void:
 	economy.ledger.mint(treasury, 1000, "test")
 	var pay := func(count: int) -> String:
 		return market.trade(pilot, &"b5:water", count, false, 1_000_000, true)
-	assert_ne(pay.call(1), "", "no rules: only the leader spends")
-	economy.set_spending_rules(ea, 0, 60, 40)
+	assert_ne(pay.call(1), "", "no limit set: only the leader buys cargo with it")
+	economy.set_trade_terms(ea, 10, 25, 70)
 	assert_eq(pay.call(2), "")
 	assert_eq(_wallet().balance, 1000, "not from their own pocket")
 	assert_lt(treasury.balance, 1000)
-	assert_ne(pay.call(10), "", "over what needs the leader's approval")
-	assert_eq(economy.pending(ea).size(), 0,
-			"and no request waits: approved later it would pay for cargo never loaded")
+	assert_string_contains(pay.call(10), "over the 70 of Earth Alliance's money")
+	assert_eq(economy.pending(ea).size(), 0, "and no request waits")
 	assert_eq(pay.call(2), "")
-	assert_ne(pay.call(2), "", "over the period's allowance")
+	assert_ne(pay.call(2), "", "over the limit with what is aboard")
 	assert_eq(_cargo().units(&"b5:water"), 4)
 	var before := treasury.balance
 	assert_eq(market.trade(pilot, &"b5:water", 4, true, 0, true), "")
@@ -295,8 +301,8 @@ func _contract(units: int) -> Objective:
 
 func test_selling_what_a_contract_wants_pays_its_reward_too() -> void:
 	var contract := _contract(10)
-	_cargo().add(&"b5:water", 15)
 	var worth := market.quote_sell(&"b5:water", 15)
+	_load(15, worth + 30)
 	assert_eq(_sell(15), "")
 	assert_eq(_wallet().balance, 1000 + worth + 30, "the reward for the 10 it wanted")
 	assert_true(contract.is_closed())
@@ -304,8 +310,8 @@ func test_selling_what_a_contract_wants_pays_its_reward_too() -> void:
 
 func test_selling_for_the_faction_pays_the_faction_the_reward() -> void:
 	_contract(10)
-	_cargo().add(&"b5:water", 10)
 	var worth := market.quote_sell(&"b5:water", 10)
+	_cargo().put(CargoPayers.faction_payer(pilot).with(&"b5:water", 10, worth + 30))
 	assert_eq(market.trade(pilot, &"b5:water", 10, true, 0, true), "")
 	assert_eq(_wallet().balance, 1000)
 	assert_eq(galaxy.state.economy.treasury(ea).balance, worth + 30)
@@ -330,11 +336,11 @@ func _assert_nothing_moved_but_escrow(held: int) -> void:
 
 func test_a_contract_can_be_filled_past_the_stations_target() -> void:
 	var contract := _contract(70)  # The target is only 50 more.
-	_cargo().add(&"b5:water", 30)
+	_load(30, 1000)
 	assert_eq(market.buys_up_to(&"b5:water"), 70)
 	assert_eq(_sell(30), "")
 	market.hold.add(&"b5:water", 20)  # Its planet sends some: at the target.
 	assert_eq(market.buys_up_to(&"b5:water"), 40, "all the contract still wants")
-	_cargo().add(&"b5:water", 30)
+	_load(30, 1000)
 	assert_eq(_sell(30), "")
 	assert_eq(contract.units_left(), 10)

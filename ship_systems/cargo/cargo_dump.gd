@@ -81,7 +81,8 @@ func _drop(part: Callable) -> void:
 	container.name = "Cargo"
 	container.cargo.content = object.cargo.content
 	for id in going:
-		container.cargo.add(id, object.cargo.remove(id, going[id]))
+		for lot in object.cargo.take(id, going[id]):  # Still whoever's it was (DumpedCargo.pick_up).
+			container.cargo.put(lot)
 	# Any way but ahead, where the ship is going.
 	var aside := Vector3.BACK.rotated(Vector3.RIGHT, randf_range(-1.0, 1.0)).rotated(Vector3.UP, randf_range(-1.0, 1.0))
 	container.position = object.global_position \

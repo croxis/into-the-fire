@@ -18,7 +18,8 @@ func before_each() -> void:
 	add_child_autofree(station)
 	market.apply_state({&"b5:water": [13, 50, 50, 100, 50], &"b5:foodstuffs": [72, 0, 40, 40, 0]})
 	purse = autofree(Purse.new(null))
-	purse.receive({"money": 1234, "budget": -1, "cargo": {&"b5:water": 5}, "capacity": 30.0})
+	purse.receive({"money": 1234, "budget": -1, "cargo": {&"b5:water": 5}, "capacity": 30.0,
+			"yours": {&"b5:water": 5}, "share": 10, "cut": 25})
 	screen = TradeScreen.new()
 	add_child_autofree(screen)
 
@@ -90,14 +91,50 @@ func test_a_faction_budget_can_pay_only_where_allowed() -> void:
 	var registry := FactionRegistry.new()
 	me.faction_registry = registry
 	me.faction_id = registry.create("Babylon 5").faction_id
-	purse.budget = 500
+	purse.cargo_budget = 500
 	_show()
 	assert_eq(screen._payer.item_count, 2)
 	assert_eq(screen._payer.get_item_text(1), "Babylon 5: up to 500 cr")
 	screen._payer.select(1)
-	purse.budget = -1
+	purse.cargo_budget = -1
 	_show()
 	assert_eq(screen._payer.selected, 0, "back to their own when it may no longer pay")
+
+
+func test_aboard_counts_the_cargo_of_whoever_is_picked() -> void:
+	me = autofree(load("res://characters/character.tscn").instantiate())
+	var registry := FactionRegistry.new()
+	me.faction_registry = registry
+	me.faction_id = registry.create("Babylon 5").faction_id
+	purse.cargo = {&"b5:water": 9}
+	purse.factions = {&"b5:water": 3}  # May sell it, though not buy with its money.
+	_show()
+	var water: Dictionary = screen._rows[&"b5:water"]
+	assert_eq(water.aboard.text, "5 (+4 not yours)")
+	assert_false(water.sell.disabled)
+	assert_eq(screen._help.text, "Whoever pays for cargo gets the money when it's sold.\n"
+			+ "Trade with your own money and your faction takes 10% of the profit.\n"
+			+ "Trade with your faction's money and you get 25% of the profit.")
+	screen._payer.select(1)
+	water.amount.value = 4
+	_show()
+	assert_eq(water.aboard.text, "3 (+6 not theirs)")
+	assert_true(water.sell.disabled, "3 of theirs")
+	assert_true(water.buy.disabled, "nor may they spend its money")
+
+
+## The network version did not change with #97, so a server from before it may be on the other end.
+func test_a_server_that_does_not_say_whose_cargo_it_is_can_still_be_sold_to() -> void:
+	purse.receive({"money": 1234, "budget": 60, "cargo": {&"b5:water": 5}, "capacity": 30.0})
+	_show()
+	assert_eq(screen._rows[&"b5:water"].aboard.text, "5")
+	assert_false(screen._rows[&"b5:water"].sell.disabled)
+	assert_eq(purse.cargo_budget, 60, "its only limit")
+	assert_eq(screen._help.text, "", "it shares no profit")
+	purse.receive({"money": 1234, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [{"id": 12,
+			"content_id": "b5:ea_shuttle_cargo", "hangar": "Main Hangar", "cargo": {&"b5:water": 40}, "capacity": 1000.0}]})
+	screen.refresh(market, purse, me, false)
+	assert_eq(screen._rows[&"b5:water"].aboard.text, "40")
 
 
 func test_the_answer_is_shown() -> void:
@@ -119,7 +156,7 @@ func test_credits_are_readable() -> void:
 func _stored_holds() -> void:
 	purse.receive({"money": 1234, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [
 		{"id": 12, "content_id": "b5:ea_shuttle_cargo", "hangar": "Main Hangar",
-				"cargo": {&"b5:water": 40}, "capacity": 1000.0},
+				"cargo": {&"b5:water": 40}, "yours": {&"b5:water": 40}, "capacity": 1000.0},
 		{"id": 15, "content_id": "b5:ea_shuttle_cargo", "hangar": "Main Hangar", "cargo": {}, "capacity": 1000.0},
 	]})
 

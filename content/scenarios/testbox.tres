@@ -33,6 +33,7 @@ starting_money = 50000
 spend_min_rank = 0
 spend_allowance = 2000
 spend_approval_over = 1000
+cargo_limit = 5000
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
@@ -186,6 +187,7 @@ accept_players = true
 description = "A trading company based at Io. Buy goods where they are cheap, fly them to where they are wanted and sell them for a profit."
 ranks = PackedStringArray("Trainee", "Pilot", "Senior Pilot", "Director")
 starting_money = 50000
+cargo_limit = 5000
 based_at = "Io Trade Station"
 fleet = Dictionary[StringName, int]({&"b5:ea_shuttle_cargo": 2})
 

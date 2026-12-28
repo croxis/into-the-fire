@@ -107,6 +107,17 @@ class Drive:
 ## wants and has none of. The goods it wants, and how many, are the scenario's.
 class Cargo:
 	var units: Dictionary[StringName, int] = {}
+	## Whose they are (CargoHold.lots); units in none are the ship's owner's.
+	var lots: Array[CargoLot] = []
+
+	## The units of [param good_id] that are [param payer]'s, who owns the ship (an NPC's run):
+	## all but other payers'.
+	func units_for(good_id: StringName, payer: CargoLot) -> int:
+		var out: int = units.get(good_id, 0)
+		for lot in lots:
+			if lot.good_id == good_id and not lot.paid_by(payer):
+				out -= lot.units
+		return maxi(out, 0)
 
 
 ## A fitted Transponder: the faction it pretends to be of, and whether that is blown.

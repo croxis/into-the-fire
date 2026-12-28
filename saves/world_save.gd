@@ -32,8 +32,10 @@ extends RefCounted
 ## 16: when recurring ships come next (ARRIVALS_TABLE, #60).
 ## 17: when dumped cargo is gone (ObjectSave.ADRIFT_TABLE, #62).
 ## 18: timed freight on its way (FREIGHT_TABLE, #73).
+## 19: whose cargo is, and factions' trade terms (ObjectSave.LOTS_TABLE,
+## EconomySave.TRADE_TABLES, #97).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 18
+const FORMAT_VERSION := 19
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

@@ -117,7 +117,7 @@ static func spawn(record: ObjectRecord, system: Node, content: ContentRegistry, 
 	if record.cargo:
 		var hold := object.get_component(CargoHold) as CargoHold
 		if hold:
-			hold.restore(record.cargo.units)
+			hold.restore(record.cargo.units, record.cargo.lots)
 		else:
 			Log.log(["Records: ", object.name, " has no hold for its saved cargo ", record.cargo.units],
 					Log.MessageType.WARNING)
@@ -257,6 +257,7 @@ static func record_of(object: SpaceObject, content: ContentRegistry) -> ObjectRe
 	if hold and not hold.contents().is_empty():
 		r.cargo = ObjectRecord.Cargo.new()
 		r.cargo.units = hold.contents()
+		r.cargo.lots = hold.lots()
 	var modules := object.get_components(Production)
 	for i in modules.size():
 		var p := modules[i] as Production

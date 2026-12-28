@@ -5,7 +5,11 @@ extends SpaceObjectComponent
 ## 2026-12-19). Goods are counted in whole units, by content ID (b5:water);
 ## a unit takes its Good.volume_m3. Adding stops at capacity.
 ##
-## The cargo belongs to the object's owner; the hold has no owner of its own.
+## Cargo belongs to whoever paid for it (#97): units are listed in lots by payer
+## (CargoLot), and those in none are the object's owner's, at the normal price
+## (settle). add and remove are for a station's stock and a ship's own supplies;
+## what somebody buys, sells or finds goes through put and take.
+##
 ## Server only: clients don't get its contents yet (no state sent; a trade
 ## screen will ask for them), and only the server changes them.
 
@@ -30,6 +34,13 @@ var _targets: Dictionary[StringName, int] = {}
 ## Units a save had of goods no mod has now (restore), kept for the next save:
 ## they take no room, since nothing knows their volume, and nobody sees them.
 var _unknown: Dictionary[StringName, int] = {}
+## Who its unlisted units belong to, for a hold on no object (StoredHold). Null: the
+## object's owner (CargoPayers.owner_of).
+var payer: CargoLot
+## Good ID -> its lots: never more units than it holds, and never an empty one.
+var _lots: Dictionary[StringName, Array] = {}
+## Lots of goods no mod has now, as _unknown.
+var _unknown_lots: Array[CargoLot] = []
 ## The goods the save it was filled from had a row for, even of 0 (was_saved).
 var _saved: Array[StringName] = []
 
@@ -45,18 +56,159 @@ func add(good_id: StringName, count: int) -> int:
 	return added
 
 
-## Removes up to [param count] units of [param good_id]. Returns the number
-## removed.
+## Removes up to [param count] units of [param good_id], used up or a station's: its
+## owner's first, then anyone's (owner, 2026-12-27). Returns the number removed.
 func remove(good_id: StringName, count: int) -> int:
 	if not _may_change("remove") or not _count_ok(count):
 		return 0
 	var removed := mini(count, units(good_id))
 	if removed <= 0:
 		return 0
-	_units[good_id] -= removed
+	var listed := removed - mini(removed, _unlisted(good_id))
+	if listed > 0:
+		_take_from(good_id, listed, _in_order(good_id))
+	_drop_units(good_id, removed)
+	return removed
+
+
+## Puts [param lot] in, as many of its units as fit, with their part of what it cost;
+## the rest stays in [param lot]. Joins what the same payer and buyer has here, so
+## each has one average price per good. Returns the units added.
+func put(lot: CargoLot) -> int:
+	if not _may_change("load"):
+		return 0
+	var fits := mini(lot.units, units_that_fit(lot.good_id)) if lot.units > 0 else 0
+	if fits < 1:
+		return 0
+	_units[lot.good_id] = _units.get(lot.good_id, 0) + fits
+	_list(lot.split(fits))
+	return fits
+
+
+## Takes up to [param count] units of [param good_id] out, as lots: only from those
+## [param whose] says yes to (func(lot) -> bool; unset: all), its owner's first, but before
+## them what [param first_buyer] bought for their faction. Settles the hold (settle).
+func take(good_id: StringName, count: int, whose := Callable(), first_buyer := 0) -> Array[CargoLot]:
+	var out: Array[CargoLot] = []
+	if not _may_change("unload") or not _count_ok(count):
+		return out
+	settle()
+	var from := _in_order(good_id, first_buyer)
+	if whose.is_valid():
+		from.assign(from.filter(whose))
+	out = _take_from(good_id, count, from)
+	for lot in out:
+		_drop_units(good_id, lot.units)
+	return out
+
+
+## Lists the units in no lot as the owner's, at the normal price (Good.base_price), so
+## that they stay theirs and have a cost once sold or moved.
+func settle() -> void:
+	var to: CargoLot = null
+	for id in _units:
+		var count := _unlisted(id)
+		if count < 1:
+			continue
+		if to == null:
+			to = _owner()
+		var good := (content if content else Content.registry).good(id)
+		_list(to.with(id, count, count * (good.base_price if good else 0)))
+
+
+## The lots of [param good_id] that [param whose] says yes to become [param to]'s, at what they
+## cost. In place, so a hold over its capacity (a changed scene) loses nothing.
+func give(good_id: StringName, whose: Callable, to: CargoLot) -> void:
+	if not _may_change("give"):
+		return
+	var going: Array[CargoLot] = []
+	going.assign((_lots.get(good_id, []) as Array).filter(whose))
+	for lot in going:
+		_lots[good_id].erase(lot)
+	for lot in going:
+		_list(to.with(good_id, lot.units, lot.paid))
+
+
+## The units of [param good_id] in lots [param whose] says yes to (func(lot) -> bool), with
+## the unlisted ones as the owner's.
+func units_of(good_id: StringName, whose: Callable) -> int:
+	var out := 0
+	for lot: CargoLot in _lots.get(good_id, []):
+		if whose.call(lot):
+			out += lot.units
+	var rest := _unlisted(good_id)
+	return out + (rest if rest > 0 and whose.call(_owner()) else 0)
+
+
+## Its lots, for a record or a save: copies, in one order, so an unchanged hold compares
+## equal. Units in none are the owner's.
+func lots() -> Array[CargoLot]:
+	var out: Array[CargoLot] = []
+	for id in _lots:
+		for lot: CargoLot in _lots[id]:
+			out.append(lot.copy())
+	for lot in _unknown_lots:
+		out.append(lot.copy())
+	out.sort_custom(func(a: CargoLot, b: CargoLot) -> bool:
+		return [String(a.good_id), a.payer, a.payer_id, a.buyer_id] < [String(b.good_id), b.payer, b.payer_id, b.buyer_id])
+	return out
+
+
+func _unlisted(good_id: StringName) -> int:
+	var out: int = _units.get(good_id, 0)
+	for lot: CargoLot in _lots.get(good_id, []):
+		out -= lot.units
+	return out
+
+
+func _owner() -> CargoLot:
+	return payer if payer else CargoPayers.owner_of(object)
+
+
+func _list(lot: CargoLot) -> void:
+	var here: Array = _lots.get_or_add(lot.good_id, [])
+	for had: CargoLot in here:
+		if had.paid_by(lot) and had.buyer_id == lot.buyer_id:
+			had.units += lot.units
+			had.paid += lot.paid
+			return
+	here.append(lot)
+
+
+## [param good_id]'s lots in the order they go: [param first_buyer]'s, the owner's, then by payer.
+func _in_order(good_id: StringName, first_buyer := 0) -> Array[CargoLot]:
+	var out: Array[CargoLot] = []
+	out.assign(_lots.get(good_id, []))
+	if out.size() > 1:
+		var mine := _owner()
+		var key := func(lot: CargoLot) -> Array:
+			return [0 if first_buyer != 0 and lot.buyer_id == first_buyer else 1, 0 if lot.paid_by(mine) else 1,
+					lot.payer, lot.payer_id, lot.buyer_id]
+		out.sort_custom(func(a: CargoLot, b: CargoLot) -> bool: return key.call(a) < key.call(b))
+	return out
+
+
+## Takes [param count] units out of [param from], lots of [param good_id] here; its units
+## are the caller's to count down.
+func _take_from(good_id: StringName, count: int, from: Array[CargoLot]) -> Array[CargoLot]:
+	var out: Array[CargoLot] = []
+	for lot in from:
+		if count < 1:
+			break
+		var part := lot.split(count)
+		count -= part.units
+		out.append(part)
+		if lot.units == 0:
+			_lots[good_id].erase(lot)
+	if _lots.get(good_id, [0]).is_empty():
+		_lots.erase(good_id)
+	return out
+
+
+func _drop_units(good_id: StringName, count: int) -> void:
+	_units[good_id] -= count
 	if _units[good_id] == 0:
 		_units.erase(good_id)
-	return removed
 
 
 func units(good_id: StringName) -> int:
@@ -138,13 +290,16 @@ func contents() -> Dictionary[StringName, int]:
 
 ## Holds what a save kept (contents), in place of anything it has: all of it,
 ## even if its capacity is smaller now. A good no mod has is only kept for the
-## next save.
-func restore(saved: Dictionary[StringName, int]) -> void:
+## next save. [param saved_lots] (lots): whose they are; more than its units are left out.
+## [param quiet]: no warning about missing goods (a look at a stored ship, many times a minute).
+func restore(saved: Dictionary[StringName, int], saved_lots: Array[CargoLot] = [], quiet := false) -> void:
 	if not _may_change("restore"):
 		return
 	restored = true
 	_units.clear()
 	_unknown.clear()
+	_lots.clear()
+	_unknown_lots.clear()
 	_saved.assign(saved.keys())
 	for id in saved:
 		if saved[id] <= 0:
@@ -154,8 +309,17 @@ func restore(saved: Dictionary[StringName, int]) -> void:
 			_units[id] = saved[id]
 		else:
 			_unknown[id] = saved[id]
+			if quiet:
+				continue
 			Log.log(["Good ", id, " is missing (mod removed?): ", saved[id], " units on ",
 					object.name if object else name, " kept in the save"], Log.MessageType.WARNING)
+	for lot in saved_lots:
+		if _unknown.has(lot.good_id):
+			_unknown_lots.append(lot.copy())
+			continue
+		var count := mini(lot.units, _unlisted(lot.good_id))
+		if count > 0:
+			_list(lot.copy().split(count))
 
 
 ## Whether the save it was filled from knew [param good_id]: it held some, or
@@ -174,6 +338,13 @@ func carry_over(old: CargoHold) -> void:
 	_volumes = old._volumes.duplicate()
 	_targets = old._targets.duplicate()
 	_unknown = old._unknown.duplicate()
+	_lots.clear()
+	_unknown_lots.clear()
+	for lot in old.lots():
+		if _unknown.has(lot.good_id):
+			_unknown_lots.append(lot)
+		else:
+			_list(lot)
 	_saved = old._saved.duplicate()
 
 

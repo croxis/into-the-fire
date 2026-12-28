@@ -48,11 +48,12 @@ static func _send(galaxy: Galaxy, company: Faction, base: Ship, pilot: Character
 		_ride(galaxy, company, pilot)
 		return null
 	var views := _views(galaxy, company, base, at)
-	var best := _best_sale(galaxy, at, ships[0], views)
+	var best := _best_sale(galaxy, company, at, ships[0], views)
 	if best.is_empty():
 		best = best_run(galaxy, company, at, ships[0], views)
 	if best.is_empty():
 		return null
+	CargoPayers.clear_for(at, ships[0], pilot)  # What a player left aboard is not the company's to sell.
 	Log.log([company.resource_name, " sends ", pilot.name, " from ", at.name, ": ", best.units, " ", best.good, ", ",
 			best.from.name, " to ", best.to.name, ", worth ", best.profit, " credits"], Log.MessageType.INFO)
 	return CargoRun.assign_company(galaxy, company, base, pilot, ships[0], best.from, best.to, best.good, best.units,
@@ -64,7 +65,7 @@ static func _send(galaxy: Galaxy, company: Faction, base: Ship, pilot: Character
 ## [param views]: _views.
 static func best_run(galaxy: Galaxy, company: Faction, at: Ship, craft: ObjectRecord, views: Dictionary) -> Dictionary:
 	var purse := float(_share(galaxy, company))
-	var cargo := StoredHold.hold_of(craft)
+	var cargo := CargoPayers.cleared_hold(at, craft)
 	var best := {}
 	var best_rate := 0.0
 	for from: Ship in views:
@@ -105,7 +106,7 @@ static func _views(galaxy: Galaxy, company: Faction, base: Ship, at: Ship) -> Di
 
 ## Goods still aboard [param craft] (a run cut short, or a station that couldn't take them all) are sold
 ## first, or they would fill its hold for good: a run as best_run gives, already loaded; or empty.
-static func _best_sale(galaxy: Galaxy, at: Ship, craft: ObjectRecord, views: Dictionary) -> Dictionary:
+static func _best_sale(galaxy: Galaxy, company: Faction, at: Ship, craft: ObjectRecord, views: Dictionary) -> Dictionary:
 	var best := {}
 	var best_rate := 0.0
 	var aboard: Dictionary = craft.cargo.units if craft.cargo else {}
@@ -114,7 +115,7 @@ static func _best_sale(galaxy: Galaxy, at: Ship, craft: ObjectRecord, views: Dic
 			if not views[to].goods.has(good):
 				continue
 			var there: Dictionary = views[to].goods[good]
-			var units := mini(aboard[good], there.buys)
+			var units := mini(craft.cargo.units_for(good, CargoLot.of(CargoLot.Payer.FACTION, company.faction_id)), there.buys)
 			if units < 1:
 				continue
 			var kind := Content.registry.good(good)

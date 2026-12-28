@@ -104,6 +104,24 @@ func _fly(from: Ship, to: Ship) -> void:
 
 # Trading ------------------------------------------------------------------------
 
+func test_cargo_left_in_its_ship_is_sold_only_once_a_run_takes_the_ship() -> void:
+	_small_world()
+	_market(base).hold.remove(PARTS, 100)  # So it buys some.
+	var lot := CargoLot.of(CargoLot.Payer.PLAYER, 9).with(PARTS, 5, 5)
+	for record in CompanyTrade._free_ships(galaxy, company, base):
+		record.cargo = ObjectRecord.Cargo.new()
+		record.cargo.units = {PARTS: 5} as Dictionary[StringName, int]
+		record.cargo.lots.assign([lot.copy()])
+	var pilot := _pilots(base)[0]
+	galaxy.state.economy.ledger.sink(_treasury(), _treasury().balance, "test")  # No money: no run.
+	assert_null(CompanyTrade._send(galaxy, company, base, pilot))
+	for record in CompanyTrade._free_ships(galaxy, company, base):
+		assert_eq(record.cargo.units, {PARTS: 5} as Dictionary[StringName, int], "nobody took it")
+	galaxy.state.economy.ledger.mint(_treasury(), 50_000, "test")
+	assert_not_null(CompanyTrade._send(galaxy, company, base, pilot))
+	assert_gt(galaxy.state.economy.ledger.account(Account.Owner.PLAYER, 9).balance, 0, "sold for them now")
+
+
 func test_it_buys_at_its_base_and_sells_elsewhere_with_its_own_money() -> void:
 	_small_world()
 	_market(base).hold.remove(PARTS, 1000)  # So ore is what pays.

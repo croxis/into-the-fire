@@ -17,6 +17,10 @@ enum Spend {
 	REFUSED_FUNDS,
 }
 
+## What a faction takes and gives in trade until its terms say otherwise (set_trade_terms).
+const PROFIT_SHARE := 10
+const SELLER_CUT := 25
+
 ## Rows a page of history has (audit, statement) unless asked for fewer or more.
 const PAGE := 50
 const PAGE_MAX := 200
@@ -54,6 +58,16 @@ var _taxes := {}
 var _severance := {}
 ## "faction ID:wallet ID" -> seconds that member has served online.
 var _service := {}
+## Faction ID -> {"share", "cut", "cargo_limit"} (set_trade_terms).
+var _trade_terms := {}
+## "faction ID:wallet ID" (tied_key) -> credits of that treasury the member has tied up in
+## cargo: what they bought and nobody has sold yet. Lost cargo counts until the period ends
+## (run_period).
+var _tied := {}
+## "faction ID:wallet ID" -> hundredths of a credit still owed to the faction as its share,
+## and to the member as their cut: carried to the next sale, so small sales dodge nothing.
+var _share_owed := {}
+var _cut_owed := {}
 
 
 ## [param c]'s personal wallet: a player's follows their player ID (every
@@ -158,6 +172,121 @@ func budget_left(spender: Character) -> int:
 
 func _spent_key(spender: Character, faction: Faction) -> String:
 	return "%d:%d" % [faction.faction_id, wallet_of(spender).id]
+
+
+# Trading for oneself and for the faction (#97; owner, 2026-12-27) ---------------
+
+## [param faction]'s terms, in percent of the profit: [param share] it takes from its players'
+## trades with their own money, [param cut] it gives whoever sells its cargo; and the credits of
+## its money each member may have tied up in cargo ([param cargo_limit]; 0: only its leader buys
+## cargo with it). The scenario sets them once; a leader will change them here (#102).
+func set_trade_terms(faction: Faction, share: int, cut: int, cargo_limit: int) -> void:
+	_trade_terms[faction.faction_id] = {"share": clampi(share, 0, 100), "cut": clampi(cut, 0, 100),
+			"cargo_limit": maxi(cargo_limit, 0)}
+
+
+## Whether [param faction]'s terms were ever set.
+func has_trade_terms(faction: Faction) -> bool:
+	return _trade_terms.has(faction.faction_id)
+
+
+## [param faction]'s terms: {"share", "cut", "cargo_limit"} (set_trade_terms). A copy.
+func trade_terms(faction: Faction) -> Dictionary:
+	return (_trade_terms.get(faction.faction_id, {"share": PROFIT_SHARE, "cut": SELLER_CUT, "cargo_limit": 0})
+			as Dictionary).duplicate()
+
+
+## What buy_cargo would come to for [param amount] credits. Cargo has its own limit, in place
+## of the allowance and approval other purchases need (owner, 2026-12-28); the rank that may
+## spend holds for both, where there are spending rules.
+func may_buy_cargo(buyer: Character, amount: int) -> Spend:
+	var faction := buyer.faction
+	if faction == null:
+		return Spend.REFUSED_NOT_MEMBER
+	if not _is_leader(buyer, faction):
+		var limit: int = trade_terms(faction).cargo_limit
+		if limit == 0 or buyer.rank < int(_rules.get(faction.faction_id, {}).get("min_rank", 0)):
+			return Spend.REFUSED_RANK
+		if tied_up_by(buyer) + amount > limit:
+			return Spend.REFUSED_ALLOWANCE
+	return Spend.SPENT if treasury(faction).balance >= amount else Spend.REFUSED_FUNDS
+
+
+## [param buyer] pays [param to] for cargo with their faction's money; it is tied up until
+## the cargo is sold (free_cargo). In the faction's audit, as spend.
+func buy_cargo(buyer: Character, to: Account, amount: int, reason: String) -> Spend:
+	var faction := buyer.faction
+	if faction == null:
+		return Spend.REFUSED_NOT_MEMBER
+	var result := may_buy_cargo(buyer, amount)
+	if result == Spend.SPENT and not ledger.transfer(treasury(faction), to, amount, reason):
+		result = Spend.REFUSED_FUNDS
+	if result == Spend.SPENT:
+		var key := _spent_key(buyer, faction)
+		_tied[key] = _tied.get(key, 0) + amount
+	_audit(faction.faction_id, wallet_of(buyer).id, to.id, amount, reason, StringName(Spend.keys()[result].to_lower()))
+	return result
+
+
+## Credits of their faction's money [param member] has tied up in cargo.
+func tied_up_by(member: Character) -> int:
+	return _tied.get(_spent_key(member, member.faction), 0) if member.faction else 0
+
+
+## Cargo that player [param buyer_id] bought for [param cost] of faction [param faction_id]'s
+## money was sold: it counts against their limit no more.
+func free_cargo(faction_id: int, buyer_id: int, cost: int) -> void:
+	var key := tied_key(faction_id, buyer_id)
+	_tied[key] = _tied.get(key, 0) - cost
+	if _tied[key] <= 0:
+		_tied.erase(key)
+
+
+## The key of player [param player_id]'s dealings with faction [param faction_id].
+func tied_key(faction_id: int, player_id: int) -> String:
+	return "%d:%d" % [faction_id, ledger.account(Account.Owner.PLAYER, player_id).id]
+
+
+## The most [param buyer] can spend on cargo from their faction's treasury now; -1 when they may not.
+func cargo_budget_left(buyer: Character) -> int:
+	if may_buy_cargo(buyer, 0) in [Spend.REFUSED_NOT_MEMBER, Spend.REFUSED_RANK]:
+		return -1
+	var held := treasury(buyer.faction).balance
+	if _is_leader(buyer, buyer.faction):
+		return held
+	return clampi(int(trade_terms(buyer.faction).cargo_limit) - tied_up_by(buyer), 0, held)
+
+
+## [param wallet] made [param profit] on its own cargo: [param faction], theirs, takes its
+## share. Nothing on a loss. Returns the credits paid.
+func pay_share(wallet: Account, faction: Faction, profit: int) -> int:
+	return _pay_percent(wallet, treasury(faction), profit, trade_terms(faction).share, _share_owed,
+			"%d:%d" % [faction.faction_id, wallet.id], "share of trade profit")
+
+
+## [param seller] made [param from] a [param profit] with [param faction]'s cargo: they get their cut.
+func pay_cut(from: Account, faction: Faction, seller: Account, profit: int) -> int:
+	return _pay_percent(from, seller, profit, trade_terms(faction).cut, _cut_owed,
+			"%d:%d" % [faction.faction_id, seller.id], "cut of trade profit")
+
+
+## Pays [param percent] of [param profit] in whole credits; the hundredths left stay in
+## [param owed] under [param key] for next time.
+func _pay_percent(from: Account, to: Account, profit: int, percent: int, owed: Dictionary, key: String,
+		reason: String) -> int:
+	if profit <= 0 or percent <= 0:
+		return 0
+	@warning_ignore("integer_division")
+	var whole := profit / 100 * percent
+	var parts: int = profit % 100 * percent + int(owed.get(key, 0))
+	@warning_ignore("integer_division")
+	var due := whole + parts / 100
+	if due > 0 and not ledger.transfer(from, to, due, reason):
+		return 0  # Only an account at the ledger's limit.
+	owed[key] = parts % 100
+	if owed[key] == 0:
+		owed.erase(key)
+	return due
 
 
 ## [param faction]'s spends waiting for its leader, oldest first (copies).
@@ -306,8 +435,10 @@ func forget_saved(store: SaveStore, marks: Dictionary) -> void:
 
 
 ## Server, once each economy period (driven by the economy tick; tests call it
-## by hand): starts every member's allowance afresh.
-func run_period(factions: FactionRegistry) -> void:
+## by hand): starts every member's allowance afresh. [param tied]: what
+## the cargo that still exists ties up (CargoPayers.tied_up), so that lost cargo frees its
+## buyer's limit; null leaves that as it is.
+func run_period(factions: FactionRegistry, tied: Variant = null) -> void:
 	for f in factions.all():
 		var parent := f.parent_faction
 		if parent == null:
@@ -319,6 +450,8 @@ func run_period(factions: FactionRegistry) -> void:
 			_pay_up_to(treasury(parent), treasury(f), short, "stipend floor")
 		_pay_up_to(treasury(f), treasury(parent), _taxes.get(f.faction_id, 0), "tax")
 	_spent.clear()
+	if tied != null:
+		_tied = tied
 
 
 ## [param child]'s parent sends it [param amount] credits each period, and
@@ -423,6 +556,10 @@ func to_data() -> Dictionary:
 		"taxes": _taxes.duplicate(),
 		"severance": _severance.duplicate(),
 		"service": _service.duplicate(),
+		"trade_terms": _trade_terms.duplicate(true),
+		"tied": _tied.duplicate(),
+		"share_owed": _share_owed.duplicate(),
+		"cut_owed": _cut_owed.duplicate(),
 	}
 
 
@@ -445,4 +582,8 @@ static func from_data(data: Dictionary) -> Economy:
 	e._taxes = data.get("taxes", {}).duplicate()
 	e._severance = data.get("severance", {}).duplicate()
 	e._service = data.get("service", {}).duplicate()
+	e._trade_terms = data.get("trade_terms", {}).duplicate(true)
+	e._tied = data.get("tied", {}).duplicate()
+	e._share_owed = data.get("share_owed", {}).duplicate()
+	e._cut_owed = data.get("cut_owed", {}).duplicate()
 	return e

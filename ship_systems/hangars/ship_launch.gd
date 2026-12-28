@@ -125,6 +125,8 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 			else ShipOwnership.for_faction(carrier.faction_id)).copy()
 	if ownership.home_id == 0 and hangar and _carriers_side(carrier, ownership):
 		ownership.home_id = carrier.ship_id  # Based where it first flew from; a visitor's isn't.
+	if record:
+		CargoPayers.clear_for(carrier, record, passenger)  # Somebody else's cargo doesn't go with them.
 	var new_ship := _build(carrier, record, passenger.faction_id, ids)
 	if new_ship == null:
 		var id: StringName = record.content_id if record else carrier.launch_ship_id

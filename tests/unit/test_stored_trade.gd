@@ -71,6 +71,11 @@ func _record(id := shuttle_id) -> ObjectRecord:
 	return null
 
 
+## The shuttle's 40 water become the trader's own, dear enough that no sale makes a profit.
+func _bought_by_trader() -> void:
+	_record().cargo.lots.assign([CargoPayers.wallet_payer(trader).with(WATER, 40, 4000)])
+
+
 func _cargo(id := shuttle_id) -> Dictionary:
 	var r := _record(id)
 	var out := {}
@@ -111,6 +116,7 @@ func test_buying_fills_the_stored_ships_hold_and_charges_the_wallet() -> void:
 
 
 func test_selling_empties_the_stored_ships_hold_and_pays_the_wallet() -> void:
+	_bought_by_trader()
 	var price := market.quote_sell(WATER, 15)
 	assert_eq(_sell(15), "")
 	assert_eq(_cargo(), {WATER: 25})
@@ -214,6 +220,7 @@ func test_a_trade_while_a_launch_waits_for_a_bay_goes_with_the_ship() -> void:
 	assert_not_null(b5.deck.request_dock(inbound), "the main bay is held for a ship coming in")
 	assert_eq(ShipLaunch.launch(b5, trader, galaxy.ids, shuttle_id), ShipLaunch.NO_FREE_BAY)
 	assert_true(b5.deck.queue_launch(trader, shuttle_id), "waiting for the bay")
+	_bought_by_trader()
 	assert_eq(_sell(30), "", "still stored: it trades")
 	b5.deck.release(inbound)
 	b5.deck.update(NetworkTime.tick + 1000)

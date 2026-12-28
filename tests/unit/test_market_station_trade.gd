@@ -128,11 +128,11 @@ func test_how_many_to_sell_keeps_to_the_price_and_the_buyers_money() -> void:
 	record.cargo = ObjectRecord.Cargo.new()
 	record.cargo.units[WATER] = 900
 	var m := _market(other)
-	assert_eq(m.count_to_sell(record, WATER, 0), 800, "what the station wants")
-	assert_eq(m.count_to_sell(record, WATER, m.price(WATER) + 1), 0, "too cheap now")
+	assert_eq(m.count_to_sell(record, WATER, 0, CargoPayers.payer_with(_market(home).fund())), 800, "what the station wants")
+	assert_eq(m.count_to_sell(record, WATER, m.price(WATER) + 1, CargoPayers.payer_with(_market(home).fund())), 0, "too cheap now")
 	var fund := m.fund()
 	galaxy.state.economy.ledger.sink(fund, fund.balance - m.quote_sell(WATER, 30), "test")
-	assert_eq(m.count_to_sell(record, WATER, 0), 30, "what it can pay for")
+	assert_eq(m.count_to_sell(record, WATER, 0, CargoPayers.payer_with(_market(home).fund())), 30, "what it can pay for")
 
 
 func test_a_goods_contract_pays_the_station_that_delivers() -> void:

@@ -132,9 +132,13 @@ static func refusal(galaxy: Galaxy, home: Ship, pilot: Character, from: Ship, to
 ## from [param home] (_pick_craft); 0 when none is free.
 static func room_for(galaxy: Galaxy, home: Ship, pilot: Character, good_id: StringName) -> int:
 	var record := _pick_craft(galaxy, home, pilot, good_id, true)
-	if record == null:
-		return 0
-	var cargo := StoredHold.hold_of(record)
+	return _room_in(home, record, good_id) if record else 0
+
+
+## The units of [param good_id] that fit in [param record], kept at [param home], once what others
+## left aboard is out (CargoPayers.clear_for).
+static func _room_in(home: Ship, record: ObjectRecord, good_id: StringName) -> int:
+	var cargo := CargoPayers.cleared_hold(home, record)
 	var room := cargo.units_that_fit(good_id)
 	cargo.free()
 	return room
@@ -348,6 +352,7 @@ static func find_shuttle(character: Character, galaxy: Galaxy, run: Objective) -
 		return false
 	if record.object_id == 0:
 		record.object_id = galaxy.ids.next_ship()
+	CargoPayers.clear_for(at, record, character)  # What somebody left aboard, before it loads.
 	galaxy.state.objectives.set_params(run.id, {"craft_id": record.object_id, "craft_type": String(record.content_id)})
 	return true
 
@@ -468,7 +473,8 @@ static func _sell(galaxy: Galaxy, run: Objective, home: Ship, at: Ship, record: 
 	if at == home and not is_companys(run):
 		sold = market.move_own(record, good, _units_in(record, run), true, true)
 	else:
-		var count := market.count_to_sell(record, good, 0 if any_price else int(run.params.sell_floor))
+		var count := market.count_to_sell(record, good, 0 if any_price else int(run.params.sell_floor),
+				_owner(run))
 		var price := market.quote_sell(good, count)
 		if count > 0 and _trade(galaxy, run, home, market, record, count, true) == "":
 			sold = count
@@ -531,9 +537,7 @@ static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: S
 					or (record.object_id != 0 and taken.has(record.object_id)) \
 					or ShipLaunch.craft_refusal(hangar, record, pilot) != "":
 				continue
-			var cargo := StoredHold.hold_of(record)
-			var room := cargo.units_that_fit(good_id)
-			cargo.free()
+			var room := _room_in(home, record, good_id)
 			free += 1
 			if room > best_room:
 				best = record
@@ -541,8 +545,15 @@ static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: S
 	return null if spare and free <= waiting else best
 
 
+## The units of its good in [param record] that are [param run]'s to sell: whoever pays for it did.
 static func _units_in(record: ObjectRecord, run: Objective) -> int:
-	return record.cargo.units.get(run.params.good, 0) if record.cargo else 0
+	return record.cargo.units_for(run.params.good, _owner(run)) if record.cargo else 0
+
+
+## Who pays for [param run]'s goods, and is paid for them (_payer's account).
+static func _owner(run: Objective) -> CargoLot:
+	return CargoLot.of(CargoLot.Payer.FACTION, run.faction_id) if is_companys(run) \
+			else CargoLot.of(CargoLot.Payer.STATION, int(run.params.anchor_ship_id))
 
 
 static func _market(station: Ship) -> Market:

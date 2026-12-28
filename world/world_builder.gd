@@ -318,6 +318,8 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 		var faction := _galaxy.factions.find_by_name(entry.name)
 		if faction == null:
 			continue
+		if not economy.has_trade_terms(faction):  # A save from before them too (format 18).
+			economy.set_trade_terms(faction, entry.profit_share, entry.seller_cut, entry.cargo_limit)
 		if economy.ledger.has_account(Account.Owner.FACTION, faction.faction_id):
 			continue  # Its saved money, and the rules it has now.
 		economy.ledger.open_with(Account.Owner.FACTION, faction.faction_id, entry.starting_money)

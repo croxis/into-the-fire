@@ -224,6 +224,7 @@ func test_a_raider_docks_at_babylon_5_and_sells() -> void:
 	record.object_id = record.object_id if record.object_id else galaxy.ids.next_ship()
 	record.cargo = ObjectRecord.Cargo.new()
 	record.cargo.units = {WATER: 40}
+	record.cargo.lots.assign([CargoPayers.wallet_payer(pilot).with(WATER, 40, 0)])
 	assert_eq(market.trade(pilot, WATER, 40, true, 0, false, record.object_id), "")
 	assert_gt(galaxy.state.economy.wallet_of(pilot).balance, 0, "paid")
 
