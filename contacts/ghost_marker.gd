@@ -4,6 +4,10 @@ extends Node3D
 ## label with its name and a small diamond, drifting on its last known course
 ## and fading, both from ContactLog. Placeholder look until the pilot HUD; it
 ## sits in the contact's system, so it is drawn with that zone.
+##
+## It turns itself to the eye and keeps its size on screen (face): Godot's billboard
+## and fixed size do that in single-precision floats, good to 16 km at Babylon 5's
+## 1.6e11 m, so the marker jumped about (playtest, 2026-12-27).
 
 const COLOR := Color(1.0, 0.72, 0.25)  # Amber: not a live contact.
 
@@ -29,15 +33,11 @@ func setup(contacts: ContactLog, ship_id: int, now: Callable, shown := Callable(
 	name = "Ghost%d" % ship_id
 	var c := contacts.get_contact(ship_id)
 	_label.text = "%s\nlost contact" % c.get("name", "?")
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.fixed_size = true
 	_label.no_depth_test = true
 	_label.pixel_size = 0.0008
 	_label.offset = Vector2(0, -28)
 	_label.modulate = COLOR
 	_diamond.texture = _diamond_texture()
-	_diamond.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_diamond.fixed_size = true
 	_diamond.no_depth_test = true
 	_diamond.pixel_size = 0.0008
 	_diamond.modulate = COLOR
@@ -54,6 +54,16 @@ func _process(_delta: float) -> void:
 	position = _contacts.ghost_position(_ship_id, _shown.call(), _ephemeris)
 	_label.modulate.a = a
 	_diamond.modulate.a = a
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		face(ZoneView.eye_of(camera))
+
+
+## Turns to [param eye], as big on screen from any distance: its size is for 1 m off.
+func face(eye: Transform3D) -> void:
+	var turn := eye.basis.orthonormalized()
+	var depth := maxf((global_position - eye.origin).dot(-turn.z), 1.0)  # Behind it: any size.
+	global_basis = turn.scaled_local(Vector3.ONE * depth)
 
 
 func label_text() -> String:

@@ -68,6 +68,7 @@ hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
   crew spawn data. Refusal texts must not give a cover away either (`AccessRules`).
 - Server log "Interest: peer X now knows N ships (+ more, leaving, gone)".
 - Hyperspace leaves no ghosts.
+- Never use a billboard or `fixed_size` for something in a zone: the shader works in floats (16 km steps at B5).
 
 ## Quitting
 

@@ -248,6 +248,29 @@ func test_a_ghost_marker_is_placed_beside_its_body_where_that_is_drawn() -> void
 	assert_almost_eq(marker.alpha(), 1.0, 1e-9, "faded by the server tick, not the shown one")
 
 
+func test_a_jump_vortexs_ghost_fades() -> void:
+	# It closes and its ID never comes back: a lasting ghost stayed at the gate (playtest, 2026-12-27).
+	var w := _world()
+	var vortex := Content.instantiate(&"b5:jump_point") as SpaceObject
+	(w.system as System).add_object(vortex)
+	assert_false(FogOfWar.contact_data(vortex, 0)["immobile"])
+	var gate := Content.instantiate(&"b5:jump_gate") as SpaceObject
+	(w.system as System).add_object(gate)
+	assert_true(FogOfWar.contact_data(gate, 0)["immobile"], "a gate stays")
+
+
+func test_a_ghost_marker_faces_the_eye_as_big_from_any_distance() -> void:
+	var marker := GhostMarker.new()
+	add_child_autofree(marker)
+	var turn := Basis.from_euler(Vector3(0.4, 0.9, 0.2))
+	var eye := Transform3D(turn, Vector3(1.6e11, 0, 0))  # Babylon 5's distance from its star.
+	for far: float in [500.0, 50000.0]:
+		marker.position = eye.origin - turn.z * far
+		marker.face(eye)
+		assert_almost_eq(marker.global_basis.z.normalized(), turn.z, Vector3.ONE * 1e-6, "turned to it")
+		assert_almost_eq(marker.global_basis.get_scale().x / far, 1.0, 1e-6)
+
+
 ## Exclusions: a ship, faction or station kept out of its side's shared picture,
 ## withholding its position and what it detects. One-way: an excluded faction
 ## still sees the shared picture.
