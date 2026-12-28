@@ -15,6 +15,8 @@ Zone properties on `System`, set in `hyperspace.tscn`, so normal space is untouc
 - `speed_limit` 1.5 km/s (owner 2026-12-14, was 2), through the medium (relative to the current): `Ship.forces.medium`, part of
   `Ship.forces.total`, so replays keep it too; `JumpEntrance` brings faster ships in at it. Thrust across the
   motion still turns it.
+- `lost_after_seconds` 60 (owner 2026-12-28): a ship that detects no beacon or ship for that long is destroyed with its
+  cargo (`LostInHyperspace`). An NPC sent off the beams alone dies: keep it in a beam's signal or set `Ship.never_lost`.
 - `currents_rms` 60 m/s: `HyperspaceCurrents`, a pure function of place, server time (`Ship.seconds_for`) and
   `WorldState.world_seed` (in the world snapshot). `Ship.forces.medium` adds each tick's change in it to the ship's
   velocity, live and in replays. None within 15 km of a beacon, full from 25 km (`System.calm_at`): a client knows only

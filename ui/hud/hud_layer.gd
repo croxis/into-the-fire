@@ -70,6 +70,7 @@ func _init() -> void:
 	add_child(radial)
 	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
 	add_child(CommsReplyLabel.new())  # Other comms answers: a jump gate's refusal.
+	add_child(LostLabel.new())  # Lost in hyperspace: how long is left.
 	add_child(BalanceLabel.new())  # The player's own money, always.
 	add_child(DamagePanel.new())  # Flying: what of the ship is damaged.
 	add_child(DamageNotice.new())  # And what was just hit or lost.

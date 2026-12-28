@@ -70,6 +70,19 @@ func nearest_point(at: Vector3) -> Vector3:
 	return out
 
 
+## The point nearest [param at] on the middle of the beam that leads to [param point] (a beacon,
+## or a place on a beam's middle): the nearest, of a beacon's several. Vector3.INF with none.
+func nearest_point_toward(point: Vector3, at: Vector3) -> Vector3:
+	var out := Vector3.INF
+	for beam in _beams:
+		if is_instance_valid(beam[0]) and is_instance_valid(beam[1]) \
+				and point.distance_squared_to(_nearest(beam, point)) < 1.0:
+			var on_it := _nearest(beam, at)
+			if at.distance_squared_to(on_it) < at.distance_squared_to(out):
+				out = on_it
+	return out
+
+
 ## The signal, 0 to 1, [param off] metres from a beam's middle for a sensor of
 ## [param sensitivity].
 static func strength_at(off: float, sensitivity: float) -> float:

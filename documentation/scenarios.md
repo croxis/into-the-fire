@@ -60,7 +60,8 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 - The catalogue loads on a worker thread; the world builder waits for it (`StarCatalogs.require`) before it
   places beacons, headless or not.
 - **Speed limit**: 1.5 km/s in hyperspace only (`System.speed_limit`, owner 2026-12-14; was 2), until fuel or heat limits ships. A
-  ship that enters faster comes out of the blue exit at the limit. Leaving hyperspace, a ship comes out at
+  ship comes out of the blue exit at 200 m/s at most (`JumpEntrance.arriving_speed`, owner 2026-12-28: slower), which is
+  what NPCs go in at. Leaving hyperspace, a ship comes out at
   1 km/s at most (`JumpEntrance.leaving_speed`, owner 2026-12-13), so it can stop short of what its gate points at.
 - **Going in**: a gate's blue pair in hyperspace opens at its system's point, as far from it as the gate's
   mouth is from the gate (`JumpDrive.hyperspace_frame`), facing the nearest other beacon. With no point, at the gate's own coordinates.
@@ -107,6 +108,12 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   cockpit also shows the signal as a percent (owner 2026-12-14). Not
   yet: content-chosen beams. Tests in `test_beam_signal.gd` and
   `tests/unit/test_tachyon_beams.gd`.
+- **Lost** (`LostInHyperspace`, `Ship.lost`, owner 2026-12-28): a ship whose own sensors find no beacon and no other
+  ship, of any side, is destroyed after 60 s (`System.lost_after_seconds`) with its cargo, no container left; its crew
+  respawn as for any lost ship. Finding either ends the countdown. The HUD shows it (`LostLabel`). NPCs too, but not the
+  Raider carrier (`Ship.never_lost`), which crosses from beam to beam for up to half an hour. Raider fighters read a
+  beam out to 6.7 km (`tachyon_sensitive` 5), so that a scout at its post, 6 km off, has its bearings. Tests in
+  `test_lost_in_hyperspace.gd`.
 - **Currents** (`HyperspaceCurrents`, `System.currents_rms`, owner 2026-12-13): hyperspace itself moves, usually
   at about 60 m/s, in patterns 60 to 120 km long that shift over 10 to 20 minutes, different in each world
   (`WorldState.world_seed`). Ships are carried along, so a Starfury following a beam has to correct every 10

@@ -90,6 +90,7 @@ has_spawn_points = true
 sells_ships = true
 launch_ship_id = &"b5:raider_fighter"
 sensor = SubResource("Resource_sensor")
+never_lost = true
 small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1")])
 max_health = 1000
 

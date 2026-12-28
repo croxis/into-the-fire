@@ -20,6 +20,7 @@ const RPCS := {
 		&"_have_ship": [ANYONE, false, SURE],
 		&"_receive_beam": [SERVER, false, LOSSY],
 		&"_receive_entry_ride": [SERVER, false, SURE],
+		&"_receive_lost": [SERVER, false, SURE],
 		&"_receive_snapshot": [SERVER, false, LOSSY],
 		&"_receive_state": [SERVER, false, LATEST],
 	},

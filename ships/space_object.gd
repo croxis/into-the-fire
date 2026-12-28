@@ -392,6 +392,10 @@ func debug_set_health(new_health):
 	health = new_health
 
 
+## Server: whether half its cargo is left in a container when it is destroyed (CargoDump).
+var leaves_cargo := true
+
+
 ## Server: destroys it, once. [param why]: what did, for the log, if not the shots that hit it.
 func destroy(why := "") -> void:
 	if _destroyed:

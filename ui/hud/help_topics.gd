@@ -37,7 +37,7 @@ const TOPICS := {
 	Moment.HOSTILE: {"title": "Hostile targeted", "controls": [&"fire", &"target", &"subsystem"]},
 	Moment.DOCKING: {"title": "Docking", "controls": [&"dock"]},
 	Moment.GATE: {"title": "Jump gate", "controls": [&"jump"]},
-	Moment.HYPERSPACE: {"title": "Hyperspace", "text": &"hyperspace", "words": ["Follow the beam to the next beacon.",
+	Moment.HYPERSPACE: {"title": "Hyperspace", "text": &"hyperspace", "words": ["Follow the beam to the next beacon. With no beam, beacon or ship in range, your ship is lost in a minute.",
 			"Speed is not shown here.", "Don't touch the sides of a vortex."], "controls": [&"turn", &"forward", &"back"]},
 }
 

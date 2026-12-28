@@ -19,7 +19,8 @@ run up to its speed, and only one already waiting ahead of it. It must be done b
 pilots keep off its vortex. So:
 
 1. **Scout.** One fighter is always out, 240 km along the beam and 6 km beside it; on a shorter beam, 16 km short of the
-   other beacon (within 15 its gate would open for it). It sees a shuttle from about 12 km; ships on the beam see a fighter
+   other beacon (within 15 its gate would open for it). Its tachyon sensor still reads the
+   beam there, or it would be lost (`LostInHyperspace`). It sees a shuttle from about 12 km; ships on the beam see a fighter
    from 5.
 2. **Launch.** When the scout, or any Raider, sees a hostile cargo ship coming that the raid can still get ahead of,
    three fighters launch, 7 s apart, and wait 50 km from the beacon. One waits 10 km further out as a lookout.

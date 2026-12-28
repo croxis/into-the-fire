@@ -11,7 +11,7 @@ class_name Ship
 ##   answers), crew (ShipCrew: who is aboard and what they ask, captain and
 ##   access).
 ## - Plain objects: forces (OutsideForces), rides (ShipRides, through jump
-##   vortices), beam (BeamSense), interest (ShipInterest, who is told of it),
+##   vortices), beam (BeamSense), lost (LostInHyperspace), interest (ShipInterest, who is told of it),
 ##   reconciler and snapshots (ship_systems/netcode/).
 
 @export_node_path("Camera3D") var camera_path: NodePath
@@ -63,6 +63,9 @@ var ownership: ShipOwnership
 var keep_in_stock: Dictionary[StringName, int] = {}
 
 @export var sensor: Sensor
+## Finds its way in hyperspace without beacons or other ships (LostInHyperspace): the Raider
+## carrier, which crosses from beam to beam for up to half an hour (CommanderProwl).
+@export var never_lost := false
 @onready var crew: ShipCrew = $Crew
 @onready var guns: Guns = $Guns
 @onready var comms: Comms = $Comms
@@ -169,6 +172,8 @@ var _spawn_tick := -1
 var snapshots := ShipSnapshots.new(self)
 ## The tachyon beam its pilot follows in hyperspace (BeamSense).
 var beam := BeamSense.new(self)
+## How long it has left when it finds nothing in hyperspace (LostInHyperspace).
+var lost := LostInHyperspace.new(self)
 ## Own-ship prediction: the server's states to the pilot, the pilot's client
 ## replaying its input from them (N3b/N3c).
 var reconciler := ShipReconciler.new(self)
@@ -407,6 +412,14 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 func _receive_beam(strength: float, toward: Vector3) -> void:
 	if not multiplayer.is_server():
 		beam.receive(strength, toward)
+
+
+## Players aboard: the server tick the ship, lost in hyperspace, is destroyed at, or
+## LostInHyperspace.NOT_LOST.
+@rpc("authority", "call_remote", "reliable")
+func _receive_lost(deadline: int) -> void:
+	if not multiplayer.is_server():
+		lost.deadline = deadline
 
 
 ## One netfox tick (netcode slice N2), in on_tick: characters have already

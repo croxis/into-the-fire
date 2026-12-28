@@ -29,8 +29,17 @@ func steer(ship: Ship) -> Array[Vector3]:
 	var system := System.find_for(ship)
 	var limit := system.speed_limit if system and system.speed_limit > 0.0 else Steering.CRUISE_SPEED
 	var to_beacon := beacon - ship.global_position
-	var wanted := wanted_velocity(to_beacon, short, limit, brake_for(a), ship.beam.strength,
-			ship.beam.toward)
+	var strength := ship.beam.strength
+	var toward := ship.beam.toward
+	# Back to the beam that goes there, received or not: a gate's exit points down the beam to
+	# the nearest beacon, so a ship bound for another starts off its own, and off every beam
+	# it would be lost (LostInHyperspace). The pilot knows the line as it knows the beacon's place.
+	var middle := system.beams.nearest_point_toward(beacon, ship.global_position) if system else Vector3.INF
+	if middle.is_finite():
+		strength = TachyonBeams.strength_at(ship.global_position.distance_to(middle),
+				ship.sensor.tachyon_sensitive if ship.sensor else 0.0)
+		toward = ship.global_position.direction_to(middle)
+	var wanted := wanted_velocity(to_beacon, short, limit, brake_for(a), strength, toward)
 	var change := wanted + ship.reference_velocity() - ship.linear_velocity
 	return Steering.toward(ship, change, to_beacon)
 

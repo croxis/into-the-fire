@@ -141,6 +141,31 @@ func test_off_the_beam_it_is_pushed_back_sideways() -> void:
 	assert_almost_eq(slanted.z, straight.z, 0.01, "sideways only: the speed along the way is the beacon's")
 
 
+func test_with_no_signal_it_still_makes_for_the_beam_to_its_beacon() -> void:
+	# A gate's exit points down the beam to the nearest beacon: a ship bound for another
+	# starts off its own beam (2026-12-28: cargo shuttles flew 17 km off it and got lost).
+	var way := ORIGIN_POINT.direction_to(DESTINATION_POINT)
+	var aside := way.cross(Vector3.UP).normalized()
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	hyperspace.add_ship(ship)
+	ship.place(Transform3D(Basis(), ORIGIN_POINT + way * 20000.0 + aside * 10000.0))
+	ship.beam.sense()
+	assert_eq(ship.beam.strength, 0.0)
+	var beams := hyperspace.beams
+	assert_almost_eq(beams.nearest_point_toward(DESTINATION_POINT, ship.global_position),
+			ORIGIN_POINT + way * 20000.0, Vector3.ONE * 0.01)
+	assert_almost_eq(beams.nearest_point_toward(ORIGIN_POINT + way * 30000.0, ship.global_position),
+			ORIGIN_POINT + way * 20000.0, Vector3.ONE * 0.01, "to a place on the beam too")
+	assert_false(beams.nearest_point_toward(ORIGIN_POINT + aside * 5000.0, ship.global_position).is_finite(),
+			"no beam leads there")
+	# Already as fast as it wants straight for the beacon: only the push is left to do.
+	ship.linear_velocity = BeamFlight.wanted_velocity(DESTINATION_POINT - ship.global_position, 3000.0, LIMIT,
+			BeamFlight.brake_for(Steering.accelerations(ship)), 1.0, Vector3.ZERO)
+	var push := ship.global_basis * BeamFlight.new(DESTINATION_POINT, 3000.0).steer(ship)[0]
+	assert_lt(push.dot(aside), 0.0, "sideways, back to the beam")
+
+
 func test_it_slows_to_stop_short_of_the_beacon() -> void:
 	var near := BeamFlight.wanted_velocity(Vector3(0, 0, -5000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
 	assert_lt(near.length(), sqrt(2.0 * BRAKE * 2000.0) + 0.01, "it can still stop 3 km short")

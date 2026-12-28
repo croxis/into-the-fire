@@ -10,7 +10,8 @@ Damaged cargo ships drop cargo that anyone may pick up, as in X4 (#62; owner, 20
   carrier. Warships keep their crews' supplies in a fight; stations never dump.
 - **When and how much**: below 50% hull, then a tenth of its cargo for each further tenth of hull lost, a container
   each time (one hit through several tenths: one container). Stop shooting and it stops.
-- **Destroyed**: half of what is still aboard is left in one container, the rest burns. Sparing the ship pays more.
+- **Destroyed**: half of what is still aboard is left in one container, the rest burns. Sparing the ship pays more. Lost in
+  hyperspace, it leaves nothing (owner, 2026-12-28).
 - **The container** is nobody's and not marked stolen. It hangs still beside the body it was dropped near.
 - **Picking up**: target it, press C, **Pick up**; within 500 m of the ship's hull and under 50 m/s beside it. The
   ship takes what fits and leaves the rest.

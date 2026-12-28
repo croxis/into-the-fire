@@ -41,6 +41,9 @@ class_name System
 ## How fast the medium itself usually moves here, m/s (HyperspaceCurrents); 0:
 ## it doesn't. Hyperspace: 60.
 @export var currents_rms := 0.0
+## How long a ship here that detects no nav beacon and no other ship lasts, seconds, before
+## it is destroyed (LostInHyperspace); 0: nobody gets lost. Hyperspace: 60 (owner, 2026-12-28).
+@export var lost_after_seconds := 0.0
 ## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
 ## name, capitalised (title()).
 @export var display_name := ""
@@ -368,3 +371,8 @@ func ship_scanner_check():
 		for other in objects:
 			if ship != other:
 				ship.sensor_check(other)
+	# Only where there are beacons to find.
+	if lost_after_seconds > 0.0 and objects.any(func(o: SpaceObject) -> bool: return o.tachyon_halo_m > 0.0):
+		for ship in get_ships():
+			if not ship.is_queued_for_deletion():
+				ship.lost.update(lost_after_seconds)
