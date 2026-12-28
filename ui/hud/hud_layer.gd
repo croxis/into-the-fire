@@ -61,6 +61,8 @@ func _init() -> void:
 	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
 	add_child(CommsReplyLabel.new())  # Other comms answers: a jump gate's refusal.
 	add_child(BalanceLabel.new())  # The player's own money, always.
+	add_child(DamagePanel.new())  # Flying: what of the ship is damaged.
+	add_child(DamageNotice.new())  # And what was just hit or lost.
 	add_child(SupplyLabel.new())  # Aboard something short of food or water.
 	add_child(TradeScreen.new())  # Docked at a station with a market.
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.

@@ -73,6 +73,8 @@ Add instances of `sfx/Thruster.tscn` or `sfx/Thruster_Cold.tscn` under `Engines`
 
 - Push is `max_force` (newtons) x the thruster node's scale.
 - The game sorts thrusters by where they are and point; there is nothing to wire.
+- The pilot's damage list names them the same way ("Top left main engine", "Front left side jet"; `ShipPart`), whatever
+  the nodes are called. A thruster under a third as strong as the strongest pushing its way is called a jet.
 - Turning uses any thruster off the centre of mass, and pushes the ship along too. Pair small ones that
   cancel out, and turn `steers` off on the main engines, if the ship is to turn on the spot.
 - **A capital ship that is to dock needs small jets that slow, shift and turn it.** With main engines alone every

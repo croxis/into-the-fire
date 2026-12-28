@@ -85,5 +85,8 @@ weapons: `weapons/`; engines and ship motion: `flight/`. Docking and deck contro
   length mismatch between the lists logs a warning. Damaged thrusters count in `Engines.max_force_along`.
 - Launch bays are hit near any bay (the `Spawner`'s children), not its origin.
 - Not yet (owner): repair; hardpoints and upgrades; sensors, comms, power and life support (not nodes
-  yet: `Ship.sensor` is a resource); a HUD for system damage (only the targeted subsystem so far:
-  Y, `TargetSelector`).
+  yet: `Ship.sensor` is a resource).
+- On the HUD: the target's selected subsystem (Y, `TargetSelector`), and the pilot's own ship (#91): `DamagePanel`
+  lists what is damaged, `DamageNotice` says what is newly hit or lost, both from the synced points alone.
+  `ShipPart` names systems by where they sit and which way they push ("Top left main engine"): keep its left and
+  right the pilot's.
