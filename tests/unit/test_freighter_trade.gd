@@ -72,6 +72,28 @@ func test_a_player_of_the_stations_side_may_start_aboard() -> void:
 	assert_ne(points[String(sol.name)][0], NAME, "the station is still the first choice")
 
 
+func test_who_starts_aboard_is_based_at_io_and_flies_its_patrols() -> void:
+	# Owner, 2026-12-27: players fly their home station's patrols, and the freighter has no wings.
+	var pilot := _pilot()
+	assert_eq(pilot.wing_carrier_id, station.ship_id, "in Io's air group")
+	assert_ne(pilot.wing, "")
+	var patrol := CommanderPatrol.keep_player_patrol_posted(galaxy.state.objectives, station, 20000.0)
+	assert_eq(galaxy.state.objectives.claim(patrol.id, pilot.pilot_id, pilot.faction, galaxy.factions,
+			pilot.wing_carrier_id, true), "")
+
+
+func test_its_home_is_kept_when_its_world_continues() -> void:
+	assert_eq(WorldSpawner.record_of(ship, Content.registry).ownership.home_id, station.ship_id)
+
+
+func test_a_home_that_isnt_in_the_scenario_is_an_error() -> void:
+	var scenario: Scenario = load(Content.registry.path_of(&"b5:testbox")).duplicate()
+	var freighter: ScenarioShip = scenario.ships.filter(func(s: ScenarioShip) -> bool: return s.ship_name == NAME)[0].duplicate()
+	freighter.home = "Nowhere"
+	scenario.ships = scenario.ships + ([freighter] as Array[ScenarioShip])
+	assert_true("\n".join(ScenarioLoader.validate(scenario, Content.registry)).contains("home 'Nowhere'"))
+
+
 func test_docked_it_stays_by_the_station() -> void:
 	var before := ship.global_position - station.global_position
 	await Ticks.run(1200, NetworkTime.tick, 10)

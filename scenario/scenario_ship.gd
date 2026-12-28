@@ -25,6 +25,10 @@ extends Resource
 ## who lose their ship nearby still come back there, and starts under cover
 ## (UndercoverStart) are not these.
 @export var player_starts := true
+## The ship or station it is based at (another's ship_name; ShipOwnership.home_id): players
+## who start aboard one with no wings of its own join a wing there, so they fly that
+## station's patrols (EAS Tradewind: Io, owner 2026-12-27). Empty: none.
+@export var home := ""
 ## Kept out of its side's shared picture (see Ship).
 @export var excluded_from_picture := false
 ## Shots do it no damage (SpaceObject.invulnerable): Babylon 5 in PvP.

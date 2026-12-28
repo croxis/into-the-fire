@@ -365,9 +365,16 @@ func open_wallet(player_id: int) -> void:
 ## its air group (picked where players pick, already checked: check_wing), or
 ## else the wing with the fewest pilots on duty (AirGroups.smallest_wing; owner,
 ## 2026-12-15), so they can take its patrols and intercepts as its NPC pilots
-## do. A ship with no air group: nothing.
+## do. A ship with no air group (a freighter): one of its home's
+## (ShipOwnership.home_id), else nothing.
 func join_air_group(carrier: Ship, pilot: Character, wing := "") -> void:
 	var groups: AirGroups = _galaxy.state.air_groups
+	if groups.wings(carrier.ship_id).is_empty() and carrier.ownership and carrier.ownership.home_id:
+		var home_id := carrier.ownership.home_id
+		for system in _galaxy.zones.systems():
+			for ship in system.get_ships():
+				if ship.ship_id == home_id and not ship.is_queued_for_deletion():
+					carrier = ship
 	if wing.is_empty():
 		wing = groups.smallest_wing(carrier.ship_id, _off_duty_pilots())
 	if wing.is_empty():

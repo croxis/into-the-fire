@@ -377,6 +377,7 @@ position = Vector3(313.04, 1.358, 360.14)
 rotation_degrees = Vector3(0, 20, 0)
 faction = "Jovian Colonies"
 near_body = &"io_station"
+home = "Io Trade Station"
 
 [sub_resource type="Resource" id="Resource_jovianfaction"]
 script = ExtResource("1_aa56t")

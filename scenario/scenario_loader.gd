@@ -179,6 +179,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("ship '%s': system '%s' is not in the scenario's systems" % [label, ship.system])
 		if ship.near_body != &"" and ship.rails_body != &"":
 			errors.append("ship '%s': on rails and near a body at once" % label)
+		if ship.home and not scenario.ships.any(func(s: ScenarioShip) -> bool: return s.ship_name == ship.home):
+			errors.append("ship '%s': home '%s' is not one of the scenario's ships" % [label, ship.home])
 		if ship.faction and not names.has(ship.faction):
 			errors.append("ship '%s': unknown faction '%s'" % [label, ship.faction])
 		if ship.crew.filter(func(c: ScenarioCrew) -> bool: return c.captain).size() > 1:
@@ -310,6 +312,13 @@ static func to_records(scenario: Scenario, content: ContentRegistry, registry: F
 	var records: Array[ObjectRecord] = []
 	for entry in scenario.ships:
 		records.append(entry_record(entry, content, registry, ids, ephemerides, tick))
+	for i in records.size():  # Now every home has its ID, whichever comes first.
+		if scenario.ships[i].home:
+			var record := records[i]
+			record.ownership = ShipOwnership.resolve(record.ownership, record.faction_id)
+			for other in records:
+				if other.name == scenario.ships[i].home:
+					record.ownership.home_id = other.object_id
 	return records
 
 
