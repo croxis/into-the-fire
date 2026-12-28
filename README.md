@@ -32,6 +32,92 @@ The release package has ready-made launch scripts in `server/` for PvE, PvP and 
 (`run_pve.sh` / `run_pve.bat` and so on), plus `itf-server.service` to run one under systemd on Linux.
 Edit the settings at the top of a script, then run it next to the game.
 
+### Setting up a server
+1. Get the release package for your platform: the game (`itf.x86_64` or `itf.exe`, with `itf.pck`) and the
+   launch scripts in `server/`.
+2. Forward the server's UDP port (`2258` by default) on your router to the machine that runs it.
+3. Start it from the folder with the game in it:
+   - Linux: `./run_sandbox.sh`
+   - Windows: `run_sandbox.bat`
+
+   There are scripts for `run_pve` and `run_pvp` too. Each script's settings are the variables at its top.
+4. The first start writes `server.cfg` next to the game, with every setting and its default written out. Stop the
+   server (Ctrl+C), edit the file, and start it again. Flags given on the command line override the file.
+5. Players join with the address your router forwards to: your public IP or a domain, and the port. Set
+   `public_address` in `server.cfg` so `/status` in Discord can show it to them (see below).
+6. The world is saved as you play, in the save folder (`--save-dir`, default `user://saves`), and the next
+   start continues it. Keep the folder when you update the game.
+
+On Linux, run the server as a service that restarts after a crash and starts at boot: follow the steps in the
+header of [`server/itf-server.service`](server/itf-server.service).
+
+Anything in the command line or a script can be seen by other users on the machine (`ps`, `systemctl status`), so
+keep the password in `server.cfg`, which only the server's user should read.
+
+### Settings file (`server.cfg`)
+A minimal file looks like this. Lines starting with `;` are comments:
+
+```ini
+[server]
+game = "My Galaxy"
+port = 2258
+password = "a password for your players"
+public_address = "game.example.org:2258"
+```
+
+Every setting, with its default, is in [documentation/command_line.md](documentation/command_line.md). The
+file the server writes on its first start lists them all, commented out.
+
+### Discord bot and webhook
+The server can post to a Discord channel and answer `/status`. The two parts are independent: set up either
+one, or both.
+
+- **Webhook** (channel posts, no bot): the server posts a start message with the same block `/status` shows,
+  then a message when a player joins (new, or "is back"), when a player leaves, and when the world pauses
+  because nobody is connected. Player names never ping anyone.
+- **Bot** (the `/status` command): anyone in the Discord server can run `/status` and see the connect address,
+  players online, uptime and world time. The reply is visible only to the person who ran it.
+
+**Keep the secrets out of `server.cfg` and the command line.** Put the bot token and the webhook URL each in its
+own file, readable only by the server's user (on Linux: `chmod 600`), and give the file's path in `server.cfg`.
+
+#### Set up the webhook
+1. In Discord, open the channel the messages should go to, then **Edit Channel → Integrations → Webhooks →
+   New Webhook**. Copy the webhook URL.
+2. Save the URL in a file, such as `/etc/itf/discord_webhook`, with nothing else in it.
+3. In `server.cfg`, set `discord_webhook_file = "/etc/itf/discord_webhook"`.
+
+Treat the URL as a password: anyone who has it can post to the channel.
+
+#### Set up the bot
+1. Go to the [Discord developer portal](https://discord.com/developers/applications) and create an application.
+   Under **Bot**, reset the token and copy it. The bot needs no privileged intents, so leave those off.
+2. Save the token in a file, such as `/etc/itf/discord_token`, with nothing else in it.
+3. Under **OAuth2 → URL Generator**, tick the scopes `bot` and `applications.commands`. Open the URL it makes
+   and add the bot to your Discord server. `/status` needs no extra permissions.
+4. Get your server's ID: in Discord, turn on **User Settings → Advanced → Developer Mode**, then right-click the
+   server and choose **Copy Server ID**.
+5. In `server.cfg`, set:
+   ```ini
+   discord_token_file = "/etc/itf/discord_token"
+   discord_guild = "123456789012345678"
+   ```
+   `discord_guild` is the server ID from step 4. Commands are registered for that server, so `/status` appears at once.
+6. Start the server. The log should say `Discord bot: commands registered in guild`. Then type `/status` in the
+   Discord server to check it answers.
+
+`discord_admins` (a list of Discord user IDs) is for admin-only commands. No command needs it yet, so you can
+leave it out.
+
+#### If it doesn't work
+- `Discord bot: no token in ..., so it is not started`: the token file is missing, empty or in the wrong place.
+  The server keeps running without the bot.
+- `Discord webhook: no valid URL in ...`: the file does not hold a `https://discord.com/api/webhooks/...` URL.
+  The server keeps running without the webhook.
+- `Discord bot: could not register commands`: the bot is not in the server, or `discord_guild` is wrong.
+- Discord refuses the token, and the bot stops retrying. Reset the token in the developer portal and update the file.
+
+## Controls
 ### Flight
 | Key | Action |
 | --- | --- |
