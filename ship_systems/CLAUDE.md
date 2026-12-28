@@ -58,7 +58,7 @@ weapons: `weapons/`; engines and ship motion: `flight/`. Docking and deck contro
   Animate a sound's `playing` with discrete keys: a continuous track sets it each frame, restarting it.
 - Players ask by comms (target the gate, C, Request jump: `JumpGateControl.request_jump`, sender-checked: the
   asker must pilot a ship within 50 km; any side, hostile too, owner 2026-12-13). The gate opens itself, and closes once
-  its open vortex has been empty 30 s. It can open again only `JumpDrive.recharge_seconds` (120 s, owner
+  its open vortex has been empty 30 s (10 s after a ship used it, if no other could still make it, #93). It can open again only `JumpDrive.recharge_seconds` (120 s, owner
   2026-12-04) after it starts closing; the refusal says how long is left. A refusal is told to the players aboard
   (`Ship.comms.tell`), shown 5 s by `ui/hud/comms_reply_label.gd`.
 - Debug: console (`) `jump_open [name]` / `jump_close [name]` / `jump_exit [name]` (a blue exit), host only (`jump_drive/jump_commands.gd`).

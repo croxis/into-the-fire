@@ -380,6 +380,66 @@ func test_unused_it_closes_itself() -> void:
 	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
 
+## #93: it stood open for 30 s behind the last ship, every time.
+func test_used_and_nobody_coming_it_closes_soon() -> void:
+	var c := _used_gate()
+	_control().server_tick(c.left + c.soon - 1)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "not yet")
+	_control().server_tick(c.left + c.soon)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
+func test_used_it_waits_as_long_as_ever_for_a_player_who_could_make_it() -> void:
+	var c := _used_gate()
+	var late := _fighter(c.point.global_transform * Vector3(0, 0, 9000))
+	_seat(late, 2)
+	_control().server_tick(c.left + c.soon)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "9 km out: there in time")
+	_control().server_tick(c.left + roundi(_control().idle_close_seconds / NetworkTime.ticktime))
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "but no longer than before")
+
+
+func test_used_it_does_not_wait_for_a_player_who_could_not_make_it() -> void:
+	var c := _used_gate()
+	_seat(_fighter(c.point.global_transform * Vector3(0, 0, 45000)), 2)
+	_control().server_tick(c.left + c.soon)
+	assert_eq(drive.target, TimedEffect.Target.CLOSED)
+
+
+func test_used_it_waits_for_npcs_only_if_they_are_going_in() -> void:
+	var c := _used_gate()
+	var fighter := _fighter(c.point.global_transform * Vector3(0, 0, 3000))
+	var pilot := _seat(fighter, 0)
+	pilot.ai_pilot.fly_to(fighter.global_position)
+	assert_false(_control().is_anyone_coming(c.left), "only flying about")
+	pilot.ai_pilot.thread_vortex(c.point)
+	assert_true(_control().is_anyone_coming(c.left), "going in")
+	NpcTravel.fly_to_approach(pilot, gate)
+	assert_true(_control().is_anyone_coming(c.left), "on its way to the gate")
+	_control().server_tick(c.left + c.soon)
+	assert_eq(drive.target, TimedEffect.Target.OPEN)
+
+
+## The gate open, and a ship just gone through it: {point, left: the tick it was last in the
+## vortex, soon: how many ticks after that it closes with nobody coming}.
+func _used_gate() -> Dictionary:
+	drive.open(0)
+	drive.server_tick(drive.vortex_tick())
+	var point := drive.jump_point()
+	var open_at := drive.vortex_tick() + (point.get_component(VortexTimeline) as VortexTimeline).ticks_for(&"open")
+	var fighter := _fighter(point.global_transform * Vector3(0, 0, -2000))
+	_control().server_tick(open_at + 60)
+	fighter.queue_free()
+	return {"point": point, "left": open_at + 60, "soon": roundi(_control().used_close_seconds / NetworkTime.ticktime)}
+
+
+## A pilot at the helm of [param ship]: the player [param player], or an NPC for 0.
+func _seat(ship: Ship, player: int) -> Character:
+	var pilot := ship.spawn_crew(Character.pilot_data("Pilot", ship.faction_id, 1, galaxy.ids.next_pilot(), player))
+	(ship.get_node("Consoles/Cockpit") as Console).occupy(pilot)
+	return pilot
+
+
 func test_in_use_it_stays_open() -> void:
 	drive.open(0)
 	drive.server_tick(drive.vortex_tick())

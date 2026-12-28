@@ -3,7 +3,8 @@ extends SpaceObjectComponent
 ## A jump gate's automation (owner, 2026-12-04): gates are never crewed. A
 ## pilot asks by comms (target the gate, C, Request jump); the server checks the
 ## request and the gate opens itself. Once its vortex is fully open and nobody
-## is in it for [member idle_close_seconds], it closes itself.
+## is in it for [member idle_close_seconds], it closes itself; after one has been
+## through, already once no other could still make it ([member used_close_seconds]).
 ##
 ## A refusal is logged on the server and told to the players aboard the asking
 ## ship (Ship.comms._receive_comms_reply, shown by CommsReplyLabel).
@@ -21,10 +22,15 @@ extends SpaceObjectComponent
 @export var request_range := 50000.0
 ## How long the open vortex waits empty before the gate closes it, seconds.
 @export var idle_close_seconds := 30.0
+## The same once a ship has been in it, when nobody else is coming (is_anyone_coming), seconds.
+@export var used_close_seconds := 10.0
 
 ## How often a ship waiting at the beacon is told again, seconds: no more than
 ## the HUD line lasts (CommsReplyLabel.SHOW_USEC), so it stays up while it waits.
 const WAIT_NOTICE_SECONDS := 5.0
+## How hard a ship on its way in may speed up, m/s²: as hard as any (a Starfury: 37.5), so none
+## that could have made it finds the gate closed.
+const COMING_PUSH := 40.0
 
 var _busy_tick := -1  # The last tick a ship was in its vortex.
 ## Ships waiting at the beacon, told why: instance ID -> [reason, tick told].
@@ -96,14 +102,17 @@ func server_tick(tick: int) -> void:
 	var open_at := timeline.since_tick + timeline.ticks_for(&"open")
 	if hazard and not hazard.occupants().is_empty():
 		_busy_tick = tick
-	if tick - maxi(open_at, _busy_tick) >= roundi(idle_close_seconds / NetworkTime.ticktime):
+	var waited := tick - maxi(open_at, _busy_tick)
+	if waited >= _ticks(idle_close_seconds) or (_busy_tick > open_at and waited >= _ticks(used_close_seconds) \
+			and _entry() != null and not is_anyone_coming(tick)):
 		if drive.close(tick):
 			Log.log([object.name, " closes: unused"], Log.MessageType.INFO)
 
 
 ## How long from [param tick] until it closes its open vortex if nobody goes in, s;
 ## INF when it isn't fully open, or opened for a ship in hyperspace: it stays open
-## while one is arriving (arrival).
+## while one is arriving (arrival). For a ship going in: once used, and nobody coming, it closes
+## sooner (used_close_seconds).
 func closes_in(tick: int) -> float:
 	var drive := _drive()
 	var point := drive.jump_point() if drive else null
@@ -113,6 +122,42 @@ func closes_in(tick: int) -> float:
 		return INF
 	var idle_from := maxi(timeline.since_tick + timeline.ticks_for(&"open"), _busy_tick)
 	return idle_close_seconds - (tick - idle_from) * NetworkTime.ticktime
+
+
+## Whether a ship could still go in before the wait for one is over: an NPC's that means to,
+## or any a player flies, near enough. Whoever could make it when the gate always waited
+## [member idle_close_seconds] still can (#93).
+func is_anyone_coming(tick: int) -> bool:
+	var mouth := _entry()
+	var zone := System.find_for(mouth) if mouth else null
+	var hazard := mouth.get_component(VortexHazard) as VortexHazard if mouth else null
+	if zone == null or hazard == null:
+		return false
+	var left := idle_close_seconds - (tick - _busy_tick) * NetworkTime.ticktime
+	var moving := OrbitRails.velocity_of(mouth, tick)
+	for ship in zone.get_ships():
+		if ship.is_queued_for_deletion() or not ship.get_crew().any(func(c: Character) -> bool:
+				return DockingPolicy.piloted_by(c) == ship and (c.is_player() or c.ai_pilot.is_bound_for(mouth, object))):
+			continue
+		var away := ship.global_position.distance_to(mouth.global_position) - maxf(hazard.mouth_width, hazard.mouth_height)
+		if away <= (ship.motion_velocity() - moving).length() * left + 0.5 * COMING_PUSH * left * left:
+			return true
+	return false
+
+
+## The mouth ships go in by: this gate's vortex, or, opened for one in hyperspace, the entry
+## there. Null when it only lets ships out.
+func _entry() -> SpaceObject:
+	var drive := _drive()
+	if drive == null:
+		return null
+	var point := drive.exit_point() if drive.is_inbound() else drive.jump_point()
+	var vortex := point.get_component(JumpVortex) as JumpVortex if point else null
+	return point if vortex and vortex.is_entry() else null
+
+
+func _ticks(seconds: float) -> int:
+	return roundi(seconds / NetworkTime.ticktime)
 
 
 func _drive() -> JumpDrive:

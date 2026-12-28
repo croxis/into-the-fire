@@ -43,7 +43,7 @@ Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/trave
     or crosses its way (`_way_clear`); nothing steers round another once under way, so big ships setting off
     side-on, nose to tail, can still bump.
   - wait there nose to the mouth (`AiPilot.face`), and ask only then: a cargo shuttle needs 10 s to turn and 21 s to
-    go in, and the vortex is open for 30 s.
+    go in, and an unused vortex is open for 30 s.
   - ask the gate to open: `RequestJump` in a RepeatUntilSuccess with a 2 s Cooldown, so a recharging gate is
     asked again;
     A gate open for a ship arriving counts as busy: its vortex here is a blue exit that takes nobody in, and a ship that
@@ -64,10 +64,14 @@ Code: `AiPilot.thread_vortex`, `VortexEntry` (`wanted_velocity`). Everything is 
 because gates ride rails.
 
 - **Behind the mouth:** out beyond the rim, then forward.
-- **In front:** onto the axis (or the line straight ahead of the place it waited at), no nearer than 1.5 km. It goes in once it is within 300 m of the axis and
-  drifting less than 15 m/s.
-  - From 1.5 km in, at 150 m/s.
-  - Further out, as fast as it can still slow to 150 m/s by 1.5 km. A hyperspace exit opens when the ship is
+- **In front:** in by the nearest way through the mouth (`nearest_lane`; for one that waited, straight ahead of its
+  place), not by the axis. It goes in as soon as, sliding on as it does, it would cross within 70% of the safe window
+  (`is_lined_up`); its side jets take the slide off on the way, its nose on the mouth. Until then it comes no nearer than 1.5 km.
+  - An escort going in beside its charge keeps to its lane: within 300 m of it, drifting less than 15 m/s.
+  - Until 2026-12-27 that was the rule for all, off the axis. A cargo shuttle still sliding as the exit opened swung to and
+    fro across the axis for 98 s and held the exit open for 130 (#93).
+  - From 1.5 km in, at 200 m/s.
+  - Further out, as fast as it can still slow to 200 m/s by 1.5 km. A hyperspace exit opens when the ship is
     15 km off, already lined up.
 - **Safety:** it doesn't go in if `VortexApproach.predict` sees a wall, or a crossing outside the safe window.
   Then it brakes back.
@@ -75,7 +79,8 @@ because gates ride rails.
   moving with the gate.
 - Tests: `test_npc_vortex_entry.gd`.
 
-- **Not too late:** a gate closes its vortex after 30 s with nobody in it, and that destroys a ship partway in. The
+- **Not too late:** a gate closes its vortex after 30 s with nobody in it (10 s after the last ship, when no other could
+  still make it: `JumpGateControl.is_anyone_coming`), and that destroys a ship partway in. The
   pilot goes in only if it will be through the mouth 3 s before (`VortexEntry._in_time`, `JumpGateControl.closes_in`).
 - **Traps**, met when cargo shuttles began to share gates (2026-12-23):
   - Two ships that waited at one point jammed together and missed one opening after another.

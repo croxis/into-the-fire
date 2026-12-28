@@ -217,7 +217,7 @@ func test_lined_up_far_out_it_closes_fast_and_slows_to_entry_speed_by_stage() ->
 	assert_almost_eq(near.z, -VortexEntry.ENTRY_SPEED, 0.01, "inside STAGE: ENTRY_SPEED")
 	# Drifting across faster than the slack allows: not lined up, so no fast run
 	# in; it closes on STAGE at no more than cruise and steers back to the axis.
-	var drifting := VortexEntry.wanted_velocity(_hazard(), Vector3(250, 0, far), Vector3(60, 0, -400), RADIUS, BRAKE, true)
+	var drifting := VortexEntry.wanted_velocity(_hazard(), Vector3(250, 0, far), Vector3(120, 0, -400), RADIUS, BRAKE, true)
 	assert_gte(drifting.z, -Steering.CRUISE_SPEED - 0.01, "no faster in than cruise")
 	assert_lt(drifting.x, 0.0, "back toward the axis")
 
@@ -230,14 +230,40 @@ func test_on_the_axis_just_outside_the_mouth_it_keeps_going_in() -> void:
 
 
 func test_drifting_toward_the_rim_it_does_not_go_in() -> void:
-	# Near the axis and coming in, but drifting so fast it would cross outside the window.
-	var at := Vector3(200, 0, 1200)
+	# Coming in, but drifting so fast it would cross outside the window.
+	var at := Vector3(1200, 0, 1400)
 	var velocity := Vector3(140, 0, -40)
 	var look := VortexApproach.predict(_hazard(), at, velocity, RADIUS, 60.0)
 	assert_false(look.safe, "this way misses the window")
 	var w := VortexEntry.wanted_velocity(_hazard(), at, velocity, RADIUS, BRAKE, true)
 	assert_gte(w.z, -0.01, "brakes rather than go in")
 	assert_lt(w.x, 0.0, "and re-aims at the axis")
+
+
+## #93: 300 m off the axis or 15 m/s of drift kept it out of a mouth over 4 km across.
+func test_off_the_axis_and_drifting_it_goes_in_if_it_crosses_well_inside() -> void:
+	var w := VortexEntry.wanted_velocity(_hazard(), Vector3(800, 0, 2000), Vector3(40, 0, -100), RADIUS, BRAKE, true)
+	assert_lt(w.z, -100.0, "in")
+	assert_lt(w.x, 40.0, "and drifts less on the way")
+
+
+func test_it_goes_in_by_the_nearest_way_through_the_mouth() -> void:
+	var h := _hazard()
+	assert_almost_eq(VortexEntry.nearest_lane(h, Vector3(700, 0, 3000), Vector3.ZERO), Vector2(700, 0),
+			Vector2.ONE, "straight ahead of where it is")
+	var aside := VortexEntry.nearest_lane(h, Vector3(6000, 0, 3000), Vector3.ZERO)
+	assert_gt(aside.x, 1000.0, "from the side, not all the way to the axis")
+	assert_true(VortexApproach.in_window(h, Vector3(aside.x, aside.y, 0.0), 200.0), "well inside")
+
+
+## A lane 1.4 km off the axis, fine for a fighter, is too near the rim for a capital ship: it held there for good.
+func test_a_capital_waiting_well_off_the_axis_goes_in() -> void:
+	_hold_open()
+	var tick := await _open_gate(100)
+	var pilot := _big_ship(&"b5:hyperion", Vector3(1380, 0, 1550))
+	pilot.ai_pilot.fly_to(pilot.current_ship.global_position)  # Its place to wait: it goes in ahead of it.
+	assert_true(await _thread(pilot, tick, 150.0), "in hyperspace")
+	assert_eq(_lost, [])
 
 
 func test_behind_the_mouth_it_goes_out_then_forward() -> void:
@@ -338,7 +364,11 @@ func test_two_shuttles_waiting_for_the_gate_go_in_by_one_opening() -> void:
 ## A medium freighter (217 m wide, 325 m long) at the controls of an NPC, at [param local]
 ## before the mouth.
 func _freighter(local: Vector3) -> Character:
-	var ship: Ship = Content.instantiate(&"b5:ea_freighter_medium")
+	return _big_ship(&"b5:ea_freighter_medium", local)
+
+
+func _big_ship(craft: StringName, local: Vector3) -> Character:
+	var ship: Ship = Content.instantiate(craft)
 	ship.ship_id = galaxy.ids.next_ship()
 	ship.faction_id = b5.faction_id
 	system.add_ship(ship)
@@ -512,7 +542,7 @@ func test_a_vortex_closing_before_it_is_in_leaves_it_outside() -> void:
 		tick = await _run(4, tick, 4)
 	assert_lt((mouth.affine_inverse() * ship.global_position).z, 1100.0, "on its way in")
 	assert_true(drive.close(tick))
-	tick = await _run(60 * 20, tick)
+	tick = await _run(60 * 30, tick)  # It coasts past the mouth's place, and comes back.
 	assert_eq(_lost, [], "kept out of the collapse")
 	assert_true(is_instance_valid(ship) and ship.rides.entry == null, "not taken in")
 	assert_lt(ship.global_position.distance_to(NpcTravel.approach_point(gate)), 400.0,
@@ -529,7 +559,7 @@ func _until_in_front(ship: Ship, z: float, tick: int) -> int:
 
 
 func test_a_vortex_closing_just_before_it_is_in_leaves_it_outside() -> void:
-	# 250 m out at 150 m/s: it can't stop before the plane, but the collapse
+	# 250 m out at 200 m/s: it can't stop before the plane, but the collapse
 	# (0.88 s) is over before it gets there; it must not fly on in meanwhile.
 	var pilot := _npc(Vector3(0, 0, NpcTravel.APPROACH_DISTANCE))
 	var ship := pilot.current_ship

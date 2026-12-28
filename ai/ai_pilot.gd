@@ -187,7 +187,7 @@ func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 
 ## Fly into the open vortex of jump point [param point] through its mouth,
 ## clear of its wall and rim (owner, 2026-12-05: NPCs too must avoid the
-## walls): lined up on its axis first, then straight in; crossing the mouth
+## walls): by the nearest way that crosses well inside it (VortexEntry); crossing the mouth
 ## starts the ship's entry ride (Ship.rides.check_entry), which takes over. Each time it steers
 ## VortexApproach.predict checks the way it is going: a wall, or a crossing
 ## outside the safe window, and it stops going in (brakes back toward VortexEntry.STAGE)
@@ -196,7 +196,7 @@ func hold_off(carrier: Ship, from: Vector3, slot := 0) -> bool:
 ## the axis), moving with the gate that made it, rather than coast on.
 ## Steering only: whether to go in, and when it is in, are the caller's.
 ## With [param beside], a ship going in too, it goes in at its place [param place] beside
-## it (Formation.offset) instead of on the axis, and never ahead of it. Without, one that
+## it (Formation.offset), and never ahead of it. Without, one that
 ## waited in front of the mouth, off the axis (NpcTravel.free_spot), goes in straight ahead
 ## of its place there: ships that all closed on the axis met.
 func thread_vortex(point: SpaceObject, beside: Ship = null, place := 0) -> void:
@@ -249,6 +249,12 @@ func formation_place(ship: Ship) -> Vector3:
 func threading() -> SpaceObject:
 	var entry := _manoeuvre as VortexEntry
 	return entry.point() if entry else null
+
+
+## Whether it means to go in by [param mouth], a vortex [param gate] opened: it is threading
+## it, or flying to, or waiting at, a place by the gate.
+func is_bound_for(mouth: SpaceObject, gate: SpaceObject) -> bool:
+	return threading() == mouth or (has_route() and _anchor.node() == gate)
 
 
 ## The jump point it goes into beside another ship (thread_vortex), that one through or

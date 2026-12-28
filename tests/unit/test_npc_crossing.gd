@@ -292,6 +292,33 @@ func test_a_ship_flying_up_without_asking_still_gets_the_exit() -> void:
 	assert_true(drive.is_inbound())
 
 
+## #93: a cargo shuttle still sliding to its place as the exit opened turned its main engines on
+## the slide, slowly, and swung across the axis for 98 s, holding the exit open for 130.
+func test_a_shuttle_sliding_as_the_exit_opens_goes_straight_in() -> void:
+	var shuttle: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	shuttle.ship_id = galaxy.ids.next_ship()
+	shuttle.faction_id = b5.faction_id
+	hyperspace.add_ship(shuttle)
+	var out := _way().cross(Vector3.UP).normalized()
+	shuttle.place(Transform3D(Basis.looking_at(-out), DESTINATION_POINT + out * 3200.0))
+	shuttle.linear_velocity = _way() * 59.0 - out * 30.0
+	shuttle.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+	var pilot := shuttle.spawn_crew(Character.pilot_data("Trader", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	if pilot.current_console == null:
+		ShipLaunch.helm_console(shuttle).occupy(pilot)
+	var id := shuttle.ship_id
+	_travel(pilot)
+	var tick := 100
+	var open_at := -1
+	while tick < 60 * 150 and _ship_in(destination, id) == null and _lost.is_empty():
+		tick = await _run(20, tick, 10)
+		if open_at < 0 and NpcTravel.point_open(NpcTravel.exit_vortex(galaxy, "Destination"), tick) == true:
+			open_at = tick
+	assert_eq(_lost, [])
+	assert_not_null(_ship_in(destination, id), "through")
+	assert_lt((tick - open_at) / 60.0, 35.0, "seconds from the exit open to through")
+
+
 # Threading the exit's entry ---------------------------------------------------
 
 func test_stopping_short_of_the_exit_holds_where_it_is() -> void:

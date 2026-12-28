@@ -108,7 +108,7 @@ Everyone goes through in formation (owner, 2026-12-23; #69).
   formation, and moves across with it. The side is picked once: the formation swings round as the charge slides onto the
   axis, and escorts that followed it changed sides in front of the charge.
 - **Never ahead of it**: one that got through first would find the charge gone, and turn back.
-- **In time**: a gate closes 30 s after the last ship in. Until the charge is in, only its own time counts, for it
+- **In time**: a gate waits up to 30 s after the last ship in for an escort going in (10 s with nobody coming). Until the charge is in, only its own time counts, for it
   keeps the vortex open for its escorts.
 - **Left behind**, they go alone by the ordinary travel tree, and catch up on the beam or in the next system. The gate
   takes about two minutes to recharge first. With no way there (their gate destroyed) they leave the escort and go home.
