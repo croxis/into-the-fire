@@ -45,7 +45,7 @@ func update() -> void:
 	if _tachyon.visible:
 		_tachyon.text = "Tachyon: %d%%" % BeamCue.percent(ship.beam.strength)
 		_tachyon.modulate = BeamCue.color_for(ship.beam.strength)  # As the circle ahead.
-	_autobreak.visible = _helm.autobreak_works()  # Not in hyperspace.
+	_autobreak.visible = _helm.autobreak_works()  # Not in hyperspace, but in a halo.
 	_show(_autobreak, "Autobreak", _helm.autobreak)
 	_show(_autospin, "Autospin", _helm.autospin)
 

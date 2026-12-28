@@ -20,13 +20,13 @@ const LONGEST := 120000.0
 ## How long each takes to pass a place, seconds.
 const QUICKEST := 600.0
 const SLOWEST := 1200.0
-## No current within CALM_WITHIN of a nav beacon, all of it from FULL_FROM on.
-## Keep FULL_FROM well inside a beacon's tachyon halo (30 km): a client works
-## the calm out from the beacons it has been told of, and a ship always detects
-## one whose halo it is in. With 5 km to spare, 3.3 s at 1.5 km/s, the beacon is
-## there in time, and the server need not tell clients of far ones.
-const CALM_WITHIN := 15000.0
-const FULL_FROM := 25000.0
+## No current within CALM_WITHIN of a nav beacon, its halo (owner, 2026-12-28; was 15 km),
+## all of it from FULL_FROM on. A client works the calm out from the beacons it has been told
+## of. Past the halo it has one it left (System._beacons) and one it comes to along the beam;
+## coming in off the beam to one it never saw, its prediction is a little out, some cm a tick at
+## most, until it is in the halo.
+const CALM_WITHIN := 30000.0
+const FULL_FROM := 40000.0
 
 var world_seed: int
 

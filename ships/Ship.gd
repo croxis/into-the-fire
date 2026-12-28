@@ -610,7 +610,8 @@ func replay_thrust(inputs: Variant, s: FlightIntegrator.FlightState, tick := -1)
 	var local_velocity := to_ship * (s.linear_velocity - reference_velocity(tick))
 	var local_spin := to_ship * s.angular_velocity
 	for i in mini(helms.size(), (inputs as Array).size()):
-		var throttles := helms[i].assist(inputs[i], local_velocity, local_spin, NetworkTime.ticktime)
+		var throttles := helms[i].assist(inputs[i], local_velocity, local_spin, NetworkTime.ticktime,
+				s.transform.origin)
 		helms[i].system.request_thrust(throttles[0], throttles[1])
 	return thrust(s.transform.basis * flight.center_of_mass_local, s.transform.basis)
 

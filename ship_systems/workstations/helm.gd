@@ -75,10 +75,11 @@ func input_record() -> Dictionary:
 ## replayed state, so it must depend on nothing else: the PIDs have only
 ## proportional gain (ki = kd = 0), so their own memory doesn't matter. Give
 ## them integral or derivative gain and replays need the PIDs' state too.
+## [param at] is where the ship is in that state (INF: where it is now).
 func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
-		dt: float) -> Array[Vector3]:
+		dt: float, at := Vector3.INF) -> Array[Vector3]:
 	var linear: Vector3 = input.throttle
-	var brake: bool = input.autobreak and autobreak_works()
+	var brake: bool = input.autobreak and autobreak_works(at)
 	var input_rotation: Vector3 = input.rotation
 	# Pilot input drives rotation; autospin only takes over idle axes below.
 	var rotation := input_rotation
@@ -246,17 +247,22 @@ func toggle_autospin() -> bool:
 	return autospin
 
 
-## Whether autobreak does anything where the ship is: not in hyperspace
-## (System.autobreak_works). The zone is the same on every machine, so replays
-## agree with the server.
-func autobreak_works() -> bool:
+## Whether autobreak does anything with the ship at [param at] (INF: where it is
+## now): not in hyperspace outside the beacons' halos (System.autobreak_works_at).
+func autobreak_works(at := Vector3.INF) -> bool:
 	var system_here := System.find_for(self)
-	return system_here == null or system_here.autobreak_works
+	if system_here == null or system_here.autobreak_works:
+		return true
+	if not at.is_finite():
+		if ship == null:
+			return false
+		at = ship.global_position
+	return system_here.autobreak_works_at(at)
 
 
 ## Flight assist brings the ship to rest: autobreak stops it moving, autospin
 ## holds its heading. For a pilot who left. Where autobreak doesn't work
-## (hyperspace) the ship drifts on and the pilot's setting is left as it was.
+## (hyperspace, out of any halo) the ship drifts on and the pilot's setting is left as it was.
 func bring_to_rest() -> void:
 	if autobreak_works():
 		autobreak = true

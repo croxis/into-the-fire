@@ -103,8 +103,8 @@ Code: `AiPilot.follow_beam(point, short)`, `BeamFlight` (`wanted_velocity`).
   to a place on no beam, it still reads only its ship's signal. Currents are undone by that push alone; there is
   no forecast.
 - **Stopping early.** If the order goes before it arrives, `halt()` turns it to brake on its main engines and it
-  holds there. There is no autobreak in hyperspace.
-- Tests: `test_npc_crossing.gd`, two systems 50 km apart, with currents on.
+  holds there. There is no autobreak in hyperspace out of the beacons' halos.
+- Tests: `test_npc_crossing.gd`, two systems 110 km apart, with currents on.
 
 ## Hyperspace patrol (slice 5)
 

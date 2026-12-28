@@ -10,10 +10,11 @@ extends GutTest
 
 const Ticks := preload("res://tests/unit/ticks.gd")
 
-## The two systems' places in hyperspace, 50 km apart, the way between them
+## The two systems' places in hyperspace, 110 km apart (30 of them between the
+## beacons' calms, with the full current), the way between them
 ## not along an axis.
 const ORIGIN_POINT := Vector3(10000, 2000, -5000)
-const DESTINATION_POINT := ORIGIN_POINT + Vector3(30000, 0, 40000)
+const DESTINATION_POINT := ORIGIN_POINT + Vector3(66000, 0, 88000)
 
 var galaxy: Galaxy
 var origin: System
@@ -199,16 +200,16 @@ func test_an_npc_crosses_to_its_destination() -> void:
 	var tick := 100
 	var worst := 0.0  # Farthest off the beam's middle on the way.
 	var pushed := 0.0  # Largest current met.
-	var at_calm := INF  # How far off the beam's middle it reached the calm zone.
+	var at_calm := INF  # How far off the beam's middle it was where the gate opens for it.
 	while tick < 100 + 60 * 300 and _ship_in(destination, id) == null and _lost.is_empty():
 		tick = await _run(60, tick)
 		var ship := _ship_in(hyperspace, id)
 		if ship and ship.rides.entry == null:
 			worst = maxf(worst, _off_beam(ship.global_position))
 			pushed = maxf(pushed, hyperspace.current_at(ship.global_position, ship.seconds_for(tick)).length())
-			if at_calm == INF and ship.global_position.distance_to(DESTINATION_POINT) < HyperspaceCurrents.CALM_WITHIN:
+			if at_calm == INF and ship.global_position.distance_to(DESTINATION_POINT) < 15000.0:
 				at_calm = _off_beam(ship.global_position)
-	gut.p("Crossed in %.0f s, at most %.0f m off the beam (%.0f m at the calm zone), currents up to %.0f m/s"
+	gut.p("Crossed in %.0f s, at most %.0f m off the beam (%.0f m at 15 km), currents up to %.0f m/s"
 			% [(tick - 100) / 60.0, worst, at_calm, pushed])
 	assert_eq(_lost, [], "never touched a vortex")
 	assert_not_null(_ship_in(destination, id), "in the destination system")
@@ -222,6 +223,7 @@ func test_an_npc_crosses_to_its_destination() -> void:
 func test_with_the_exit_gate_recharging_it_holds_then_goes_through() -> void:
 	# The destination's gate closed just before: it is ready again only after
 	# the NPC has reached the calm zone.
+	drive.recharge_seconds += 60.0  # Longer than the way there.
 	assert_true(drive.open(0))
 	assert_true(drive.close(30))
 	var pilot := _just_arrived()

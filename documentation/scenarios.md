@@ -112,6 +112,9 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   each beam leaves it (`BeamRings`, owner 2026-12-28): on the beam, the far beacon is inside its ring. Not
   yet: content-chosen beams. Tests in `test_beam_signal.gd` and
   `tests/unit/test_tachyon_beams.gd`.
+- **Flying in a halo** (owner 2026-12-28) is as in normal space: autobreak works, HUDs show velocity, no current. Out of
+  it all three change back; the pilot's autobreak setting waits. Testbox's beacons are so close that halos cover the
+  shortest route.
 - **Lost** (`LostInHyperspace`, `Ship.lost`, owner 2026-12-28): a ship whose own sensors find no beacon and no other
   ship, of any side, is destroyed after 60 s (`System.lost_after_seconds`) with its cargo, no container left; its crew
   respawn as for any lost ship. Finding either ends the countdown. The HUD shows it (`LostLabel`). NPCs too, but not the
@@ -121,7 +124,7 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 - **Currents** (`HyperspaceCurrents`, `System.currents_rms`, owner 2026-12-13): hyperspace itself moves, usually
   at about 60 m/s, in patterns 60 to 120 km long that shift over 10 to 20 minutes, different in each world
   (`WorldState.world_seed`). Ships are carried along, so a Starfury following a beam has to correct every 10
-  to 30 s or so. None within 15 km of a beacon, the full current from 25 km out. The speed limit is relative to
+  to 30 s or so. None in a beacon's halo (30 km), the full current from 40 km out (owner 2026-12-28). The speed limit is relative to
   the current. Tests in `tests/unit/test_hyperspace_currents.gd`.
 
 A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to

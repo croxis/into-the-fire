@@ -3,7 +3,7 @@ extends GutTest
 ## and carries ships with it, so a pilot has to keep correcting to stay on a
 ## beam. A pure function of place, time and the world's seed
 ## (HyperspaceCurrents), so a client's prediction works out the same push as the
-## server. Calm within 15 km of a beacon; the speed limit is measured relative
+## server. Calm in a beacon's halo; the speed limit is measured relative
 ## to the current.
 
 const DT := 1.0 / 60.0
@@ -100,19 +100,36 @@ func test_only_hyperspace_has_them() -> void:
 
 func test_it_is_calm_by_a_beacon() -> void:
 	var open := hyperspace.current_at(FAR, 5.0)
-	var beacon := _beacon(FAR + Vector3(0, 14900, 0))
-	assert_eq(hyperspace.current_at(FAR, 5.0), Vector3.ZERO, "within 15 km")
-	beacon.place(Transform3D(Basis(), FAR + Vector3(0, 20000, 0)))
+	var beacon := _beacon(FAR + Vector3(0, 29900, 0))
+	assert_eq(hyperspace.current_at(FAR, 5.0), Vector3.ZERO, "in its halo")
+	beacon.place(Transform3D(Basis(), FAR + Vector3(0, 35000, 0)))
 	var half := hyperspace.current_at(FAR, 5.0)
 	assert_almost_eq(half, open * 0.5, Vector3.ONE * 1e-6, "fading in")
-	beacon.place(Transform3D(Basis(), FAR + Vector3(0, 25100, 0)))
+	beacon.place(Transform3D(Basis(), FAR + Vector3(0, 40100, 0)))
 	assert_eq(hyperspace.current_at(FAR, 5.0), open)
 
 
-func test_a_client_knows_every_beacon_that_calms_it() -> void:
-	# It works out the calm from the beacons it has, and it has those its ship
-	# detects: the calm must end well inside their halo, or prediction is wrong.
-	assert_lt(HyperspaceCurrents.FULL_FROM + 4000.0, _beacon(FAR).tachyon_halo_m)
+func test_no_current_anywhere_in_a_halo() -> void:
+	assert_gte(HyperspaceCurrents.CALM_WITHIN, _beacon(FAR).tachyon_halo_m, "owner, 2026-12-28")
+
+
+func test_a_client_goes_by_a_beacon_it_no_longer_has() -> void:
+	# Out of the halo off the beam its client loses the beacon, while the current there is still
+	# partly calmed: without it, every tick of the way out would be a wrong prediction.
+	var beacon := _beacon(FAR + Vector3(0, 35000, 0))
+	beacon.ship_id = 77
+	var peer := ENetMultiplayerPeer.new()
+	peer.create_client("127.0.0.1", 9)  # Never connects: a client all the same.
+	var client := SceneMultiplayer.new()
+	client.multiplayer_peer = peer
+	get_tree().set_multiplayer(client, hyperspace.get_path())
+	var server_has := hyperspace.current_at(FAR, 5.0)
+	beacon.get_component(BeaconRoute).remove_from_group(BeaconRoute.GROUP)  # As despawned.
+	assert_almost_eq(hyperspace.current_at(FAR, 5.0), server_has, Vector3.ONE * 1e-9)
+	assert_true(hyperspace.in_halo(FAR + Vector3(0, 6000, 0)))
+	get_tree().set_multiplayer(null, hyperspace.get_path())
+	peer.close()
+	assert_ne(hyperspace.current_at(FAR, 5.0), server_has, "the server has only what is there")
 
 
 # --- Ships in it ---------------------------------------------------------------
