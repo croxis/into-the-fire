@@ -173,17 +173,30 @@ func _powers_the_long_way(engines: Node, linear: Vector3, rotation: Vector3) -> 
 	for t in engines.thrusters:
 		var asked := 0.0
 		for group: Array in [
-				[engines.reverse_thrusters, linear.z], [engines.main_thrusters, -linear.z],
+				[engines.reverse_thrusters, linear.z],
 				[engines.ventral_thrusters, linear.y], [engines.dorsal_thrusters, -linear.y],
 				[engines.left_lateral_thrusters, linear.x], [engines.right_lateral_thrusters, -linear.x]]:
 			if t in group[0]:
 				asked = maxf(asked, group[1])
+		if t in engines.main_thrusters and linear.z < 0.0:
+			asked = maxf(asked, _burn_the_long_way(engines, t, -linear.z))
 		var turns: Vector3 = t.max_torque_vector.normalized()
 		for axis in 3:
 			if t.steers and ((rotation[axis] > 0 and turns[axis] > 0.4) or (rotation[axis] < 0 and turns[axis] < -0.4)):
 				asked = maxf(asked, absf(rotation[axis]))
 		out.append(asked if asked >= 0.009 else 0.0)  # Thruster.power's own floor.
 	return out
+
+
+## What main engine [param t] is set to on a forward burn at [param p], worked out
+## from its pair's healths: the weaker of the two sets what both push.
+func _burn_the_long_way(engines: Node, t: Node, p: float) -> float:
+	var partner: Node = engines.main_partner(t)
+	if partner == null:
+		return p
+	if t.health <= 0.0:
+		return 0.0
+	return p * minf(t.health, partner.health) / t.health
 
 
 ## [force, torque, newtons burnt], every thruster counted, firing or not.

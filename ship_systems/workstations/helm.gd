@@ -97,6 +97,14 @@ func assist(input: Dictionary, local_velocity: Vector3, local_spin: Vector3,
 			rotation.x = $PIDS/PID_rotate_break_X._update(0.0 - local_spin.x, dt)
 		if abs(input_rotation.z) <= deadzone:
 			rotation.z = $PIDS/PID_rotate_break_Z._update(0.0 - local_spin.z, dt)
+		# A forward burn's uneven engines (one without a partner) turn the ship before it
+		# spins: its jets cancel that torque outright, as a feed-forward, since the PIDs
+		# have no integral term to hold a steady one (and replays need no PID state).
+		if linear.z < 0.0 and system and system.has_method(&"forward_torque"):
+			var uneven: Vector3 = system.forward_torque(-linear.z)
+			for i in 3:
+				if abs(input_rotation[i]) <= deadzone:
+					rotation[i] = clampf(rotation[i] + _cancelling_turn(i, uneven[i]), -1.0, 1.0)
 
 	# A ship that can't push against its motion (no reverse thrusters, like the
 	# Hyperion) brakes by turning its main engines into it and burning.
@@ -204,6 +212,18 @@ func _inverse_inertia() -> Vector3:
 	if set_by_hand.x > 0.0 and set_by_hand.y > 0.0 and set_by_hand.z > 0.0:
 		return Vector3.ONE / set_by_hand
 	return Vector3.ONE / maxf(ship.mass, 1.0)  # A rough guess for one tick.
+
+
+## The rotation throttle (about axis [param i]) whose jets give back [param torque] (N m):
+## the way opposite to it, as far as the jets on that side reach.
+func _cancelling_turn(i: int, torque: float) -> float:
+	if absf(torque) < 1e-6:
+		return 0.0
+	var way := -signf(torque)
+	var most: float = system.jet_torque_about(i, way)
+	if most <= 0.0:
+		return 0.0
+	return way * minf(absf(torque) / most, 1.0)
 
 
 ## Whether thrust on each axis stops [param local_velocity] within

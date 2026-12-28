@@ -8,6 +8,10 @@ const DEFAULT_COLOR := Color(0.0, 0.714, 1.0)
 ## Engines works out again which thrusters to fire for a turn.
 signal turning_changed
 
+## Emitted when its health changes: Engines works out a held throttle again, as a
+## damaged main engine's pair balances against it.
+signal health_changed
+
 var max_force_vector: Vector3
 var max_torque_vector: Vector3:
 	set(new_torque):
@@ -38,8 +42,11 @@ var max_torque_vector: Vector3:
 # its SystemHealth (consoles slice 2).
 var health := 1.0:
 	set(new_health):
+		var before := health
 		health = clamp(new_health, 0.0, 1.0)
 		calculate_force()
+		if health != before:
+			health_changed.emit()
 # Dec. percent. 0-100% is 0-1.0.
 @export var power := 0.0:
 	set(new_power):
