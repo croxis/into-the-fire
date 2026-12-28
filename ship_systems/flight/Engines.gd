@@ -11,6 +11,9 @@ var ventral_thrusters: Array[Node]
 ## way then the negative way for each. Looked up when a turn is asked for, then kept
 ## until a thruster says it changed (_turning_thrusters).
 var _turning: Array[Array] = []
+## Each main engine's mirror partner (main_partner): the other main engine on the far side of
+## the ship's centre line, found by calculate_thrusters.
+var _main_partner := {}
 var thruster_vector_matrix: Array[Array]
 var thruster_control_vector: Array[float]
 var thruster_control_vectors: Array[Array]
@@ -53,12 +56,74 @@ func calculate_thrusters():
 	for thruster in thrusters:
 		if not thruster.turning_changed.is_connected(_forget_turning):
 			thruster.turning_changed.connect(_forget_turning)
+		if not thruster.health_changed.is_connected(_forget_asked):
+			thruster.health_changed.connect(_forget_asked)
 		thruster.calculate_vectors()
+	_pair_main_thrusters()
 	_forget_turning()
+
+
+## How far a main engine's mirror partner is from the point mirrored through the ship's
+## centre line (metres) for the two to count as a pair.
+const PAIR_REACH := 0.5
+
+
+## Pairs the main engines that sit mirror-image through the ship's centre line: its
+## x and y zero, so the Starfury's diagonal ones. Equal pushes from a pair cancel
+## each other's turn on a forward burn; the same-row pair would not (the pitch
+## from the engines' height would stay). An engine with no partner is left alone.
+func _pair_main_thrusters() -> void:
+	_main_partner.clear()
+	for thruster in main_thrusters:
+		if _main_partner.has(thruster):
+			continue
+		var mirror := -_centre_xy(thruster)
+		for other in main_thrusters:
+			if other != thruster and not _main_partner.has(other) \
+					and _centre_xy(other).distance_to(mirror) <= PAIR_REACH:
+				_main_partner[thruster] = other
+				_main_partner[other] = thruster
+				break
+
+
+## [param thruster]'s x and y in the ship's frame.
+func _centre_xy(thruster: Node) -> Vector2:
+	var at: Vector3 = transform * thruster.position
+	return Vector2(at.x, at.y)
+
+
+## The main engine that is [param thruster]'s mirror partner (see _pair_main_thrusters),
+## or null when it has none.
+func main_partner(thruster: Node) -> Node:
+	return _main_partner.get(thruster)
+
+
+## The health a main engine works at on a forward burn: a pair burns as its weaker engine
+## can, so both give the lower of the two healths.
+func _burn_health(thruster: Node) -> float:
+	var partner: Node = main_partner(thruster)
+	if partner == null:
+		return thruster.health
+	return minf(thruster.health, partner.health)
+
+
+## The power a main engine is set to on a forward burn at [param throttle]: the one whose
+## push its pair's weaker engine can match, so the healthier engine runs less.
+func _forward_power(thruster: Node, throttle: float) -> float:
+	if main_partner(thruster) == null:
+		return throttle
+	if thruster.health <= 0.0:
+		return 0.0
+	return throttle * _burn_health(thruster) / thruster.health
 
 
 func _forget_turning() -> void:
 	_turning = []
+	_asked_linear = Vector3.INF
+
+
+## Thruster health changed: a held throttle must be worked out again (request_thrust).
+func _forget_asked() -> void:
 	_asked_linear = Vector3.INF
 
 
@@ -90,12 +155,33 @@ func is_operational() -> bool:
 ## The force (newtons) its thrusters can push the ship along [param direction]
 ## (a unit vector in the ship's own frame) at full power: each thruster counts
 ## for the part of its push along it. A ship with no reverse thrusters (the
-## Hyperion) has none backwards.
+## Hyperion) has none backwards. A damaged main engine counts as its pair does
+## on a forward burn (_burn_health), as request_thrust balances them.
 func max_force_along(direction: Vector3) -> float:
 	var total := 0.0
 	for thruster in thrusters:
 		# As damaged as it is (Thruster.health, from its SystemHealth).
-		total += maxf(0.0, thruster.max_force_vector.dot(direction)) * thruster.health
+		total += maxf(0.0, thruster.max_force_vector.dot(direction)) * _burn_health(thruster)
+	return total
+
+
+## The torque (N m, the ship's frame, about its centre of mass) its main engines give on
+## a forward burn at [param throttle] (0 to 1): a balanced pair gives none, so what is left
+## is the spin an engine without a partner puts on the ship.
+func forward_torque(throttle: float) -> Vector3:
+	var total := Vector3.ZERO
+	for thruster in main_thrusters:
+		total += thruster.max_torque_vector * _forward_power(thruster, throttle) * thruster.health
+	return total
+
+
+## Like max_torque_about, but for the jets alone: a forward burn holds the main engines at
+## their power, so a turn can't cancel what they give (helm feed-forward).
+func jet_torque_about(i: int, way: float) -> float:
+	var total := 0.0
+	for thruster in _turning_thrusters()[i * 2 if way > 0.0 else i * 2 + 1]:
+		if not thruster in main_thrusters:
+			total += thruster.max_torque_vector[i] * way * thruster.health
 	return total
 
 
@@ -144,7 +230,7 @@ func request_thrust(linear_throttle: Vector3, rotation_throttle: Vector3):
 	elif linear_throttle.z < 0:
 		# Forward
 		for thruster in main_thrusters:
-			thruster.requested_power = -linear_throttle.z
+			thruster.requested_power = _forward_power(thruster, -linear_throttle.z)
 	
 	if linear_throttle.y > 0:
 		# Backwards
