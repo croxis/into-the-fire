@@ -1070,6 +1070,10 @@ priority_target={
 "script": null
 )]
 }
+radial_menu={
+"deadzone": 0.5,
+"events": []
+}
 
 [internationalization]
 

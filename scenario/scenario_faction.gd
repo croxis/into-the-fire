@@ -17,6 +17,9 @@ extends Resource
 ## Its place among the starts a new player is shown first on the join screen, from 1 (Faction.track);
 ## 0: with the other factions. A scenario where none has one shows them all alike.
 @export var track := 0
+## The checklist a new player of it gets on their first flight: patrol, trade or raid
+## (Faction.first_steps, FirstSteps.LISTS); empty: none.
+@export var first_steps := &""
 ## Other sides' stations (their ship_name) its players may start at too, and come back to when
 ## they lose their ship nearby (Faction.start_ids). Not its NPCs, and nothing else of its moves there.
 @export var starts_at := PackedStringArray()

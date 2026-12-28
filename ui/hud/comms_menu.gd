@@ -111,6 +111,15 @@ func choose(index: int) -> void:
 		option_chosen.emit(o.action, target)
 
 
+## [param me] says [param action] (one of options_for) to [param target], without the
+## menu: the radial menu's way.
+func say(me: Character, action: String, target: SpaceObject) -> void:
+	if target == null:
+		return  # Gone as they spoke.
+	_speaker = me
+	option_chosen.emit(action, target)
+
+
 func _send(action: String, target: SpaceObject) -> void:
 	if action == "request_jump":
 		var gate: JumpGateControl = target.get_component(JumpGateControl)

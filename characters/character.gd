@@ -335,6 +335,9 @@ func _read_input() -> void:
 		return  # NPCs carry the server's peer ID, but never fly from its controls.
 	if multiplayer.multiplayer_peer == null or multiplayer.get_unique_id() == multiplayer_id:
 		inputs.update()
+		var galaxy := Galaxy.find_for(self)
+		if galaxy:
+			galaxy.hud.radial.apply_to(inputs)
 
 
 ## Server, after each tick loop: a real backlog of this player's input is

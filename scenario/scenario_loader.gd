@@ -280,6 +280,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.military = f.military
 			faction.starting_rank = f.starting_rank
 			faction.track = f.track
+			faction.first_steps = f.first_steps
 			pending.erase(f)
 	# Relations by name become relations by faction ID, now that every ID exists.
 	for f in scenario.factions:

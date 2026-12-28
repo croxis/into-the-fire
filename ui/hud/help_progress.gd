@@ -7,12 +7,14 @@ extends RefCounted
 const SECTION := "help"
 const SHOW_KEY := "show_help"
 const USED_KEY := "used"
+const STEPS_KEY := "first_steps"
 const USES := 3
 
 ## False in tests and automated runs, which must not use up the player's own help.
 var persist := true
 
 var _used := {}  # Hint ID -> times used, while not persisting.
+var _steps := {}  # FirstSteps list -> steps done, likewise.
 
 
 static func wanted() -> bool:
@@ -22,6 +24,7 @@ static func wanted() -> bool:
 static func set_wanted(on: bool) -> void:
 	if on and not wanted():
 		PlayerConfig.erase_section_key(SECTION, USED_KEY)
+		PlayerConfig.erase_section_key(SECTION, STEPS_KEY)
 	PlayerConfig.set_config(SECTION, SHOW_KEY, on)
 
 
@@ -41,8 +44,24 @@ func used(hint: StringName, all := false) -> void:
 		_used = counts
 
 
-func _counts() -> Dictionary:
+## How many steps of the first-flight checklist [param list] (FirstSteps) are done.
+func steps_done(list: StringName) -> int:
+	return int((_saved(STEPS_KEY) if persist else _steps).get(String(list), 0))
+
+
+func step_done(list: StringName) -> void:
 	if not persist:
-		return _used
-	var saved: Variant = PlayerConfig.get_config(SECTION, USED_KEY, {})
+		_steps[String(list)] = steps_done(list) + 1
+		return
+	var steps := _saved(STEPS_KEY).duplicate()
+	steps[String(list)] = steps_done(list) + 1
+	PlayerConfig.set_config(SECTION, STEPS_KEY, steps)
+
+
+func _counts() -> Dictionary:
+	return _saved(USED_KEY) if persist else _used
+
+
+static func _saved(key: String) -> Dictionary:
+	var saved: Variant = PlayerConfig.get_config(SECTION, key, {})
 	return saved if saved is Dictionary else {}

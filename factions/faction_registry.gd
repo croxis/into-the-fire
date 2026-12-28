@@ -94,6 +94,7 @@ func to_data() -> Dictionary:
 			"description": f.description,
 			"military": f.military,
 			"track": f.track,
+			"first_steps": f.first_steps,
 		})
 	return {"next_id": _next_id, "factions": list}
 
@@ -119,6 +120,7 @@ static func from_data(data: Dictionary) -> FactionRegistry:
 		f.description = entry.get("description", "")
 		f.military = entry.get("military", false)
 		f.track = entry.get("track", 0)
+		f.first_steps = entry.get("first_steps", &"")
 		registry._add(f, entry["id"])
 	for entry: Dictionary in list:
 		var parent_id: int = entry.get("parent_id", NO_FACTION)

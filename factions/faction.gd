@@ -14,6 +14,9 @@ class_name Faction
 ## Its place among the few starts a new player is shown first on the join screen, from 1;
 ## 0: not one of them. Sent to clients; not saved, as the description.
 @export var track := 0
+## The checklist a new player of it gets on their first flight (FirstSteps.LISTS); empty:
+## none. Sent to clients; not saved, as the description.
+@export var first_steps := &""
 ## The rank its players join at, by name in its ladder; empty: the lowest. Server only, not saved.
 var starting_rank := ""
 @export var accept_children := false

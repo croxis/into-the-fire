@@ -3,7 +3,8 @@ extends Control
 ## Client: help for new players, bottom right (#99): the controls useful at this moment
 ## (HelpTopics), by the player's own bindings on the device they are using (InputHints).
 ## A hint goes once they have used it a few times (HelpProgress), and all of it with the
-## "Show Help" option. Steady, never flashing.
+## "Show Help" option. Above them, a new player's first-flight checklist (FirstSteps).
+## Steady, never flashing.
 
 const INTERVAL := 0.25
 ## A control held or tapped again within this many seconds is still the same use, so a
@@ -11,6 +12,9 @@ const INTERVAL := 0.25
 const USE_GAP := 8.0
 ## How far an axis must go to count as used.
 const AXIS_MOVED := 0.3
+## Seconds a finished checklist stays, all ticked.
+const STEPS_LINGER := 8.0
+const STEPS_TITLE := "First flight"
 const MARGIN := 16.0
 ## Above a helm HUD's own lines (HelmHud: Assist), and its docking guide when that shows.
 const HELM_BOTTOM := 92.0
@@ -18,6 +22,7 @@ const GUIDE_BOTTOM := 356.0
 const PADDING := 12.0
 const LINE := 23.0
 const ROW := 34.0
+const BOX := 14.0
 const KEY_GAP := 6.0
 const KEY_PADDING := 8.0
 const TITLE_SIZE := 20
@@ -29,6 +34,7 @@ const KEY_COLOR := Color(0.16, 0.18, 0.2)
 const KEY_EDGE := Color(0.78, 0.82, 0.84)
 
 var progress := HelpProgress.new()
+var steps := FirstSteps.new(progress)
 ## The device the player last used: InputHints.KEYBOARD or a pad's ID.
 var device := InputHints.KEYBOARD
 
@@ -42,7 +48,9 @@ var _clock := 0.0
 var _last_use := {}  # Control -> _clock when last used.
 var _moment := HelpTopics.Moment.NONE  # The last one that wasn't NONE, and the ship they were in.
 var _ship_id := 0
-var _content := {}
+var _content := {}  # HelpTopics.content, with `steps` (FirstSteps.rows).
+var _steps_list := &""  # The checklist shown last, and when it was finished (-1: not yet).
+var _steps_finished := -1.0
 var _keys_width := 0.0
 
 
@@ -55,6 +63,8 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_galaxy = Galaxy.find_for(self)
+	if _galaxy:
+		_galaxy.world_left.connect(steps.forget_world)
 	set_process(_galaxy != null and DisplayServer.get_name() != "headless")
 
 
@@ -94,10 +104,17 @@ func note_uses() -> void:
 	var modified := Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL) \
 			or Input.is_key_pressed(KEY_ALT) or Input.is_key_pressed(KEY_META)
 	for row: Dictionary in _content.get("rows", []):
-		for action: StringName in HelpTopics.actions_of(row.control, device):
+		for action: StringName in row.actions:
 			if Input.is_action_just_pressed(action) and counts(row.control, modified):
 				use(row.control)
 				break
+
+
+## Something was picked in the radial menu ([param action]: RadialMenu.picked).
+func note_picked(action: String) -> void:
+	for row: Dictionary in _content.get("rows", []):
+		if action == HelpTopics.CONTROLS[row.control].get("radial", ["", ""])[1]:
+			use(row.control)
 
 
 ## Whether pressing [param control] does anything with a modifier key [param modified]
@@ -120,12 +137,33 @@ func update() -> void:
 		now = HelpTopics.moment_of(me, _galaxy)
 	_note_moment(now, me.current_ship.ship_id if me and me.current_ship else 0)
 	var content := HelpTopics.content(now, progress, device, layout_of(device))
+	var first: Array[Dictionary] = []
+	if HelpProgress.wanted():
+		first = _first_steps(me)
+	if not first.is_empty():
+		content = content if not content.is_empty() else {"title": "", "words": [], "rows": []}
+		content.steps = first
 	visible = not content.is_empty()
 	if content != _content:
 		_content = content
 		queue_redraw()
 	if visible:
 		_place()
+
+
+## The checklist's rows for [param me]; none once it has been finished a while.
+func _first_steps(me: Character) -> Array[Dictionary]:
+	var list := FirstSteps.list_of(me)
+	if list != _steps_list:
+		_steps_list = list
+		_steps_finished = -INF if steps.is_finished(list) else -1.0  # Finished before: not shown.
+	steps.look(me)
+	if steps.is_finished(list):
+		if _steps_finished == -1.0:
+			_steps_finished = _clock
+		if _clock - _steps_finished > STEPS_LINGER:
+			return []
+	return steps.rows(list)
 
 
 ## The kind of pad [param pad] is, for its buttons' names.
@@ -150,12 +188,17 @@ func _note_moment(now: HelpTopics.Moment, ship_id: int) -> void:
 	_ship_id = ship_id
 
 
-## What it says, a line each: the title, the words, then "W A S D: Turn".
+## What it says, a line each: "[x] Launch a ship", the title, the words, then "W A S D: Turn".
 func lines() -> PackedStringArray:
 	var out := PackedStringArray()
 	if _content.is_empty():
 		return out
-	out.append(_content.title)
+	if _content.has("steps"):
+		out.append(STEPS_TITLE)
+		for step: Dictionary in _content.steps:
+			out.append("[%s] %s" % ["x" if step.done else " ", step.text])
+	if _content.title:
+		out.append(_content.title)
 	out.append_array(_content.words)
 	for row: Dictionary in _content.rows:
 		out.append("%s: %s" % [" ".join(row.keys), row.what])
@@ -168,6 +211,8 @@ func _place() -> void:
 	var width := _width(font, _content.title, TITLE_SIZE)
 	for line: String in _content.words:
 		width = maxf(width, _width(font, line, FONT_SIZE))
+	for step: Dictionary in _content.get("steps", []):
+		width = maxf(width, BOX + PADDING + _width(font, step.text, FONT_SIZE))
 	for row: Dictionary in _content.rows:
 		var keys := 0.0
 		for key: String in row.keys:
@@ -182,7 +227,13 @@ func _place() -> void:
 	offset_right = -MARGIN
 	offset_left = -MARGIN - width - PADDING * 2.0
 	offset_bottom = -bottom
-	offset_top = -bottom - PADDING * 2.0 - TITLE_SIZE - 8.0 - LINE * _content.words.size() - ROW * _content.rows.size()
+	offset_top = -bottom - PADDING * 2.0 - _steps_height() - (TITLE_SIZE + 8.0 if _content.title else 0.0) \
+			- LINE * _content.words.size() - ROW * _content.rows.size()
+
+
+func _steps_height() -> float:
+	return TITLE_SIZE + 8.0 + LINE * _content.steps.size() + (PADDING if _content.title else 0.0) \
+			if _content.has("steps") else 0.0
 
 
 static func _width(font: Font, text: String, font_size: int) -> float:
@@ -194,9 +245,14 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
 	var font := get_theme_default_font()
-	draw_string(font, Vector2(PADDING, PADDING + TITLE_SIZE * 0.85), _content.title, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			TITLE_SIZE, TITLE_COLOR)
-	var y := PADDING + TITLE_SIZE + 8.0
+	var y := PADDING
+	if _content.has("steps"):
+		_draw_steps(font, y)
+		y += _steps_height()
+	if _content.title:
+		draw_string(font, Vector2(PADDING, y + TITLE_SIZE * 0.85), _content.title, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				TITLE_SIZE, TITLE_COLOR)
+		y += TITLE_SIZE + 8.0
 	for line: String in _content.words:
 		draw_string(font, Vector2(PADDING, y + FONT_SIZE), line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_COLOR)
 		y += LINE
@@ -212,3 +268,19 @@ func _draw() -> void:
 		draw_string(font, Vector2(PADDING * 2.0 + _keys_width, baseline), row.what, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				FONT_SIZE, TEXT_COLOR)
 		y += ROW
+
+
+## The checklist, from [param y] down: a box each, ticked when done.
+func _draw_steps(font: Font, y: float) -> void:
+	draw_string(font, Vector2(PADDING, y + TITLE_SIZE * 0.85), STEPS_TITLE, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			TITLE_SIZE, TITLE_COLOR)
+	y += TITLE_SIZE + 8.0
+	for step: Dictionary in _content.steps:
+		var box := Rect2(PADDING, y + 4.0, BOX, BOX)
+		draw_rect(box, KEY_EDGE, false, 1.0)
+		if step.done:
+			draw_polyline(PackedVector2Array([box.position + Vector2(3, 7), box.position + Vector2(6, 11),
+					box.position + Vector2(12, 2)]), TITLE_COLOR, 2.0, true)
+		draw_string(font, Vector2(PADDING * 2.0 + BOX, y + FONT_SIZE), step.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				FONT_SIZE, Color(TEXT_COLOR, 0.55) if step.done else TEXT_COLOR)
+		y += LINE

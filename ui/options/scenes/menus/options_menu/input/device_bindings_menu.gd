@@ -122,6 +122,11 @@ func _table_menu(columns: Array[int]) -> Control:
 	var menu: Control = (load(keyboard_scene_path) as PackedScene).instantiate()
 	var table: InputActionsDeviceTable = menu.get_node("%InputActionsDeviceTable")
 	table.action_group_input_devices = columns.duplicate()
+	# A reset goes back to project.godot's, which has no gamepad's own set. Deferred: after it.
+	(menu.get_node("%ResetConfirmation") as ConfirmationDialog).confirmed.connect(func() -> void:
+			ControllerDefaults.apply_now()
+			table.reset()
+			_diagram.refresh(), CONNECT_DEFERRED)
 	return menu
 
 

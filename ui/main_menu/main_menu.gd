@@ -71,6 +71,8 @@ func _ready():
 			.set_pressed_no_signal(HelpProgress.wanted())
 	_fill_game_types()
 	_add_load_page()
+	add_child(ControllerDefaults.new())
+	add_to_group(RadialMenu.MENU_GROUP)
 	$"HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/Set Keybindings".pressed.connect(
 			_on_set_keybindings_pressed)
 

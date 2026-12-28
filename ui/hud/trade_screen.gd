@@ -23,7 +23,11 @@ const INTERVAL := 0.2
 signal trade_requested(market: Market, good_id: StringName, count: int, selling: bool, quoted: int,
 		for_faction: bool, craft_id: int)
 
+## The server did what was asked last.
+signal traded(selling: bool)
+
 var _galaxy: Galaxy
+var _selling := false  # What was asked last.
 var _since := INTERVAL
 var _market: WeakRef
 var _rows := {}  # Good ID -> its row's controls.
@@ -243,9 +247,12 @@ func _ask(good_id: StringName, selling: bool) -> void:
 		return
 	var row: Dictionary = _rows[good_id]
 	_answer.text = ""
+	_selling = selling
 	trade_requested.emit(market, good_id, int(row.amount.value), selling,
 			row.sell_total if selling else row.buy_total, _for_faction(), _craft_id())
 
 
 func _on_answered(why: String) -> void:
 	_answer.text = "Refused: %s" % why if why else "Done"
+	if why == "":
+		traded.emit(_selling)

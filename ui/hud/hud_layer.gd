@@ -33,6 +33,9 @@ var targets := TargetSelector.new()
 ## Help for new players, bottom right.
 var help := HelpPanel.new()
 
+## Controllers: comms and the ship's switches, while its button is held.
+var radial := RadialMenu.new()
+
 ## The targeting HUD on screen, or null.
 var targeting: Control
 var _targeting_scene: PackedScene  # What it was made from.
@@ -61,6 +64,10 @@ func _init() -> void:
 	var comms := CommsMenu.new()  # C: talk to the target (request docking).
 	comms.selector = targets
 	add_child(comms)
+	radial.selector = targets
+	radial.comms = comms
+	radial.picked.connect(help.note_picked)
+	add_child(radial)
 	add_child(DockStatusLabel.new())  # Cleared, waiting, denied.
 	add_child(CommsReplyLabel.new())  # Other comms answers: a jump gate's refusal.
 	add_child(BalanceLabel.new())  # The player's own money, always.
@@ -68,7 +75,9 @@ func _init() -> void:
 	add_child(DamageNotice.new())  # And what was just hit or lost.
 	add_child(help)  # New players: the controls useful now (#99).
 	add_child(SupplyLabel.new())  # Aboard something short of food or water.
-	add_child(TradeScreen.new())  # Docked at a station with a market.
+	var trade := TradeScreen.new()  # Docked at a station with a market.
+	trade.traded.connect(help.steps.traded)
+	add_child(trade)
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.
 	add_child(CockpitFlash.new())  # White going into hyperspace, over everything here.
 	add_child(EndScreen.new())  # The game is over (PvE): over everything.

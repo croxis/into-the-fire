@@ -8,6 +8,8 @@ enum Moment { NONE, ABOARD, READY_ROOM, FLYING, HOSTILE, DOCKING, GATE, HYPERSPA
 const MAX_ROWS := 5
 
 ## Each control: what it does, and the actions a keyboard and a pad do it with.
+## `radial` is where the radial menu has it, on a pad with a button for that: the direction
+## and what it is called there (RadialMenu.picked).
 ## A pad's thrust actions are named the wrong way round: throttle_backward is the one
 ## that pushes the ship forward (PlayerInput reads them as an axis, and forward is -1).
 const CONTROLS := {
@@ -15,12 +17,16 @@ const CONTROLS := {
 			"pad": [&"up_rotation", &"left_rotation", &"down_rotation", &"right_rotation"]},
 	&"forward": {"what": "Thrust forward", "keys": [&"forward_full_thrust"], "pad": [&"throttle_backward"]},
 	&"back": {"what": "Thrust back", "keys": [&"backward_full_thrust"], "pad": [&"throttle_forward"]},
-	&"autobreak": {"what": "Autobreak: stop for me", "keys": [&"autobreak_toggle"]},
+	&"autobreak": {"what": "Autobreak: stop for me", "keys": [&"autobreak_toggle"],
+			"radial": ["down: autobreak", "autobreak"]},
 	&"target": {"what": "Target the next ship", "keys": [&"target_next"]},
 	&"fire": {"what": "Fire", "keys": [&"fire_primary"]},
-	&"subsystem": {"what": "Aim at a part of it", "keys": [&"target_subsystem"]},
-	&"dock": {"what": "Comms: request docking", "keys": [&"comms"]},
-	&"jump": {"what": "Comms: request jump", "keys": [&"comms"]},
+	&"subsystem": {"what": "Aim at a part of it", "keys": [&"target_subsystem"],
+			"radial": ["down right: aim at a part", "aim"]},
+	&"dock": {"what": "Comms: request docking", "keys": [&"comms"],
+			"radial": ["up: request docking", "request_docking"]},
+	&"jump": {"what": "Comms: request jump", "keys": [&"comms"],
+			"radial": ["up: request jump", "request_jump"]},
 }
 
 ## Each moment: its title, words (known as the hint `text`) and controls.
@@ -72,9 +78,10 @@ static func actions_of(control: StringName, device: int) -> Array:
 	return entry.keys if device == InputHints.KEYBOARD else entry.get("pad", entry.keys)
 
 
-## What to show at [param moment]: {title, words, rows: [{control, keys, what}]}, without
+## What to show at [param moment]: {title, words, rows: [{control, keys, what, actions}]}, without
 ## what [param progress] says the player knows; {} for nothing. A control the pad has no
-## button for shows its key.
+## button for is in the radial menu, else shows its key. `actions` are what a press of
+## those keys is (none for the radial menu: opening it is not yet using it).
 static func content(moment: Moment, progress: HelpProgress, device: int, layout: StringName) -> Dictionary:
 	var topic: Dictionary = TOPICS.get(moment, {})
 	if topic.is_empty():
@@ -84,9 +91,18 @@ static func content(moment: Moment, progress: HelpProgress, device: int, layout:
 	for control: StringName in topic.controls:
 		if progress.knows(control) or rows.size() == MAX_ROWS:
 			continue
-		var keys := InputHints.texts(actions_of(control, device), device, layout)
+		var entry: Dictionary = CONTROLS[control]
+		var what: String = entry.what
+		var actions := actions_of(control, device)
+		var keys := InputHints.texts(actions, device, layout)
+		if keys.is_empty() and entry.has("radial"):
+			actions = []
+			keys = InputHints.texts([&"radial_menu"], device, layout)
+			what = "Hold, point %s" % entry.radial[0]
 		if keys.is_empty():
-			keys = InputHints.texts(actions_of(control, InputHints.KEYBOARD), InputHints.KEYBOARD)
+			actions = actions_of(control, InputHints.KEYBOARD)
+			keys = InputHints.texts(actions, InputHints.KEYBOARD)
+			what = entry.what
 		if not keys.is_empty():
-			rows.append({"control": control, "keys": keys, "what": CONTROLS[control].what})
+			rows.append({"control": control, "keys": keys, "what": what, "actions": actions})
 	return {} if words.is_empty() and rows.is_empty() else {"title": topic.title, "words": words, "rows": rows}
