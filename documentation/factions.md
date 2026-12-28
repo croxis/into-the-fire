@@ -77,7 +77,9 @@ Only the server creates or changes factions. Clients get a copy:
 2. The client refuses a snapshot of another version; otherwise it replaces its registry with
    `FactionRegistry.from_data()` and the replicator emits `snapshot_received`.
 3. The faction picker (`JoinFlow`, client-only, `ui/join_game/`) is shown only once the copy has arrived
-   (`Galaxy.replicator.world_ready()`).
+   (`Galaxy.replicator.world_ready()`). It has two tabs (owner, 2026-12-27, #89). Simple: the scenario's
+   starts for new players (`Faction.track`, in that order), each with its description, and its first place picked
+   already; not where they start under cover, nor at other sides' stations (`starts_at`). Advanced: every faction and place. No tracks (all but the Sandbox): Advanced alone, without tabs.
 4. Nothing is sent after that, yet: the copy's `member_ids` go stale as players spawn, but no client
    reads them. A change clients must see would go out as a `WorldReplicator` event.
 
@@ -181,7 +183,12 @@ A pilot whose ship is destroyed comes back at once (`SpawnService.on_ship_destro
 it): aboard their air group's carrier in that system, else the nearest carrier or station there on their side. NPCs
 stop at that. A player whom nothing there takes in comes back aboard their side's carrier in any system (owner,
 2026-12-22): their air group's, else the one their ship was based at, else the first with room. With none anywhere
-they are dead, and after 3 seconds get the join picker again (`SpawnService.died`).
+they are dead, and after 3 seconds get the join picker again (`SpawnService.died`). A faction's `start_ids`
+(`ScenarioFaction.starts_at`: Expeditions players at Babylon 5 and Proxima) count as their side's here, for players only.
+
+Nobody is left at the picker without a reason (#89): full ships aren't offered; with none of their own side's left,
+`SpawnService.start_info` says why and when the next one comes (`ShipArrivals.next_for`); and a refused
+start (the place was lost since) brings the picker back (`SpawnService.spawn_refused`).
 
 ## Passing for another faction
 

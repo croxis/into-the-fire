@@ -7,8 +7,11 @@ extends Node
 ## RPC needs the same node path on both.
 
 ## The spawn points request_spawn_points asked for, {system name: [ship name, ...]},
-## and the wings players may pick there (spawn_wings; empty where they don't pick).
-signal spawn_points_received(faction_name: String, points: Dictionary, wings: Dictionary)
+## the wings players may pick there (spawn_wings; empty where they don't pick), and
+## what they are told about it (start_info).
+signal spawn_points_received(faction_name: String, points: Dictionary, wings: Dictionary, info: Dictionary)
+## The server refused the start this machine's player asked for: they pick again.
+signal spawn_refused()
 ## The server put this machine's player back in their character (they never left
 ## the world), so they pick no spawn point.
 signal resumed()
@@ -123,14 +126,10 @@ static func characters_under(systems: Node) -> Array[Character]:
 
 
 ## Server: where [param faction]'s players can spawn, as names a client can be
-## sent: {system name: [ship name, ...]} (System.spawn_points_for), their own
-## side's first, then those where they start under cover (UndercoverStart).
+## sent: {system name: [ship name, ...]}, none that is full: their own side's first
+## (own_starts), then those where they start under cover (UndercoverStart).
 func spawn_points(faction: Faction) -> Dictionary:
-	var points := {}
-	for system in _galaxy.zones.systems():
-		var here: Array = system.spawn_points_for(faction)
-		if not here.is_empty():
-			points[String(system.name)] = here
+	var points := own_starts(faction)
 	var craft := UndercoverStart.craft_for(_galaxy, faction)
 	if craft:
 		for system in _galaxy.zones.systems():
@@ -140,9 +139,67 @@ func spawn_points(faction: Faction) -> Dictionary:
 	return points
 
 
+## Server: where [param faction]'s players start as themselves (System.spawn_points_for),
+## as spawn_points; those that are full instead with [param full]. A trading company's
+## base comes first (Faction.base_id), else they are in Zones order.
+func own_starts(faction: Faction, full := false) -> Dictionary:
+	var points := {}
+	for system in _galaxy.zones.systems():
+		var ships: Node = system.get_node("ships")
+		var here: Array = system.spawn_points_for(faction).filter(func(ship_name: String) -> bool:
+				return (ships.get_node(ship_name) as Ship).has_crew_room() != full)
+		if here.is_empty():
+			continue
+		var base := here.filter(func(ship_name: String) -> bool:
+				return faction.is_company() and (ships.get_node(ship_name) as Ship).ship_id == faction.base_id)
+		if base.is_empty():
+			points[String(system.name)] = here
+		else:
+			here.erase(base[0])
+			var rest := points
+			points = {String(system.name): base + here}
+			points.merge(rest)
+	return points
+
+
+## Server: what players picking a start in [param faction] are told of [param points]
+## (spawn_points): {"note": why none of their own side's is there, and when one will be, or "",
+## "advanced": {system name: [ship name, ...]}, those only the join screen's Advanced tab lists
+## (owner, 2026-12-27): where they start under cover, and other sides' stations (Faction.start_ids)}.
+func start_info(faction: Faction, points: Dictionary) -> Dictionary:
+	var own := own_starts(faction)
+	var advanced := {}
+	for system_name: String in points:
+		var ships: Node = _galaxy.zones.get_system(system_name).get_node("ships")
+		var here: Array = points[system_name].filter(func(ship_name: String) -> bool:
+				return ship_name not in own.get(system_name, []) \
+						or (ships.get_node(ship_name) as Ship).ship_id in faction.start_ids)
+		if not here.is_empty():
+			advanced[system_name] = here
+	return {"note": _why_no_start(faction, not points.is_empty()) if own.is_empty() else "", "advanced": advanced}
+
+
+func _why_no_start(faction: Faction, may_hide: bool) -> String:
+	var full := []
+	for here: Array in own_starts(faction, true).values():
+		full.append_array(here)
+	var text := "The %s have no ship or station to start from now." % faction.resource_name
+	if not full.is_empty():
+		text = "There is no room now aboard %s." % ", ".join(full)
+	var coming := _galaxy.arrivals.next_for(faction) if _galaxy.arrivals else {}
+	if not coming.is_empty():
+		text += " The next %s comes in about %d min." % [coming.name, maxi(1, ceili(coming.seconds / 60.0))]
+	if may_hide:
+		text += " %s can start under cover at another side's station." % ("Until then you" if coming else "You")
+	elif full.is_empty() and coming.is_empty():
+		text += " Pick another faction."
+	else:
+		text += " Try again %s, or pick another faction." % ("then" if coming else "in a while")
+	return text
+
+
 ## Server: [system name, ship name] of one of the places [param faction]'s players can start,
-## at random, or []: one with room aboard and, for a military, a fighter to spare
-## (AssignedFighter), if any is.
+## at random, or []: for a military, one with a fighter to spare (AssignedFighter) if any has.
 func random_spawn_point(faction: Faction) -> Array:
 	var points := spawn_points(faction)
 	var open := []
@@ -150,8 +207,6 @@ func random_spawn_point(faction: Faction) -> Array:
 	for system_name: String in points:
 		for ship_name: String in points[system_name]:
 			var ship: Ship = _galaxy.zones.get_system(system_name).get_node("ships").get_node(ship_name)
-			if not ship.has_crew_room():
-				continue
 			open.append([system_name, ship_name])
 			if faction.military and AssignedFighter.has_spare(ship, faction):
 				best.append([system_name, ship_name])
@@ -204,7 +259,7 @@ func request_spawn_points(faction_name: String) -> void:
 		return
 	if multiplayer.is_server():
 		var points := spawn_points(faction)
-		spawn_points_received.emit(faction_name, points, spawn_wings(points))
+		spawn_points_received.emit(faction_name, points, spawn_wings(points), start_info(faction, points))
 	else:
 		_request_spawn_points.rpc_id(1, faction.faction_id)
 
@@ -246,9 +301,20 @@ func _request_spawn(faction_id: int, system_name: String, spawner_name: String, 
 		refusal = check_wing(_galaxy.state.air_groups, spawn_ship.ship_id, wing)
 	if refusal:
 		Log.log(["Spawn refused for ", player.name, ": ", refusal], Log.MessageType.WARNING)
+		if not zones.player_character(player.player_id):
+			_spawn_refused.rpc_id(remote_id)  # Their picker closed as they asked.
 		return
 	_enter_system.rpc_id(remote_id, at[0])
-	enter_world(spawn_ship, player.name, faction, remote_id, player.player_id, wing)
+	if enter_world(spawn_ship, player.name, faction, remote_id, player.player_id, wing) == null:
+		Log.log(["No room for ", player.name, " aboard ", spawn_ship.name], Log.MessageType.WARNING)
+		_spawn_refused.rpc_id(remote_id)
+
+
+## Sent by the server to a player whose start it refused: the place may have been lost or
+## filled up since it was offered. Why is in the server's log and the next start_info.
+@rpc("authority", "call_local", "reliable")
+func _spawn_refused() -> void:
+	spawn_refused.emit()
 
 
 ## Server: player [param player_id] (playing from [param peer]) enters the world
@@ -280,7 +346,10 @@ func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: 
 		ShipLaunch.tell(spawn_ship, player_pilot, "You pass for %s here. Your fighter is in the hangar"
 				% spawn_ship.faction.resource_name)
 	else:
-		join_air_group(spawn_ship, player_pilot, wing)
+		# A trading company's players, as its NPCs, are in no wing of the station's unless they
+		# pick one: it would order them to fly its patrols, and claim their ship.
+		if wing or not faction.is_company():
+			join_air_group(spawn_ship, player_pilot, wing)
 		AssignedFighter.ensure(spawn_ship, player_pilot)
 	_galaxy.saver.note(player_pilot, &"spawn", spawn_ship)
 	return player_pilot
@@ -328,15 +397,18 @@ func _request_spawn_points(faction_id: int) -> void:
 	var faction := _galaxy.factions.get_by_id(faction_id)
 	if faction == null or not faction.accept_players:
 		return
+	var player: Player = _galaxy.get_node("Players").find_player_by_netid(multiplayer.get_remote_sender_id())
+	if player == null or _galaxy.zones.player_character(player.player_id):
+		return  # Only for the picker: start_info would tell an enemy when a carrier comes.
 	var points := spawn_points(faction)
 	_receive_spawn_points.rpc_id(multiplayer.get_remote_sender_id(), faction.resource_name,
-			points, spawn_wings(points))
+			points, spawn_wings(points), start_info(faction, points))
 
 
 ## Client: the server's answer to _request_spawn_points.
 @rpc("authority", "call_remote", "reliable")
-func _receive_spawn_points(faction_name: String, points: Dictionary, wings: Dictionary) -> void:
-	spawn_points_received.emit(faction_name, points, wings)
+func _receive_spawn_points(faction_name: String, points: Dictionary, wings: Dictionary, info: Dictionary) -> void:
+	spawn_points_received.emit(faction_name, points, wings, info)
 
 
 ## Sent by the server to the player who is (again) in [param system_name].

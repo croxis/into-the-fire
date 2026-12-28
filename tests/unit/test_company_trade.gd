@@ -267,8 +267,8 @@ func test_both_open_scenarios_have_it_at_io() -> void:
 		assert_eq(world.state.economy.treasury(ipx).balance, 50_000)
 		assert_eq(CompanyTrade._free_ships(world, ipx, io).size(), 2)
 		assert_eq(CompanyTrade._pilots(ipx, io).size(), 2)
-		assert_eq(world.spawns.spawn_points(ipx), {"Sol": ["Io Trade Station"]} if io.get_current_system().name == "Sol" \
-				else {String(io.get_current_system().name): ["Io Trade Station"]})
+		var first: Array = world.spawns.spawn_points(ipx).values()[0]
+		assert_eq(first, ["Io Trade Station"], "%s: its players' first start (others: test_three_starts.gd)" % id)
 		CompanyTrade.run_zone(world, io.get_current_system())
 		var runs := world.state.objectives.all().filter(func(o: Objective) -> bool: return CargoRun.is_companys(o))
 		assert_gt(runs.size(), 1, "%s: both have something to trade from the start" % id)

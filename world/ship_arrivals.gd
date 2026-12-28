@@ -109,6 +109,20 @@ func count(rule: ScenarioArrival) -> int:
 	return n
 
 
+## The next ship to come that [param faction]'s players could start aboard: {"name": what comes,
+## "seconds": game time until then}, or {}: none is due.
+func next_for(faction: Faction) -> Dictionary:
+	var next := {}
+	for rule in rules:
+		if rule.ship.faction != faction.resource_name or not rule.ship.player_starts \
+				or (rule.limit > 0 and count(rule) >= rule.limit):
+			continue
+		var seconds := maxf(0.0, (_galaxy.state.arrivals[rule.name].next_tick - NetworkTime.tick) * NetworkTime.ticktime)
+		if next.is_empty() or seconds < next.seconds:
+			next = {"name": rule.name, "seconds": seconds}
+	return next
+
+
 ## A random place for [param rule]'s next ship, or Vector3.INF when there is
 ## none: its beam_distance off a beam and no nearer any other, where its
 ## helmsman will hold it (KeepOffBeacons: far enough from the beacons that its

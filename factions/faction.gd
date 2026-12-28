@@ -11,6 +11,9 @@ class_name Faction
 ## AccessRules). This faction's own: not passed on to those below it. Sent to clients; not
 ## saved, as the description.
 @export var military := false
+## Its place among the few starts a new player is shown first on the join screen, from 1;
+## 0: not one of them. Sent to clients; not saved, as the description.
+@export var track := 0
 ## The rank its players join at, by name in its ladder; empty: the lowest. Server only, not saved.
 var starting_rank := ""
 @export var accept_children := false
@@ -79,6 +82,9 @@ var market_memory := {}
 ## (CompanyTrade). 0: no company. Not saved: the scenario's, on every boot, as the doctrine is.
 var base_id := 0
 var fleet_size := 0
+## Server only: other sides' stations (ship_id) its players may start and come back at besides
+## their own side's (ScenarioFaction.starts_at, #89). Its NPCs don't. Not saved, as base_id.
+var start_ids: Array[int] = []
 
 var owned_ships: Array[SpaceObject] = []:
 	get:

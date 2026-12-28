@@ -95,4 +95,5 @@ func test_a_host_gets_the_wings_with_its_spawn_points() -> void:
 	watch_signals(galaxy.spawns)
 	galaxy.spawns.request_spawn_points("Babylon 5")
 	assert_signal_emitted_with_parameters(galaxy.spawns, "spawn_points_received",
-			["Babylon 5", {"ran": ["Babylon 5"]}, {"ran": {"Babylon 5": {"Alpha Wing": 2, "Beta Wing": 1}}}])
+			["Babylon 5", {"ran": ["Babylon 5"]}, {"ran": {"Babylon 5": {"Alpha Wing": 2, "Beta Wing": 1}}},
+			{"note": "", "advanced": {}}])

@@ -40,7 +40,8 @@ func test_a_resumed_player_gets_no_menu() -> void:
 func test_a_host_gets_its_spawn_points_without_the_network() -> void:
 	watch_signals(galaxy.spawns)
 	galaxy.spawns.request_spawn_points("Earth Alliance")
-	assert_signal_emitted_with_parameters(galaxy.spawns, "spawn_points_received", ["Earth Alliance", {}, {}])
+	assert_signal_emitted_with_parameters(galaxy.spawns, "spawn_points_received", ["Earth Alliance", {}, {},
+			{"note": "The Earth Alliance have no ship or station to start from now. Pick another faction.", "advanced": {}}])
 
 
 func test_unknown_factions_get_no_spawn_points() -> void:

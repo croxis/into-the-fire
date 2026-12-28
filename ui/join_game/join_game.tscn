@@ -8,27 +8,76 @@ offset_right = 40.0
 offset_bottom = 40.0
 script = ExtResource("1_om4o2")
 
-[node name="Label" type="Label" parent="."]
+[node name="Tabs" type="TabContainer" parent="."]
+layout_mode = 2
+theme = ExtResource("1_qwwcd")
+theme_override_font_sizes/font_size = 32
+tab_alignment = 1
+current_tab = 0
+
+[node name="Simple" type="VBoxContainer" parent="Tabs"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Tabs/Simple"]
+layout_mode = 2
+theme = ExtResource("1_qwwcd")
+theme_override_font_sizes/font_size = 48
+text = "How do you want to start?"
+horizontal_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Tabs/Simple"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="Tracks" type="VBoxContainer" parent="Tabs/Simple/HBoxContainer"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="StartVBoxContainer" type="VBoxContainer" parent="Tabs/Simple/HBoxContainer"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Tabs/Simple/HBoxContainer/StartVBoxContainer"]
+layout_mode = 2
+theme = ExtResource("1_qwwcd")
+theme_override_font_sizes/font_size = 32
+text = "Where"
+
+[node name="StartTree" type="Tree" parent="Tabs/Simple/HBoxContainer/StartVBoxContainer"]
+custom_minimum_size = Vector2(420, 300)
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+hide_root = true
+scroll_horizontal_enabled = false
+
+[node name="Advanced" type="VBoxContainer" parent="Tabs"]
+visible = false
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Tabs/Advanced"]
 layout_mode = 2
 theme = ExtResource("1_qwwcd")
 theme_override_font_sizes/font_size = 72
 text = "Pick Your"
 horizontal_alignment = 1
 
-[node name="HBoxContainer" type="HBoxContainer" parent="."]
+[node name="HBoxContainer" type="HBoxContainer" parent="Tabs/Advanced"]
 layout_mode = 2
 
-[node name="FactionVBoxContainer" type="VBoxContainer" parent="HBoxContainer"]
+[node name="FactionVBoxContainer" type="VBoxContainer" parent="Tabs/Advanced/HBoxContainer"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="HBoxContainer/FactionVBoxContainer"]
+[node name="Label" type="Label" parent="Tabs/Advanced/HBoxContainer/FactionVBoxContainer"]
 layout_mode = 2
 theme = ExtResource("1_qwwcd")
 theme_override_font_sizes/font_size = 72
 text = "Faction"
 horizontal_alignment = 1
 
-[node name="FactionTree" type="Tree" parent="HBoxContainer/FactionVBoxContainer"]
+[node name="FactionTree" type="Tree" parent="Tabs/Advanced/HBoxContainer/FactionVBoxContainer"]
 clip_contents = false
 custom_minimum_size = Vector2(300, 300)
 layout_mode = 2
@@ -39,17 +88,17 @@ allow_rmb_select = true
 hide_root = true
 scroll_horizontal_enabled = false
 
-[node name="SpawnVBoxContainer" type="VBoxContainer" parent="HBoxContainer"]
+[node name="SpawnVBoxContainer" type="VBoxContainer" parent="Tabs/Advanced/HBoxContainer"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="HBoxContainer/SpawnVBoxContainer"]
+[node name="Label" type="Label" parent="Tabs/Advanced/HBoxContainer/SpawnVBoxContainer"]
 layout_mode = 2
 theme = ExtResource("1_qwwcd")
 theme_override_font_sizes/font_size = 72
 text = "SPAWN LOCATION"
 horizontal_alignment = 1
 
-[node name="SpawnTree" type="Tree" parent="HBoxContainer/SpawnVBoxContainer"]
+[node name="SpawnTree" type="Tree" parent="Tabs/Advanced/HBoxContainer/SpawnVBoxContainer"]
 clip_contents = false
 custom_minimum_size = Vector2(0, 300)
 layout_mode = 2
@@ -60,11 +109,18 @@ allow_rmb_select = true
 hide_root = true
 scroll_horizontal_enabled = false
 
-[node name="FactionDescription" type="Label" parent="."]
+[node name="FactionDescription" type="Label" parent="Tabs/Advanced"]
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 theme = ExtResource("1_qwwcd")
 theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Note" type="Label" parent="."]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -75,6 +131,8 @@ theme_override_font_sizes/font_size = 72
 disabled = true
 text = "Join Game"
 
-[connection signal="item_selected" from="HBoxContainer/FactionVBoxContainer/FactionTree" to="." method="_on_faction_tree_item_selected"]
-[connection signal="item_selected" from="HBoxContainer/SpawnVBoxContainer/SpawnTree" to="." method="_on_spawn_tree_item_selected"]
+[connection signal="item_selected" from="Tabs/Advanced/HBoxContainer/FactionVBoxContainer/FactionTree" to="." method="_on_faction_tree_item_selected"]
+[connection signal="item_selected" from="Tabs/Advanced/HBoxContainer/SpawnVBoxContainer/SpawnTree" to="." method="_on_spawn_tree_item_selected"]
 [connection signal="pressed" from="JoinFactionButton" to="." method="_on_join_faction_button_pressed"]
+[connection signal="item_selected" from="Tabs/Simple/HBoxContainer/StartVBoxContainer/StartTree" to="." method="_on_spawn_tree_item_selected"]
+[connection signal="tab_changed" from="Tabs" to="." method="_on_tab_changed"]

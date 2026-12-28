@@ -29,6 +29,7 @@ func _ready() -> void:
 	galaxy.replicator.snapshot_received.connect(_try_show)
 	galaxy.spawns.resumed.connect(_on_resumed)
 	galaxy.spawns.died.connect(_on_ready_to_spawn)
+	galaxy.spawns.spawn_refused.connect(menu.refused)
 	galaxy.spawns.spawn_points_received.connect(menu.show_spawn)
 	galaxy.world_left.connect(_on_resumed)  # Left the world: nothing to pick.
 
@@ -50,8 +51,8 @@ func _try_show() -> void:
 
 func _on_request_spawn(faction_name: String, system_name: String, spawner_name: String,
 		wing: String) -> void:
+	menu.visible = false  # First: a host is answered at once, and a refusal shows it again.
 	galaxy.spawns.request_spawn(faction_name, system_name, spawner_name, wing)
-	menu.visible = false
 
 
 func _on_resumed() -> void:

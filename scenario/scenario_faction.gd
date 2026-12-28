@@ -14,6 +14,12 @@ extends Resource
 @export var military := false
 ## The rank players join at, by name in its ladder; empty: the lowest.
 @export var starting_rank := ""
+## Its place among the starts a new player is shown first on the join screen, from 1 (Faction.track);
+## 0: with the other factions. A scenario where none has one shows them all alike.
+@export var track := 0
+## Other sides' stations (their ship_name) its players may start at too, and come back to when
+## they lose their ship nearby (Faction.start_ids). Not its NPCs, and nothing else of its moves there.
+@export var starts_at := PackedStringArray()
 @export var accept_children := false
 ## AI settings for the faction. Copied into the world, so play never changes
 ## the scenario resource.

@@ -54,9 +54,10 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
 			if theirs:
-				f.description = theirs.description  # Not saved either, nor the next two.
+				f.description = theirs.description  # Not saved either, nor the next three.
 				f.military = theirs.military
 				f.starting_rank = theirs.starting_rank
+				f.track = theirs.track
 	else:
 		_galaxy.factions = scenario_factions
 	# A new world's objects take IDs from 1; a continued one's keep theirs.
@@ -140,6 +141,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 				saved_hangars[r.object_id] = true
 	_stock_hangars(placed, saved_hangars)
 	_set_up_companies(placed, saved_hangars)
+	_set_up_starts(placed)
 	if from_save:
 		_saved.objects.note_built(placed, put)
 		_saved.objects.records.clear()  # Built: the nodes hold them now.
@@ -205,6 +207,21 @@ func _set_up_companies(placed: Array[SpaceObject], saved_hangars: Dictionary) ->
 					_put_in_hangars(object, entry.fleet, func(record: ObjectRecord) -> void:
 							record.faction_id = company.faction_id
 							record.ownership = ShipOwnership.for_faction(company.faction_id, object.ship_id))
+
+
+## Notes the other sides' stations where factions' players may start (ScenarioFaction.starts_at),
+## on every boot. One a saved world lacks isn't offered.
+func _set_up_starts(placed: Array[SpaceObject]) -> void:
+	for entry in _scenario.factions:
+		var faction := _galaxy.factions.find_by_name(entry.name)
+		if faction == null:
+			continue  # Not in this save.
+		for i in _scenario.ships.size():
+			if _scenario.ships[i].ship_name not in entry.starts_at:
+				continue
+			for object in placed:
+				if object.ship_id == i + 1 and _has_scene_of(object, _scenario.ships[i]):
+					faction.start_ids.append(object.ship_id)
 
 
 ## Stocks the hangars of the scenario's ships, unless [param saved_hangars]

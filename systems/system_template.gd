@@ -255,14 +255,15 @@ func add_object(object: SpaceObject) -> void:
 	object.owner = $ships
 
 
-## Server: names of the ships here with launch bays on [param faction]'s side,
-## where its players can spawn (Galaxy._spawn_points; a client is told of no
-## others, netcode N5b2). TODO: inventory, hyperspace, generated deep-space
+## Server: names of the ships here with launch bays on [param faction]'s side, or
+## that it may start at besides (Faction.start_ids), where its players can spawn,
+## full or not (SpawnService.spawn_points; a client is told of no others, netcode N5b2). TODO: inventory, hyperspace, generated deep-space
 ## systems.
 func spawn_points_for(faction: Faction) -> Array:
 	var names := []
 	for ship in get_ships():
-		if ship.has_spawn_points and _on_side(ship, faction):
+		if ship.has_spawn_points and not ship.is_queued_for_deletion() \
+				and (_on_side(ship, faction) or ship.ship_id in faction.start_ids):
 			names.append(String(ship.name))
 	return names
 
@@ -270,32 +271,34 @@ func spawn_points_for(faction: Faction) -> Array:
 ## Server: where the crew of a destroyed ship respawn: a pilot's own air
 ## group's carrier when it is here and not hostile (a Jovian station's
 ## Earthforce pilots, owner 2026-12-22), else the nearest capital ship or station
-## here on [param pilot]'s side to [param destroyed], not counting it, or null.
+## here on [param pilot]'s side (a player's: or that they may start at) to [param destroyed], not counting it, or null.
 ## [param destroyed] is still listed here: it is only queued for freeing.
 func nearest_carrier_for(pilot: Character, destroyed: Ship) -> Ship:
 	if pilot.wing_carrier_id != 0:
 		for target in get_ships():
 			if target.ship_id == pilot.wing_carrier_id and takes_back(target, pilot, destroyed):
 				return target
-	return nearest_carrier_on_side(pilot.faction, destroyed)
+	return nearest_carrier_on_side(pilot.faction, destroyed, pilot.is_player())
 
 
 ## Server: whether [param target], here, may take in [param pilot], who lost
 ## [param destroyed]: a carrier or station they can fly again from, of their
-## side, or their own air group's if it isn't hostile.
+## side, their own air group's if it isn't hostile, or for a player one they may start at.
 static func takes_back(target: Ship, pilot: Character, destroyed: Ship) -> bool:
 	if target == destroyed or target.is_queued_for_deletion() or pilot.faction == null \
 			or not target.has_launch_bays():
 		return false
 	if pilot.wing_carrier_id != 0 and target.ship_id == pilot.wing_carrier_id:
 		return not Hostility.hostile(pilot.faction, target.faction)
-	return (target.is_capital or target.is_station) and _on_side(target, pilot.faction)
+	return (target.is_capital or target.is_station) and (_on_side(target, pilot.faction)
+			or (pilot.is_player() and target.ship_id in pilot.faction.start_ids))
 
 
 ## Server: the nearest capital ship or station here on [param faction]'s side
 ## to [param destroyed], not counting it, or null (nearest_carrier_for). Also
-## where a destroyed carrier's wings go (SpawnService.on_ship_destroyed).
-func nearest_carrier_on_side(faction: Faction, destroyed: Ship) -> Ship:
+## where a destroyed carrier's wings go (SpawnService.on_ship_destroyed). For a player
+## ([param for_player]), those their faction's players may start at count too.
+func nearest_carrier_on_side(faction: Faction, destroyed: Ship, for_player := false) -> Ship:
 	if faction == null:
 		return null
 	var best: Ship = null
@@ -305,7 +308,7 @@ func nearest_carrier_on_side(faction: Faction, destroyed: Ship) -> Ship:
 			continue
 		if not target.has_launch_bays():
 			continue  # A freighter: nobody could fly again from there.
-		if not _on_side(target, faction):
+		if not (_on_side(target, faction) or (for_player and target.ship_id in faction.start_ids)):
 			continue
 		var d := target.global_position.distance_to(destroyed.global_position)
 		if d < best_distance:

@@ -53,7 +53,7 @@ func test_the_join_screen_shows_the_picked_factions_description() -> void:
 	var menu: Control = preload("res://ui/join_game/join_game.tscn").instantiate()
 	add_child_autofree(menu)
 	menu.build_faction_menu(registry)
-	var label := menu.get_node("FactionDescription") as Label
+	var label := menu.description_label as Label
 	var first: TreeItem = menu.faction_tree.get_root().get_first_child()
 	first.select(0)
 	menu._on_faction_tree_item_selected()

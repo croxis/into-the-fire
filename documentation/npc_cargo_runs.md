@@ -99,7 +99,7 @@ Its pilots fly the same CARGO_RUN orders, with `company_id` in the parameters. W
   next starts there. What nobody would buy is sold at its base for what it fetches, or first thing on the next run.
 - **No room left for players** (owner: whatever pays best), so on Io, Proxima and Babylon 5 it competes with them.
 - **A lost shuttle** is bought again at Io from its treasury, and a new pilot hired for it. Never more than two shuttles for 0.3.0 (owner).
-- **Its players** start at Io, may take its shuttles (nobody else may), and trade with their own money. The NPCs go on with what is left.
+- **Its players** start at Io, or in the Sandbox at Babylon 5 or Proxima (`starts_at`, #89; its NPCs and base stay at Io), in no wing of the station (so no patrols of its), may take its shuttles (nobody else may), and trade with their own money. The NPCs go on with what is left.
 - Io doesn't send its pilots on patrols, count its runs as its own, sell its shuttles or send fighters with them.
 - Worlds saved before it don't have it.
 - **Measured** (Sandbox, two hours, 2026-12-25, against the version without it): 31 gate crossings by cargo shuttles instead of 26, and

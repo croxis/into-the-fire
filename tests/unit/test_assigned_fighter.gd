@@ -307,6 +307,7 @@ func test_the_join_screen_offers_a_military_random_first() -> void:
 	var menu: Control = preload("res://ui/join_game/join_game.tscn").instantiate()
 	add_child_autofree(menu)
 	menu.build_faction_menu(galaxy.factions)
+	menu.tabs.current_tab = menu.Tab.ADVANCED
 	for title: String in ["Earthforce", "Earth Alliance"]:
 		var item: TreeItem = menu.faction_tree.get_root()
 		while item.get_text(0) != title:
@@ -323,6 +324,7 @@ func test_random_is_sent_as_the_servers_pick() -> void:
 	var menu: Control = preload("res://ui/join_game/join_game.tscn").instantiate()
 	add_child_autofree(menu)
 	menu.build_faction_menu(galaxy.factions)
+	menu.tabs.current_tab = menu.Tab.ADVANCED
 	var item: TreeItem = menu.faction_tree.get_root()
 	while item.get_text(0) != "Earthforce":
 		item = item.get_next_in_tree()
