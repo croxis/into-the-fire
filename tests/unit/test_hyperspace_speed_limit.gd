@@ -77,7 +77,7 @@ func test_a_replay_keeps_the_same_limit() -> void:
 	assert_almost_eq(replayed.linear_velocity, ship.linear_velocity, Vector3.ONE * 1e-3)
 
 
-func test_a_ship_arriving_faster_comes_in_at_the_limit() -> void:
+func test_a_ship_comes_into_hyperspace_at_200_m_s_at_most() -> void:
 	var entry: SpaceObject = Content.instantiate(&"b5:jump_point")
 	normal.add_object(entry)
 	var exit: SpaceObject = Content.instantiate(&"b5:jump_point")
@@ -87,7 +87,7 @@ func test_a_ship_arriving_faster_comes_in_at_the_limit() -> void:
 	var ship := _ship(normal, Vector3(0, 0, -6000))
 	entrance.enter(ship, 1)
 	var moved := hyperspace.get_ships()[0]
-	assert_almost_eq(moved.rides.exit.exit_velocity().length(), LIMIT, 0.001)
+	assert_almost_eq(moved.rides.exit.exit_velocity().length(), 200.0, 0.001, "owner, 2026-12-28: slower")
 
 
 func test_arriving_without_a_pair_too() -> void:
@@ -95,7 +95,7 @@ func test_arriving_without_a_pair_too() -> void:
 	normal.add_object(entry)
 	var ship := _ship(normal, Vector3(0, 0, -6000))
 	(entry.get_component(JumpEntrance) as JumpEntrance).enter(ship, 1)
-	assert_almost_eq(hyperspace.get_ships()[0].linear_velocity.length(), LIMIT, 0.001)
+	assert_almost_eq(hyperspace.get_ships()[0].linear_velocity.length(), 200.0, 0.001)
 
 
 ## Sends a ship at [param speed] through an entry in hyperspace to its pair in

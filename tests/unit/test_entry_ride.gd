@@ -277,15 +277,15 @@ func test_its_speed_at_the_mouth_is_its_speed_out_of_the_blue_exit() -> void:
 	(exit.get_component(VortexTimeline) as VortexTimeline).open(0)
 	var entrance: JumpEntrance = point.get_component(JumpEntrance)
 	entrance.pair_with(exit)
-	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -400))
-	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
+	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -150))
+	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -150)).to_data())
 	ship.place(ship.rides.entry.transform_at(ship.rides.entry.end_tick))
 	entrance.enter(ship, 1000 + TICKS)
 	var arrived := hyperspace.get_ships()
 	assert_eq(arrived.size(), 1)
 	if arrived.size() == 1:
 		var out := VortexRide.from_data((arrived[0] as Ship).ride_data)
-		assert_almost_eq(out.exit_speed, 400.0, 1.0, "not the held body's zero")
+		assert_almost_eq(out.exit_speed, 150.0, 1.0, "not the held body's zero")
 
 
 func test_with_no_blue_pair_it_arrives_at_its_mouth_speed() -> void:
@@ -293,14 +293,14 @@ func test_with_no_blue_pair_it_arrives_at_its_mouth_speed() -> void:
 	# crossed the mouth at (not its speed on the ride, held at the end).
 	var hyperspace: System = Content.instantiate(Zones.HYPERSPACE)
 	galaxy.zones.add_system(hyperspace)
-	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -400))
-	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -400)).to_data())
+	var ship := _starfury(Vector3(100, 0, -5), Vector3(0, 0, -150))
+	ship.rides.start_entry(_ride(Vector3(100, 0, -5), Vector3(0, 0, -150)).to_data())
 	ship.place(ship.rides.entry.transform_at(ship.rides.entry.end_tick))
 	(point.get_component(JumpEntrance) as JumpEntrance).enter(ship, 1000 + TICKS)
 	var arrived := hyperspace.get_ships()
 	assert_eq(arrived.size(), 1)
 	if arrived.size() == 1:
-		assert_almost_eq((arrived[0] as Ship).linear_velocity.length(), 400.0, 1.0)
+		assert_almost_eq((arrived[0] as Ship).linear_velocity.length(), 150.0, 1.0)
 
 
 func test_a_ride_hyperspace_never_takes_ends_its_ship() -> void:

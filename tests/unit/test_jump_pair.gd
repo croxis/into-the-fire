@@ -102,7 +102,7 @@ func test_a_ship_entering_rides_out_of_the_blue_one() -> void:
 	assert_false(moved.ride_data.is_empty(), "riding out")
 	var ride := VortexRide.from_data(moved.ride_data)
 	assert_eq(ride.start_tick, open_at + 2, "from the next tick")
-	assert_almost_eq(ride.exit_velocity().length(), 800.0, 1.0, "at the speed it went in")
+	assert_almost_eq(ride.exit_velocity().length(), 200.0, 1.0, "it went in at 800; owner, 2026-12-28: slower")
 
 
 func test_the_gate_stays_open_while_a_ship_rides_out() -> void:
