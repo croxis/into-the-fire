@@ -22,6 +22,7 @@ const KEYS: Array[String] = [
 	"save_dir", "no_save", "world", "scenario", "autosave", "absent_players",
 	"absent_grace", "ledger_days",
 	"discord_token_file", "discord_guild", "discord_admins", "discord_webhook_file",
+	"public_address",
 ]
 
 
@@ -147,5 +148,9 @@ static func default_text() -> String:
 		"",
 		"; File holding a channel webhook URL that game events are posted to. Optional.",
 		"; discord_webhook_file = \"/etc/itf/discord_webhook\"",
+		"",
+		"; The address players connect to, a domain or IP with the port: shown by /status and",
+		"; the start message. Not the password. Commented out: none shown.",
+		"; public_address = \"game.example.org:2258\"",
 		"",
 	])

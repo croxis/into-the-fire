@@ -49,6 +49,20 @@ func is_logged_in_name(player_name: String) -> bool:
 	return false
 
 
+## Server: how many players are logged in now.
+func online_count() -> int:
+	var count := 0
+	for player in get_children():
+		if player.network_id >= 0:
+			count += 1
+	return count
+
+
+## Server: whether [param player_name] is already in this world (a returning player).
+func is_known(player_name: String) -> bool:
+	return not _records().record(player_name).is_empty()
+
+
 func find_player_by_netid(id: int) -> Player:
 	for player in get_children():
 		if player.network_id == id:

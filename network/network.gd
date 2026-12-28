@@ -47,6 +47,10 @@ signal connection_succeeded()
 ## offline now; its world is still to be taken down (entry: Galaxy.leave_world).
 signal server_lost()
 signal auth_failed(peer, reason)
+## Server: a player logged in and was let in. [param returning]: their name was already in the world.
+signal player_joined(player_name: String, returning: bool)
+## Server: a logged-in player's connection ended.
+signal player_left(player_name: String)
 ## Client: the server answers, but not with the certificate it showed before
 ## (KnownServers): the player decides whether to trust it (trust_and_join_again).
 signal certificate_changed(server: String)
@@ -127,7 +131,11 @@ func start_server(new_game_name, s_password:="", port: int=DEFAULT_PORT) -> bool
 
 func _player_disconnected(client_id):
 	Log.log(["Client %d disconnected!" % [client_id]], Log.MessageType.INFO)
+	var player := players.find_player_by_netid(client_id)
+	var left_name := String(player.name) if player else ""  # Only a logged-in player leaves.
 	players.player_disconnect(client_id)
+	if not left_name.is_empty():
+		player_left.emit(left_name)
 	if Array(multiplayer.get_peers()).all(func(id: int) -> bool: return id == client_id):
 		_stalls.reset()  # Nobody left: the world may pause at once (EmptyPause), not a stall.
 
@@ -227,6 +235,7 @@ func _authenticate_callback(peer_id: int, data: PackedByteArray):
 	var dict: Dictionary = login
 	# Never log the dictionary: it holds passwords.
 	Log.log(["Login from peer ", peer_id, " as ", dict.player_name], Log.MessageType.QUESTION)
+	var returning := players.is_known(dict.player_name)  # Before check_player registers a new name.
 	if dict.client_token != "me2":
 		message = "Client untrustworthy"
 	elif dict.server_password != server_password:
@@ -247,6 +256,7 @@ func _authenticate_callback(peer_id: int, data: PackedByteArray):
 	client.set_timeout(1000, 4000, 6000)
 	Log.log(["Client ", dict.player_name, "authenticated"], Log.MessageType.SUCCESS)
 	multiplayer.complete_auth(peer_id)
+	player_joined.emit(dict.player_name, returning)
 
 
 func _refuse_login(peer_id: int, message: String) -> void:

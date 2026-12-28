@@ -133,6 +133,13 @@ func test_discord_settings_reach_the_options() -> void:
 	assert_eq(options.unknown, PackedStringArray())
 
 
+func test_public_address_reaches_the_options() -> void:
+	var path := _write("address.cfg", "[server]\npublic_address = \"game.example.org:2258\"\n")
+	var options := LaunchOptions.parse(ServerConfig.read(path).flags + PackedStringArray(["--server"]))
+	assert_eq(options.public_address, "game.example.org:2258")
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--server", "--public-address=10.0.0.1"])).public_address, "10.0.0.1")
+
+
 func test_discord_bot_is_off_without_a_token_file() -> void:
 	assert_false(LaunchOptions.parse(PackedStringArray(["--server"])).wants_discord_bot())
 	assert_false(LaunchOptions.parse(PackedStringArray(["--testserver", "--discord-token-file=/t"])).wants_discord_bot(),
