@@ -7,10 +7,11 @@ extends RefCounted
 ##
 ## The server applies one input a tick from a queue, holding the last when the
 ## queue runs dry and skipping the oldest when it backs up; each hold or skip is
-## a tick of motion the client didn't predict (about 40 m at 2.5 km/s). Instead
-## of letting that happen, the client keeps the queue (counted after the server
-## uses that tick's input) at the server's cushion plus MARGIN, clear of
-## running dry and of the server's backlog skip: a short queue means run further ahead
+## a tick the client didn't predict, so what the pilot steered in it is corrected
+## (not the ship's whole motion: ShipReconciler.reconcile). Instead of letting
+## that happen, the client keeps the queue (counted after the server uses that
+## tick's input) at the server's cushion plus MARGIN, clear of running dry and of
+## the server's backlog skip: a short queue means run further ahead
 ## (send sooner), a long one less far. The lead changes by at most MAX_RATE seconds per second, so the
 ## client's ticks run at most that much faster or slower: too little to feel.
 

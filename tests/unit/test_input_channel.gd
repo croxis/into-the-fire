@@ -178,7 +178,7 @@ func test_a_small_excess_is_not_skipped() -> void:
 
 
 # Adaptive cushion -------------------------------------------------------------
-# Each hold or skip is a one-tick jump on the pilot's screen (speed x 1/60 s).
+# Each hold or skip is a tick the client didn't predict: what the pilot steered in it is corrected.
 # A jittery link runs dry often, so the cushion grows; a steady one shrinks it
 # back, since every tick of cushion shows the ship that much later to others.
 
