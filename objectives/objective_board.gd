@@ -171,7 +171,8 @@ func size() -> int:
 ## Why [param pilot_id], whose faction is [param pilot_faction], may not claim
 ## objective [param id], or "" when the claim is made. [param by_player]: a player
 ## asked for it themselves (WorldReplicator.claim_for_peer); without it, one for
-## players only (Objective.is_for_players) is refused.
+## players only (Objective.is_for_players) is refused, and with it, another
+## station's patrol (_is_patrol_elsewhere).
 func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegistry,
 		carrier_id := 0, by_player := false) -> String:
 	var o := get_objective(id)
@@ -190,6 +191,8 @@ func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegi
 			return "assigned to someone else"
 	elif not _in_scope(o, pilot_faction, registry, carrier_id):
 		return "not for that side"
+	elif by_player and _is_patrol_elsewhere(o, carrier_id):
+		return "only for pilots based there"
 	if o.open_slots() == 0:
 		return "no slot left"
 	o.claims.append(pilot_id)
@@ -254,13 +257,15 @@ func expire(tick: int) -> void:
 
 
 ## The postings a character on [param faction]'s side could claim now. [param cover]:
-## the faction they pass for (Character.cover_faction), or null.
+## the faction they pass for (Character.cover_faction), or null. [param by_player]: a
+## player's, without what claim would refuse them.
 func open_for(faction: Faction, registry: FactionRegistry, carrier_id := 0,
-		cover: Faction = null) -> Array[Objective]:
+		cover: Faction = null, by_player := false) -> Array[Objective]:
 	var out: Array[Objective] = []
 	for o: Objective in _objectives.values():
 		if o.audience == Objective.Audience.POSTED and o.state == Objective.State.OPEN \
-				and _in_scope(o, faction, registry, carrier_id, cover):
+				and _in_scope(o, faction, registry, carrier_id, cover) \
+				and not (by_player and _is_patrol_elsewhere(o, carrier_id)):
 			out.append(o)
 	return out
 
@@ -403,6 +408,14 @@ static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry,
 			and not Hostility.hostile(faction, side):
 		return true
 	return faction == side or faction.is_a_parent(side)
+
+
+## Whether [param o] is a patrol round another ship or station than [param carrier_id],
+## a player's home (0: none, so every patrol is). Owner, 2026-12-27: players fly their
+## home station's patrols only, not every one their side posts; NPCs aren't held to it.
+static func _is_patrol_elsewhere(o: Objective, carrier_id: int) -> bool:
+	return o.type == Objective.Type.PATROL \
+			and (carrier_id == 0 or o.params.get("anchor_ship_id", 0) != carrier_id)
 
 
 func _where(test: Callable) -> Array[Objective]:

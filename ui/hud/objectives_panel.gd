@@ -60,12 +60,12 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 	var open: Array[Objective] = []
 	if mine.is_empty() and character.faction:
 		open = board.open_for(character.faction, registry, character.wing_carrier_id,
-				character.cover_faction()).filter(
+				character.cover_faction(), true).filter(
 				func(o: Objective) -> bool: return not o.is_contract())
 	var contracts: Array[Objective] = []
 	if character.faction:
 		contracts = board.open_for(character.faction, registry, character.wing_carrier_id,
-				character.cover_faction()).filter(
+				character.cover_faction(), true).filter(
 				func(o: Objective) -> bool: return o.is_contract())
 	var h := var_to_str([must_dock, mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			orders.map(func(o: Objective) -> Dictionary: return o.to_data()),

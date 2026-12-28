@@ -66,6 +66,7 @@ func _launch(at: Vector3, player := true) -> void:
 		player_id = (players.get_node("Ann") as Player).player_id
 	pilot = fighter.spawn_crew(Character.pilot_data("Ann" if player else "Npc", ea.faction_id,
 			multiplayer.get_unique_id() if player else 0, galaxy.ids.next_pilot(), player_id, 0))
+	pilot.wing_carrier_id = carrier.ship_id
 	assert_eq(galaxy.state.objectives.claim(patrol.id, pilot.pilot_id, ea, galaxy.factions), "")
 
 

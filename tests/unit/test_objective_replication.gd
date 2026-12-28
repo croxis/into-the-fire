@@ -32,14 +32,15 @@ func _carrier() -> Ship:
 	return hyperion
 
 
-## A logged-in player on peer [param peer] with a character aboard [param ship].
+## A logged-in player on peer [param peer] with a character aboard [param ship], their home.
 func _player(ship: Ship, player_name: String, faction: Faction, peer: int) -> Character:
 	var players: Players = galaxy.get_node("Players")
 	players.check_player(player_name, "pw", peer)
 	var player: Player = players.find_player_by_netid(peer)
 	# The spawner itself: spawn_crew would send camera RPCs to a peer that isn't there.
-	return ship.get_node("CrewMultiplayerSpawner").spawn(Character.pilot_data(player_name,
-			faction.faction_id, peer, galaxy.ids.next_pilot(), player.player_id))
+	var data := Character.pilot_data(player_name, faction.faction_id, peer, galaxy.ids.next_pilot(), player.player_id)
+	data["wing_carrier_id"] = ship.ship_id
+	return ship.get_node("CrewMultiplayerSpawner").spawn(data)
 
 
 func _patrol(anchor: Ship) -> Objective:
@@ -76,6 +77,7 @@ func test_what_concerns_a_player() -> void:
 	var patrol := _patrol(carrier)
 	var me := _player(carrier, "Ivanova", aircrew, 5)
 	var narn_player := _player(carrier, "GKar", narn, 6)
+	narn_player.wing_carrier_id = 0
 	var order := galaxy.state.objectives.assign(Objective.Type.PATROL, 99, me.pilot_id, b5.faction_id, {}, "Just you")
 	var mine := galaxy.replicator.relevant_for(me)
 	assert_has(mine, patrol, "open for my side")
@@ -102,8 +104,8 @@ func test_a_player_claims_through_their_connection() -> void:
 func test_another_side_cannot_claim() -> void:
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	_player(carrier, "GKar", narn, 6)
-	assert_ne(galaxy.replicator.claim_for_peer(6, patrol.id), "")
+	_player(carrier, "GKar", narn, 6).wing_carrier_id = 0
+	assert_eq(galaxy.replicator.claim_for_peer(6, patrol.id), "not for that side")
 
 
 func test_changes_are_sent_once_and_withdrawals_forgotten() -> void:

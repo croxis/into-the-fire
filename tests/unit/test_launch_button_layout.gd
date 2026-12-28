@@ -37,6 +37,7 @@ func test_the_launch_button_is_clear_of_the_other_panels() -> void:
 	hud.show_console(room, room.hud_scene)
 	var consoles := hud.find_child("ConsolePanel", true, false) as ConsolePanel
 	consoles.refresh(me)
+	me.wing_carrier_id = hyperion.ship_id  # Based here, so offered its patrol.
 	var objectives := hud.get_node("ObjectivesPanel") as ObjectivesPanel
 	CommanderPatrol.keep_patrol_posted(galaxy.state.objectives, 99, hyperion, 3, 20000.0)
 	objectives.refresh(galaxy.state.objectives, me, galaxy.factions)

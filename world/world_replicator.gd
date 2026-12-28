@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 
 
 ## Server: the objectives that concern [param character]: postings open to its
-## side, and what it has claimed or been assigned.
+## side (of patrols, its home station's only), and what it has claimed or been assigned.
 func relevant_for(character: Character) -> Array[Objective]:
 	var board := _galaxy.state.objectives
 	var out: Array[Objective] = board.claimed_by(character.pilot_id)
@@ -162,7 +162,7 @@ func relevant_for(character: Character) -> Array[Objective]:
 			out.append(o)
 	if character.faction:
 		for o in board.open_for(character.faction, _galaxy.factions, character.wing_carrier_id,
-				character.cover_faction()):
+				character.cover_faction(), true):
 			if not o in out:
 				out.append(o)
 	return out

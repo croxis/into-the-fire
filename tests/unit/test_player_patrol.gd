@@ -40,13 +40,25 @@ func _npc(pilot_name := "Alpha 1") -> Character:
 	return pilot
 
 
-## A logged-in player on peer [param peer] aboard the carrier.
-func _player(player_name: String, peer: int) -> Character:
+## A logged-in player on peer [param peer] aboard the carrier, whose home station is
+## [param home_id] (-1: the carrier; 0: none).
+func _player(player_name: String, peer: int, home_id := -1) -> Character:
 	var players: Players = galaxy.get_node("Players")
 	players.check_player(player_name, "pw", peer)
 	# The spawner itself: spawn_crew would send camera RPCs to a peer that isn't there.
-	return carrier.get_node("CrewMultiplayerSpawner").spawn(Character.pilot_data(player_name, b5.faction_id,
-			peer, galaxy.ids.next_pilot(), players.find_player_by_netid(peer).player_id))
+	var data := Character.pilot_data(player_name, b5.faction_id,
+			peer, galaxy.ids.next_pilot(), players.find_player_by_netid(peer).player_id)
+	data["wing_carrier_id"] = carrier.ship_id if home_id == -1 else home_id
+	return carrier.get_node("CrewMultiplayerSpawner").spawn(data)
+
+
+## Another ship of the same side in the same system.
+func _other_ship() -> Ship:
+	var other: Ship = Content.instantiate(&"b5:hyperion")
+	other.ship_id = galaxy.ids.next_ship()
+	system.add_ship(other)
+	other.faction_id = b5.faction_id
+	return other
 
 
 func test_npcs_never_take_it() -> void:
@@ -71,6 +83,71 @@ func test_a_player_can_take_it_with_the_npc_patrol_full() -> void:
 	assert_eq(patrol.state, Objective.State.OPEN, "and still open to the next player")
 
 
+# Owner, 2026-12-27: an Earthforce pilot at Babylon 5 was offered the Hyperion's patrol too.
+func test_a_player_is_offered_only_their_home_stations_patrols() -> void:
+	var other := _other_ship()
+	var home := [_posted(), CommanderPatrol.keep_patrol_posted(board, 99, carrier, 2, 20000.0)]
+	var away := [CommanderPatrol.keep_player_patrol_posted(board, other, 20000.0),
+			CommanderPatrol.keep_patrol_posted(board, 98, other, 2, 20000.0)]
+	var me := _player("Ivanova", 5)
+	assert_eq(galaxy.replicator.relevant_for(me), home as Array[Objective], "both of its own, no other's")
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	panel.refresh(board, me, galaxy.factions)  # A host's reads the server's whole board.
+	for patrol: Objective in home:
+		assert_not_null(panel.find_child("Accept%d" % patrol.id, true, false), str(patrol))
+	for patrol: Objective in away:
+		assert_null(panel.find_child("Accept%d" % patrol.id, true, false), str(patrol))
+		assert_eq(galaxy.replicator.claim_for_peer(5, patrol.id), "only for pilots based there", "asked for anyway")
+		assert_eq(patrol.claims, [] as Array[int])
+	assert_eq(galaxy.replicator.claim_for_peer(5, home[1].id), "", "their home's NPC patrol, while it has room")
+
+
+func test_home_is_the_wing_they_joined_not_the_ship_they_are_aboard() -> void:
+	var other := _other_ship()
+	var here := _posted()
+	var home := CommanderPatrol.keep_player_patrol_posted(board, other, 20000.0)
+	var me := _player("Ivanova", 5, other.ship_id)
+	assert_eq(me.current_ship, carrier)
+	assert_eq(galaxy.replicator.relevant_for(me), [home] as Array[Objective])
+	assert_ne(galaxy.replicator.claim_for_peer(5, here.id), "")
+
+
+func test_a_player_with_no_home_is_offered_no_patrol() -> void:
+	var patrol := _posted()
+	var anchorless := board.post(Objective.Type.PATROL, 0, b5.faction_id, 1, {}, "Patrol nowhere")
+	var me := _player("Ivanova", 5, 0)
+	assert_eq(galaxy.replicator.relevant_for(me), [] as Array[Objective])
+	for o: Objective in [patrol, anchorless]:
+		assert_ne(galaxy.replicator.claim_for_peer(5, o.id), "")
+
+
+func test_other_postings_are_offered_wherever_home_is() -> void:
+	var other := _other_ship()
+	var me := _player("Ivanova", 5)
+	for type: Objective.Type in [Objective.Type.INTERCEPT, Objective.Type.REINFORCE,
+			Objective.Type.HYPERSPACE_PATROL]:
+		var o := board.post(type, 0, b5.faction_id, 1, {"anchor_ship_id": other.ship_id}, "Theirs")
+		assert_has(galaxy.replicator.relevant_for(me), o, str(o))
+		assert_eq(galaxy.replicator.claim_for_peer(5, o.id), "", str(o))
+		board.cancel(o.id)
+
+
+func test_a_patrol_they_hold_still_shows_when_their_home_changes() -> void:
+	var patrol := _posted()
+	var me := _player("Ivanova", 5)
+	assert_eq(galaxy.replicator.claim_for_peer(5, patrol.id), "")
+	me.wing_carrier_id = 0  # Their wing moved to another carrier, or they left it.
+	assert_eq(galaxy.replicator.relevant_for(me), [patrol] as Array[Objective])
+
+
+func test_npcs_claim_another_ships_patrol_as_before() -> void:
+	var patrol := CommanderPatrol.keep_patrol_posted(board, 98, _other_ship(), 2, 20000.0)
+	var pilot := _npc()
+	assert_has(board.open_for(b5, galaxy.factions, pilot.wing_carrier_id), patrol)
+	assert_eq(board.claim(patrol.id, pilot.pilot_id, b5, galaxy.factions, pilot.wing_carrier_id), "")
+
+
 func test_it_has_room_for_every_player() -> void:
 	assert_gt(CommanderPatrol.PLAYER_SLOTS, preload("res://network/network.gd").MAX_PEERS + 1,
 			"clients and the host, with one to spare")
@@ -92,7 +169,7 @@ func test_the_commander_keeps_the_two_apart() -> void:
 
 func test_a_dead_players_place_opens_again() -> void:
 	var patrol := _posted()
-	assert_eq(board.claim(patrol.id, 4242, b5, galaxy.factions, 0, true), "")
+	assert_eq(board.claim(patrol.id, 4242, b5, galaxy.factions, carrier.ship_id, true), "")
 	_posted()
 	assert_eq(patrol.claims, [] as Array[int], "no such pilot in the world")
 
