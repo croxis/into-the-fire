@@ -295,3 +295,40 @@ func test_hyperspace_dulls_sensors_and_normal_space_does_not() -> void:
 	var normal: System = SystemScene.instantiate()
 	autofree(normal)
 	assert_null(normal.sensor_medium, "clear space")
+
+
+# --- Hyperspace: far signals fade faster (owner, 2026-12-28) ---------------------
+
+## How far off, m, a sensor of sensitivity 100 picks up an EM output of [param em] in hyperspace.
+func _seen_in_hyperspace_from(em: float) -> float:
+	var zone: System = autofree(Content.instantiate(Zones.HYPERSPACE))
+	var other := SpaceObject.new()
+	add_child_autofree(other)
+	other.em_output = em
+	var sensor := Sensor.new()
+	sensor.em_sensitive = 100.0
+	var near := 0.0
+	var far := 1e6
+	for i in 40:
+		var at := (near + far) / 2.0
+		if ShipSensors.detects(sensor, Vector3(at, 0, 0), other, zone.sensor_medium):
+			near = at
+		else:
+			far = at
+	return near
+
+
+func test_in_hyperspace_small_craft_are_seen_as_far_off_as_before() -> void:
+	assert_almost_eq(_seen_in_hyperspace_from(1.0), 5000.0, 1.0, "engines off")
+	assert_almost_eq(_seen_in_hyperspace_from(1.0 + 0.8 * 7.0), 12845.0, 1.0, "a cargo shuttle burning")
+	assert_almost_eq(_seen_in_hyperspace_from(9.0), 15000.0, 1.0, "where it starts")
+
+
+func test_in_hyperspace_a_capital_ships_engines_fade_faster() -> void:
+	# They were seen from as far off as sqrt(output): 90 and 151 km for the Raider carrier.
+	assert_almost_eq(_seen_in_hyperspace_from(330.0), 36912.0, 5.0, "the carrier holding its place")
+	assert_almost_eq(_seen_in_hyperspace_from(1.0 + 0.8 * 1144.0), 47646.0, 5.0, "and at full burn")
+
+
+func test_clear_space_has_no_such_fade() -> void:
+	assert_eq(SensorMedium.new().fades_from_m, 0.0)

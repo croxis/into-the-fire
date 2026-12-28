@@ -9,6 +9,7 @@ script = ExtResource("3_medium")
 em_range = 0.5
 neutrino_range = 0.5
 gravimetric_range = 0.5
+fades_from_m = 15000.0
 visual_limit_m = 3000.0
 
 [node name="hyperspace" unique_id=357357128 instance=ExtResource("1_tmpl")]
