@@ -167,11 +167,19 @@ func regained(ship_id: int) -> void:
 ## factions they belong to (one-way: covert wings see the shared one too), and
 ## what the ship they are aboard detects. [param pictures] caches pictures by
 ## top-level faction across one refresh.
-func view_of(character: Character, pictures := {}) -> Dictionary:
+##
+## Where sharing has a range (System.share_range_m: hyperspace) the picture is that of
+## the side's ships within it of the ship they are aboard, so it isn't cached.
+## [param any_range] leaves that out: NPC pilots', whose raids need their scout's reports.
+func view_of(character: Character, pictures := {}, any_range := false) -> Dictionary:
 	var faction := character.faction
 	var top := faction.top_faction if faction else null
 	var picture := {}
-	if top:
+	var zone := System.find_for(character)
+	var aboard := character.current_ship
+	if top and zone and zone.share_range_m > 0.0 and not any_range:
+		picture = _picture_near(aboard, zone, faction)
+	elif top:
 		if not pictures.has(top):
 			pictures[top] = pictures_of(top)
 		var side: Dictionary = pictures[top]
@@ -181,10 +189,35 @@ func view_of(character: Character, pictures := {}) -> Dictionary:
 			if side["groups"].has(f):
 				picture.merge(side["groups"][f])
 			f = f.parent_faction
-	var aboard := character.current_ship
 	if aboard:
 		picture.merge(Interest.picture([aboard], {aboard: aboard.detected_ships}))
-	return Interest.view(System.find_for(character), aboard, picture)
+	return Interest.view(zone, aboard, picture)
+
+
+## Server: what [param faction]'s side shares with [param aboard] in [param zone]: its
+## ships within the zone's share_range_m of it and what those detect, but none passed on
+## from further. Not those excluded from the shared picture, unless their excluded
+## faction is [param faction] or one above it.
+static func _picture_near(aboard: Ship, zone: System, faction: Faction) -> Dictionary:
+	if aboard == null:
+		return {}
+	var top := faction.top_faction
+	var near: Array = []
+	var detections := {}
+	for ship in top.owned_ships:  # Untyped: a destroyed ship may be listed until freed.
+		if not is_instance_valid(ship) or (ship as SpaceObject).excluded_from_picture \
+				or not (ship as SpaceObject).is_inside_tree() \
+				or aboard.global_position.distance_to(ship.global_position) > zone.share_range_m \
+				or System.find_for(ship) != zone:
+			continue
+		var group := _excluded_group((ship as SpaceObject).faction, top)
+		var f := faction
+		while group and f and f != group:
+			f = f.parent_faction
+		if group == null or f == group:
+			near.append(ship)
+			detections[ship] = (ship as Ship).detected_ships if ship is Ship else []
+	return Interest.picture(near, detections)
 
 
 ## Server: [param top]'s sensor pictures: "shared", every ship of its own (its

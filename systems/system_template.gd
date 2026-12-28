@@ -24,6 +24,10 @@ class_name System
 ## Hyperspace leaves none (owner, 2026-12-12): what drops out of detection
 ## there just goes.
 @export var leaves_ghosts := true
+## How far a side's ships share what they are and see here, in metres (FogOfWar.view_of);
+## 0: anywhere in the zone. 30 km in hyperspace (owner, 2026-12-27), a beacon's halo: a
+## pilot found their way by friends' markers, and never got lost.
+@export var share_range_m := 0.0
 ## Whether flight assist can brake a ship here (HelmCapability autobreak). Not
 ## in hyperspace (owner, 2026-12-13): a ship there coasts on until its pilot
 ## pushes the other way. Read by the server and by prediction replays alike.

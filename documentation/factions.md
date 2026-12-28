@@ -212,7 +212,8 @@ Earth's sensors is not one of theirs.
 ## Fog of war
 
 A top-level faction's ships share one sensor picture: each player is told about the ships their side
-owns or detects (`FogOfWar.view_of`, see the netcode notes in `CLAUDE.md`). A faction or a ship can be
+owns or detects (`FogOfWar.view_of`, see the netcode notes in `CLAUDE.md`). In hyperspace players share only
+with friends within 30 km of their own ship (`System.share_range_m`). A faction or a ship can be
 kept out of it (`excluded_from_picture`, in the scenario or changed in play once a leader is allowed:
 `FogOfWar.check_exclusion_change`, only the leader of the owning faction or one above it):
 

@@ -14,6 +14,7 @@ visual_limit_m = 3000.0
 [node name="hyperspace" unique_id=357357128 instance=ExtResource("1_tmpl")]
 sensor_medium = SubResource("Resource_medium")
 leaves_ghosts = false
+share_range_m = 30000.0
 autobreak_works = false
 velocity_shown = false
 speed_limit = 1500.0

@@ -67,7 +67,9 @@ hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
   under a hacked transponder's cover (#61). All others are sent `shown_faction_id`; `Transponder.board` disguises
   crew spawn data. Refusal texts must not give a cover away either (`AccessRules`).
 - Server log "Interest: peer X now knows N ships (+ more, leaving, gone)".
-- Hyperspace leaves no ghosts.
+- Hyperspace leaves no ghosts. There a side's ships share only within 30 km of each other
+  (`System.share_range_m`, owner 2026-12-27), for players only: NPC raids are tuned on scouts' reports from
+  240 km (`Engagement.seen_by_side`).
 - Never use a billboard or `fixed_size` for something in a zone: the shader works in floats (16 km steps at B5).
 
 ## Quitting

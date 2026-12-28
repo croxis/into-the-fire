@@ -98,13 +98,13 @@ static func going_home(character: Character, galaxy: Galaxy) -> bool:
 
 
 ## The other ships [param character] knows of now: its player's fog-of-war
-## picture (FogOfWar.view_of). Untyped: a freed ship can still be listed until
-## the next sensor scan.
+## picture (FogOfWar.view_of), but from any distance in hyperspace too. Untyped:
+## a freed ship can still be listed until the next sensor scan.
 static func seen_by_side(character: Character, galaxy: Galaxy) -> Array[Ship]:
 	var seen: Array[Ship] = []
 	if galaxy.fog == null:
 		return seen
-	for s in galaxy.fog.view_of(character)["picture"]:
+	for s in galaxy.fog.view_of(character, {}, true)["picture"]:
 		if is_instance_valid(s) and s is Ship and not s.is_queued_for_deletion() \
 				and s.faction != null and s != character.current_ship:
 			seen.append(s)

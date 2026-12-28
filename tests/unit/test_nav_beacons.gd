@@ -170,6 +170,50 @@ func test_a_beacon_the_host_flies_out_of_detection_of_leaves_their_hud() -> void
 	assert_null(galaxy.hud.targets.target(), "nor is it their target")
 
 
+## Two friends and a beacon, the second friend beside the beacon and [param apart] from the first.
+func _friend_by_beacon(apart: float) -> Array:
+	NavBeacons.place_all(galaxy)
+	var ea := galaxy.factions.create("Earth Alliance")
+	var friend := _starfury(hyperspace, POINT + Vector3(28000, 0, 0))
+	var ship := _starfury(hyperspace, POINT + Vector3(28000 + apart, 0, 0))
+	friend.faction_id = ea.faction_id
+	ship.faction_id = ea.faction_id
+	var pilot := ship.spawn_crew(Character.pilot_data("Ann", ea.faction_id, 0, galaxy.ids.next_pilot()))
+	hyperspace.ship_scanner_check()
+	return [galaxy.fog.view_of(pilot)["picture"], friend, _beacons_in(hyperspace)[0], ship]
+
+
+func test_friends_near_by_share_what_they_see_in_hyperspace() -> void:
+	var seen := _friend_by_beacon(29000.0)
+	assert_has(seen[0], seen[1], "the friend")
+	assert_has(seen[0], seen[2], "and the beacon only they detect")
+
+
+func test_friends_far_off_in_hyperspace_share_nothing() -> void:
+	# Playtest, 2026-12-27: with every friend marked at any distance nobody got lost.
+	var seen := _friend_by_beacon(31000.0)
+	assert_does_not_have(seen[0], seen[1])
+	assert_does_not_have(seen[0], seen[2])
+	assert_has(seen[0], seen[3], "their own ship always")
+	var pilot: Character = (seen[3] as Ship).get_crew()[0]
+	assert_has(Engagement.seen_by_side(pilot, galaxy), seen[1], "NPCs' orders still know: raids need their scout")
+
+
+func test_a_friend_in_another_zone_is_not_near() -> void:
+	var seen := _friend_by_beacon(29000.0)
+	var elsewhere := _starfury(system, (seen[3] as Ship).position)
+	elsewhere.faction_id = (seen[3] as Ship).faction_id
+	var pilot: Character = (seen[3] as Ship).get_crew()[0]
+	assert_does_not_have(galaxy.fog.view_of(pilot)["picture"], elsewhere)
+
+
+func test_an_excluded_friend_shares_nothing_near_by_either() -> void:
+	var seen := _friend_by_beacon(29000.0)
+	(seen[1] as Ship).excluded_from_picture = true
+	var pilot: Character = (seen[3] as Ship).get_crew()[0]
+	assert_does_not_have(galaxy.fog.view_of(pilot)["picture"], seen[2])
+
+
 func test_in_normal_space_the_host_still_sees_everything_marked() -> void:
 	var ship := _starfury(system, Vector3.ZERO)
 	var other := _starfury(system, Vector3(0, 0, 900000))
