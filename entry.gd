@@ -1,6 +1,7 @@
 extends Node
 
 var _dedicated_server := false
+var _started_msec := 0  # When the dedicated server started: its uptime counts from here.
 var _vr := false
 var interface : XRInterface
 var VR_DEBUG := false
@@ -181,6 +182,7 @@ func _back_to_menu() -> void:
 
 
 func _start_dedicated() -> void:
+	_started_msec = Time.get_ticks_msec()
 	_dedicated_server = true
 	$Galaxy.max_rewind_ticks = ShotField.ticks_for_ms(options.max_rewind_ms)
 	if not $network.start_server(options.game_name, options.password, options.port):
@@ -197,6 +199,8 @@ func _start_dedicated() -> void:
 		return
 	if options.wants_discord_bot():
 		_start_discord_bot()
+	if not options.discord_webhook_file.is_empty():
+		_start_discord_webhook()
 
 
 ## The Discord bot (boot/discord_admin.gd), when server.cfg or the flags give it a token file.
@@ -209,12 +213,43 @@ func _start_discord_bot() -> void:
 	var admin := DiscordAdmin.new()
 	admin.name = "DiscordAdmin"
 	add_child(admin)
-	admin.start(token, options.discord_guild, options.discord_admins, _discord_status)
+	admin.start(token, options.discord_guild, options.discord_admins,
+			{DiscordAdmin.STATUS_COMMAND: _discord_status, DiscordAdmin.INFO_COMMAND: _discord_info})
+
+
+## The Discord webhook (boot/discord_webhook.gd): the start message, and the join, leave
+## and pause events, when server.cfg or the flags give it a URL file.
+func _start_discord_webhook() -> void:
+	var url := DiscordWebhook.read_url(options.discord_webhook_file)
+	if url.is_empty():
+		Log.log(["Discord webhook: no valid URL in ", options.discord_webhook_file,
+				", so no events are posted"], Log.MessageType.WARNING)
+		return
+	var hook := DiscordWebhook.new()
+	hook.name = "DiscordWebhook"
+	add_child(hook)
+	hook.start(url)
+	$network.player_joined.connect(func(player_name: String, returning: bool) -> void:
+		hook.post(ServerInfo.joined_text(player_name, returning)))
+	$network.player_left.connect(func(player_name: String) -> void:
+		hook.post(ServerInfo.left_text(player_name)))
+	$Galaxy.empty_pause.world_paused.connect(func() -> void: hook.post(ServerInfo.paused_text()))
+	hook.post("Server started.\n" + _discord_info())
 
 
 func _discord_status() -> String:
-	return DiscordAdmin.status_text($Galaxy.game_name, options.world,
-			multiplayer.get_peers().size(), get_tree().paused)
+	return DiscordAdmin.status_text($Galaxy.game_name, options.world, _players_online(), get_tree().paused)
+
+
+## /b5info: the address, players, uptime and world time, as the webhook's start message shows them.
+func _discord_info() -> String:
+	return ServerInfo.status_block($Galaxy.game_name, options.world, options.public_address,
+			_players_online(), roundi((Time.get_ticks_msec() - _started_msec) / 1000.0),
+			NetworkTime.tick / NetworkTime.tickrate, get_tree().paused)
+
+
+func _players_online() -> int:
+	return $Galaxy/Players.online_count()
 
 
 func _start_test_server() -> void:

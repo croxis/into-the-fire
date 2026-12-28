@@ -79,6 +79,9 @@ var discord_guild := ""
 var discord_admins := PackedStringArray()
 ## --discord-webhook-file=PATH: a file holding a webhook URL that events are posted to.
 var discord_webhook_file := ""
+## --public-address=ADDRESS: the address players connect to (a domain or IP, with the port),
+## shown by /b5info and the start message. Never the password.
+var public_address := ""
 ## The test server's scenario when none is given (owner, 2026-12-12: Testbox
 ## is the default for gameplay testing).
 const TEST_SCENARIO := &"b5:testbox"
@@ -199,6 +202,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 		options.scenario = TEST_SCENARIO
 	options.discord_token_file = flags.get("discord-token-file", "")
 	options.discord_webhook_file = flags.get("discord-webhook-file", "")
+	options.public_address = str(flags.get("public-address", "")).strip_edges()
 	if flags.has("discord-guild"):
 		var guild: String = flags["discord-guild"]
 		if _is_snowflake(guild):
@@ -296,7 +300,7 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 			options.unknown.append("--quiet-ticks=" + q)
 
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config", "discord-token-file", "discord-guild", "discord-admins", "discord-webhook-file"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config", "discord-token-file", "discord-guild", "discord-admins", "discord-webhook-file", "public-address"]:
 			options.unknown.append("--" + key)
 	return options
 

@@ -51,8 +51,17 @@ func test_commands_outside_a_server_are_refused() -> void:
 
 
 func test_unknown_commands_are_refused() -> void:
-	var reply := DiscordAdmin.command_reply("shutdown", true, "111", ADMINS, "x")
+	var reply := DiscordAdmin.command_reply("shutdown", true, "111", ADMINS, "")
 	assert_eq(reply.content, "Unknown command.", "no other command runs, even for an admin")
+
+
+func test_b5info_shows_the_info_to_admins_only() -> void:
+	var info := "**Sandbox**, world default\nConnect: game.example.org:2258"
+	assert_eq(DiscordAdmin.command_reply("b5info", true, "111", ADMINS, info).content, info)
+	var refused := DiscordAdmin.command_reply("b5info", true, "333", ADMINS, info)
+	assert_eq(refused.content, "Only server admins can use this.", "the address is not shown")
+	assert_false(refused.content.contains("game.example.org"))
+	assert_eq(DiscordAdmin.command_reply("b5info", false, "111", ADMINS, info).content, "Use /b5info in a server.")
 
 
 func test_status_line_counts_players() -> void:

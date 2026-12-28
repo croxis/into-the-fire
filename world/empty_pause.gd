@@ -11,6 +11,9 @@ extends Node
 ## Set by entry from the command line. Off for a test run, a host who plays, and unit tests.
 var enabled := false
 
+## The world paused because nobody is connected.
+signal world_paused
+
 var _galaxy: Galaxy
 var _paused := false
 
@@ -43,6 +46,7 @@ func pause() -> void:
 	_paused = true
 	get_tree().paused = true
 	Log.log(["Nobody is connected: the world is paused"], Log.MessageType.INFO)
+	world_paused.emit()
 
 
 ## Galaxy calls this as a player connects, before telling them of the world.
