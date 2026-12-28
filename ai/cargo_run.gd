@@ -300,18 +300,21 @@ static func may_ask(ship: Ship, station: Ship) -> bool:
 ## The bay [param ship] is still in, or not yet LEFT_BAY clear of, but one of
 ## [param bound_for]'s, where it goes in: {"station", "bay"}, or empty. Told from
 ## where it is, so a reload in the middle of a launch makes no difference.
-## [param stations_only]: not a capital ship's, which may be beside the station's.
-static func bay_around(ship: Ship, bound_for: Ship, stations_only := false) -> Dictionary:
+## The nearest: a capital ship's may be beside a station's.
+static func bay_around(ship: Ship, bound_for: Ship) -> Dictionary:
 	var system := System.find_for(ship)
+	var nearest := {}
+	var distance := LEFT_BAY
 	for station in system.get_ships() if system else ([] as Array[Ship]):
 		if station == bound_for or not station.accepts_docking or not (station.is_station or station.is_capital) \
-				or ship == station or (stations_only and not station.is_station):
+				or ship == station:
 			continue
 		for bay in station.deck.lanes():
 			for middle in BayApproach.boxes_of(bay):
-				if middle.distance_to(ship.global_position) < LEFT_BAY:
-					return {"station": station, "bay": bay}
-	return {}
+				if middle.distance_to(ship.global_position) < distance:
+					distance = middle.distance_to(ship.global_position)
+					nearest = {"station": station, "bay": bay}
+	return nearest
 
 
 ## [param pilot_id]'s ship, or the one they were aboard, is destroyed: their run is

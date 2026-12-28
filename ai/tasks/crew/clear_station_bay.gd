@@ -1,8 +1,9 @@
 @tool
 extends CharacterAction
-## Pilot, before anything else: one launched from a station flies straight out of its
+## Pilot, before anything else: one launched from a station or carrier flies straight out of its
 ## bay (AiPilot.leave_bay) before it turns for its orders or a fight. Fighters that
-## turned at once wedged against a trade station's docking arm (2026-12-25), and one
+## turned at once wedged against a trade station's docking arm (2026-12-25) and in the
+## Hyperion's bays (2026-12-27), and one
 ## that drifts back into its only bay stops every launch after it.
 ##
 ## RUNNING until it is clear (CargoRun.LEFT_BAY), then FAILURE from then on: a pilot
@@ -26,11 +27,11 @@ func _tick(_delta: float) -> Status:
 	if status != RUNNING and pilot.has_orders():
 		_done = true  # Not just launched: under way already, maybe into this very bay.
 		return FAILURE
-	var around := CargoRun.bay_around(character.current_ship, null, true)
+	var around := CargoRun.bay_around(character.current_ship, null)
 	if around.is_empty():
 		_finish(character)
 		return FAILURE
-	if status != RUNNING and not pilot.leave_bay(around.station, around.bay):
+	if status != RUNNING and not pilot.leave_bay(around.station, around.bay, character.current_ship):
 		_done = true
 		return FAILURE
 	return RUNNING

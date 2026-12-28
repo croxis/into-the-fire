@@ -54,7 +54,8 @@ func test_a_fighter_launched_beside_babylon_5_keeps_the_carriers_velocity() -> v
 	await get_tree().physics_frame  # A player's launch RPC arrives between ticks.
 	var offset := fighter.global_position - _b5_position(3)
 	await Ticks.run(10, 3)
-	assert_almost_eq(fighter.linear_velocity, _b5_velocity(13), Vector3.ONE * 1.0,
+	var push := -fighter.global_basis.z.normalized() * 10.0  # Out of the bay (spawner.gd launch_speed).
+	assert_almost_eq(fighter.linear_velocity, _b5_velocity(13) + push, Vector3.ONE * 1.0,
 			"moving with B5 and the carrier, not stopped by the carrier's hull")
 	assert_almost_eq(fighter.global_position - _b5_position(13), offset, Vector3.ONE * 2.0,
 			"still in its bay beside B5 after 10 ticks (it would have moved 376 m)")

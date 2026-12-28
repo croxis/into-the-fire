@@ -145,10 +145,11 @@ func docking() -> BayDocking:
 
 
 ## Out of [param carrier]'s bay [param lane]: straight for its approach point,
-## the way the ship was launched facing, so a long one doesn't turn inside. False
-## when the bay has no way in.
-func leave_bay(carrier: Ship, lane: Area3D) -> bool:
-	var way := BayApproach.to(carrier, lane.global_position, lane)
+## the way [param ship] was launched facing, so a long one doesn't turn inside: of a bay
+## open on two sides, the one ahead of it. False when the bay has no way in.
+func leave_bay(carrier: Ship, lane: Area3D, ship: Ship) -> bool:
+	var ahead := -ship.global_basis.z.normalized() * 10.0
+	var way := BayApproach.to(carrier, lane.global_position + ahead, lane)
 	if way.is_empty():
 		return false
 	var route: Array[Vector3] = [PatrolRoute.anchor_frame(carrier).affine_inverse() * way[0]]

@@ -36,14 +36,15 @@ func test_its_nose_and_main_engines_face_forward() -> void:
 	assert_lt(to_front.z, 0.0, "its front bays are toward -Z")
 
 
-func test_a_launched_fighter_faces_the_way_it_does() -> void:
+func test_a_launched_fighter_faces_out_of_its_side() -> void:
+	# Its bays open to its sides: facing its bow, fighters wedged in them (2026-12-27).
 	var spawner: Node3D = hyperion.get_node("Spawner")
 	var spawn: Array = spawner.find_free_spawner()
 	assert_false(spawn.is_empty())
 	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
 	add_child_autofree(fighter)
 	spawn[0].spawn_ship(fighter)
-	assert_almost_eq(-fighter.global_basis.z, -hyperion.global_basis.z, Vector3.ONE * 0.001)
+	assert_almost_eq(absf(fighter.global_basis.z.normalized().dot(hyperion.global_basis.x.normalized())), 1.0, 0.001)
 
 
 func test_its_main_engines_give_two_g() -> void:

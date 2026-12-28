@@ -42,8 +42,8 @@ func test_hyperion_launches_a_fighter_from_the_bay() -> void:
 	fighter.global_position = spawn[1]
 	spawn[0].spawn_ship(fighter)
 	assert_almost_eq(fighter.global_position, spawn[1], Vector3.ONE * 0.01)
-	assert_eq(fighter.linear_velocity, hyperion.linear_velocity,
-			"leaves at the carrier's speed, so the carrier doesn't run it over")
+	assert_almost_eq(fighter.linear_velocity - hyperion.linear_velocity, -fighter.global_basis.z.normalized() * 10.0, Vector3.ONE * 1e-3,
+			"leaves at the carrier's speed plus 10 m/s out of the bay, so the carrier doesn't run it over")
 
 
 func test_closed_hyperion_hangar_has_no_bay() -> void:

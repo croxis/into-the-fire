@@ -26,5 +26,5 @@ func _tick(_delta: float) -> Status:
 	if around.is_empty():
 		return FAILURE
 	if not _leaving:
-		_leaving = character.ai_pilot.leave_bay(around.station, around.bay)
+		_leaving = character.ai_pilot.leave_bay(around.station, around.bay, character.current_ship)
 	return RUNNING if _leaving else FAILURE
