@@ -25,6 +25,9 @@ deadline_s="${JOIN_TIMEOUT:-90}"
 linger="${JOIN_LINGER:-5}"
 logs="${JOIN_LOGS:-$(mktemp -d)}"
 mkdir -p "$logs"
+# Absolute, as CI passes a relative one: Godot makes a relative --log-file's folder under user://, but opens
+# the file from the project, and fails.
+logs="$(cd "$logs" && pwd)"
 server_log="$logs/server.log"
 client_log="$logs/client.log"
 # shellcheck source=common.sh
