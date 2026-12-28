@@ -238,6 +238,14 @@ signal dispatch_event_received(event_name: String, data: Dictionary)
 const GATEWAY_URL_BASE = 'wss://gateway.discord.gg/'
 const GATEWAY_URL_PARAMS = '?v=9&encoding=json'
 
+## Closes that a retry cannot fix (bad token, disallowed or invalid intents).
+const FATAL_CLOSE_CODES = [
+	CloseCodes.AUTHENTICATION_FAILED,
+	CloseCodes.INVALID_INTENTS,
+	CloseCodes.DISALLOWED_INTENTS,
+]
+const MAX_RECONNECT_DELAY_SECS := 60.0
+
 const RECONNECTABLE_CLOSE_CODES = [
 	CloseCodes.UNKNOWN_ERROR,
 	CloseCodes.UNKNOWN_OPCODE,
@@ -273,6 +281,7 @@ var _heartbeat_ack_received := true
 var _heartbeat_sent_at: int
 var _latencies = [] # list of past 10 latencies
 var latency: float
+var _reconnect_attempts := 0
 #endregion
 
 
@@ -332,7 +341,7 @@ func _packet_received(packet: String) -> void:
 		return
 
 	var op = int(dict.op)  # OP Code Received
-	var d = dict.d  # Data Received
+	var d = dict.get("d")  # Data Received (null on frames without it)
 	
 	_log(func (): return "\nGot packet with op=%s (%d)" % [OpCodes.find_key(op), op])
 	_log(func ():
@@ -387,6 +396,7 @@ func _dispatch_received(packet: Dictionary) -> void:
 #region dispatch event handling
 
 func _ready_event(data: Dictionary):
+	_reconnect_attempts = 0
 	_session_id = data.get("session_id", "")
 	_resume_gateway_url = data.get("resume_gateway_url", "")
 
@@ -489,13 +499,25 @@ func _send_heartbeat() -> void:
 
 func _connection_closed(code: int, reason: String) -> void:
 	_log(func(): return 'WS Connection closed with code=%d, reason=%s' % [code, reason])
-	
+
 	_heartbeat_timer.stop()
-	
+
+	# Retrying cannot fix these: a bad token or intents the app is not allowed.
+	if code in FATAL_CLOSE_CODES:
+		push_error("[DiscordGateway] Closed with fatal code %d (%s); not reconnecting" % [code, reason])
+		return
+
+	# Back off so a bad network or a refusing server cannot make a tight loop.
+	var delay := minf(pow(2.0, _reconnect_attempts), MAX_RECONNECT_DELAY_SECS)
+	_reconnect_attempts += 1
+	_log(func(): return "Reconnecting in %.0f s (attempt %d)" % [delay, _reconnect_attempts])
+	get_tree().create_timer(delay).timeout.connect(_reconnect_after_delay.bind(code))
+
+
+func _reconnect_after_delay(code: int) -> void:
 	if code in RECONNECTABLE_CLOSE_CODES:
 		_resume()
 		return
-	
 	_log(func(): return "Trying to reconnect")
 	var err = login()
 	if err != OK:
