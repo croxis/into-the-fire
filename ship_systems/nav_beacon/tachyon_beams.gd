@@ -140,6 +140,20 @@ func reveals(sensor: Sensor, from: Vector3, object: SpaceObject) -> bool:
 	return false
 
 
+## The beams that start in a halo [param at] is in, as pairs of IDs: that halo's beacon, then the
+## one at the beam's other end. A ship there detects both (reveals).
+func relays_at(at: Vector3) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	for beam in _beams:
+		if not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
+			continue
+		for i in 2:
+			var here: SpaceObject = beam[i]
+			if here.in_tachyon_halo(at):
+				out.append_array([here.ship_id, (beam[1 - i] as SpaceObject).ship_id])
+	return out
+
+
 ## What [param sensor] receives of [param beam] at [param from]; a beam that
 ## lost a beacon is gone.
 static func _strength(beam: Array, from: Vector3, sensor: Sensor) -> float:

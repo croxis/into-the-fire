@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bdfydjyjnpysq" path="res://ui/hud/beam_cue.gd" id="4_beam"]
 [ext_resource type="Script" path="res://ui/hud/forward_marker.gd" id="5_forward"]
 [ext_resource type="Script" path="res://ui/hud/gate_approach.gd" id="6_gate"]
+[ext_resource type="Script" path="res://ui/hud/beam_rings.gd" id="7_rings"]
 
 [node name="TargetingHud" type="Control"]
 layout_mode = 3
@@ -45,3 +46,8 @@ script = ExtResource("5_forward")
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("6_gate")
+
+[node name="BeamRings" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("7_rings")

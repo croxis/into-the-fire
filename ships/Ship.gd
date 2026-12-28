@@ -409,9 +409,9 @@ func _receive_state(ack: int, server_transform: Transform3D, server_velocity: Ve
 ## The pilot's client: how well the ship receives a beam (BeamSense). Not
 ## ordered: a late one is put right 0.1 s later.
 @rpc("authority", "call_remote", "unreliable")
-func _receive_beam(strength: float, toward: Vector3) -> void:
+func _receive_beam(strength: float, toward: Vector3, relays: PackedInt64Array) -> void:
 	if not multiplayer.is_server():
-		beam.receive(strength, toward)
+		beam.receive(strength, toward, relays)
 
 
 ## Players aboard: the server tick the ship, lost in hyperspace, is destroyed at, or

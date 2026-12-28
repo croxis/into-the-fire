@@ -19,6 +19,9 @@ var strength := 0.0
 ## World direction to the nearest point of that beam's middle; zero for no
 ## signal, or right on it.
 var toward := Vector3.ZERO
+## In a beacon's halo, the beams from it (TachyonBeams.relays_at), for BeamRings. No more than the
+## pilot's sensors tell: in a halo they detect the beacons at both ends.
+var relays := PackedInt64Array()
 
 var _ship: Ship
 
@@ -40,17 +43,19 @@ func server_tick(tick: int) -> void:
 	# lacks fails.
 	if pilot and pilot.multiplayer_id in _ship.multiplayer.get_peers() \
 			and _ship.interest.confirmed.has(pilot.multiplayer_id):
-		_ship._receive_beam.rpc_id(pilot.multiplayer_id, strength, toward)
+		_ship._receive_beam.rpc_id(pilot.multiplayer_id, strength, toward, relays)
 
 
 ## Server: measures it now.
 func sense() -> void:
 	var system := _ship.get_current_system()
 	var found := system.beams.signal_at(_ship.global_position, _ship.sensor, -_ship.global_basis.z) if system else {}
-	receive(found.get("strength", 0.0), found.get("toward", Vector3.ZERO))
+	receive(found.get("strength", 0.0), found.get("toward", Vector3.ZERO),
+			system.beams.relays_at(_ship.global_position) if system and _ship.sensor else PackedInt64Array())
 
 
 ## The pilot's client: what the server measured.
-func receive(new_strength: float, new_toward: Vector3) -> void:
+func receive(new_strength: float, new_toward: Vector3, new_relays := PackedInt64Array()) -> void:
 	strength = new_strength
 	toward = new_toward
+	relays = new_relays

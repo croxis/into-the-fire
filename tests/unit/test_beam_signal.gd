@@ -180,3 +180,57 @@ func test_every_targeting_hud_has_it() -> void:
 	var hud: Control = load("res://ui/hud/targeting_hud.tscn").instantiate()
 	add_child_autofree(hud)
 	assert_not_null(hud.get_node_or_null("BeamCue") as BeamCue)
+
+
+# --- Rings where the beams leave a halo (owner, 2026-12-28) -----------------------
+
+func _beacon(title: String) -> SpaceObject:
+	return hyperspace.get_node("ships/%s Beacon" % title) as SpaceObject
+
+
+func test_in_a_halo_the_pilot_is_told_which_beacons_its_beams_go_to() -> void:
+	var beam := _sense_at(SOL + Vector3(5000, 9000, 0))
+	assert_eq(beam.relays, PackedInt64Array([_beacon("Sol").ship_id, _beacon("Ran").ship_id]))
+	assert_true(_sense_at(MIDDLE).relays.is_empty(), "on the beam, but in no halo")
+
+
+func test_without_sensors_no_rings() -> void:
+	var ship := Build.starfury(galaxy, hyperspace, null, SOL)
+	ship.sensor = null
+	ship.beam.sense()
+	assert_true(ship.beam.relays.is_empty())
+
+
+func test_a_ring_is_where_the_beam_leaves_the_halo_across_it() -> void:
+	var ship := Build.starfury(galaxy, hyperspace, null, SOL + Vector3(5000, 9000, 0))
+	ship.beam.sense()
+	var rings := BeamRings.rings_for(ship)
+	assert_eq(rings.size(), 1)
+	var frame: Transform3D = rings[0].frame
+	assert_almost_eq(frame.origin, SOL + Vector3(30000, 0, 0), Vector3.ONE * 1e-3)
+	assert_almost_eq(-frame.basis.z, Vector3.RIGHT, Vector3.ONE * 1e-6)
+	assert_eq(rings[0].title, "Ran")
+
+
+func test_on_the_beam_the_far_beacon_is_inside_its_ring() -> void:
+	# What the pilot lines up: the beacon's direction, against the ring's edge.
+	var far := _beacon("Ran").global_position
+	for off: Array in [[200.0, true], [3000.0, false]]:
+		var ship := Build.starfury(galaxy, hyperspace, null, SOL + Vector3(5000, off[0], 0))
+		ship.beam.sense()
+		var middle: Vector3 = BeamRings.rings_for(ship)[0].frame.origin
+		var eye := ship.global_position
+		var apart := eye.direction_to(far).angle_to(eye.direction_to(middle))
+		assert_eq(apart < atan(BeamRings.RADIUS / eye.distance_to(middle)), off[1], "%d m off" % off[0])
+
+
+func test_a_beacon_the_client_does_not_have_gets_no_ring() -> void:
+	var ship := Build.starfury(galaxy, hyperspace, null, SOL)
+	ship.beam.receive(1.0, Vector3.ZERO, PackedInt64Array([_beacon("Sol").ship_id, 999999]))
+	assert_eq(BeamRings.rings_for(ship).size(), 0)
+
+
+func test_every_targeting_hud_has_the_rings() -> void:
+	var hud: Control = load("res://ui/hud/targeting_hud.tscn").instantiate()
+	add_child_autofree(hud)
+	assert_not_null(hud.get_node_or_null("BeamRings") as BeamRings)
