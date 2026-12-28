@@ -34,14 +34,14 @@ python3 tests/lag/lag_proxy.py $((port + 2)) "$port" "$latency" 0 0 &
 proxy_m=$!
 server='' watcher=''
 trap 'kill $proxy_w $proxy_m $server $watcher 2>/dev/null' EXIT
-timeout -k 5 $((seconds + 10)) "$GODOT" --headless --path . --server --pause-when-empty=off --save-dir="$logs/saves" --port="$port" --frame-log \
+timeout -k 5 $((seconds + 10)) "$GODOT" --headless --log-file "$logs/engine/server.log" --path . --server --pause-when-empty=off --save-dir="$logs/saves" --port="$port" --frame-log \
 	> "$logs/server.log" 2>&1 &
 server=$!
 sleep 3
-timeout -k 5 "$seconds" "$GODOT" --headless --path . --testplayer --port=$((port + 1)) --name=Watcher \
+timeout -k 5 "$seconds" "$GODOT" --headless --log-file "$logs/engine/watcher.log" --path . --testplayer --port=$((port + 1)) --name=Watcher \
 	--faction="Babylon 5" --spawn-at="Babylon 5" --launch --frame-log > "$logs/watcher.log" 2>&1 &
 watcher=$!
-timeout -k 5 "$seconds" "$GODOT" --headless --path . --testplayer --port=$((port + 2)) --name=Mover \
+timeout -k 5 "$seconds" "$GODOT" --headless --log-file "$logs/engine/mover.log" --path . --testplayer --port=$((port + 2)) --name=Mover \
 	--faction="Babylon 5" --spawn-at="Babylon 5" --launch --frame-log "${mover_flags[@]}" \
 	> "$logs/mover.log" 2>&1
 wait $watcher $server

@@ -45,6 +45,8 @@ var client_tick := -1
 ## NPC) and their faction. They may be dead by the time it hits.
 var player_id := 0
 var side: Faction
+## Server: their name, for the log (DamageLog.by).
+var pilot_name: StringName
 
 
 func _init(from: Vector3, v: Vector3, tick: int, muzzle_damage: float, fired_by: Ship = null) -> void:
@@ -60,6 +62,7 @@ func _init(from: Vector3, v: Vector3, tick: int, muzzle_damage: float, fired_by:
 func sign(by: Character) -> void:
 	player_id = by.get_player_id() if by and not by.ai_flies else 0
 	side = by.faction if by else null
+	pilot_name = by.name if by else &""
 
 
 ## Where the shot is at [param tick] (fractional ticks between).

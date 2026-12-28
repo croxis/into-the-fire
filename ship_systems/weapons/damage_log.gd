@@ -15,6 +15,8 @@ class Part:
 var total := 0.0
 ## Damage by those who took it for a hostile when they hit it; the rest is only in total.
 var parts: Dictionary[String, Part] = {}
+## Everyone's damage, friend or foe, for the server's log (report): who, in words -> how much.
+var by: Dictionary[String, float] = {}
 
 
 ## [param shot] is about to hit [param target] for [param damage]. Only the hull it
@@ -25,6 +27,8 @@ func note(shot: Shot, target: Ship, damage: float) -> void:
 	if dealt <= 0.0:
 		return
 	total += dealt
+	var who := _who_fired(shot)
+	by[who] = by.get(who, 0.0) + dealt
 	if shot.side == null or not Hostility.hostile(shot.side, target.faction_to(shot.side)):
 		return
 	var key := "%d:%d" % [shot.player_id, shot.side.top_faction.faction_id]
@@ -34,3 +38,21 @@ func note(shot: Shot, target: Ship, damage: float) -> void:
 		part.side = shot.side.top_faction
 		parts[key] = part
 	parts[key].dealt += dealt
+
+
+## Who did how much damage, in words, most first; "" for none.
+func report() -> String:
+	var names := by.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return by[a] > by[b])
+	return ", ".join(names.map(func(who: String) -> String: return "%.0f by %s" % [by[who], who]))
+
+
+## "Bob (player) in Aurora Starfury #12 (Earthforce)": as they were when they fired, without
+## the ship if it is gone.
+static func _who_fired(shot: Shot) -> String:
+	var who := String(shot.pilot_name) if shot.pilot_name else "someone"
+	if shot.player_id != 0:
+		who += " (player)"
+	if shot.shooter and is_instance_valid(shot.shooter):
+		who += " in %s #%d" % [shot.shooter.name, shot.shooter.ship_id]
+	return who + (" (%s)" % shot.side.resource_name if shot.side else "")

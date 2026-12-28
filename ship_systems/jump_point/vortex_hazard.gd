@@ -184,5 +184,4 @@ func local_of(ship: Ship) -> Vector3:
 
 
 func _destroy(ship: Ship, why: String) -> void:
-	Log.log(["Ship ", ship.name, " ", why], Log.MessageType.INFO)
-	ship.destroy()
+	ship.destroy("it " + why)

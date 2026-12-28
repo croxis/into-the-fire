@@ -19,7 +19,7 @@ known="$here/known_issues.txt"
 trap 'rm -rf "$work"' EXIT
 
 boot() {
-	timeout 600 "$godot" --headless --path "$project" --quit-after "$frames" --server --pause-when-empty=off \
+	timeout 600 "$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --quit-after "$frames" --server --pause-when-empty=off \
 		--save-dir="$work/saves" --world=smoke --ledger-days=30 >"$1" 2>&1
 }
 
@@ -75,7 +75,7 @@ grep -qF "Saved " "$work/boot2.log" || { echo "FAIL: boot 2 did not save as it q
 
 # The dump tool (#40) prints the save it left: the current format, its objects,
 # never a login's hash.
-if ! timeout 120 "$godot" --headless --path "$project" --dump-save=smoke --save-dir="$work/saves" \
+if ! timeout 120 "$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --dump-save=smoke --save-dir="$work/saves" \
 		>"$work/dump.txt" 2>"$work/dump.err"; then
 	echo "FAIL: --dump-save exited with an error"
 	cat "$work/dump.err"

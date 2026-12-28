@@ -76,6 +76,14 @@ static func prefix(role: String, tick: int) -> String:
 	return "%s @%d" % [role, tick]
 
 
+## The date, time and time zone of this machine, for the top of a log: its lines have only
+## the time, and players' logs come from other zones. [param at] is a datetime dictionary,
+## [param utc_minutes] how far it is ahead of UTC.
+static func clock_line(at: Dictionary, utc_minutes: int) -> String:
+	return "Clock: %s, UTC%s%02d:%02d" % [Time.get_datetime_string_from_datetime_dict(at, true),
+			"-" if utc_minutes < 0 else "+", absi(utc_minutes) / 60, absi(utc_minutes) % 60]
+
+
 ## Logs routine detail: [method log], but only when [param category] is in
 ## [member shown_detail], or for a warning or an error.
 func detail(category: Category, what: Variant, message_type := MessageType.INFO) -> void:
@@ -111,13 +119,15 @@ func log(what : Variant, message_type := MessageType.NONE) -> void:
 	# The tick lines this log up with the other machine's and with netfox's own
 	# [@tick] lines. Before a game is hosted or joined (and in tests, which run
 	# ticks by hand) NetworkTime isn't active and the tick means nothing.
-	# _is_active() is netfox's own check; it has no public one.
+	# _is_active() is netfox's own check; it has no public one. The clock time matches it
+	# to screen recordings and players' notes (#101).
 	var tick := NetworkTime.tick if NetworkTime._is_active() else -1
 
 	# Convert the log message to a string, trying to do a clean job
 	var args : Array = []
 	args.append(log_color.to_html(false)) # color
 	args.append(get_message_type_symbol(message_type))
+	args.append(Time.get_time_string_from_system())
 	args.append(prefix(log_prefix, tick))
 	var msg : String = ''
 	if what is Array:
@@ -129,7 +139,7 @@ func log(what : Variant, message_type := MessageType.NONE) -> void:
 
 	args.append(msg)
 
-	_write("[color=%s]%c [b]%s[/b] [i]%s" % args)
+	_write("[color=%s]%c %s [b]%s[/b] [i]%s" % args)
 
 
 ## Where finished lines go. Tests override it to read them.

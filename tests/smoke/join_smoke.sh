@@ -91,7 +91,7 @@ alive() {
 }
 
 echo "Join: server and test player on port $port (logs: $logs)"
-"$godot" --headless --path "$project" --server --port="$port" --save-dir="$logs/saves" >"$server_log" 2>&1 &
+"$godot" --headless --log-file "$logs/engine/server.log" --path "$project" --server --port="$port" --save-dir="$logs/saves" >"$server_log" 2>&1 &
 server=$!
 
 # Start the client once the server has built its world and paused it, as nobody
@@ -109,7 +109,7 @@ until grep -qF "the world is paused" "$server_log"; do
 	fi
 	sleep 0.5
 done
-"$godot" --headless --path "$project" --testplayer --faction="Babylon 5" --launch --trade \
+"$godot" --headless --log-file "$logs/engine/client.log" --path "$project" --testplayer --faction="Babylon 5" --launch --trade \
 	--port="$port" >"$client_log" 2>&1 &
 client=$!
 

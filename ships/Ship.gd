@@ -243,6 +243,26 @@ func _kind_label() -> String:
 	return "Ship"
 
 
+func _damage_report() -> String:
+	var done := damage_log.report()
+	return "damage " + done if done else ""
+
+
+## Players by name; NPCs by name when they are few, else how many.
+func _aboard_report() -> String:
+	var players: PackedStringArray = []
+	var npcs: PackedStringArray = []
+	for c in get_crew():
+		if c.is_player():
+			players.append(c.name + " (player)")
+		else:
+			npcs.append(c.name)
+	if npcs.size() > 4:
+		npcs = ["%d NPCs" % npcs.size()]
+	players.append_array(npcs)
+	return "; aboard: " + ", ".join(players) if players else ""
+
+
 ## Server only. Creates a crew member from [method Character.pilot_data] or
 ## [method Character.serialize] data. It goes through the CrewMultiplayerSpawner
 ## so every client gets the character too; a plain add_child() would exist only

@@ -31,7 +31,7 @@ func _kill_other() -> void:
 
 ## Starts a process that opens the world at path; what came of it.
 func _open_elsewhere() -> String:
-	_other = OS.create_process(OS.get_executable_path(), ["--headless", "--path",
+	_other = OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", path + ".log", "--path",
 			ProjectSettings.globalize_path("res://"), "-s", "res://tests/unit/fixtures/hold_save.gd", "--", path])
 	var answer := path + ".held"
 	for i in 600:

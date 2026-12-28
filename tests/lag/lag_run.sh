@@ -16,10 +16,10 @@ logs=$(mktemp -d)
 python3 tests/lag/lag_proxy.py 2259 2258 "$latency" "$jitter" "$loss" &
 proxy=$!
 trap 'kill $proxy 2>/dev/null' EXIT
-timeout $((seconds + 5)) "$GODOT" --headless --path . --server --pause-when-empty=off --save-dir="$logs/saves" > "$logs/server.log" 2>&1 &
+timeout $((seconds + 5)) "$GODOT" --headless --log-file "$logs/engine/server.log" --path . --server --pause-when-empty=off --save-dir="$logs/saves" > "$logs/server.log" 2>&1 &
 server=$!
 sleep 3
-timeout "$seconds" "$GODOT" --headless --path . --testplayer --faction="Babylon 5" --launch \
+timeout "$seconds" "$GODOT" --headless --log-file "$logs/engine/client.log" --path . --testplayer --faction="Babylon 5" --launch \
 	--port=2259 "${@:5}" > "$logs/client.log" 2>&1
 wait $server
 

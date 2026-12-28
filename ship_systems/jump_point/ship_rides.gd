@@ -223,7 +223,7 @@ func follow(tick: int) -> void:
 				and (not _ship.multiplayer.has_multiplayer_peer() or _ship.multiplayer.is_server()):
 			Log.log(["Ship ", _ship.name, " was lost in the jump vortex (nothing took it to hyperspace)"],
 					Log.MessageType.WARNING)
-			_ship.destroy()
+			_ship.destroy("it was lost in the jump vortex")
 			return
 		var to := entry.transform_at(at + _ship.step_ticks)
 		if not _entry_held and at > entry.start_tick and _ship.is_predicted_here():

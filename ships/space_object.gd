@@ -143,6 +143,7 @@ var health := max_health:
 		if kept:
 			if not _hull_lost:
 				_hull_lost = true
+				Log.log([loss_report("its hull is lost, but it stays")], Log.MessageType.INFO)
 				hull_lost.emit(self)
 		elif gone:
 			destroy()
@@ -385,14 +386,36 @@ func debug_set_health(new_health):
 	health = new_health
 
 
-func destroy() -> void:
+## Server: destroys it, once. [param why]: what did, for the log, if not the shots that hit it.
+func destroy(why := "") -> void:
 	if _destroyed:
 		return
 	_destroyed = true
+	Log.log([loss_report(why)], Log.MessageType.INFO)
 	destroyed.emit(self)
 	if faction:
 		faction.remove_ship(self)
 	queue_free()
+
+
+## For the log (#101): which object was destroyed, where, and what did it: [param why],
+## the damage it took (_damage_report), or that nobody knows.
+func loss_report(why := "") -> String:
+	var system := get_current_system()
+	var causes := [why, _damage_report()].filter(func(cause: String) -> bool: return cause != "")
+	return "%s #%d (%s) destroyed%s: %s%s" % [name, ship_id, _faction_label(faction),
+			" in " + system.name if system else "",
+			"; ".join(causes) if causes else "no cause recorded", _aboard_report()]
+
+
+## Who damaged it, in words; "" if it doesn't keep count.
+func _damage_report() -> String:
+	return ""
+
+
+## Who is aboard, in words, after a "; "; "" for nobody.
+func _aboard_report() -> String:
+	return ""
 
 
 ## Server: takes it out of the world without destroying it (it moved to

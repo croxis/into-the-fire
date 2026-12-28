@@ -44,6 +44,8 @@ func _ready():
 			DisplayServer.get_name() == "headless", OS.has_feature("dedicated_server"))
 	Log.shown_detail = options.log_detail
 	Log.log(["Launch: ", options], Log.MessageType.INFO)
+	Log.log([Log.clock_line(Time.get_datetime_dict_from_system(), Time.get_time_zone_from_system().bias)],
+			Log.MessageType.INFO)
 	if not options.unknown.is_empty():
 		Log.log(["Ignored arguments: ", options.unknown], Log.MessageType.INFO)
 	if options.dump_save:

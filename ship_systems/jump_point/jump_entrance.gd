@@ -72,7 +72,7 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 	if hyperspace != null and hyperspace == System.find_for(self):
 		to = System.find_for(exit) if exit else null
 	if to == null or to == System.find_for(self):
-		ship.destroy()  # Nowhere to go.
+		ship.destroy("the way it went leads nowhere")
 		return
 	if exit == null or System.find_for(exit) != to:
 		# Riding in, its nose is along the axis: on that way at its mouth speed.

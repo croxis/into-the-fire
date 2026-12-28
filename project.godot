@@ -43,6 +43,8 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 ; Every build writes its log to user://logs (Windows: %APPDATA%\Godot\app_userdata\...\logs).
 ; Set explicitly so playtest builds keep logging whatever the engine default is.
 file_logging/enable_file_logging=true
+; Kept from the last runs (the default is 5): a playtest's log must outlast the runs after it (#101).
+file_logging/max_log_files=20
 settings/gdscript/always_track_call_stacks=true
 
 [debug_draw_3d]

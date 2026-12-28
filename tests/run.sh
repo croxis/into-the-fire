@@ -80,7 +80,11 @@ fi
 # as it is done, instead of waiting for the wall clock. Flights stop costing their real
 # length, and a slow machine no longer gives them longer frames than a fast one.
 # What runs outside the game's clock (sockets, threads) needs Ticks.until_real.
-timeout 900 "$godot" --headless --fixed-fps 60 --path "$project" -s addons/gut/gut_cmdln.gd \
+# --log-file: never the game's own log folder. Godot keeps only the newest few there, and
+# test runs pushed a playtest's log out (#101).
+own_log="$(mktemp -d)"
+trap 'rm -rf "$own_log"' EXIT
+timeout 900 "$godot" --headless --log-file "$own_log/godot.log" --fixed-fps 60 --path "$project" -s addons/gut/gut_cmdln.gd \
 	"${config[@]}" -gdisable_colors -ghide_orphans "${args[@]}" >"$log" 2>&1
 status=$?
 
