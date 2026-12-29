@@ -61,7 +61,8 @@ func _ready():
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonVSync.select(PlayerConfig.get_config("graphics", "vsync", 0))
 	
 	DisplayServer.window_set_mode(PlayerConfig.get_config("graphics", "windowed", 0))
-	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonWindowMode.select(PlayerConfig.get_config("graphics", "windowed", 0))
+	var window_mode_button := $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonWindowMode
+	window_mode_button.select(_item_index_for_id(window_mode_button, PlayerConfig.get_config("graphics", "windowed", 0)))
 	
 	set_taa.emit(PlayerConfig.get_config("graphics", "taa", 0))
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonTAA.button_pressed = PlayerConfig.get_config("graphics", "taa", 0)
@@ -263,9 +264,20 @@ func _on_option_button_v_sync_item_selected(index):
 
 
 func _on_option_button_window_mode_item_selected(index):
-	print_debug("Setting window mode: ", index)
-	PlayerConfig.set_config("graphics", "windowed", index)
-	DisplayServer.window_set_mode(index)
+	# The items carry window-mode IDs (0, 3, 4), not positions: save the ID.
+	var button := $HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonWindowMode
+	var mode: int = button.get_item_id(index)
+	print_debug("Setting window mode: ", mode)
+	PlayerConfig.set_config("graphics", "windowed", mode)
+	DisplayServer.window_set_mode(mode)
+
+
+## The position of the item whose ID is mode, or 0 if none.
+func _item_index_for_id(button: OptionButton, mode: int) -> int:
+	for i in button.item_count:
+		if button.get_item_id(i) == mode:
+			return i
+	return 0
 
 
 func _on_check_button_taa_toggled(button_pressed):

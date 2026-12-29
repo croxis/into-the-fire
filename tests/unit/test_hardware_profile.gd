@@ -9,7 +9,8 @@ var _saved := {}
 func _keys() -> Array:
 	return [[HardwareProfile.SETUP_SECTION, HardwareProfile.DEFAULTS_KEY],
 			["graphics", ShadowSettings.KEY], ["graphics", "msaa"], ["graphics", "taa"],
-			["graphics", "vsync"], ["graphics", "windowed"]]
+			["graphics", "vsync"], ["graphics", "windowed"],
+			["graphics", "resolution_x"], ["graphics", "resolution_y"]]
 
 
 func before_each() -> void:
@@ -71,6 +72,24 @@ func test_other_machines_keep_high() -> void:
 	HardwareProfile.apply_first_launch_defaults(false)
 	assert_false(PlayerConfig.has_section_key("graphics", ShadowSettings.KEY))
 	assert_true(PlayerConfig.has_section_key(HardwareProfile.SETUP_SECTION, HardwareProfile.DEFAULTS_KEY))
+
+
+func test_first_launch_sets_monitor_size_and_borderless_fullscreen() -> void:
+	HardwareProfile.apply_first_launch_defaults(false)
+	var size := DisplayServer.screen_get_size()
+	assert_eq(PlayerConfig.get_config("graphics", "resolution_x"), size.x)
+	assert_eq(PlayerConfig.get_config("graphics", "resolution_y"), size.y)
+	assert_eq(PlayerConfig.get_config("graphics", "windowed"), DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func test_saved_resolution_and_window_mode_are_kept() -> void:
+	PlayerConfig.set_config("graphics", "resolution_x", 1280)
+	PlayerConfig.set_config("graphics", "resolution_y", 800)
+	PlayerConfig.set_config("graphics", "windowed", DisplayServer.WINDOW_MODE_WINDOWED)
+	HardwareProfile.apply_first_launch_defaults(false)
+	assert_eq(PlayerConfig.get_config("graphics", "resolution_x"), 1280)
+	assert_eq(PlayerConfig.get_config("graphics", "resolution_y"), 800)
+	assert_eq(PlayerConfig.get_config("graphics", "windowed"), DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func test_existing_graphics_choice_is_kept_on_a_deck() -> void:

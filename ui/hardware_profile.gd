@@ -34,13 +34,25 @@ static func classify_steam_deck(vendor: String, product: String, env: String) ->
 
 
 ## Runs once, at the first launch. A Steam Deck gets the Deck defaults unless
-## the player already has graphics choices. The marker is saved either way.
+## the player already has graphics choices. Every machine gets the window
+## defaults (monitor size, Borderless Fullscreen) for any key not yet saved.
+## The marker is saved either way.
 static func apply_first_launch_defaults(deck: bool) -> void:
 	if PlayerConfig.has_section_key(SETUP_SECTION, DEFAULTS_KEY):
 		return
 	if deck and not _has_graphics_choice():
 		PlayerConfig.set_config("graphics", ShadowSettings.KEY, ShadowSettings.Quality.LOW)
+	_apply_window_defaults()
 	PlayerConfig.set_config(SETUP_SECTION, DEFAULTS_KEY, true)
+
+
+static func _apply_window_defaults() -> void:
+	if not PlayerConfig.has_section_key("graphics", "resolution_x"):
+		var size := DisplayServer.screen_get_size()
+		PlayerConfig.set_config("graphics", "resolution_x", size.x)
+		PlayerConfig.set_config("graphics", "resolution_y", size.y)
+	if not PlayerConfig.has_section_key("graphics", "windowed"):
+		PlayerConfig.set_config("graphics", "windowed", DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 static func _has_graphics_choice() -> bool:

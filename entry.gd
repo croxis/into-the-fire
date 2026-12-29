@@ -366,7 +366,7 @@ func _start_client() -> void:
 			get_tree().quit(1)
 			return
 	else:
-		Log.log(["Resolution: ", PlayerConfig.get_config("graphics", "resolution_x")], Log.MessageType.INFO)
+		Log.log(["Resolution: ", PlayerConfig.get_config("graphics", "resolution_x", 0)], Log.MessageType.INFO)
 	$loading.load_scene("res://title_screen.tscn", get_tree().root, true, true)
 	main_menu.visible = true
 
