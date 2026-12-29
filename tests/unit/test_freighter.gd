@@ -55,9 +55,10 @@ func test_its_main_engine_pushes_off_axis_but_a_gyroscope_trims_it() -> void:
 	assert_gt(untrimmed[1].length(), 1e9, "without the gyroscope it would pitch")
 
 
-func test_forward_thrust_is_one_g_and_reverse_three_quarters() -> void:
+func test_forward_thrust_is_one_g_and_reverse_just_under_a_g() -> void:
 	assert_almost_eq(engines.max_force_along(Vector3.FORWARD) / ship.mass, 1.0 * G, 0.01)
-	assert_almost_eq(engines.max_force_along(Vector3.BACK) / ship.mass, 0.75 * G, 0.01)
+	# Reverse thrusters were raised 25% (2026-12-29): 0.75 g became 0.94 g.
+	assert_almost_eq(engines.max_force_along(Vector3.BACK) / ship.mass, 0.9375 * G, 0.01)
 
 
 func test_reverse_thrust_does_not_turn_it() -> void:
@@ -71,5 +72,6 @@ func test_each_way_its_jets_push_it_without_turning_it() -> void:
 		var group: Array = engines.thrusters.filter(func(t): return t.max_force_vector.normalized().dot(axis) > 0.9 and t.max_force < 1e8)
 		assert_eq(group.size(), 2 if axis.y == 0.0 else 4, "jets for %s" % axis)
 		var pushed := _fire(group)
-		assert_almost_eq(pushed[0] / ship.mass, axis * 0.1 * G, Vector3.ONE * 0.05)
+		# Manoeuvring jets were raised 25% (2026-12-29): 0.1 g became 0.125 g.
+		assert_almost_eq(pushed[0] / ship.mass, axis * 0.125 * G, Vector3.ONE * 0.05)
 		assert_almost_eq(pushed[1], Vector3.ZERO, Vector3.ONE * 1000.0)
