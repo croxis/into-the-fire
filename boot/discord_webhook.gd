@@ -29,6 +29,9 @@ static func read_url(path: String) -> String:
 ## Sets the URL to post to. Call once, before [method post].
 func start(url: String) -> void:
 	_url = url
+	# The world pauses when nobody is connected, and the leave and pause messages are posted
+	# then. A node that follows the tree's pause would never send them.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_http = HTTPRequest.new()
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
@@ -62,7 +65,7 @@ func _on_request_completed(result: int, code: int, _headers: PackedStringArray,
 		var reply: Variant = JSON.parse_string(body.get_string_from_utf8())
 		if reply is Dictionary:
 			wait = float(reply.get("retry_after", wait))
-		get_tree().create_timer(wait).timeout.connect(_resume_after_limit)
+		get_tree().create_timer(wait, true).timeout.connect(_resume_after_limit)  # Also while paused.
 		return
 	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
 		Log.log(["Discord webhook: message not posted (HTTP ", code, ")"], Log.MessageType.WARNING)

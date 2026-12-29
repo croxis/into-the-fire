@@ -31,3 +31,12 @@ func test_anything_else_is_no_webhook() -> void:
 	assert_eq(DiscordWebhook.read_url(_write("empty", "")), "")
 	assert_eq(DiscordWebhook.read_url(DIR.path_join("absent")), "")
 	assert_eq(DiscordWebhook.read_url(""), "")
+
+
+func test_the_webhook_keeps_posting_while_the_world_is_paused() -> void:
+	# The world pauses with nobody connected, and the leave and pause messages go out then:
+	# a node that stops with the tree would never send them.
+	var hook := DiscordWebhook.new()
+	hook.start("https://discord.com/api/webhooks/123/abc")
+	assert_eq(hook.process_mode, Node.PROCESS_MODE_ALWAYS, "it runs on while the tree is paused")
+	hook.free()
