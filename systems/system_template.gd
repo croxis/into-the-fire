@@ -91,6 +91,8 @@ func _ready():
 		var bodies := load(Content.path_of(celestial_system_id)) as CelestialSystem
 		if bodies:
 			ephemeris = Ephemeris.new(bodies)
+			if ephemeris.valid:
+				add_child(BodySurfaces.new(ephemeris))
 		else:
 			push_error("System %s: %s is not a CelestialSystem" % [name, celestial_system_id])
 	# The sky is placed by $StarField itself (anchor_star "Ran", 1.058 AU out:

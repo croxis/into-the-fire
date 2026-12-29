@@ -244,6 +244,8 @@ func _ready() -> void:
 	if not _pending_component_state.is_empty():
 		_apply_component_state()
 	can_sleep = false
+	if collision_mask != 0:  # Planets, moons and stars are solid, but not to dumped cargo.
+		collision_mask |= BodySurfaces.LAYER
 	# What it gives off to others' sensors (fog of war); power use will vary it.
 	_set_emissions(emissions_for(0.0))
 	galaxy = Galaxy.find_for(self)

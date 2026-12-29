@@ -70,6 +70,17 @@ Orbit elements, astronomers' convention (ecliptic, Z up; the game turns them int
 | `inclination_deg`, `ascending_node_deg`, `argument_of_periapsis_deg` | The orbit's tilt and turn, in degrees. 0 for a flat orbit. |
 | `mean_anomaly_deg` | Where on the orbit the body is at the epoch (tick 0). |
 
+## Solid bodies
+
+Planets, moons and stars (bodies with mass) are solid: `BodySurfaces` (`systems/body_surfaces.gd`, added by
+`System` on every peer) gives each a sphere of its `radius_km`. One that orbits is kinematic and moved each
+tick like a station's hull, so a ship touching a moon is pushed by it. Stations and gates (mass 0) get none:
+their own hulls are what ships hit. Surfaces have a physics layer of their own that only ship bodies
+scan, so bay areas and shape queries never find them. A capital ship whose hull is separate bodies (the
+Hyperion) passes through them, as it does through stations. Hitting a surface does no damage, as hitting a
+station does none. Shots are tested
+against ships only, so they pass through bodies, and NPC pilots do not steer round them.
+
 ## Stations and gates on rails
 
 A station or gate rides a body with an `OrbitRails` component (`ships/orbit_rails.gd`; Babylon 5 and the
