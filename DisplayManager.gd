@@ -14,6 +14,7 @@ func _ready() -> void:
 	# From the start, not only once a client joins: the title screen's render
 	# warm-up (RenderWarmup) must build the pipelines for the settings the game
 	# will draw with (MSAA changes them all), and a host never joins.
+	HardwareProfile.apply_first_launch_defaults(HardwareProfile.is_steam_deck())
 	msaa = PlayerConfig.get_config("graphics", "msaa", 0)
 	taa = bool(PlayerConfig.get_config("graphics", "taa", 0))
 	get_window().size_changed.connect(apply)  # The render scale follows the window.
