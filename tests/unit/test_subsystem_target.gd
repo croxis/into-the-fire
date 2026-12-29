@@ -74,6 +74,26 @@ func test_the_selector_keeps_a_subsystem_of_its_target_only() -> void:
 	assert_null(selector.subsystem(), "a new target starts on its hull")
 
 
+func test_cycling_goes_on_from_a_destroyed_subsystem() -> void:
+	var selector: TargetSelector = galaxy.hud.targets
+	var enemy := _ship(&"b5:aurora_starfury", narn, Vector3(0, 0, -800))
+	var parts := TargetSelector.subsystems_of(enemy)
+	selector.select(enemy)
+	selector.cycle_subsystem()
+	selector.cycle_subsystem()
+	assert_eq(selector.subsystem(), parts[1])
+	parts[1].points = 0.0
+	assert_eq(selector.subsystem(), parts[1], "still shown, at 0%")
+	selector.cycle_subsystem()
+	assert_eq(selector.subsystem(), parts[2], "the next one, not back to the first")
+	for i in range(2, parts.size()):
+		parts[i].points = 0.0
+	selector.cycle_subsystem()
+	assert_null(selector.subsystem(), "none left after it: the whole ship")
+	selector.cycle_subsystem()
+	assert_eq(selector.subsystem(), parts[0], "and round again, past the destroyed")
+
+
 func test_the_pip_leads_the_subsystem() -> void:
 	var own := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)
 	var enemy := _ship(&"b5:hyperion", narn, Vector3(0, 0, -1500))

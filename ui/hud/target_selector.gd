@@ -54,7 +54,7 @@ func subsystem() -> SystemHealth:
 
 ## Selects the target's next damageable subsystem, or the whole ship after the last.
 func cycle_subsystem() -> void:
-	var h := next_subsystem(subsystems_of(target()), subsystem())
+	var h := next_subsystem(_parts_of(target()), subsystem())
 	_subsystem = weakref(h) if h else null
 	subsystem_changed.emit(h)
 
@@ -105,23 +105,32 @@ static func step(list: Array[SpaceObject], current: SpaceObject, by: int) -> Spa
 ## [param ship]'s subsystems that can still be damaged, in scene order.
 static func subsystems_of(ship: SpaceObject) -> Array[SystemHealth]:
 	var out: Array[SystemHealth] = []
-	if ship == null:
-		return out
-	for h in (ship.system_healths if not ship.system_healths.is_empty() else SystemHealth.all_of(ship)):
-		if not h.is_destroyed() and h.aim_point().is_finite():
+	for h in _parts_of(ship):
+		if not h.is_destroyed():
 			out.append(h)
 	return out
 
 
-## The subsystem after [param current] in [param list]: the first when none
-## (or one no longer listed) is selected, null (the whole ship) after the last.
+## [param ship]'s subsystems that can be aimed at, destroyed ones too, in scene order.
+static func _parts_of(ship: SpaceObject) -> Array[SystemHealth]:
+	var out: Array[SystemHealth] = []
+	if ship == null:
+		return out
+	for h in (ship.system_healths if not ship.system_healths.is_empty() else SystemHealth.all_of(ship)):
+		if h.aim_point().is_finite():
+			out.append(h)
+	return out
+
+
+## The first subsystem still standing after [param current] in [param list]
+## (from the start when none, or one not in it, is selected), or null (the whole
+## ship) when there is none. [param current] may be destroyed: it goes on from
+## its place.
 static func next_subsystem(list: Array[SystemHealth], current: SystemHealth) -> SystemHealth:
-	if list.is_empty():
-		return null
-	var at := list.find(current)
-	if at < 0:
-		return list[0]
-	return list[at + 1] if at + 1 < list.size() else null
+	for i in range(list.find(current) + 1, list.size()):
+		if not list[i].is_destroyed():
+			return list[i]
+	return null
 
 
 ## A subsystem's name and health for the HUD: "Thruster3 50%".
