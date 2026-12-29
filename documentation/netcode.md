@@ -265,8 +265,9 @@ What the logs tell you:
 
 Measured at 75 ms latency, 15 ms jitter and 2% loss, one client near Babylon 5 and two other ships
 (November 2026): the client sends 7.8 kB/s (66 packets/s, its input) and the server sends that client
-about 20 kB/s (snapshots, 30 a second for each nearby ship, still Variants of doubles: about 170 bytes
-each). These are ENet's bytes; DTLS adds about 30 a packet.
+about 20 kB/s (snapshots, 30 a second for each nearby ship, then Variants of doubles at about 170 bytes
+each; since the snapshot packing they are 84 bytes of state plus the tick and turrets, `ShipSnapshots.encode_state`).
+These are ENet's bytes; DTLS adds about 30 a packet.
 
 ## Lessons learned
 

@@ -21,6 +21,16 @@ const MID_TICKS := 6
 const FAR_TICKS := 16  # Multiples of INTERVAL_TICKS, the pace sends are checked at.
 const REPORT_TICKS := 300  # Every 5 s at 60 Hz.
 
+## A snapshot's motion as bytes (encode_state): origin 3 doubles (it is far from
+## the origin), basis 3 columns of 3 floats (so scale survives too), linear and
+## angular velocity 3 floats each. As Variants the same arguments were about 150
+## bytes; this is 84, to every client, 30 a second for each nearby ship.
+const STATE_BYTES := 84
+const _ORIGIN_AT := 0
+const _BASIS_AT := 24
+const _LINEAR_AT := 60
+const _ANGULAR_AT := 72
+
 ## Client: this ship's snapshots, in tick order.
 var buffer := SnapshotBuffer.new(1.0 / 60.0)
 ## Client: draws it relative to the body it moves with (star systems 2c).
@@ -67,8 +77,51 @@ func send(last_tick: int) -> void:
 	var turrets := _ship.guns.encode_turret_angles()  # 4 bytes a turret; empty for most ships.
 	for peer in recipients(_ship.multiplayer.get_peers(), pilot.multiplayer_id if pilot else 0, knows):
 		if due_for(peer, last_tick, _interval_to(peer, galaxy)):
-			_ship._receive_snapshot.rpc_id(peer, last_tick, _ship.global_transform,
-					_ship.motion_velocity(), _ship.angular_velocity, turrets)
+			_ship._receive_snapshot.rpc_id(peer, last_tick,
+					encode_state(_ship.global_transform, _ship.motion_velocity(), _ship.angular_velocity), turrets)
+
+
+## Server: [param t], [param linear] and [param angular] as STATE_BYTES, for
+## Ship._receive_snapshot. Single precision is enough for the rest: a drawn ship
+## is 100 ms behind anyway (decode_state).
+static func encode_state(t: Transform3D, linear: Vector3, angular: Vector3) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(STATE_BYTES)
+	b.encode_double(_ORIGIN_AT, t.origin.x)
+	b.encode_double(_ORIGIN_AT + 8, t.origin.y)
+	b.encode_double(_ORIGIN_AT + 16, t.origin.z)
+	_encode_vector(b, _BASIS_AT, t.basis.x)
+	_encode_vector(b, _BASIS_AT + 12, t.basis.y)
+	_encode_vector(b, _BASIS_AT + 24, t.basis.z)
+	_encode_vector(b, _LINEAR_AT, linear)
+	_encode_vector(b, _ANGULAR_AT, angular)
+	return b
+
+
+## Client: the state in [param bytes] (encode_state) as a FlightState, or null
+## when it isn't exactly one state.
+static func decode_state(bytes: Variant) -> FlightIntegrator.FlightState:
+	if not bytes is PackedByteArray or (bytes as PackedByteArray).size() != STATE_BYTES:
+		return null
+	var b: PackedByteArray = bytes
+	var s := FlightIntegrator.FlightState.new()
+	var origin := Vector3(b.decode_double(_ORIGIN_AT), b.decode_double(_ORIGIN_AT + 8),
+			b.decode_double(_ORIGIN_AT + 16))
+	s.transform = Transform3D(Basis(_decode_vector(b, _BASIS_AT), _decode_vector(b, _BASIS_AT + 12),
+			_decode_vector(b, _BASIS_AT + 24)), origin)
+	s.linear_velocity = _decode_vector(b, _LINEAR_AT)
+	s.angular_velocity = _decode_vector(b, _ANGULAR_AT)
+	return s
+
+
+static func _encode_vector(b: PackedByteArray, at: int, v: Vector3) -> void:
+	b.encode_float(at, v.x)
+	b.encode_float(at + 4, v.y)
+	b.encode_float(at + 8, v.z)
+
+
+static func _decode_vector(b: PackedByteArray, at: int) -> Vector3:
+	return Vector3(b.decode_float(at), b.decode_float(at + 4), b.decode_float(at + 8))
 
 
 ## Server: ticks between this ship's snapshots for a ship [param distance]

@@ -375,14 +375,12 @@ func _receive_entry_ride(data: Dictionary) -> void:
 ## a later one on its channel, which every ship's snapshots and the pilot's
 ## state share: under jitter that lost half of them.)
 @rpc("authority", "call_remote", "unreliable")
-func _receive_snapshot(tick: int, server_transform: Transform3D, server_velocity: Vector3,
-		server_spin: Vector3, turrets := PackedByteArray()) -> void:
+func _receive_snapshot(tick: int, state: PackedByteArray, turrets := PackedByteArray()) -> void:
 	if multiplayer.is_server():
 		return
-	var s := FlightIntegrator.FlightState.new()
-	s.transform = server_transform
-	s.linear_velocity = server_velocity
-	s.angular_velocity = server_spin
+	var s := ShipSnapshots.decode_state(state)
+	if s == null:
+		return
 	s.turret_angles = Guns.decode_turret_angles(turrets)
 	snapshots.take(tick, s, SnapshotClock.local_now())
 
