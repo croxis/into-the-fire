@@ -231,6 +231,7 @@ func release(id: int, pilot_id: int) -> void:
 	o.claims.erase(pilot_id)
 	_claims_changed()
 	_update_state(o)
+	Log.log(["Pilot ", pilot_id, " releases ", o], Log.MessageType.INFO)
 	changed.emit(o)
 
 
