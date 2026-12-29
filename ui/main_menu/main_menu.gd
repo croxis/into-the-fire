@@ -70,6 +70,8 @@ func _ready():
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonMSAA.select(PlayerConfig.get_config("graphics", "msaa", 0))
 
 	$HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonVR.set_pressed_no_signal(_xr_running())
+	($HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonShadows as OptionButton) \
+			.select(ShadowSettings.quality())
 	_fill_vortex_styles()
 	_fill_hyperspace_options()
 	($HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonFlightAssist as CheckButton) \
@@ -276,6 +278,11 @@ func _on_option_button_msaa_item_selected(index):
 	print_debug("Set msaa: ", index)
 	PlayerConfig.set_config("graphics", "msaa", index)
 	set_msaa.emit(index)
+
+
+## Shadows (ShadowSettings): the items are in ShadowSettings.Quality's order.
+func _on_option_button_shadows_item_selected(index: int) -> void:
+	ShadowSettings.set_quality(index as ShadowSettings.Quality)
 
 
 ## Jump vortex style (owner, 2026-12-05): one entry per vortex_style content ID,

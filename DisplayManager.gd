@@ -19,6 +19,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(apply)  # The render scale follows the window.
 	apply()
 	FlashSettings.apply()
+	ShadowSettings.start(get_tree())
 
 
 ## Puts the settings on the main window.

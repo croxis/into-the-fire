@@ -352,6 +352,27 @@ popup/item_2/id = 2
 popup/item_3/text = "8x"
 popup/item_3/id = 3
 
+[node name="LabelShadows" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1433275821]
+layout_mode = 2
+theme = ExtResource("1_dnqi6")
+theme_type_variation = &"HeaderLarge"
+theme_override_font_sizes/font_size = 48
+text = "Shadows"
+
+[node name="OptionButtonShadows" type="OptionButton" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1814574140]
+layout_mode = 2
+tooltip_text = "Low: the sun's shadows reach 500 m, and engines, bays and shots cast none. High: all shadows."
+theme = ExtResource("1_dnqi6")
+theme_override_font_sizes/font_size = 42
+selected = 2
+item_count = 3
+popup/item_0/text = "Off"
+popup/item_0/id = 0
+popup/item_1/text = "Low"
+popup/item_1/id = 1
+popup/item_2/text = "High"
+popup/item_2/id = 2
+
 [node name="LabelVortexStyle" type="Label" parent="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer" unique_id=1630458217]
 layout_mode = 2
 theme = ExtResource("1_dnqi6")
@@ -462,6 +483,7 @@ grow_vertical = 1
 [connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonMSAA" to="." method="_on_option_button_msaa_item_selected"]
 [connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonVortexStyle" to="." method="_on_option_button_vortex_style_item_selected"]
 [connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonHyperspaceStyle" to="." method="_on_option_button_hyperspace_style_item_selected"]
+[connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonShadows" to="." method="_on_option_button_shadows_item_selected"]
 [connection signal="item_selected" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/OptionButtonHyperspaceQuality" to="." method="_on_option_button_hyperspace_quality_item_selected"]
 [connection signal="toggled" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonReduceFlashes" to="." method="_on_check_button_reduce_flashes_toggled"]
 [connection signal="toggled" from="HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/CheckButtonFlightAssist" to="." method="_on_check_button_flight_assist_toggled"]
