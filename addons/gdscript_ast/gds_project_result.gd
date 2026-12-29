@@ -9,6 +9,7 @@ var files: Dictionary = {}            # String(path) → GDScriptAnalysisResult
 var class_registry: Dictionary = {}   # String(class_name) → String(file_path)
 var reverse_index: Dictionary = {}    # String(target_file) → Array[source_file]
 var cross_edges: Array = []           # of GDSCrossFileEdge
+var _target_file_edges: Dictionary = {}  # String(target_file) → Array[GDSCrossFileEdge]（入向边索引）
 
 # Chunk E: 场景/资源分析结果
 var scenes: Dictionary = {}           # String(path) → GDSSceneResourceResult
@@ -50,6 +51,15 @@ func add_edge(p_edge) -> void:
 	var sources = reverse_index[p_edge.target_file]
 	if not sources.has(p_edge.source_file):
 		sources.append(p_edge.source_file)
+	# 维护 target_file → 入向边索引
+	if not _target_file_edges.has(p_edge.target_file):
+		_target_file_edges[p_edge.target_file] = []
+	_target_file_edges[p_edge.target_file].append(p_edge)
+
+
+# 查询: 指向 p_target_file 的所有入向跨文件边
+func get_incoming_cross_edges(p_target_file: String) -> Array:
+	return _target_file_edges.get(p_target_file, [])
 
 
 # ---- 序列化与导出 ----

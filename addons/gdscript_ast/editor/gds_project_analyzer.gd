@@ -225,6 +225,12 @@ func _resolve_file_cross_edges(p_path: String, p_file: GDScriptAnalysisResult, p
 			var obj_type = p_file.type_table.get(edge.target_object, "")
 			if obj_type != "":
 				_try_resolve_cross_call(p_path, edge, obj_type, edge.callee, GDSCrossFileEdge.Kind.SIGNAL_EMIT, p_project)
+		# VARIABLE_READ/WRITE: obj.field 跨文件变量读写
+		if edge.call_type in [GDScriptCallEdge.CallType.VARIABLE_READ, GDScriptCallEdge.CallType.VARIABLE_WRITE] \
+				and edge.target_object != "":
+			var obj_type = p_file.type_table.get(edge.target_object, "")
+			if obj_type != "":
+				_try_resolve_cross_call(p_path, edge, obj_type, edge.callee, GDSCrossFileEdge.Kind.VARIABLE_ACCESS, p_project)
 
 
 func _try_resolve_cross_call(p_source_file: String, p_edge, p_obj_type: String, p_symbol: String, p_kind: int, p_project: GDScriptProjectResult) -> void:
@@ -244,7 +250,21 @@ func _try_resolve_cross_call(p_source_file: String, p_edge, p_obj_type: String, 
 	xedge.target_class = p_obj_type
 	xedge.target_symbol = p_symbol
 	xedge.line = p_edge.site_line
+	if p_kind == GDSCrossFileEdge.Kind.SIGNAL_CONNECT:
+		xedge.callback = _extract_signal_callback(p_edge)
 	p_project.add_edge(xedge)
+
+
+# 从 SIGNAL_CONNECT 调用边提取回调方法名
+# obj.signal.connect(cb) → arguments[0] 是 cb（IdentifierNode）
+# obj.connect("sig", cb) → arguments[0] 是信号字面量，返回 ""（此形态 callee 即回调，不产生有效跨文件边）
+func _extract_signal_callback(p_edge) -> String:
+	if p_edge.arguments == null or p_edge.arguments.is_empty():
+		return ""
+	var cb = p_edge.arguments[0]
+	if cb is GDScriptToken.IdentifierNode:
+		return cb.name
+	return ""
 
 
 func _file_defines_symbol(p_result: GDScriptAnalysisResult, p_name: String) -> bool:
@@ -252,7 +272,7 @@ func _file_defines_symbol(p_result: GDScriptAnalysisResult, p_name: String) -> b
 		return false
 	for sym_name in p_result.symbol_table.symbols:
 		var sym = p_result.symbol_table.symbols[sym_name]
-		if sym.name == p_name and sym.kind in [GDScriptSymbol.Kind.FUNCTION, GDScriptSymbol.Kind.SIGNAL]:
+		if sym.name == p_name and sym.kind in [GDScriptSymbol.Kind.FUNCTION, GDScriptSymbol.Kind.SIGNAL, GDScriptSymbol.Kind.VARIABLE, GDScriptSymbol.Kind.CONSTANT]:
 			return true
 	return false
 

@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmo1silrqy5n8"
-path="res://.godot/imported/lock_gree.svg-289de3768771be29fa61e723bc440487.ctex"
+path="res://.godot/imported/lock_green.svg-5ee5ba8ade695f43f7f2e417cde3c9b8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/gdscript_ast/editor/icons/lock_gree.svg"
-dest_files=["res://.godot/imported/lock_gree.svg-289de3768771be29fa61e723bc440487.ctex"]
+source_file="res://addons/gdscript_ast/editor/icons/lock_green.svg"
+dest_files=["res://.godot/imported/lock_green.svg-5ee5ba8ade695f43f7f2e417cde3c9b8.ctex"]
 
 [params]
 

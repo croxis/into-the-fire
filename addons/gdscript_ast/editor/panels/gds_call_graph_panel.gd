@@ -23,6 +23,9 @@ const COLORS := {
 	7: Color.RED,          # EMIT
 }
 
+# 未使用函数高亮 — 与 COLORS 的调用动作色系隔离
+const UNUSED_FUNC_COLOR := Color(0.42, 0.42, 0.42)  # 深灰 — Color.GRAY(0.745) 太接近默认文字色，未使用函数看不出
+
 func setup(p_bridge: GDSAnalysisBridge, p_l10n: GDSL10n = null) -> void:
 	_bridge = p_bridge
 	_l10n = p_l10n if p_l10n else GDSL10n.new()
@@ -51,6 +54,7 @@ func _build_ui() -> void:
 	_tree.item_selected.connect(_on_item_selected)
 	# Godot 4.3+ item_mouse_selected 信号传 mouse_button_index
 	_tree.item_mouse_selected.connect(_on_item_rmb)
+	_tree.item_activated.connect(_on_item_activated)  # 双击
 	left.add_child(_tree)
 
 	# 右侧详情
@@ -88,12 +92,27 @@ func _refresh(p_result: GDScriptAnalysisResult) -> void:
 		var caller_item = _tree.create_item(root)
 		caller_item.set_text(0, caller + "()")
 		caller_item.set_metadata(0, {"kind": "caller", "name": caller})
+		_apply_unused_highlight(caller_item, caller, p_result)
 		for edge in groups[caller]:
 			var child = _tree.create_item(caller_item)
-			child.set_text(0, "  → %s()" % edge.callee)
+			# 跨文件 callee：edge.target_object（如 "player"）→ type_table 推断类型 → bridge.get_target_file_prefix → "[player.gd]"
+			# 本文件 callee（SELF/SUPER，target_object 空）→ target_type 空 → 无前缀（回归兼容）
+			var target_type = p_result.type_table.get(edge.target_object, "")
+			var target_prefix = _bridge.get_target_file_prefix(target_type)
+			child.set_text(0, "  → %s%s()" % [target_prefix, edge.callee])
 			child.set_metadata(0, {"kind": "edge", "edge": edge})
 			if COLORS.has(edge.call_type):
 				child.set_custom_color(0, COLORS[edge.call_type])
+
+# 未使用函数高亮 — caller 顶层项 in-degree==0（不被调）→ 灰 + UNUSED
+# `_` 开头排除（私有函数可能被外部类跨文件调用，单文件看不到）
+func _apply_unused_highlight(p_item: TreeItem, p_func_name: String, p_result: GDScriptAnalysisResult) -> void:
+	if p_func_name.begins_with("_"):
+		return
+	if p_result.call_in_degree.get(p_func_name, 0) > 0:
+		return
+	p_item.set_custom_color(0, UNUSED_FUNC_COLOR)
+	p_item.set_text(0, "%s()  [UNUSED]" % p_func_name)
 
 func _on_item_selected() -> void:
 	var item = _tree.get_selected()
@@ -119,6 +138,25 @@ func _on_function_selected(p_name: String) -> void:
 	# 简单实现：不做额外处理，保持 Tree 已有选择状态
 	pass
 
+# 双击 → 跳转定义（caller 顶层项跳自身，edge 跳 callee，跨文件 edge 跳外部类）
+func _on_item_activated() -> void:
+	var item = _tree.get_selected()
+	if item == null:
+		return
+	var meta = item.get_metadata(0)
+	if meta == null:
+		return
+	var name = ""
+	var target_obj = ""
+	if meta.get("kind", "") == "caller":
+		name = meta.get("name", "")
+	elif meta.get("kind", "") == "edge":
+		var edge = meta.get("edge", null)
+		if edge != null:
+			name = edge.callee
+			target_obj = edge.target_object
+	_jump_to_definition(name, target_obj)
+
 func _on_item_rmb(_p_position: Vector2, p_mouse_button_index: int) -> void:
 	if p_mouse_button_index == MOUSE_BUTTON_RIGHT and _tree.get_selected() != null:
 		_context_menu.popup_on_parent(Rect2(get_global_mouse_position(), Vector2.ZERO))
@@ -129,6 +167,7 @@ func _on_context_action(p_id: int) -> void:
 		return
 	var meta = item.get_metadata(0)
 	var name = ""
+	var target_obj = ""
 	if meta != null:
 		if meta.get("kind", "") == "caller":
 			name = meta.get("name", "")
@@ -136,12 +175,13 @@ func _on_context_action(p_id: int) -> void:
 			var edge = meta.get("edge", null)
 			if edge != null:
 				name = edge.callee
+				target_obj = edge.target_object
 	match p_id:
-		0: _jump_to_definition(name)
+		0: _jump_to_definition(name, target_obj)
 		1: _bridge.select_function(name)
 		2: _bridge.select_function(name)
 
-func _jump_to_definition(p_func_name: String) -> void:
+func _jump_to_definition(p_func_name: String, p_target_object: String = "") -> void:
 	if GDSGraphMainScreen.is_locked:
 		return
 	if p_func_name.is_empty():
@@ -149,11 +189,43 @@ func _jump_to_definition(p_func_name: String) -> void:
 	var result = _bridge.get_current_result()
 	if result == null or result.file_path.is_empty():
 		return
+	# 1. 本文件查
 	for func_node in result.get_all_functions():
 		if func_node.name == p_func_name:
 			EditorInterface.edit_script(load(result.file_path), func_node.line)
 			EditorInterface.set_main_screen_editor("Script")
 			return
+	# 1b. 本文件查 signal（emit/connect 的 callee 可能是 signal）
+	if result.signal_graph != null and result.signal_graph.signals.has(p_func_name):
+		var sig_info = result.signal_graph.signals[p_func_name]
+		if sig_info.declaration != null:
+			EditorInterface.edit_script(load(result.file_path), sig_info.declaration.line)
+			EditorInterface.set_main_screen_editor("Script")
+			return
+	# 2. 跨文件查（target_object 非空，如 EXTERNAL edge 的 obj.method）
+	if p_target_object == "":
+		return
+	var target_type = result.type_table.get(p_target_object, "")
+	if target_type == "":
+		return
+	var project = _bridge.get_project_result()
+	if project == null:
+		return
+	var target_file = project.class_registry.get(target_type, "")
+	if target_file == "" or not project.files.has(target_file):
+		return
+	var target_result = project.files[target_file]
+	for func_node in target_result.get_all_functions():
+		if func_node.name == p_func_name:
+			EditorInterface.edit_script(load(target_file), func_node.line)
+			EditorInterface.set_main_screen_editor("Script")
+			return
+	# 2b. 跨文件查 signal（emit/connect 的 callee 是 signal，如 health_changed 是 Player 的 signal）
+	if target_result.signal_graph != null and target_result.signal_graph.signals.has(p_func_name):
+		var sig_info = target_result.signal_graph.signals[p_func_name]
+		if sig_info.declaration != null:
+			EditorInterface.edit_script(load(target_file), sig_info.declaration.line)
+			EditorInterface.set_main_screen_editor("Script")
 			return
 
 func _on_search_changed(p_text: String) -> void:

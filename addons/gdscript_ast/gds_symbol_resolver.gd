@@ -15,6 +15,9 @@ var filter_builtin_calls := true
 var enable_type_inference := true
 var _return_type_table: Dictionary = {}
 
+# 当前解析文件路径 — 透传给 _record_def_use 记入 site.script_path
+var _current_script_path: String = ""
+
 
 # 入口 — Phase 1/2 阶段边界
 # p_ast: GDScriptToken.ClassNode — Phase 1 产出的 AST 根
@@ -23,6 +26,7 @@ func resolve(p_ast, p_file_path: String = "") -> GDScriptAnalysisResult:
 	result = GDScriptAnalysisResult.new()
 	result.ast = p_ast
 	result.file_path = p_file_path
+	_current_script_path = p_file_path
 	result.call_graph = GDScriptCallGraph.new()
 	result.signal_graph = GDScriptSignalGraph.new()
 	result.def_use_chain = GDScriptDefUseChain.new()
@@ -155,6 +159,10 @@ func _resolve_expression(p_expr, p_scope: GDScriptSymbolTable, p_current_functio
 		_resolve_identifier_read(p_expr, p_scope, p_current_function, p_lambda_node)
 	elif p_expr is GDScriptToken.AttributeNode:
 		_resolve_expression(p_expr.base, p_scope, p_current_function, p_lambda_node)
+		# obj.field 读 → 记 VARIABLE_READ edge（跨文件追踪 obj.field）
+		# 仅 base 是 IdentifierNode（如 player.hp），self.hp（SelfNode）/字面量等不记
+		if p_expr.base is GDScriptToken.IdentifierNode:
+			_add_call_edge(p_current_function, p_expr.name, p_expr.line, GDScriptCallEdge.CallType.VARIABLE_READ, p_expr.base.name)
 	elif p_expr is GDScriptToken.SubscriptNode:
 		_resolve_expression(p_expr.base, p_scope, p_current_function, p_lambda_node)
 		_resolve_expression(p_expr.index, p_scope, p_current_function, p_lambda_node)
@@ -201,14 +209,16 @@ func _resolve_suite(p_body, p_scope: GDScriptSymbolTable, p_current_function: St
 
 
 # 记录 DefUse 站点
-func _record_def_use(p_var_name: String, p_node, p_current_function: String, p_access_type: int):
+func _record_def_use(p_var_name: String, p_node, p_current_function: String, p_access_type: int, p_is_parameter: bool = false):
 	var info = result.def_use_chain._ensure_info(p_var_name)
 
 	var site = GDScriptDefUseSite.new()
-	site.line = p_node.line if p_node.has_method("get") == false and "line" in p_node else 0
+	site.line = p_node.line if "line" in p_node else 0
 	site.node = p_node
 	site.enclosing_function = p_current_function
 	site.access_type = p_access_type
+	site.script_path = _current_script_path
+	site.is_parameter = p_is_parameter
 
 	match p_access_type:
 		GDScriptDefUseSite.AccessType.DEFINE:
@@ -292,7 +302,7 @@ func _resolve_function(p_node, p_parent_scope: GDScriptSymbolTable):
 			if ptype != "":
 				result.type_table[param.name] = ptype
 			# 记录参数 def site
-			_record_def_use(param.name, param, p_node.name, GDScriptDefUseSite.AccessType.DEFINE)
+			_record_def_use(param.name, param, p_node.name, GDScriptDefUseSite.AccessType.DEFINE, true)
 
 	# 遍历函数体
 	if p_node.body != null:
@@ -483,6 +493,7 @@ func _resolve_attribute_call(p_call_node, p_attr, p_scope: GDScriptSymbolTable, 
 				info.name = sig_name
 				result.signal_graph.signals[sig_name] = info
 			info.connect_sites.append(_make_site(p_call_node, p_current_function, p_call_node.arguments))
+			_fill_target(info.connect_sites[-1], base)
 			# 记录 SIGNAL_CONNECT 边: callee=信号名, target_object=对象名 (供跨文件解析)
 			_add_call_edge(p_current_function, sig_name, p_attr.line, GDScriptCallEdge.CallType.SIGNAL_CONNECT, obj_base.name, p_call_node.arguments)
 		else:
@@ -509,6 +520,7 @@ func _resolve_attribute_call(p_call_node, p_attr, p_scope: GDScriptSymbolTable, 
 				einfo.name = emit_sig_name
 				result.signal_graph.signals[emit_sig_name] = einfo
 			einfo.emit_sites.append(_make_site(p_call_node, p_current_function, p_call_node.arguments))
+			_fill_target(einfo.emit_sites[-1], base)
 			# 记录 EMIT 边: callee=信号名, target_object=对象名 (供跨文件解析)
 			_add_call_edge(p_current_function, emit_sig_name, p_attr.line, GDScriptCallEdge.CallType.EMIT, emit_obj_base.name, p_call_node.arguments)
 		else:
@@ -519,6 +531,32 @@ func _resolve_attribute_call(p_call_node, p_attr, p_scope: GDScriptSymbolTable, 
 		_add_call_edge(p_current_function, method_name, p_attr.line, GDScriptCallEdge.CallType.EXTERNAL, base.name, p_call_node.arguments)
 
 	# 2g: 链式调用 a.b.method() 或 ClassName.method() — [Phase 3] STATIC 调用
+
+	# [Fix] 方法调用 base 的读取计入 def_use READ
+	# 修复 hp.take_damage(10) 里 hp 作为 base 被读但未记 READ，导致误判 unused 的盲点
+	# 沿用 line 638 `a.b = value` 的 base READ 模式，加 scope.resolve + 排除 SIGNAL
+	# 边界：仅当 base 是单个 IdentifierNode 且在脚本 symbol table 能 resolve 到（非 SIGNAL）
+	# - self/super → SelfNode/SuperNode，非 IdentifierNode，跳过
+	# - 属性链 a.b.method() → base 是 AttributeNode，跳过
+	# - 字面量/调用结果/类型名/外部对象 → 非 IdentifierNode 或 resolve 返回 null，跳过
+	# - signal_name.emit()/connect() → base 是 SIGNAL 符号，由 signal_graph 追踪，不进 def_use_chain
+	if base is GDScriptToken.IdentifierNode:
+		var base_sym = p_scope.resolve(base.name)
+		if base_sym != null and base_sym.kind != GDScriptSymbol.Kind.SIGNAL:
+			_record_def_use(base.name, base, p_current_function, GDScriptDefUseSite.AccessType.READ)
+
+
+	# 填充 site 的 target_object/target_type（跨文件推断）
+	# p_base_expr: 外层 AttributeNode（如 player.sig → base_obj=player, sig_name=sig）
+	# 仅当 base_expr 是 AttributeNode 且 base.base 是 IdentifierNode 时填充
+func _fill_target(p_site: GDScriptSite, p_base_expr) -> void:
+	if p_site == null or p_base_expr == null:
+		return
+	if p_base_expr is GDScriptToken.AttributeNode:
+		var base_obj = p_base_expr.base
+		if base_obj is GDScriptToken.IdentifierNode:
+			p_site.target_object = base_obj.name
+			p_site.target_type = result.type_table.get(base_obj.name, "")
 
 
 # emit("signal_name") 形式 — 已在 _resolve_call 中通过 callee.name == "emit" 触发
@@ -620,6 +658,8 @@ func _resolve_assignment(p_node, p_scope: GDScriptSymbolTable, p_current_functio
 		# obj.hp = 10 → obj 是 IdentifierNode，记录 READ
 		if base is GDScriptToken.IdentifierNode:
 			_record_def_use(base.name, base, p_current_function, GDScriptDefUseSite.AccessType.READ)
+			# obj.field = x 写 → 记 VARIABLE_WRITE edge（跨文件追踪）
+			_add_call_edge(p_current_function, p_node.target.name, p_node.line, GDScriptCallEdge.CallType.VARIABLE_WRITE, base.name)
 		# 递归处理更深层的属性链: a.b.c = value → a.b 是 READ
 		elif base is GDScriptToken.AttributeNode:
 			_resolve_expression(base, p_scope, p_current_function)
@@ -646,7 +686,7 @@ func _resolve_lambda(p_node, p_parent_scope: GDScriptSymbolTable, p_current_func
 	for param in p_node.params:
 		if param is GDScriptToken.ParameterNode:
 			lambda_scope.define(param.name, GDScriptSymbol.Kind.PARAMETER, param, _type_to_string(param.datatype))
-			_record_def_use(param.name, param, p_current_function, GDScriptDefUseSite.AccessType.DEFINE)
+			_record_def_use(param.name, param, p_current_function, GDScriptDefUseSite.AccessType.DEFINE, true)
 
 	# 遍历 lambda body — 传入 p_node 自身用于捕获检测
 	_resolve_suite(p_node.body, lambda_scope, p_current_function, p_node)
