@@ -19,7 +19,8 @@ run up to its speed, and only one already waiting ahead of it. It must be done b
 pilots keep off its vortex. So:
 
 1. **Scout.** One fighter is always out, 240 km along the beam and 6 km beside it; on a shorter beam, 16 km short of the
-   other beacon (within 15 its gate would open for it). It sees a shuttle from about 12 km; ships on the beam see a fighter
+   other beacon (within 15 its gate would open for it). Its tachyon sensor still reads the
+   beam there, or it would be lost (`LostInHyperspace`). It sees a shuttle from about 12 km; ships on the beam see a fighter
    from 5.
 2. **Launch.** When the scout, or any Raider, sees a hostile cargo ship coming that the raid can still get ahead of,
    three fighters launch, 7 s apart, and wait 50 km from the beacon. One waits 10 km further out as a lookout.
@@ -43,7 +44,8 @@ commander sees a chance, and all of it is orders on the objective board. RAID an
 standing HOLD_STATION order, which a player there sees too and an NPC flies (`KeepOffBeacons`).
 
 - **Raiding places**: 50 km from a beacon, two a beam (`CommanderRaid.routes`), but none on a beam under 66 km. The carrier
-  waits right beside, 3.3 km off the beam. It must: on the 127 km beam from Sol to Proxima a shuttle passes 75 s after the
+  waits right beside, 3.3 km off the beam. Holding its place against the currents, its main engine shows from up to 37 km,
+  at full burn from 48 (`SensorMedium.fades_from_m`; until 2026-12-28 90 and 151 km: seen from Sol's gate). It must: on the 127 km beam from Sol to Proxima a shuttle passes 75 s after the
   scout sees it.
 - **Follows the trade**: 45 minutes with no cargo ship seen coming to that beacon, and it goes where its side last saw one,
   else to the place it left longest ago. It is slow (about 100 m/s), so between beams that takes 10 to 30 minutes. Nobody

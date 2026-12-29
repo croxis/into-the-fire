@@ -8,10 +8,10 @@ extends Control
 
 ## Shows [param ship]'s velocity relative to its reference body (what "stopped"
 ## means there: Ship.relative_velocity): forward, right and up positive.
-## Hidden with no ship, and where the zone shows no velocity (hyperspace).
+## Hidden with no ship, and where the zone shows no velocity (hyperspace, out of a halo).
 func show_ship(ship: Ship) -> void:
 	var zone := ship.get_current_system() if ship else null
-	visible = ship != null and (zone == null or zone.velocity_shown)
+	visible = ship != null and (zone == null or zone.velocity_shown_at(ship.global_position))
 	if not visible:
 		return
 	var v := ship.global_basis.orthonormalized().transposed() * ship.relative_velocity()

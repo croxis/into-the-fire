@@ -10,8 +10,14 @@ extends RefCounted
 ## that beacon): 0.9 at 300 m, 0.5 at HALF_M, nothing past REACH_M (owner,
 ## 2026-12-13). A sensor's tachyon channel (Sensor.tachyon_sensitive, S) widens
 ## that sqrt(S) times, whatever the zone does to the other channels
-## (SensorMedium). While a ship has any signal it detects both the beam's
-## beacons (Ship.sensor_check), so fog of war shows them on its side's HUD.
+## (SensorMedium). Near its ends a beam is received from further off (owner,
+## 2026-12-28), so a ship fresh out of a gate has time to lose its sideways
+## speed: anywhere in the beacon's halo, narrowing to REACH_M at NARROW_FROM_M
+## from the beacon. The signal is as weak there as its distance makes it: only
+## the cut-off moves. While a ship has any signal it detects both the beam's
+## beacons (Ship.sensor_check), so fog of war shows them on its side's HUD. In a
+## beacon's halo it detects those joined to it too, on a beam or not (owner,
+## 2026-12-28): a gate's exit points down one beam, off the others.
 
 ## How many of its nearest each beacon is joined to.
 const LINKS := 3
@@ -19,6 +25,9 @@ const LINKS := 3
 const HALF_M := 900.0
 ## How far out it can be received at all, metres.
 const REACH_M := 3000.0
+## This far from its beacons a beam is no wider than that, metres. Raider
+## carriers wait 50 km from a beacon, 3.3 km off the beam: it must not show there.
+const NARROW_FROM_M := 50000.0
 
 var _beams: Array[Array] = []  # [SpaceObject, SpaceObject]; untyped inside: one may be freed.
 
@@ -68,34 +77,81 @@ func nearest_point(at: Vector3) -> Vector3:
 	return out
 
 
+## The point nearest [param at] on the middle of the beam that leads to [param point] (a beacon,
+## or a place on a beam's middle): the nearest, of a beacon's several. Vector3.INF with none.
+func nearest_point_toward(point: Vector3, at: Vector3) -> Vector3:
+	var out := Vector3.INF
+	for beam in _beams:
+		if is_instance_valid(beam[0]) and is_instance_valid(beam[1]) \
+				and point.distance_squared_to(_nearest(beam, point)) < 1.0:
+			var on_it := _nearest(beam, at)
+			if at.distance_squared_to(on_it) < at.distance_squared_to(out):
+				out = on_it
+	return out
+
+
 ## The signal, 0 to 1, [param off] metres from a beam's middle for a sensor of
-## [param sensitivity].
-static func strength_at(off: float, sensitivity: float) -> float:
+## [param sensitivity], where the beam is received up to [param reach] out.
+static func strength_at(off: float, sensitivity: float, reach := REACH_M) -> float:
 	if sensitivity <= 0.0:
 		return 0.0
 	var d := off / sqrt(sensitivity)
-	return 1.0 / (1.0 + (d * d) / (HALF_M * HALF_M)) if d <= REACH_M else 0.0
+	return 1.0 / (1.0 + (d * d) / (HALF_M * HALF_M)) if d <= reach else 0.0
 
 
-## The strongest beam [param sensor] receives at [param from]: {strength: 0 to
-## 1, toward: the world direction to its nearest point (zero right on it)}.
-## Empty when it receives none.
-func signal_at(from: Vector3, sensor: Sensor) -> Dictionary:
-	var best := {}
+## The beam [param sensor] receives at [param from]: {strength: 0 to 1, toward:
+## the world direction to its nearest point (zero right on it)}. Empty when it
+## receives none. The strongest, but where only the wide ends of beams are
+## received, the one whose far beacon a ship facing [param facing] looks at most
+## nearly (ZERO: the strongest there too): beside its gate's exit the strongest
+## is the beam the exit points down, wherever the ship is bound.
+func signal_at(from: Vector3, sensor: Sensor, facing := Vector3.ZERO) -> Dictionary:
+	var best: Array = []
+	var best_rank := 0.0
 	for beam in _beams:
 		var strength := _strength(beam, from, sensor)
-		if strength > best.get("strength", 0.0):
-			best = {"strength": strength, "toward": (_nearest(beam, from) - from).normalized()}
-	return best
+		if strength <= 0.0:
+			continue
+		var rank := strength
+		if strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive) > 0.0:
+			rank += 10.0  # Within its usual width: before any wide end.
+		elif not facing.is_zero_approx():
+			rank = 2.0 + facing.normalized().dot(from.direction_to(_far_end(beam, from)))
+		if rank > best_rank:
+			best_rank = rank
+			best = [strength, beam]
+	if best.is_empty():
+		return {}
+	return {"strength": best[0], "toward": (_nearest(best[1], from) - from).normalized()}
 
 
-## Whether [param sensor] at [param from] receives a beam that ends at
-## [param object], so detects it.
+## Whether a ship at [param from] detects [param object] by a beam that ends at
+## it: [param sensor] receives the beam, or the ship is in the halo of the beacon
+## at the other end (any sensor will do, as for the halo itself).
 func reveals(sensor: Sensor, from: Vector3, object: SpaceObject) -> bool:
 	for beam in _beams:
-		if (beam[0] == object or beam[1] == object) and _strength(beam, from, sensor) > 0.0:
+		if not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
+			continue
+		if beam[0] != object and beam[1] != object:
+			continue
+		var other: SpaceObject = beam[1] if beam[0] == object else beam[0]
+		if other.in_tachyon_halo(from) or _strength(beam, from, sensor) > 0.0:
 			return true
 	return false
+
+
+## The beams that start in a halo [param at] is in, as pairs of IDs: that halo's beacon, then the
+## one at the beam's other end. A ship there detects both (reveals).
+func relays_at(at: Vector3) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	for beam in _beams:
+		if not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
+			continue
+		for i in 2:
+			var here: SpaceObject = beam[i]
+			if here.in_tachyon_halo(at):
+				out.append_array([here.ship_id, (beam[1 - i] as SpaceObject).ship_id])
+	return out
 
 
 ## What [param sensor] receives of [param beam] at [param from]; a beam that
@@ -103,7 +159,24 @@ func reveals(sensor: Sensor, from: Vector3, object: SpaceObject) -> bool:
 static func _strength(beam: Array, from: Vector3, sensor: Sensor) -> float:
 	if sensor == null or not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
 		return 0.0
-	return strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive)
+	return strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive, _reach(beam, from))
+
+
+## How far out [param beam] is received beside [param from]: REACH_M, more near its beacons.
+static func _reach(beam: Array, from: Vector3) -> float:
+	var out := REACH_M
+	for end: SpaceObject in beam:
+		var halo := end.tachyon_halo_m
+		if halo > REACH_M and halo < NARROW_FROM_M:
+			out = maxf(out, remap(clampf(from.distance_to(end.global_position), halo, NARROW_FROM_M),
+					halo, NARROW_FROM_M, halo, REACH_M))
+	return out
+
+
+static func _far_end(beam: Array, from: Vector3) -> Vector3:
+	var a := (beam[0] as SpaceObject).global_position
+	var b := (beam[1] as SpaceObject).global_position
+	return b if from.distance_squared_to(a) < from.distance_squared_to(b) else a
 
 
 static func _nearest(beam: Array, from: Vector3) -> Vector3:

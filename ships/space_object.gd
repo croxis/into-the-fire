@@ -226,6 +226,12 @@ func _make_cargo() -> void:
 	_components.clear()
 
 
+## Whether [param at] is inside this object's tachyon halo (tachyon_halo_m).
+func in_tachyon_halo(at: Vector3) -> bool:
+	return tachyon_halo_m > 0.0 \
+			and at.distance_squared_to(global_position) <= tachyon_halo_m * tachyon_halo_m
+
+
 func _ready() -> void:
 	if not _health_set:
 		health = max_health
@@ -386,6 +392,10 @@ func debug_set_health(new_health):
 	health = new_health
 
 
+## Server: whether half its cargo is left in a container when it is destroyed (CargoDump).
+var leaves_cargo := true
+
+
 ## Server: destroys it, once. [param why]: what did, for the log, if not the shots that hit it.
 func destroy(why := "") -> void:
 	if _destroyed:
@@ -396,6 +406,11 @@ func destroy(why := "") -> void:
 	if faction:
 		faction.remove_ship(self)
 	queue_free()
+
+
+## Whether it is destroyed, or out of this world or zone (leave): freed at the end of the frame.
+func is_lost_or_left() -> bool:
+	return _destroyed
 
 
 ## For the log (#101): which object was destroyed, where, and what did it: [param why],

@@ -30,10 +30,11 @@ class_name System
 @export var share_range_m := 0.0
 ## Whether flight assist can brake a ship here (HelmCapability autobreak). Not
 ## in hyperspace (owner, 2026-12-13): a ship there coasts on until its pilot
-## pushes the other way. Read by the server and by prediction replays alike.
+## pushes the other way. But in a nav beacon's halo it can (owner, 2026-12-28):
+## ask autobreak_works_at.
 @export var autobreak_works := true
 ## Whether HUDs show how the ship moves. Not in hyperspace (owner, 2026-12-13):
-## no velocity bars and no speed.
+## no velocity bars and no speed, but in a nav beacon's halo: ask velocity_shown_at.
 @export var velocity_shown := true
 ## The fastest a ship flies here, m/s; 0: no limit but the engine's own.
 ## Hyperspace: 1.5 km/s (owner, 2026-12-14; was 2), until fuel or heat limits ships.
@@ -41,6 +42,9 @@ class_name System
 ## How fast the medium itself usually moves here, m/s (HyperspaceCurrents); 0:
 ## it doesn't. Hyperspace: 60.
 @export var currents_rms := 0.0
+## How long a ship here that detects no nav beacon and no other ship lasts, seconds, before
+## it is destroyed (LostInHyperspace); 0: nobody gets lost. Hyperspace: 60 (owner, 2026-12-28).
+@export var lost_after_seconds := 0.0
 ## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
 ## name, capitalised (title()).
 @export var display_name := ""
@@ -77,6 +81,9 @@ var _state_tick := -1  # The tick the last step took everything here to.
 var shots := ShotField.new(self)
 ## Server: the tachyon beams between nav beacons here (hyperspace only; NavBeacons).
 var beams := TachyonBeams.new()
+## A client's: every nav beacon it has been told of here, {ship ID: [place, halo]}. They don't
+## move, and it needs those just left behind (_beacons).
+var _beacons_seen := {}
 var _currents: HyperspaceCurrents  # Made when first asked for, or the seed changed.
 
 func _ready():
@@ -167,10 +174,41 @@ func current_at(place: Vector3, seconds: float) -> Vector3:
 ## machine knows of here: 0 near one, 1 far from all (HyperspaceCurrents).
 func calm_at(place: Vector3) -> float:
 	var share := 1.0
+	for beacon: Array in _beacons():
+		share = minf(share, HyperspaceCurrents.share_at((beacon[0] as Vector3).distance_to(place)))
+	return share
+
+
+## Whether [param place] is in the halo of a nav beacon this machine knows of here.
+func in_halo(place: Vector3) -> bool:
+	return _beacons().any(func(beacon: Array) -> bool:
+			return (beacon[0] as Vector3).distance_to(place) <= beacon[1])
+
+
+## Whether flight assist can brake a ship at [param place] (autobreak_works, or a halo). The
+## server and prediction replays ask for the place the ship was at in the tick they work out.
+func autobreak_works_at(place: Vector3) -> bool:
+	return autobreak_works or in_halo(place)
+
+
+## Whether HUDs show how a ship at [param place] moves (velocity_shown, or a halo).
+func velocity_shown_at(place: Vector3) -> bool:
+	return velocity_shown or in_halo(place)
+
+
+## The nav beacons this machine knows of here, as [place, halo]. The server has them all. A
+## client loses one as its ship leaves its halo off the beam, while the current there is still
+## partly calmed: it goes by where it last had it, or its prediction would be wrong all the way out.
+func _beacons() -> Array:
+	var here := {}
 	for route: BeaconRoute in get_tree().get_nodes_in_group(BeaconRoute.GROUP):
 		if route.object and route.object.get_viewport() == self:
-			share = minf(share, HyperspaceCurrents.share_at(route.object.global_position.distance_to(place)))
-	return share
+			here[route.object.get_instance_id() if multiplayer.is_server() else route.object.ship_id] = \
+					[route.object.global_position, route.object.tachyon_halo_m]
+	if multiplayer.is_server():
+		return here.values()
+	_beacons_seen.merge(here, true)
+	return _beacons_seen.values()
 
 
 func _world_currents() -> HyperspaceCurrents:
@@ -368,3 +406,8 @@ func ship_scanner_check():
 		for other in objects:
 			if ship != other:
 				ship.sensor_check(other)
+	# Only where there are beacons to find.
+	if lost_after_seconds > 0.0 and objects.any(func(o: SpaceObject) -> bool: return o.tachyon_halo_m > 0.0):
+		for ship in get_ships():
+			if not ship.is_queued_for_deletion():
+				ship.lost.update(lost_after_seconds)

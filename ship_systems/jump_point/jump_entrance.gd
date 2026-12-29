@@ -4,7 +4,7 @@ extends SpaceObjectComponent
 ## hyperspace zone (Zones.hyperspace), with its crew (ZoneTransfer). A gate's or
 ## jump drive's entry has a blue pair there (JumpDrive, owner 2026-12-05): the
 ## ship comes out of it, deep in and as far off its axis as it went in, and
-## rides out of its mouth (VortexRide) at the speed it went in. Without a pair
+## rides out of its mouth (VortexRide) at the speed it went in, or arriving_speed. Without a pair
 ## (a jump point made on its own) it arrives where it was, in hyperspace's
 ## coordinates. A world without hyperspace loses the ship, its crew handled as
 ## for any lost ship (owner, 2026-12-03).
@@ -38,6 +38,10 @@ const FLASH_MATERIAL := preload("res://ships/jump_gates/four_pylon/jump_flash.tr
 ## (owner, 2026-12-13: Ran's gate points ships at Babylon 5, 50 km away, and a
 ## Starfury needs 30 km to stop from hyperspace's 1.5 km/s).
 @export var leaving_speed := 1000.0
+## The fastest a ship comes out into hyperspace, m/s from its exit; 0 for no cap but the
+## zone's own (owner, 2026-12-28: it was the speed it went in, up to 1.5 km/s). What NPCs
+## go in at (VortexEntry.ENTRY_SPEED), so all come out alike, well inside the beacon's halo.
+@export var arriving_speed := 200.0
 
 var _exit: WeakRef  # The blue pair in hyperspace, if any.
 
@@ -80,6 +84,8 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 				else ship.linear_velocity - ship.reference_velocity()
 		if to.speed_limit > 0.0:
 			velocity = velocity.limit_length(to.speed_limit)
+		if arriving_speed > 0.0 and to == hyperspace:
+			velocity = velocity.limit_length(arriving_speed)
 		ZoneTransfer.move(ship, to, ship.global_transform, velocity, ship.angular_velocity)
 		return
 	var hazard: VortexHazard = object.get_component(VortexHazard)
@@ -97,6 +103,8 @@ func enter(ship: Ship, tick: int = NetworkTime.tick) -> void:
 		speed = minf(speed, to.speed_limit)  # Hyperspace's: it slows to it on the ride.
 	if leaving_speed > 0.0 and to != hyperspace:
 		speed = minf(speed, leaving_speed)
+	elif arriving_speed > 0.0 and to == hyperspace:
+		speed = minf(speed, arriving_speed)
 	var ride := VortexRide.out_of(exit_frame, Vector2(local.x, local.y), depth,
 			speed, tick + 1, roundi(exit_seconds / NetworkTime.ticktime),
 			exit_hazard.length if exit_hazard else 0.0, OrbitRails.velocity_of(exit, tick + 1),

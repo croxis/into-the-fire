@@ -56,7 +56,7 @@ func refresh() -> void:
 		# Lost contact (still in the world, no longer known): the client leaves a
 		# ghost where it was last seen (N5c). Freed ones go as "hidden" only.
 		for ship: SpaceObject in changes[peer]["leaving"]:
-			if leaves_ghost(ship):
+			if leaves_ghost(ship) and not ship.is_lost_or_left():  # Its crew respawn before it is freed.
 				g._contact_lost.rpc_id(peer, ship.ship_id, contact_data(ship, NetworkTime.tick))
 		for key in ["leaving", "hidden"]:
 			for ship in changes[peer][key]:  # Untyped: a hidden one may have been freed.

@@ -10,10 +10,11 @@ extends GutTest
 
 const Ticks := preload("res://tests/unit/ticks.gd")
 
-## The two systems' places in hyperspace, 50 km apart, the way between them
+## The two systems' places in hyperspace, 110 km apart (30 of them between the
+## beacons' calms, with the full current), the way between them
 ## not along an axis.
 const ORIGIN_POINT := Vector3(10000, 2000, -5000)
-const DESTINATION_POINT := ORIGIN_POINT + Vector3(30000, 0, 40000)
+const DESTINATION_POINT := ORIGIN_POINT + Vector3(66000, 0, 88000)
 
 var galaxy: Galaxy
 var origin: System
@@ -141,6 +142,33 @@ func test_off_the_beam_it_is_pushed_back_sideways() -> void:
 	assert_almost_eq(slanted.z, straight.z, 0.01, "sideways only: the speed along the way is the beacon's")
 
 
+func test_with_no_signal_it_still_makes_for_the_beam_to_its_beacon() -> void:
+	# A gate's exit points down the beam to the nearest beacon: a ship bound for another
+	# starts off its own beam (2026-12-28: cargo shuttles flew 17 km off it and got lost).
+	var way := ORIGIN_POINT.direction_to(DESTINATION_POINT)
+	var aside := way.cross(Vector3.UP).normalized()
+	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
+	ship.ship_id = galaxy.ids.next_ship()
+	hyperspace.add_ship(ship)
+	ship.place(Transform3D(Basis(), ORIGIN_POINT + way * 20000.0 + aside * 10000.0))
+	ship.sensor = ship.sensor.duplicate()
+	ship.sensor.tachyon_sensitive = 0.0  # Near a beacon any other would read the beam.
+	ship.beam.sense()
+	assert_eq(ship.beam.strength, 0.0)
+	var beams := hyperspace.beams
+	assert_almost_eq(beams.nearest_point_toward(DESTINATION_POINT, ship.global_position),
+			ORIGIN_POINT + way * 20000.0, Vector3.ONE * 0.01)
+	assert_almost_eq(beams.nearest_point_toward(ORIGIN_POINT + way * 30000.0, ship.global_position),
+			ORIGIN_POINT + way * 20000.0, Vector3.ONE * 0.01, "to a place on the beam too")
+	assert_false(beams.nearest_point_toward(ORIGIN_POINT + aside * 5000.0, ship.global_position).is_finite(),
+			"no beam leads there")
+	# Already as fast as it wants straight for the beacon: only the push is left to do.
+	ship.linear_velocity = BeamFlight.wanted_velocity(DESTINATION_POINT - ship.global_position, 3000.0, LIMIT,
+			BeamFlight.brake_for(Steering.accelerations(ship)), 1.0, Vector3.ZERO)
+	var push := ship.global_basis * BeamFlight.new(DESTINATION_POINT, 3000.0).steer(ship)[0]
+	assert_lt(push.dot(aside), 0.0, "sideways, back to the beam")
+
+
 func test_it_slows_to_stop_short_of_the_beacon() -> void:
 	var near := BeamFlight.wanted_velocity(Vector3(0, 0, -5000), 3000.0, LIMIT, BRAKE, 1.0, Vector3.ZERO)
 	assert_lt(near.length(), sqrt(2.0 * BRAKE * 2000.0) + 0.01, "it can still stop 3 km short")
@@ -172,16 +200,16 @@ func test_an_npc_crosses_to_its_destination() -> void:
 	var tick := 100
 	var worst := 0.0  # Farthest off the beam's middle on the way.
 	var pushed := 0.0  # Largest current met.
-	var at_calm := INF  # How far off the beam's middle it reached the calm zone.
+	var at_calm := INF  # How far off the beam's middle it was where the gate opens for it.
 	while tick < 100 + 60 * 300 and _ship_in(destination, id) == null and _lost.is_empty():
 		tick = await _run(60, tick)
 		var ship := _ship_in(hyperspace, id)
 		if ship and ship.rides.entry == null:
 			worst = maxf(worst, _off_beam(ship.global_position))
 			pushed = maxf(pushed, hyperspace.current_at(ship.global_position, ship.seconds_for(tick)).length())
-			if at_calm == INF and ship.global_position.distance_to(DESTINATION_POINT) < HyperspaceCurrents.CALM_WITHIN:
+			if at_calm == INF and ship.global_position.distance_to(DESTINATION_POINT) < 15000.0:
 				at_calm = _off_beam(ship.global_position)
-	gut.p("Crossed in %.0f s, at most %.0f m off the beam (%.0f m at the calm zone), currents up to %.0f m/s"
+	gut.p("Crossed in %.0f s, at most %.0f m off the beam (%.0f m at 15 km), currents up to %.0f m/s"
 			% [(tick - 100) / 60.0, worst, at_calm, pushed])
 	assert_eq(_lost, [], "never touched a vortex")
 	assert_not_null(_ship_in(destination, id), "in the destination system")
@@ -195,6 +223,7 @@ func test_an_npc_crosses_to_its_destination() -> void:
 func test_with_the_exit_gate_recharging_it_holds_then_goes_through() -> void:
 	# The destination's gate closed just before: it is ready again only after
 	# the NPC has reached the calm zone.
+	drive.recharge_seconds += 60.0  # Longer than the way there.
 	assert_true(drive.open(0))
 	assert_true(drive.close(30))
 	var pilot := _just_arrived()

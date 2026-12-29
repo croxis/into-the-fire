@@ -475,6 +475,10 @@ func on_ship_destroyed(ship: Ship) -> void:
 		EscortDuty.lost(_galaxy, old_pilot.pilot_id)
 		RaidDuty.lost(_galaxy, old_pilot.pilot_id)
 		var respawned: Character = null
+		# Gone from here on, as its ship is by the end of the frame: spawn_crew refreshes what
+		# clients know, and must find the player where they come back. Found here first (a zone
+		# before the new one), they got its view and HUD before the carrier itself, and lost them.
+		old_pilot.queue_free()
 		if rules.respawns(old_pilot):
 			#TODO: Generalize this to a multicrew craft
 			var carrier := system.nearest_carrier_for(old_pilot, ship) if system else null

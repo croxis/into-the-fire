@@ -58,17 +58,20 @@ static func reach(ship: PhysicsBody3D) -> float:
 ## bigger than the sensor's visual acuity (degrees across), whatever it emits.
 ## [param medium] is the zone's space (null: clear): a range factor f per
 ## emission works like the distance divided by f, so the signal is times f
-## squared; past its visual limit nothing is seen by eye. Inside its tachyon
+## squared, and past its fades_from_m f shrinks with the distance; past its
+## visual limit nothing is seen by eye. Inside its tachyon
 ## halo (SpaceObject.tachyon_halo_m, a nav beacon) it is always picked up.
 static func detects(sensor: Sensor, from: Vector3, other: SpaceObject,
 		medium: SensorMedium = null) -> bool:
-	var distance_squared := from.distance_squared_to(other.global_position)
-	if other.tachyon_halo_m > 0.0 and distance_squared <= other.tachyon_halo_m * other.tachyon_halo_m:
+	if other.in_tachyon_halo(from):
 		return true
+	var distance_squared := from.distance_squared_to(other.global_position)
 	var km_squared := distance_squared / 1e6
 	var reach := Vector3.ONE
 	if medium:
 		reach = Vector3(medium.em_range, medium.neutrino_range, medium.gravimetric_range)
+		if medium.fades_from_m > 0.0 and distance_squared > medium.fades_from_m * medium.fades_from_m:
+			reach *= medium.fades_from_m / sqrt(distance_squared)
 	var em_signal := other.em_output * reach.x * reach.x / km_squared
 	var neutrino_signal := other.neutron_output * reach.y * reach.y / km_squared
 	var gravimetric_signal := other.gravimetric_output * reach.z * reach.z / km_squared

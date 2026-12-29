@@ -41,7 +41,9 @@ hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
   seen within ~1.4 km, a Hyperion hull ~59 km, Babylon 5 ~510 km.
 - A zone's space can dull sensors: `System.sensor_medium` (`SensorMedium`, null = clear). A range factor per
   emission channel (f works like the distance divided by f: the signal times f squared) and a hard visual limit.
-  Hyperspace (owner, 2026-12-05): emissions x0.5, nothing seen by eye past 3 km (its visual fog's distance); a
+  Hyperspace (owner, 2026-12-05): emissions x0.5, fading with the fourth power of the distance past
+  15 km (`fades_from_m`, 2026-12-28: a Raider carrier's full burn is seen from 48 km, not 151), nothing seen by eye
+  past 3 km (its visual fog's distance); a
   future tachyon channel for beacons keeps full range. Server-side, so fog of war follows; the fog is only a look.
 - Lost contacts (N5c): when a ship leaves a client's picture while still in the world, the server sends
   `Galaxy._contact_lost` (its last state); the client records it in `Galaxy.contacts` (`ContactLog`, kept

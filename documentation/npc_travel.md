@@ -96,12 +96,15 @@ Code: `AiPilot.follow_beam(point, short)`, `BeamFlight` (`wanted_velocity`).
   - Braking is planned with `brake_for`: half of the main engines' acceleration, turned tail-first, or 80% of
     reverse thrust if that is more (owner, 2026-12-16, #22).
   - On reverse thrust a Starfury began braking from 1,350 m/s 85 km out. Now it begins about 49 km out.
-- **Staying on the beam.** It is pushed sideways toward the beam by `Ship.beam.toward * 200 * (1 - strength)`.
-  It reads only its own ship's signal, because of fog of war. Currents are undone by that push alone; there is
+- **Staying on the beam.** It is pushed sideways toward the beam at 200 m/s * (1 - signal strength), also with no
+  signal: it knows the line of its route from the beacons' places (`TachyonBeams.nearest_point_toward`). Until
+  2026-12-28 it steered by its ship's signal alone, and one bound for any but the nearest beacon, which its gate's exit
+  doesn't point at, flew 4 to 17 km off the beam all the way. Now that is death (`LostInHyperspace`). Going
+  to a place on no beam, it still reads only its ship's signal. Currents are undone by that push alone; there is
   no forecast.
 - **Stopping early.** If the order goes before it arrives, `halt()` turns it to brake on its main engines and it
-  holds there. There is no autobreak in hyperspace.
-- Tests: `test_npc_crossing.gd`, two systems 50 km apart, with currents on.
+  holds there. There is no autobreak in hyperspace out of the beacons' halos.
+- Tests: `test_npc_crossing.gd`, two systems 110 km apart, with currents on.
 
 ## Hyperspace patrol (slice 5)
 

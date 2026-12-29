@@ -212,7 +212,7 @@ func test_c_while_thrusting_opens_no_comms_so_it_is_no_use() -> void:
 
 func test_hyperspace_says_what_killed_new_players() -> void:
 	var said: String = " ".join(HelpTopics.content(M.HYPERSPACE, panel.progress, InputHints.KEYBOARD, ControllerLayouts.XBOX).words)
-	assert_string_contains(said, "Speed is not shown")
+	assert_string_contains(said, "no speed shown")
 	assert_string_contains(said, "sides of a vortex")
 
 

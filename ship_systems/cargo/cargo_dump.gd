@@ -7,7 +7,8 @@ extends SpaceObjectComponent
 ## Below half its hull, each further tenth of hull lost drops a tenth of what it
 ## had when that began, in a container (DumpedCargo) that others can pick up;
 ## one hit through several tenths drops one container with all of it. Destroyed,
-## it leaves half of what is still aboard, and the rest burns.
+## it leaves half of what is still aboard, and the rest burns. Lost in hyperspace, it
+## leaves nothing (LostInHyperspace).
 ##
 ## Nothing is remembered, so nothing is saved: the k-th tenth is 1 / (11 - k) of
 ## what is aboard now (1/10, then 1/9 of the nine tenths left...), which is a
@@ -57,7 +58,7 @@ func _on_hull_changed(from: int, to: int) -> void:
 
 
 func _on_destroyed(_object: SpaceObject) -> void:
-	if multiplayer.is_server():
+	if multiplayer.is_server() and object.leaves_cargo:
 		_drop(func(held: int) -> int: return ceili(held / 2.0))
 
 

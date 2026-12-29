@@ -1,7 +1,8 @@
 extends GutTest
 ## Flying in hyperspace (slice 2, owner 2026-12-13): no autobreak there and no
 ## velocity readouts to lean on. The zone says so (System.autobreak_works,
-## System.velocity_shown); normal space is as it was.
+## System.velocity_shown); normal space is as it was. In a nav beacon's halo flying
+## is as in normal space (owner, 2026-12-28).
 
 var galaxy: Galaxy
 var normal: System
@@ -122,13 +123,13 @@ func test_the_cockpit_glass_shows_no_velocity_bars_there() -> void:
 			assert_eq(ui.get_node(bar).visible, zone == normal, "%s in %s" % [bar, zone.name])
 
 
-func test_the_cockpit_shows_no_speed_line_there_not_even_by_a_beacon() -> void:
-	# Owner, 2026-12-13, after the first playtest.
-	_beacon(Vector3(0, 0, -20000))
+func test_the_cockpit_shows_no_speed_line_there() -> void:
+	# Owner, 2026-12-13, after the first playtest. Nor in a halo: the glass shows it, and a sixth
+	# line pushed Autobreak off the screen.
+	_beacon(Vector3.ZERO)
 	for zone: System in [normal, hyperspace]:
 		var ship := _ship(zone)
 		ship.linear_velocity = Vector3(0, 0, -300)
-		zone.ship_scanner_check()
 		var ui: Control = ship.get_node("SubViewportCenter/center_ui")
 		ui._process(0.0)
 		assert_eq(ui.get_node("VBoxContainer/Speed").visible, zone == normal, zone.name)
@@ -163,3 +164,59 @@ func test_outside_views_show_no_velocity_bars_there() -> void:
 	assert_true(galaxy.hud.targeting.get_node("OnScreen").visible, "the marks are there")
 	assert_false(galaxy.hud.targeting.get_node("OnScreenFlight").visible)
 	LocalGameManager.player_id = was_player
+
+
+# --- In a halo (owner, 2026-12-28) -----------------------------------------------
+
+func test_autobreak_works_in_a_halo_and_not_past_it() -> void:
+	_beacon(Vector3.ZERO)
+	var ship := _ship(hyperspace)
+	var helm := _helm(ship)
+	var motion := Vector3(40, -10, -300)
+	ship.place(Transform3D(Basis(), Vector3(29900, 0, 0)))
+	assert_true(helm.autobreak_works())
+	assert_ne(helm.assist(COASTING, motion, Vector3.ZERO, 1.0 / 60.0)[0], Vector3.ZERO, "it brakes")
+	assert_true(helm.toggle_autobreak())
+	ship.place(Transform3D(Basis(), Vector3(30100, 0, 0)))
+	assert_false(helm.autobreak_works())
+	assert_eq(helm.assist(COASTING, motion, Vector3.ZERO, 1.0 / 60.0)[0], Vector3.ZERO, "it coasts")
+	assert_true(helm.toggle_autobreak(), "the setting waits for the next halo")
+
+
+func test_a_replay_brakes_by_where_the_ship_was() -> void:
+	# The pilot's client replays ticks from either side of the halo's edge.
+	_beacon(Vector3.ZERO)
+	var ship := _ship(hyperspace)
+	ship.place(Transform3D(Basis(), Vector3(30100, 0, 0)))
+	ship.flight = FlightIntegrator.from_body(PhysicsServer3D.body_get_direct_state(ship.get_rid()))
+	var s := FlightIntegrator.FlightState.new()
+	s.linear_velocity = Vector3(40, 0, -300)
+	s.transform.origin = Vector3(29900, 0, 0)
+	assert_gt((ship.replay_thrust([COASTING], s, 5)[0] as Vector3).length(), 1.0, "was still in it")
+	s.transform.origin = Vector3(30100, 0, 0)
+	assert_almost_eq(ship.replay_thrust([COASTING], s, 5)[0], Vector3.ZERO, Vector3.ONE * 1e-6)
+
+
+func test_huds_show_velocity_in_a_halo_and_not_past_it() -> void:
+	_beacon(Vector3.ZERO)
+	var ship := _ship(hyperspace)
+	ship.linear_velocity = Vector3(0, 0, -300)
+	var bars: Control = add_child_autofree(load("res://ui/hud/velocity_bars.tscn").instantiate())
+	for off: Array in [[29900.0, true], [30100.0, false]]:
+		ship.place(Transform3D(Basis(), Vector3(off[0], 0, 0)))
+		var center: Control = ship.get_node("SubViewportCenter/center_ui")
+		var window: Control = ship.get_node("SubViewportWindow/window_ui")
+		center._process(0.0)
+		window._process(0.0)
+		bars.show_ship(ship)
+		assert_eq(center.get_node("VBoxContainer/AutoBreak").visible, off[1], "%d m" % off[0])
+		assert_true(center.get_node("VBoxContainer/Tachyon").visible, "the signal in both")
+		assert_eq(window.get_node("Velocity").visible, off[1])
+		assert_eq(bars.visible, off[1])
+
+
+func test_a_pilot_who_leaves_in_a_halo_is_stopped() -> void:
+	_beacon(Vector3.ZERO)
+	var helm := _helm(_ship(hyperspace))
+	helm.bring_to_rest()
+	assert_true(helm.autobreak)

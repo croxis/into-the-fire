@@ -71,6 +71,11 @@ static func ship_for(me: Character) -> Ship:
 	return ship if galaxy and galaxy.zones.hyperspace() == system else null
 
 
+## [param strength] as a whole percent; a signal too weak for one is 1, for 0 is a lost beam.
+static func percent(strength: float) -> int:
+	return maxi(1, roundi(strength * 100.0)) if strength > 0.0 else 0
+
+
 static func color_for(strength: float) -> Color:
 	if strength <= 0.0:
 		return NO_SIGNAL

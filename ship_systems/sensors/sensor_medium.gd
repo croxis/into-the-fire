@@ -11,6 +11,11 @@ class_name SensorMedium
 @export var em_range := 1.0
 @export var neutrino_range := 1.0
 @export var gravimetric_range := 1.0
+## Past this many metres emissions fall off with the fourth power of the distance, not the
+## square: what would carry to r carries to sqrt(r x this). 0: they don't. Hyperspace: 15 km
+## (owner, 2026-12-28), so a capital ship's engines aren't seen from the next beacon, and
+## small craft, none of them seen from further, are found as before (raids are tuned on it).
+@export var fades_from_m := 0.0
 ## Nothing is seen by eye further than this, in metres, however big it looks.
 ## 0: no limit.
 @export var visual_limit_m := 0.0

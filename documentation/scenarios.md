@@ -60,7 +60,8 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 - The catalogue loads on a worker thread; the world builder waits for it (`StarCatalogs.require`) before it
   places beacons, headless or not.
 - **Speed limit**: 1.5 km/s in hyperspace only (`System.speed_limit`, owner 2026-12-14; was 2), until fuel or heat limits ships. A
-  ship that enters faster comes out of the blue exit at the limit. Leaving hyperspace, a ship comes out at
+  ship comes out of the blue exit at 200 m/s at most (`JumpEntrance.arriving_speed`, owner 2026-12-28: slower), which is
+  what NPCs go in at. Leaving hyperspace, a ship comes out at
   1 km/s at most (`JumpEntrance.leaving_speed`, owner 2026-12-13), so it can stop short of what its gate points at.
 - **Going in**: a gate's blue pair in hyperspace opens at its system's point, as far from it as the gate's
   mouth is from the gate (`JumpDrive.hyperspace_frame`), facing the nearest other beacon. With no point, at the gate's own coordinates.
@@ -97,17 +98,33 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
 - **Tachyon beams** join each beacon to (at least) its 3 nearest (`TachyonBeams`, `System.beams`, server only). A
   beam's signal is 100% in its middle and falls off with the square of the distance from it: 90% at 300 m, 50%
   at 900 m, nothing past 3 km (a tachyon sensitivity of 1, `Sensor.tachyon_sensitive`, every ship's default);
-  hyperspace doesn't dull it. A ship with any signal detects the beacons at both the beam's ends: coming out
-  of Ran's gate onto the beam, Sol's beacon shows 315 km away (105 in Testbox). Drift off it and Sol is gone from the HUD. The
+  hyperspace doesn't dull it. Near its beacons a beam is received from further off (owner 2026-12-28): anywhere in the
+  30 km halo, narrowing to 3 km at 50 km out (`TachyonBeams.NARROW_FROM_M`), so that a ship can lose the speed its gate
+  gave it across its beam. With several received there, the arrow is for the beam whose far beacon the ship faces,
+  unless it is within 3 km of one. A ship with any signal detects the beacons at both the beam's ends: coming out
+  of Ran's gate onto the beam, Sol's beacon shows 315 km away (105 in Testbox). A ship
+  anywhere in a beacon's halo also detects the beacons joined to it, on their beams or not (owner 2026-12-28): the exit
+  from Sol's gate points down the beam to Proxima, off the one to Ran. Out of the halo and off the beam, they are gone
+  from the HUD. The
   pilot's HUD shows the signal (`BeamCue`, owner 2026-12-13): a circle straight ahead, dull grey with none,
   dull white up to 50%, bright green from 90%, and below 90% a purple arrow toward the beam's middle. The Starfury's
-  cockpit also shows the signal as a percent (owner 2026-12-14). Not
+  cockpit also shows the signal as a percent (owner 2026-12-14). In a halo it also shows a purple ring 1 km wide where
+  each beam leaves it (`BeamRings`, owner 2026-12-28): on the beam, the far beacon is inside its ring. Not
   yet: content-chosen beams. Tests in `test_beam_signal.gd` and
   `tests/unit/test_tachyon_beams.gd`.
+- **Flying in a halo** (owner 2026-12-28) is as in normal space: autobreak works, HUDs show velocity, no current. Out of
+  it all three change back; the pilot's autobreak setting waits. Testbox's beacons are so close that halos cover the
+  shortest route.
+- **Lost** (`LostInHyperspace`, `Ship.lost`, owner 2026-12-28): a ship whose own sensors find no beacon and no other
+  ship, of any side, is destroyed after 60 s (`System.lost_after_seconds`) with its cargo, no container left; its crew
+  respawn as for any lost ship. Finding either ends the countdown. The HUD shows it (`LostLabel`). NPCs too, but not the
+  Raider carrier (`Ship.never_lost`), which crosses from beam to beam for up to half an hour. Raider fighters read a
+  beam out to 6.7 km (`tachyon_sensitive` 5), so that a scout at its post, 6 km off, has its bearings. Tests in
+  `test_lost_in_hyperspace.gd`.
 - **Currents** (`HyperspaceCurrents`, `System.currents_rms`, owner 2026-12-13): hyperspace itself moves, usually
   at about 60 m/s, in patterns 60 to 120 km long that shift over 10 to 20 minutes, different in each world
   (`WorldState.world_seed`). Ships are carried along, so a Starfury following a beam has to correct every 10
-  to 30 s or so. None within 15 km of a beacon, the full current from 25 km out. The speed limit is relative to
+  to 30 s or so. None in a beacon's halo (30 km), the full current from 40 km out (owner 2026-12-28). The speed limit is relative to
   the current. Tests in `tests/unit/test_hyperspace_currents.gd`.
 
 A scenario that doesn't load hyperspace (`b5:hyperspace`) has gates that refuse to open ("no hyperspace to
