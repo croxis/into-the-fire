@@ -60,6 +60,7 @@ var _was_already_paused: bool = false
 
 var _open_t: float = 0.0
 var _open_speed: float = 5.0
+var _slid_at_usec: int = 0
 var _is_open: bool = false
 
 
@@ -165,14 +166,17 @@ func _input(p_event: InputEvent) -> void:
 		_handle_command_input(p_event)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var slide_step_sec := clampf((now - _slid_at_usec) / 1000000.0, 0.0, 0.1) if _slid_at_usec > 0 else 0.0
+	_slid_at_usec = now
 	var done_sliding := false
 	if _is_open:
-		_open_t = move_toward(_open_t, 1.0, _open_speed * delta * 1.0/Engine.time_scale)
+		_open_t = move_toward(_open_t, 1.0, _open_speed * slide_step_sec)
 		if _open_t == 1.0:
 			done_sliding = true
 	else: # We close faster than opening.
-		_open_t = move_toward(_open_t, 0.0, _open_speed * delta * 1.5 * 1.0/Engine.time_scale)
+		_open_t = move_toward(_open_t, 0.0, _open_speed * slide_step_sec * 1.5)
 		if is_zero_approx(_open_t):
 			done_sliding = true
 
@@ -181,6 +185,7 @@ func _process(delta: float) -> void:
 	_control.position.y = new_y
 
 	if done_sliding:
+		_slid_at_usec = 0
 		set_process(false)
 		if not _is_open:
 			_hide_console()
@@ -269,7 +274,7 @@ func print_boxed(p_line: String) -> void:
 func print_line(p_line: String, p_stdout: bool = _options.print_to_stdout) -> void:
 	if _silent:
 		return
-	_output.text += p_line + "\n"
+	_output.append_text(p_line + "\n")
 	if p_stdout:
 		print(Util.bbcode_strip(p_line))
 
@@ -293,6 +298,7 @@ func register_command(p_func: Callable, p_name: String = "", p_desc: String = ""
 		name = p_func.get_method().trim_prefix("_").trim_prefix("cmd_")
 	if not OS.is_debug_build() and _options.commands_disabled_in_release.has(name):
 		return
+		
 	if _commands.has(name):
 		push_error("LimboConsole: Command already registered: " + p_name)
 		return
@@ -300,6 +306,16 @@ func register_command(p_func: Callable, p_name: String = "", p_desc: String = ""
 	_commands[name] = p_func
 	_command_descriptions[name] = p_desc
 
+## Same as register_command but will unregister any existing command of the same name
+func overwrite_command(p_func: Callable, p_name: String = "", p_desc: String = "") -> void:
+	var name: String = p_name
+	if name.is_empty():
+		name = p_func.get_method().trim_prefix("_").trim_prefix("cmd_")
+	
+	if _commands.has(name):
+		unregister_command(name)
+	
+	register_command(p_func, p_name, p_desc)
 
 ## Unregisters the command specified by its name or a callable.
 func unregister_command(p_func_or_name) -> void:
@@ -310,7 +326,7 @@ func unregister_command(p_func_or_name) -> void:
 			cmd_name = key
 	elif p_func_or_name is String:
 		cmd_name = p_func_or_name
-	if cmd_name.is_empty() or not _commands.has(cmd_name):
+	if (cmd_name.is_empty() or not _commands.has(cmd_name)) and _options.error_unknown_unregister:
 		push_error("LimboConsole: Unregister failed - command not found: " % [p_func_or_name])
 		return
 
@@ -405,7 +421,8 @@ func execute_command(p_command_line: String, p_silent: bool = false) -> void:
 		var history_line: String = " ".join(argv)
 		_history.push_entry(history_line)
 		info("[color=%s][b]>[/b] %s[/color] %s" %
-				[_output_command_color.to_html(), argv[0], " ".join(argv.slice(1))])
+				[_output_command_color.to_html(), Util.bbcode_escape(argv[0]),
+				Util.bbcode_escape(" ".join(argv.slice(1)))])
 
 	if not has_command(command_name):
 		error("Unknown command: " + command_name)
@@ -558,6 +575,7 @@ func _build_gui() -> void:
 	var con := Control.new() # To block mouse input.
 	_control_block = con
 	con.set_anchors_preset(Control.PRESET_FULL_RECT)
+	con.gui_input.connect(_on_control_block_gui_input)
 	add_child(con)
 
 	var panel := PanelContainer.new()
@@ -766,6 +784,10 @@ func _parse_argv(p_argv: PackedStringArray, p_callable: Callable, r_args: Array)
 
 	# Join all arguments into a single string if the callable accepts a single string argument.
 	if max_args - num_bound_args == 1 and method_info.args[0].type == TYPE_STRING:
+		if p_argv.size() == 1 and num_bound_args == 0 and num_with_defaults == max_args:
+			# No input and the argument has a default value: let the method use it.
+			# Skipped for bound callables, as bound arguments would shift into the first parameter.
+			return true
 		var a: String = " ".join(p_argv.slice(1))
 		if a.left(1) == '"' and a.right(1) == '"':
 			a = a.trim_prefix('"').trim_suffix('"')
@@ -1029,6 +1051,14 @@ func _suggest_argument_corrections(p_argv: PackedStringArray) -> void:
 
 
 # *** MISC
+
+
+func _on_control_block_gui_input(p_event: InputEvent) -> void:
+	# Clicking outside the console panel closes the console.
+	var mb := p_event as InputEventMouseButton
+	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		close_console()
+		_control_block.accept_event()
 
 
 func _show_console() -> void:
