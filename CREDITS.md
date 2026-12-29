@@ -18,6 +18,8 @@ Some menu code from Maaack (MIT) https://github.com/Maaack/Godot-Game-Template
 
 Some logging and netcode from Liblast (MIT) https://libla.st/
 
+Discord bot library discord.gd by Delano Lourenco (MIT), vendored in addons/discord_gd (b870f8c) https://github.com/3ddelano/discord.gd
+
 Turret Code from https://github.com/nealholt/TurretGodot
 
 Crosshair and input textures by Kenney.nl CC0

@@ -5,11 +5,11 @@ const PROTOCOL := "ITF"
 ## one, or the other way round: they are then refused at login, with a reason.
 ## Moving or changing an RPC is such a change, as Godot finds it by its node's
 ## path and its name (test_ship_rpcs.gd).
-## 2: a ship's RPCs moved from the ship to its Guns, Comms and Crew nodes (#87).
-## 4: SpawnService's spawn points carry a note, and it has a refusal (#89).
-## 5: a pilot's ship state carries the server tick it is from (#100).
-## 6: Babylon 5's bay is "Main Docking Bay", and a waiting ship is told how many are ahead.
-const SUPPORTED_PROTOCOL_VERSION : int = 6
+## 1: v0.2.1. 2: v0.3.0, with every change since: a ship's RPCs moved from the ship to
+## its Guns, Comms and Crew nodes (#87); spawn points carry a note and a refusal (#89); a
+## pilot's ship state carries the server tick it is from (#100); Babylon 5's bay is "Main
+## Docking Bay", and a waiting ship is told how many are ahead.
+const SUPPORTED_PROTOCOL_VERSION : int = 2
 
 
 # Stolen from Bomb demo
