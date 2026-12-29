@@ -54,7 +54,24 @@ func _ready():
 		if config_path.is_empty():
 			config_path = ServerConfig.default_path(not OS.has_feature("editor"),
 					OS.get_executable_path(), ProjectSettings.globalize_path("res://"))
-		config_error = ServerConfig.write_default_if_missing(config_path)
+		if not FileAccess.file_exists(config_path):
+			# First start: write the file, then stop before any world is built, so the
+			# operator reviews the settings first.
+			config_error = ServerConfig.write_default_if_missing(config_path)
+			if config_error == OK:
+				Log.log(["server.cfg created. Review settings before running again"], Log.MessageType.INFO)
+				get_tree().quit(0)
+				return
+		else:
+			# An existing file: add the settings it is missing, then stop for review.
+			var added := ServerConfig.add_missing(config_path)
+			if added.error != OK:
+				config_error = added.error
+			elif not added.added.is_empty():
+				Log.log(["Added to server.cfg: ", ", ".join(added.added)], Log.MessageType.INFO)
+				Log.log(["New options added to server.cfg. Review them before running again"], Log.MessageType.INFO)
+				get_tree().quit(0)
+				return
 		var config := ServerConfig.read(config_path)
 		config_problems = config.problems
 		options = LaunchOptions.parse(config.flags + args,

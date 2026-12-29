@@ -11,17 +11,9 @@
 #        systemctl enable --now itf-server
 #   Logs: journalctl -u itf-server -f
 #
-# To change the settings, edit ExecStart below, then run:
-#   systemctl daemon-reload && systemctl restart itf-server
-#
-# Options (flags take their value after '=', so --port 3000 does not work):
-#   --scenario=ID     The starting world: b5:sandbox, b5:pvp or b5:pve. Default b5:sandbox.
-#   --game=NAME       Name of the hosted game, shown to players.
-#   --password=PW     Password players must enter. Leave it out, or empty, for no password.
-#                     Note: systemctl status and the process list show it.
-#   --port=N          UDP port to host on, 1 to 65535. Default 2258. Forward it on your router.
-#   --max-rewind=MS   How far back, in ms, shots are checked against what the shooter saw
-#                     (0 to 1000). Default 250; lower suits PvP.
+# The settings are in server.cfg, beside itf.x86_64 (/opt/itf/server.cfg). The first start
+# writes it and stops, so review it, then start the service. After changing it:
+#   systemctl restart itf-server
 
 [Unit]
 Description=Into The Fire dedicated server
@@ -33,7 +25,7 @@ Type=simple
 User=itf
 Group=itf
 WorkingDirectory=/opt/itf
-ExecStart=/opt/itf/itf.x86_64 --headless --server --scenario=b5:sandbox --game=Sandbox --port=2258 --max-rewind=250
+ExecStart=/opt/itf/itf.x86_64 --headless --server
 # Restart after a crash, not after a deliberate stop (systemctl stop).
 Restart=on-failure
 RestartSec=5

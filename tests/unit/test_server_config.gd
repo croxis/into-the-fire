@@ -158,3 +158,62 @@ func test_token_is_read_from_a_file_not_the_command_line() -> void:
 	var options := LaunchOptions.parse(PackedStringArray(["--server", "--discord-token-file=/etc/itf/token"]))
 	assert_eq(options.discord_token_file, "/etc/itf/token")
 	assert_false("discord_token" in options.unknown)
+
+
+func test_a_command_line_flag_overrides_the_file_and_the_file_is_not_written() -> void:
+	var text := "[server]\nscenario = \"b5:sandbox\"\nport = 3000\n"
+	var path := _write("override.cfg", text)
+	var options := LaunchOptions.parse(ServerConfig.read(path).flags +
+			PackedStringArray(["--server", "--scenario=b5:pve", "--port=3100"]))
+	assert_eq(options.scenario, &"b5:pve", "the flag wins over the file")
+	assert_eq(options.port, 3100, "and so does a port flag")
+	assert_eq(FileAccess.get_file_as_string(path), text, "flags are never written back to server.cfg")
+
+
+func test_a_commented_out_setting_counts_as_present() -> void:
+	var text := "[server]\nport = 3000\n; password = \"\"\n"
+	var missing := ServerConfig.missing_keys(text)
+	assert_false(missing.has("port"), "a set setting is present")
+	assert_false(missing.has("password"), "a commented-out setting is present too")
+	assert_true(missing.has("game"), "an absent setting is missing")
+	assert_true(missing.has("public_address"))
+
+
+func test_a_key_is_not_matched_by_a_longer_name() -> void:
+	var missing := ServerConfig.missing_keys("[server]\npublic_address = \"x\"\n")
+	assert_true(missing.has("port"), "public_address does not mean port")
+
+
+func test_a_complete_default_file_has_nothing_missing() -> void:
+	assert_eq(ServerConfig.missing_keys(ServerConfig.default_text()), PackedStringArray())
+
+
+func test_add_missing_appends_only_what_is_missing_and_keeps_the_rest() -> void:
+	var text := "[server]\ngame = \"Mine\"\nport = 3000\n"
+	var path := _write("add.cfg", text)
+	var result := ServerConfig.add_missing(path)
+	assert_eq(result.error, OK)
+	assert_false(result.added.has("port"))
+	assert_true(result.added.has("password"), "a commented-out option is added commented out")
+	var after := FileAccess.get_file_as_string(path)
+	assert_true(after.begins_with(text), "every existing line is kept as it was")
+	assert_true(after.contains("; password = \"\""))
+	assert_eq(ServerConfig.read(path).flags.count("--port=3000"), 1, "the file's own port still applies")
+	assert_eq(ServerConfig.add_missing(path).added, PackedStringArray(), "a second run adds nothing")
+
+
+func test_add_missing_leaves_a_complete_file_alone() -> void:
+	var path := _write("complete.cfg", ServerConfig.default_text())
+	var before := FileAccess.get_file_as_string(path)
+	assert_eq(ServerConfig.add_missing(path).added, PackedStringArray())
+	assert_eq(FileAccess.get_file_as_string(path), before, "nothing is written when nothing is missing")
+
+
+func test_add_missing_adds_the_section_when_there_is_none() -> void:
+	var path := _write("bare.cfg", "; just a comment\n")
+	var result := ServerConfig.add_missing(path)
+	assert_eq(result.error, OK)
+	assert_true(result.added.has("port"))
+	assert_true(ServerConfig.missing_keys(FileAccess.get_file_as_string(path)).is_empty(),
+			"the appended file has every setting")
+	assert_eq(LaunchOptions.parse(PackedStringArray(["--server"]) + ServerConfig.read(path).flags).port, 2258)

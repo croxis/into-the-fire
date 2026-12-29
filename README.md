@@ -28,9 +28,8 @@ Flags take their value after `=`, so `--port 3000` does not work. Unknown flags 
 startup and ignored. The full list, including test-only flags, is in
 [documentation/command_line.md](documentation/command_line.md).
 
-The release package has ready-made launch scripts in `server/` for PvE, PvP and Sandbox
-(`run_pve.sh` / `run_pve.bat` and so on), plus `itf-server.service` to run one under systemd on Linux.
-Edit the settings at the top of a script, then run it next to the game.
+The release package has launch scripts in `server/` (`run_*.sh` and `run_*.bat`) that only start the game as a
+headless server, plus `itf-server.service` to run one under systemd on Linux. The settings are in `server.cfg`.
 
 ### Setting up a server
 1. Get the release package for your platform: the game (`itf.x86_64` or `itf.exe`, with `itf.pck`) and the
@@ -39,10 +38,11 @@ Edit the settings at the top of a script, then run it next to the game.
 3. Start it from the folder with the game in it:
    - Linux: `./run_sandbox.sh`
    - Windows: `run_sandbox.bat`
-
-   There are scripts for `run_pve` and `run_pvp` too. Each script's settings are the variables at its top.
-4. The first start writes `server.cfg` next to the game, with every setting and its default written out. Stop the
-   server (Ctrl+C), edit the file, and start it again. Flags given on the command line override the file.
+4. The first start writes `server.cfg` next to the game, with every setting and its default written out, then stops
+   with "server.cfg created. Review settings before running again". Edit the file, then start the server again.
+   Flags given on the command line override the file.
+   When a later version adds settings, the next start adds them to your file (commented out, with their notes)
+   and stops with "New options added to server.cfg. Review them before running again". Your own lines are never changed.
 5. Players join with the address your router forwards to: your public IP or a domain, and the port. Set
    `public_address` in `server.cfg` so `/status` in Discord can show it to them (see below).
 6. The world is saved as you play, in the save folder (`--save-dir`, default `user://saves`), and the next
