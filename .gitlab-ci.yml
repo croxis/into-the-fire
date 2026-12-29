@@ -160,3 +160,24 @@ notify-discord-release:
         '{content: $msg}' > payload.json
     - 'curl -fsS -H "Content-Type: application/json" -d @payload.json "$DISCORD_RELEASE_WEBHOOK"'
 
+# Creates the GitLab release page for a version tag, from documentation/releases/<version>.md.
+# The page's title is that file's first heading. The page must not exist yet: the job fails
+# on a tag that already has one.
+create-release:
+  stage: deploy
+  image: alpine:3.20
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - VERSION="${CI_COMMIT_TAG#v}"
+    - NOTES="documentation/releases/${VERSION}.md"
+    - test -f "$NOTES" || { echo "missing $NOTES"; exit 1; }
+    - cp "$NOTES" release-notes.md
+    - echo "RELEASE_NAME=$(head -n 1 "$NOTES" | sed 's/^# //')" > release.env
+  artifacts:
+    reports:
+      dotenv: release.env
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: $RELEASE_NAME
+    description: release-notes.md
