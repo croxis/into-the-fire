@@ -337,6 +337,9 @@ func on_connected():
 	# We just connected to a server
 	if peer:
 		steady(peer.get_peer(1))
+	# The login went through, so this password is the one the server takes: the
+	# join screen shows it next time. A refused join never gets here.
+	PlayerConfig.set_config("player", "server_password", server_password)
 	Log.log(["Emit connection_succeeded"], Log.MessageType.INFO)
 	connection_succeeded.emit()
 

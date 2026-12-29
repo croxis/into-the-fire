@@ -39,6 +39,8 @@ func _ready():
 	
 	$HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditIP.text = PlayerConfig.get_config("player", "ip", "127.0.0.1")
 	$HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditPort.text = str(PlayerConfig.get_config("player", "port", 2258))
+	# Remembered by network.gd once a join with this password succeeds.
+	$HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditServerPass.text = str(PlayerConfig.get_config("player", "server_password", ""))
 	$HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditPort.text = str(PlayerConfig.get_config("player", "port", 2258))
 	
 	var resolution := Vector2i(PlayerConfig.get_config("graphics", "resolution_x", 0), PlayerConfig.get_config("graphics", "resolution_y", 0))
