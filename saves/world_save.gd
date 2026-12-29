@@ -35,8 +35,9 @@ extends RefCounted
 ## 19: whose cargo is, and factions' trade terms (ObjectSave.LOTS_TABLE,
 ## EconomySave.TRADE_TABLES, #97).
 ## 20: the players who lead factions (factions.leader_player_id, #102).
+## 21: the ranks players were promoted to (PLAYER_RANKS_TABLE).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 20
+const FORMAT_VERSION := 21
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -60,6 +61,9 @@ const ARRIVALS_TABLE := "CREATE TABLE IF NOT EXISTS arrivals (name TEXT PRIMARY 
 const FREIGHT_TABLE := "CREATE TABLE IF NOT EXISTS freight (place BIGINT PRIMARY KEY, to_id BIGINT,"\
 		+ " good TEXT, units BIGINT, seconds_left DOUBLE PRECISION)"
 
+const PLAYER_RANKS_TABLE := "CREATE TABLE IF NOT EXISTS player_ranks (player_id BIGINT, faction TEXT,"\
+		+ " title TEXT, PRIMARY KEY (player_id, faction))"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
 			+ " world_seed BIGINT, tick BIGINT, tickrate BIGINT, saved_unix BIGINT)",
@@ -75,6 +79,7 @@ const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS faction_ranks (faction_id BIGINT, place BIGINT, title TEXT,"
 			+ " PRIMARY KEY (faction_id, place))",
 	PLAYERS_TABLE,
+	PLAYER_RANKS_TABLE,
 	"CREATE TABLE IF NOT EXISTS objectives (id BIGINT PRIMARY KEY, type BIGINT, description TEXT,"
 			+ " issuer_id BIGINT, faction_id BIGINT, audience BIGINT, assignee_id BIGINT, slots BIGINT,"
 			+ " state BIGINT, expires_tick BIGINT)",
@@ -100,7 +105,7 @@ const SCHEMA := [
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
 		"objective_rewards",
-		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations"]
+		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations", "player_ranks"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -187,6 +192,9 @@ static func load_from(store: SaveStore) -> Saved:
 			l.units = int(row.units)
 			l.due_tick = WorldClock.at_rate(saved.tick, saved.tickrate) + roundi(float(row.seconds_left) * NetworkTime.tickrate)
 			saved.freight.append(l)
+	if store.has_table("player_ranks"):  # Format 21 and later.
+		for row in store.query("SELECT * FROM player_ranks ORDER BY player_id, faction"):
+			saved.promotions.get_or_add(int(row.player_id), {})[String(row.faction)] = String(row.title)
 	saved.objects = ObjectSave.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
@@ -229,6 +237,8 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 	_faction_rows(state.factions, out)
 	for p: Dictionary in state.players.to_data().players:
 		out.append(upsert_player(p))
+	for player_id: int in state.promotions:
+		out.append_array(upsert_ranks(player_id, state.promotions[player_id]))
 	for o in state.objectives.all():
 		_objective_rows(o, out)
 	for carrier: Dictionary in state.air_groups.to_data():
@@ -272,6 +282,15 @@ static func _objects_of(galaxy: Galaxy) -> Array[SpaceObject]:
 	for system in galaxy.zones.systems():
 		out.append_array(system.get_objects())
 	return out
+
+
+## The statements that write player [param player_id]'s earned [param ranks]
+## (WorldState.promotions) over their rows.
+static func upsert_ranks(player_id: int, ranks: Dictionary) -> Array:
+	return ranks.keys().map(func(faction: String) -> Array:
+		return ["INSERT INTO player_ranks (player_id, faction, title) VALUES (?, ?, ?) ON CONFLICT"
+				+ " (player_id, faction) DO UPDATE SET title = excluded.title",
+				[player_id, faction, ranks[faction]]])
 
 
 ## The statement that writes [param login] (PlayerRecords.login_of) over its
@@ -450,6 +469,7 @@ class Saved:
 	var ids: WorldIds
 	var factions: FactionRegistry
 	var players: PlayerRecords
+	var promotions: Dictionary[int, Dictionary] = {}
 	var objectives: Array[Objective] = []
 	var air_groups: AirGroups
 	## When its recurring ships come next (WorldState.arrivals), in this game's ticks.
@@ -477,6 +497,7 @@ class Saved:
 		galaxy.state.world_seed = world_seed
 		galaxy.factions = factions
 		galaxy.state.players = players
+		galaxy.state.promotions = promotions
 		galaxy.ids = ids  # Hands the counter to the objective board too.
 		galaxy.state.migrations = migrations
 		galaxy.state.economy = economy

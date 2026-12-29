@@ -227,6 +227,11 @@ func _draw_waypoint(font: Font) -> void:
 static func waypoint_position(galaxy: Galaxy, shift: Dictionary) -> Vector3:
 	if galaxy == null or shift.is_empty():
 		return Vector3.INF
+	if shift.get("hyperspace", false):  # A place in hyperspace: nothing to mark outside it.
+		var me := galaxy.zones.player_character(LocalGameManager.player_id)
+		var there := me != null and me.current_ship != null \
+				and me.current_ship.get_current_system() == galaxy.zones.hyperspace()
+		return shift.point if there else Vector3.INF
 	var anchor := DockStatusLabel.find_carrier(galaxy, {"carrier": shift.anchor_ship_id})
 	if anchor == null:
 		return Vector3.INF
@@ -235,6 +240,8 @@ static func waypoint_position(galaxy: Galaxy, shift: Dictionary) -> Vector3:
 
 ## "Patrol: 3 hits, 4:12 left" for [param shift] at [param tick].
 static func waypoint_text(shift: Dictionary, tick: int, tickrate: int) -> String:
+	if shift.get("hyperspace", false):
+		return "Patrol: point %d of %d" % [int(shift.next) + 1, shift.total]
 	var left := maxi(0, (int(shift.ends_tick) - tick) / tickrate)
 	return "Patrol: %d hit%s, %d:%02d left" % [shift.hits, "" if shift.hits == 1 else "s", left / 60, left % 60]
 

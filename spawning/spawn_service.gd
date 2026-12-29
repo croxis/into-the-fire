@@ -323,13 +323,14 @@ func _spawn_refused() -> void:
 ## the smallest), and the journal keeps it (#41). Returns the character, or
 ## null when the ship is full. Aboard another side's station they start under
 ## cover, where their faction does (UndercoverStart), and in no wing. They join at
-## their faction's starting rank, a military's with a fighter assigned (AssignedFighter).
+## their faction's starting rank or the one they were promoted to, a military's with a fighter assigned (AssignedFighter).
 func enter_world(spawn_ship: Ship, player_name: String, faction: Faction, peer: int, player_id: int,
 		wing := "") -> Character:
 	if not spawn_ship.has_crew_room():
 		return null
 	var data := Character.pilot_data(player_name, faction.faction_id, peer, _galaxy.ids.next_pilot(), player_id,
-			faction.starting_rank_index())
+			maxi(faction.starting_rank_index(),
+					faction.get_ranks().find(_galaxy.state.promoted_rank(player_id, faction.resource_name))))
 	var under_cover := UndercoverStart.craft_for(_galaxy, faction) != &"" \
 			and not UndercoverStart.own_side(spawn_ship, faction)
 	if under_cover:
@@ -474,6 +475,7 @@ func on_ship_destroyed(ship: Ship) -> void:
 		CargoRun.lost(_galaxy, old_pilot.pilot_id)  # Its shuttle went too, flying or in a hangar here.
 		EscortDuty.lost(_galaxy, old_pilot.pilot_id)
 		RaidDuty.lost(_galaxy, old_pilot.pilot_id)
+		_galaxy.patrol_shifts.lost(old_pilot.pilot_id)
 		var respawned: Character = null
 		# Gone from here on, as its ship is by the end of the frame: spawn_crew refreshes what
 		# clients know, and must find the player where they come back. Found here first (a zone

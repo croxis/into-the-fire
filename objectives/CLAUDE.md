@@ -45,6 +45,12 @@ world's and is the only thing that changes them on the server.
   (an NPC's sunk, its wage); rules in its doc comment. A player's patrol is over after one shift, and they must
   dock before they take another (owner, 2026-12-27; `must_dock`). The client gets its shift in `Purse.patrol`; the next
   waypoint is drawn by `ContactBrackets`. Not saved. Test: `test_patrol_shifts.gd`.
+- **Ranks** (owner, 2026-12-28): a faction with `promotion_rank` (the Sandbox's Earthforce: Crewman to Ensign)
+  promotes a player who reaches 4 waypoints in one patrol, once they dock (`PatrolShifts`). Its bases then also
+  hold a players' HYPERSPACE_PATROL for that rank and up (`HyperspacePatrol.keep_player_patrol_posted`): one
+  circuit, no time limit. A posting's `min_rank` is checked for players only, by name (`Objective.rank_allows`);
+  `npcs_only` hides the commander's own from them. The patrol's must-dock rule covers both. Test:
+  `test_promotion.gd`.
 - **Checked claims.** `claim` returns why a claim is refused ("" when made). When players can claim they will
   send an objective ID; check it here, never trust it.
 - **Types.** `Objective.Type` lists general and specific kinds; an NPC only takes the types it has behaviour

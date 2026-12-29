@@ -57,6 +57,8 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 				f.description = theirs.description  # Not saved either, nor the next four.
 				f.military = theirs.military
 				f.starting_rank = theirs.starting_rank
+				f.promotion_rank = theirs.promotion_rank
+				f.promotion_waypoints = theirs.promotion_waypoints
 				f.track = theirs.track
 				f.first_steps = theirs.first_steps
 	else:

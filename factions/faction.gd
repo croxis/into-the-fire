@@ -22,6 +22,10 @@ const SUCCESSOR_WANTED := -1
 @export var first_steps := &""
 ## The rank its players join at, by name in its ladder; empty: the lowest. Server only, not saved.
 var starting_rank := ""
+## The rank its players are promoted to, and the waypoints a patrol needs for it
+## (ScenarioFaction.promotion_rank); "": none. From the scenario, not saved, not inherited.
+var promotion_rank := ""
+var promotion_waypoints := 4
 @export var accept_children := false
 @export var faction_id: int
 @export var member_ids: Array[int] = []

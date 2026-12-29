@@ -39,8 +39,9 @@ accept_players = true
 military = true
 track = 1
 first_steps = &"patrol"
-starting_rank = "Ensign"
-description = "Earth's military. You start as an Ensign with a Starfury of your own: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
+starting_rank = "Crewman"
+promotion_rank = "Ensign"
+description = "Earth's military. You start as a Crewman with a Starfury of your own: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
 doctrine = SubResource("Resource_efdoctrine")
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain", "General")
 

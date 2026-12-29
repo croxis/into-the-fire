@@ -164,7 +164,7 @@ func relevant_for(character: Character) -> Array[Objective]:
 	if character.faction:
 		for o in board.open_for(character.faction, _galaxy.factions, character.wing_carrier_id,
 				character.cover_faction(), true):
-			if not o in out:
+			if not o in out and o.rank_allows(character):
 				out.append(o)
 	return out
 
@@ -246,7 +246,9 @@ func claim_for_peer(peer: int, id: int) -> String:
 	if not board.claimed_by(character.pilot_id).is_empty():
 		return "already holds an objective"
 	var wanted := board.get_objective(id)
-	if wanted and wanted.type == Objective.Type.PATROL and _galaxy.patrol_shifts.must_dock(character):
+	if wanted and not wanted.rank_allows(character):
+		return "your rank is too low"
+	if wanted and PatrolShifts.waits_for_docking(wanted) and _galaxy.patrol_shifts.must_dock(character):
 		return "dock before you take another patrol"
 	var refusal := board.claim(id, character.pilot_id, character.faction, _galaxy.factions,
 			character.wing_carrier_id, true)

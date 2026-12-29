@@ -134,9 +134,10 @@ static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship, radiu
 ## [param ship] was destroyed (SpawnService): the players' patrol round it goes too, as
 ## no commander is left to do it.
 static func lost(galaxy: Galaxy, ship: Ship) -> void:
-	var posting := player_posting_of(galaxy.state.objectives, ship)
-	if posting:
-		galaxy.state.objectives.cancel(posting.id)
+	for posting in [player_posting_of(galaxy.state.objectives, ship),
+			HyperspacePatrol.player_posting_of(galaxy.state.objectives, ship)]:
+		if posting:
+			galaxy.state.objectives.cancel(posting.id)
 
 
 ## The patrol round [param anchor] for players only, or null.

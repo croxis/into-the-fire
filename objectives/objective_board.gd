@@ -202,6 +202,8 @@ func claim(id: int, pilot_id: int, pilot_faction: Faction, registry: FactionRegi
 		return "already claimed"
 	if o.is_for_players() and not by_player:
 		return "for players only"
+	if by_player and o.params.get("npcs_only", false):
+		return "for NPCs only"
 	if o.is_contract():
 		return "nobody claims a goods contract: deliver the goods"
 	if o.audience == Objective.Audience.ASSIGNED:
@@ -283,7 +285,7 @@ func open_for(faction: Faction, registry: FactionRegistry, carrier_id := 0,
 	for o: Objective in _objectives.values():
 		if o.audience == Objective.Audience.POSTED and o.state == Objective.State.OPEN \
 				and _in_scope(o, faction, registry, carrier_id, cover) \
-				and not (by_player and _is_patrol_elsewhere(o, carrier_id)):
+				and not (by_player and (_is_patrol_elsewhere(o, carrier_id) or o.params.get("npcs_only", false))):
 			out.append(o)
 	return out
 
@@ -433,7 +435,7 @@ static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry,
 ## a player's home (0: none, so every patrol is). Owner, 2026-12-27: players fly their
 ## home station's patrols only, not every one their side posts; NPCs aren't held to it.
 static func _is_patrol_elsewhere(o: Objective, carrier_id: int) -> bool:
-	return o.type == Objective.Type.PATROL \
+	return (o.type == Objective.Type.PATROL or o.type == Objective.Type.HYPERSPACE_PATROL and o.is_for_players()) \
 			and (carrier_id == 0 or o.params.get("anchor_ship_id", 0) != carrier_id)
 
 

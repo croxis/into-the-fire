@@ -34,6 +34,9 @@ var objectives := ObjectiveBoard.new(ids):
 var air_groups := AirGroups.new()
 ## Server: the players this world knows (logins). Empty on clients.
 var players := PlayerRecords.new()
+## Server: the ranks players have earned (PatrolShifts), by player ID, then faction name
+## -> rank name. Kept for good: dying starts a new pilot, at this rank.
+var promotions: Dictionary[int, Dictionary] = {}
 ## Server: the content migrations applied to this world, by name, in the
 ## order they ran (ContentMigrations, saves #40). A new world has every known one.
 var migrations: Array[StringName] = []
@@ -48,6 +51,15 @@ var freight: Array[TimedFreight.Load] = []
 ## Server: the character with a pilot ID, or null: func(pilot_id) -> Character.
 ## Galaxy's search of its zones; not set, no pilot is found.
 var find_pilot: Callable
+
+
+func promote(player_id: int, faction_name: String, rank_name: String) -> void:
+	promotions.get_or_add(player_id, {})[faction_name] = rank_name
+
+
+## The rank player [param player_id] has earned in faction [param faction_name], or "".
+func promoted_rank(player_id: int, faction_name: String) -> String:
+	return promotions.get(player_id, {}).get(faction_name, "")
 
 
 func _init() -> void:

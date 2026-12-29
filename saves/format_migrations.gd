@@ -119,6 +119,9 @@ static func steps() -> Array:
 			if not store.has_table("factions") or store.has_column("factions", "leader_player_id"):
 				return []
 			return [["ALTER TABLE factions ADD COLUMN leader_player_id BIGINT DEFAULT 0"]]},
+		# Players' promotions. Empty: nobody had been promoted.
+		{to = 21, name = "player ranks", statements = func(_store: SaveStore) -> Array:
+			return [[WorldSave.PLAYER_RANKS_TABLE]]},
 	]
 
 

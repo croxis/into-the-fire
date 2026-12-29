@@ -61,7 +61,7 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 	if mine.is_empty() and character.faction:
 		open = board.open_for(character.faction, registry, character.wing_carrier_id,
 				character.cover_faction(), true).filter(
-				func(o: Objective) -> bool: return not o.is_contract())
+				func(o: Objective) -> bool: return not o.is_contract() and o.rank_allows(character))
 	var contracts: Array[Objective] = []
 	if character.faction:
 		contracts = board.open_for(character.faction, registry, character.wing_carrier_id,
@@ -109,7 +109,7 @@ func _title(text: String) -> void:
 ## [param o] with Accept; a patrol with what to do first instead, for a player who
 ## [param must_dock].
 func _offer(o: Objective, must_dock: bool) -> void:
-	if not (must_dock and o.type == Objective.Type.PATROL):
+	if not (must_dock and PatrolShifts.waits_for_docking(o)):
 		_row(o, "Accept", accept_requested)
 		return
 	_text(o, self)

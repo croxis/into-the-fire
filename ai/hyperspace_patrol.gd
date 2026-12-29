@@ -15,6 +15,11 @@ extends RefCounted
 ## a TRAVEL order home (out by the exit) and a DOCK order on the carrier, so the
 ## travel tree and then the dock take over, and the slot is open for the next
 ## launch.
+##
+## Players of a faction that promotes (Faction.promotion_rank; owner, 2026-12-28) have their
+## own posting round each base of it, for that rank and up, that NPCs never take
+## (keep_player_patrol_posted): one circuit, counted and paid by PatrolShifts, flown by hand.
+## The commander's posting there is then not offered to players.
 
 ## How far out along each beam a patrol flies from its beacon, m.
 const OUT := 50000.0
@@ -82,12 +87,15 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 	if posting == null:
 		if wanted <= 0 or galaxy == null or system == null or circuit(galaxy, String(system.name)).is_empty():
 			return null
-		posting = board.post(Objective.Type.HYPERSPACE_PATROL, issuer_id, anchor.faction_id, wanted, {
-			"anchor_ship_id": anchor.ship_id,
-			"system": String(system.name),
-		}, "Patrol hyperspace round %s's beacon" % (system.display_name if system.display_name else system.name))
+		var params := {"anchor_ship_id": anchor.ship_id, "system": String(system.name)}
+		if anchor.faction and anchor.faction.promotion_rank:
+			params["npcs_only"] = true
+		posting = board.post(Objective.Type.HYPERSPACE_PATROL, issuer_id, anchor.faction_id, wanted, params,
+				"Patrol hyperspace round %s's beacon" % _title(system))
 		Log.log([anchor.name, " posted ", posting, ": ", posting.description], Log.MessageType.INFO)
 		return posting
+	if anchor.faction and anchor.faction.promotion_rank:
+		posting.params["npcs_only"] = true  # One from an older save too.
 	if wanted <= 0:
 		for id: int in posting.claims.duplicate():
 			if galaxy:
@@ -102,6 +110,47 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 		# sent home, and their slots are not filled again.
 		board.set_slots(posting.id, wanted)
 	return posting
+
+
+## Keeps the players' hyperspace patrol round [param anchor] posted, where its faction
+## promotes and its system has a circuit; null otherwise. Issued by the world (0), as the
+## players' patrol is (CommanderPatrol), and posted anew if the anchor changed sides or systems.
+static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship) -> Objective:
+	var galaxy := Galaxy.find_for(anchor)
+	var system := System.find_for(anchor)
+	var rank := anchor.faction.promotion_rank if anchor.faction else ""
+	var posting := player_posting_of(board, anchor)
+	if posting and (rank.is_empty() or posting.faction_id != anchor.faction_id or system == null
+			or posting.params.get("system") != String(system.name)):
+		board.cancel(posting.id)
+		posting = null
+	if posting == null:
+		if rank.is_empty() or galaxy == null or system == null or circuit(galaxy, String(system.name)).is_empty():
+			return null
+		posting = board.post(Objective.Type.HYPERSPACE_PATROL, 0, anchor.faction_id, CommanderPatrol.PLAYER_SLOTS, {
+			"anchor_ship_id": anchor.ship_id,
+			"system": String(system.name),
+			"players_only": true,
+			"min_rank": rank,
+		}, "Patrol hyperspace: out by %s's gate, fly the marks" % _title(system))
+		Log.log([anchor.name, " posted ", posting, " for players: ", posting.description], Log.MessageType.INFO)
+	for id: int in posting.claims.duplicate():
+		if galaxy and galaxy.zones.character_by_pilot_id(id) == null:
+			board.release(posting.id, id)
+	return posting
+
+
+## The hyperspace patrol round [param anchor] for players only, or null.
+static func player_posting_of(board: ObjectiveBoard, anchor: Ship) -> Objective:
+	for o in board.all():
+		if o.type == Objective.Type.HYPERSPACE_PATROL and o.is_for_players() and not o.is_closed() \
+				and o.params.get("anchor_ship_id") == anchor.ship_id:
+			return o
+	return null
+
+
+static func _title(system: System) -> String:
+	return system.display_name if system.display_name else String(system.name)
 
 
 ## Sends pilot [param pilot_id] of [param posting] (a hyperspace patrol, or a

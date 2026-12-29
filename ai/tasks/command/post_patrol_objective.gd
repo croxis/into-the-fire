@@ -25,4 +25,5 @@ func _tick(_delta: float) -> Status:
 			blackboard.get_var(fighters_wanted_var, 0), radius)
 	if doctrine and doctrine.minimum_patrol_fighters > 0:
 		CommanderPatrol.keep_player_patrol_posted(galaxy.state.objectives, ship, radius)
+		HyperspacePatrol.keep_player_patrol_posted(galaxy.state.objectives, ship)
 	return SUCCESS

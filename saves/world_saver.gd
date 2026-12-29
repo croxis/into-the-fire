@@ -130,6 +130,18 @@ func note(character: Character, event: StringName, home: Ship = null, left_ship_
 	store.queue_transaction(statements)
 
 
+## Writes [param character]'s promotion at once: their earned ranks, and the rank in their
+## journal row. The rest of the row is left alone, as it says what their dock left behind.
+func note_promotion(character: Character) -> void:
+	if character == null or not character.is_player() or store == null or not _can_save():
+		return
+	var id := character.get_player_id()
+	var statements := [[PlayerJournal.TABLE], [WorldSave.PLAYER_RANKS_TABLE]]
+	statements.append_array(WorldSave.upsert_ranks(id, _galaxy.state.promotions.get(id, {})))
+	statements.append(["UPDATE player_characters SET rank = ? WHERE player_id = ?", [character.rank, id]])
+	store.queue_transaction(statements)
+
+
 ## Journals [param character]'s death (players only): its row goes, so its
 ## player picks a spawn after a restart.
 func note_death(character: Character) -> void:

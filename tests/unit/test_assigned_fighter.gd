@@ -82,9 +82,9 @@ func _launch(base: Ship, who: Character) -> Ship:
 
 # Rank ------------------------------------------------------------------------
 
-func test_a_new_player_is_an_ensign_and_kept_off_command() -> void:
+func test_a_new_player_is_a_crewman_and_kept_off_command() -> void:
 	var who := _join(hyperion)
-	assert_eq(who.rank_name(), "Ensign")
+	assert_eq(who.rank_name(), "Crewman")
 	for path in ["Bridge", "Helm", "DeckControl"]:
 		assert_string_contains((hyperion.get_node("Consoles/" + path) as Console).refusal(who), "needs rank", path)
 	var at_b5 := _join(b5, 8)
@@ -171,7 +171,7 @@ func test_a_lost_starfury_is_followed_by_another_for_the_same_pilot() -> void:
 	assert_not_null(who, "a respawn keeps the pilot ID")
 	if who == null:
 		return
-	assert_eq(who.rank_name(), "Ensign")
+	assert_eq(who.rank_name(), "Crewman")
 	var base := who.current_ship
 	assert_eq(AssignedFighter.ensure(base, who), "")
 	assert_eq(_assigned(base, who).size(), 1)
@@ -370,7 +370,7 @@ func test_a_continued_world_keeps_the_assignment() -> void:
 	var ship_id: int = _assigned(b5, who)[0].object_id
 	_continued()
 	assert_true(earthforce.military, "from the scenario, not the save")
-	assert_eq(earthforce.starting_rank_index(), 2)
+	assert_eq(earthforce.starting_rank_index(), 0)
 	who = galaxy.zones.character_by_pilot_id(id)
 	assert_not_null(who)
 	if who:
