@@ -29,6 +29,13 @@ var _admins := PackedStringArray()
 var _texts := {}
 
 
+func _init() -> void:
+	# An empty server pauses the tree. The bot's gateway is polled from _process, so
+	# this node must keep running while paused: otherwise /status goes unanswered and
+	# heartbeats stop, and Discord shows the bot offline.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
 ## The bot token from [param path], without surrounding whitespace. Empty when the
 ## file is missing or unreadable. Never logged.
 static func read_token(path: String) -> String:

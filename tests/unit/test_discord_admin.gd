@@ -112,3 +112,11 @@ func test_every_command_is_registered_with_its_options() -> void:
 		assert_does_not_have(option.values(), null, "Discord need not accept an empty field")
 	made[0] = made[0]._to_dict(true)  # As the addon's register_commands does.
 	assert_true(made[0] is Dictionary)
+
+
+func test_the_bot_keeps_running_while_the_world_is_paused() -> void:
+	# An empty server pauses the tree. The bot's gateway is polled from _process, so a node
+	# that follows the pause would go silent: no /status replies, no heartbeats.
+	var admin := DiscordAdmin.new()
+	assert_eq(admin.process_mode, Node.PROCESS_MODE_ALWAYS, "it runs on while the tree is paused")
+	admin.free()
