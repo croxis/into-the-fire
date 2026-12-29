@@ -203,10 +203,8 @@ func test_the_patrol_tree_rides_in_then_flies_the_circuit_else_leaves_by_the_gat
 	assert_eq(finish.get_child(0).get_script(), preload("res://ai/tasks/hyperspace_patrol/circuit_finished.gd"))
 	assert_eq(finish.get_child(1).get_script(), preload("res://ai/tasks/hyperspace_patrol/send_patrol_home.gd"))
 	assert_eq(legs_or_home.get_child(1).get_script(), preload("res://ai/tasks/hyperspace_patrol/fly_leg.gd"))
-	var origin: BTTask = legs.get_child(2)
-	assert_eq(origin.get_child(0).get_script(), preload("res://ai/tasks/travel/fly_to_gate_approach.gd"))
-	assert_eq(origin.get_child(origin.get_child_count() - 1).get_script(),
-			preload("res://ai/tasks/travel/enter_vortex.gd"))
+	assert_eq((legs.get_child(2) as BTSubtree).subtree.resource_path, "res://ai/trees/leave_by_gate.tres",
+			"travel's own gate leg, not a copy")
 
 
 # Flying it -------------------------------------------------------------------------

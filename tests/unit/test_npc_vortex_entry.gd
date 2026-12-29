@@ -286,7 +286,8 @@ func _travel(pilot: Character) -> Objective:
 func test_the_travel_tree_enters_after_the_vortex_opens() -> void:
 	var tree: BehaviorTree = load("res://ai/trees/travel.tres")
 	var legs: BTTask = tree.root_task
-	var origin: BTTask = legs.get_child(legs.get_child_count() - 1)
+	var gate_leg := legs.get_child(legs.get_child_count() - 1) as BTSubtree
+	var origin: BTTask = gate_leg.subtree.root_task
 	assert_eq(origin.get_child(origin.get_child_count() - 1).get_script(),
 			load("res://ai/tasks/travel/enter_vortex.gd"), "after AwaitVortex")
 	assert_eq(legs.get_child(0).get_script(), load("res://ai/tasks/travel/ride_in.gd"),

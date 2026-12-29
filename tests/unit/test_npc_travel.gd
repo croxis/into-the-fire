@@ -7,6 +7,7 @@ extends GutTest
 
 const Ticks := preload("res://tests/unit/ticks.gd")
 const TRAVEL_TREE := "res://ai/trees/travel.tres"
+const GATE_TREE := "res://ai/trees/leave_by_gate.tres"
 
 var galaxy: Galaxy
 var system: System
@@ -137,15 +138,21 @@ func test_the_travel_tree_tries_destination_then_hyperspace_then_origin() -> voi
 	var legs: BTTask = tree.root_task
 	assert_true(legs is BTDynamicSelector, "re-picks the leg each tick")
 	assert_eq(legs.get_child_count(), 4, "riding into a vortex (slice 2), then the three legs")
-	var scripts := []
-	for i in range(1, legs.get_child_count()):
-		scripts.append(legs.get_child(i).get_child(0).get_script())
-	assert_eq(scripts[0], preload("res://ai/tasks/travel/at_destination.gd"))
-	assert_eq(scripts[1], preload("res://ai/tasks/travel/in_hyperspace.gd"))
-	assert_eq(scripts[2], preload("res://ai/tasks/travel/fly_to_gate_approach.gd"))
+	assert_eq(legs.get_child(1).get_child(0).get_script(), preload("res://ai/tasks/travel/at_destination.gd"))
+	assert_eq(legs.get_child(2).get_child(0).get_script(), preload("res://ai/tasks/travel/in_hyperspace.gd"))
+	assert_eq((legs.get_child(3) as BTSubtree).subtree.resource_path, GATE_TREE)
+
+
+func test_leaving_by_the_gate_approaches_gathers_asks_and_goes_in() -> void:
+	var gate_leg: BTTask = (load(GATE_TREE) as BehaviorTree).root_task
+	assert_true(gate_leg is BTSequence)
+	assert_eq(gate_leg.get_child_count(), 5)
+	assert_eq(gate_leg.get_child(0).get_script(), preload("res://ai/tasks/travel/fly_to_gate_approach.gd"))
+	assert_eq(gate_leg.get_child(1).get_script(), preload("res://ai/tasks/travel/gather_escorts.gd"))
+	assert_eq(gate_leg.get_child(3).get_script(), preload("res://ai/tasks/travel/await_vortex.gd"))
+	assert_eq(gate_leg.get_child(4).get_script(), preload("res://ai/tasks/travel/enter_vortex.gd"))
 	# Recharging: asked again, but no more than every 2 s (not every tick).
-	assert_eq(legs.get_child(3).get_child(1).get_script(), preload("res://ai/tasks/travel/gather_escorts.gd"))
-	var retry: BTTask = legs.get_child(3).get_child(2)
+	var retry: BTTask = gate_leg.get_child(2)
 	assert_true(retry is BTRepeatUntilSuccess)
 	var cooldown := retry.get_child(0) as BTCooldown
 	assert_not_null(cooldown)

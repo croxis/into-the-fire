@@ -3,15 +3,13 @@
 [ext_resource type="Script" uid="uid://j3jjnodju40a" path="res://ai/tasks/travel/at_destination.gd" id="1_dest"]
 [ext_resource type="Script" uid="uid://dbkecajojpchn" path="res://ai/tasks/travel/complete_travel.gd" id="2_done"]
 [ext_resource type="Script" uid="uid://c1ya3m8mec62c" path="res://ai/tasks/travel/in_hyperspace.gd" id="3_hyper"]
-[ext_resource type="Script" uid="uid://xtx58m8ixbgy" path="res://ai/tasks/travel/fly_to_gate_approach.gd" id="4_approach"]
-[ext_resource type="Script" uid="uid://ckujwwgid1ik3" path="res://ai/tasks/travel/request_jump.gd" id="5_request"]
-[ext_resource type="Script" uid="uid://bfoyes2epfa63" path="res://ai/tasks/travel/await_vortex.gd" id="6_await"]
 [ext_resource type="Script" uid="uid://cf2y3nmpkvuhs" path="res://ai/tasks/travel/enter_vortex.gd" id="7_enter"]
 [ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="8_ride"]
 [ext_resource type="Script" uid="uid://c4aexd55keq5m" path="res://ai/tasks/travel/follow_beam.gd" id="9_beam"]
 [ext_resource type="Script" uid="uid://w5biv0e18p5p" path="res://ai/tasks/travel/hold_near_beacon.gd" id="10_hold"]
 [ext_resource type="Script" uid="uid://bwe64bl1ds1uh" path="res://ai/tasks/travel/await_exit_vortex.gd" id="11_await_exit"]
 [ext_resource type="Script" uid="uid://b0muee086oeht" path="res://ai/tasks/travel/gather_escorts.gd" id="12_gather"]
+[ext_resource type="BehaviorTree" uid="uid://bgjvyk0ig8sj" path="res://ai/trees/leave_by_gate.tres" id="13_gate"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
 
@@ -51,38 +49,16 @@ exit = true
 custom_name = "Cross hyperspace by the beam"
 children = [SubResource("BTCondition_hyper"), SubResource("BTAction_beam"), SubResource("BTAction_hold"), SubResource("BTAction_gather_exit"), SubResource("BTAction_await_exit"), SubResource("BTAction_enter_exit")]
 
-[sub_resource type="BTAction" id="BTAction_approach"]
-script = ExtResource("4_approach")
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_gate"]
 
-[sub_resource type="BTAction" id="BTAction_gather"]
-script = ExtResource("12_gather")
-
-[sub_resource type="BTAction" id="BTAction_request"]
-script = ExtResource("5_request")
-
-[sub_resource type="BTCooldown" id="BTCooldown_retry"]
-custom_name = "Ask at most every 2 s"
-children = [SubResource("BTAction_request")]
-duration = 2.0
-trigger_on_failure = true
-
-[sub_resource type="BTRepeatUntilSuccess" id="BTRepeatUntilSuccess_request"]
-custom_name = "Until the gate opens (recharging: wait and ask again)"
-children = [SubResource("BTCooldown_retry")]
-
-[sub_resource type="BTAction" id="BTAction_await"]
-script = ExtResource("6_await")
-
-[sub_resource type="BTAction" id="BTAction_enter"]
-script = ExtResource("7_enter")
-
-[sub_resource type="BTSequence" id="BTSequence_origin"]
+[sub_resource type="BTSubtree" id="BTSubtree_gate"]
 custom_name = "Leave by the gate"
-children = [SubResource("BTAction_approach"), SubResource("BTAction_gather"), SubResource("BTRepeatUntilSuccess_request"), SubResource("BTAction_await"), SubResource("BTAction_enter")]
+blackboard_plan = SubResource("BlackboardPlan_gate")
+subtree = ExtResource("13_gate")
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_legs"]
 custom_name = "Which leg, from where the ship is"
-children = [SubResource("BTAction_ride"), SubResource("BTSequence_arrived"), SubResource("BTSequence_crossing"), SubResource("BTSequence_origin")]
+children = [SubResource("BTAction_ride"), SubResource("BTSequence_arrived"), SubResource("BTSequence_crossing"), SubResource("BTSubtree_gate")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_travel")

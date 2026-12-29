@@ -1,0 +1,42 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://bgjvyk0ig8sj"]
+
+[ext_resource type="Script" uid="uid://xtx58m8ixbgy" path="res://ai/tasks/travel/fly_to_gate_approach.gd" id="4_approach"]
+[ext_resource type="Script" uid="uid://ckujwwgid1ik3" path="res://ai/tasks/travel/request_jump.gd" id="5_request"]
+[ext_resource type="Script" uid="uid://bfoyes2epfa63" path="res://ai/tasks/travel/await_vortex.gd" id="6_await"]
+[ext_resource type="Script" uid="uid://cf2y3nmpkvuhs" path="res://ai/tasks/travel/enter_vortex.gd" id="7_enter"]
+[ext_resource type="Script" uid="uid://b0muee086oeht" path="res://ai/tasks/travel/gather_escorts.gd" id="12_gather"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_gate"]
+
+[sub_resource type="BTAction" id="BTAction_approach"]
+script = ExtResource("4_approach")
+
+[sub_resource type="BTAction" id="BTAction_gather"]
+script = ExtResource("12_gather")
+
+[sub_resource type="BTAction" id="BTAction_request"]
+script = ExtResource("5_request")
+
+[sub_resource type="BTCooldown" id="BTCooldown_retry"]
+custom_name = "Ask at most every 2 s"
+children = [SubResource("BTAction_request")]
+duration = 2.0
+trigger_on_failure = true
+
+[sub_resource type="BTRepeatUntilSuccess" id="BTRepeatUntilSuccess_request"]
+custom_name = "Until the gate opens (recharging: wait and ask again)"
+children = [SubResource("BTCooldown_retry")]
+
+[sub_resource type="BTAction" id="BTAction_await"]
+script = ExtResource("6_await")
+
+[sub_resource type="BTAction" id="BTAction_enter"]
+script = ExtResource("7_enter")
+
+[sub_resource type="BTSequence" id="BTSequence_origin"]
+custom_name = "Leave by the gate"
+children = [SubResource("BTAction_approach"), SubResource("BTAction_gather"), SubResource("BTRepeatUntilSuccess_request"), SubResource("BTAction_await"), SubResource("BTAction_enter")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_gate")
+root_task = SubResource("BTSequence_origin")

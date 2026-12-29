@@ -15,7 +15,8 @@ Everything here runs on the server.
 
 ## Travel
 
-Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/tasks/travel/`.
+Files: `ai/npc_travel.gd` (`NpcTravel`), `ai/trees/travel.tres`, `ai/trees/leave_by_gate.tres` (the origin
+leg), `ai/tasks/travel/`.
 
 - **The order.** A TRAVEL order is assigned to one pilot. A host can give one with
   `npc_travel <ship> <system>` on its console. Patrols also give one, to send a pilot home.
@@ -125,8 +126,7 @@ Code: `ai/hyperspace_patrol.gd` (`HyperspacePatrol`), `ai/trees/hyperspace_patro
 - **In the pilot tree.** At the helm it runs `DynamicSequence[HasHyperspacePatrol, BTSubtree
   hyperspace_patrol.tres]`, after Travel and before the other orders.
   - The patrol tree rides in, flies the circuit in hyperspace, and anywhere else leaves by the gate.
-  - The gate leg is a copy of travel.tres's "Leave by the gate", using the same tasks and blackboard
-    variables.
+  - The gate leg is travel.tres's own: both use `ai/trees/leave_by_gate.tres` as a subtree (issue 26).
 - **The circuit** (`HyperspacePatrol.circuit`), for each beam from the home beacon:
   - out to the turn, 20 km along the beam;
   - out to 50 km along it (on a short beam, 5 km outside the far beacon's 15 km);
