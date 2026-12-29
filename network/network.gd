@@ -9,7 +9,9 @@ const PROTOCOL := "ITF"
 ## its Guns, Comms and Crew nodes (#87); spawn points carry a note and a refusal (#89); a
 ## pilot's ship state carries the server tick it is from (#100); Babylon 5's bay is "Main
 ## Docking Bay", and a waiting ship is told how many are ahead.
-const SUPPORTED_PROTOCOL_VERSION : int = 2
+## 3: v0.4.0. A ship's snapshot is one packed byte array (ShipSnapshots.encode_state), not
+## a transform and velocities as Variants: a 0.3.0 client cannot read it.
+const SUPPORTED_PROTOCOL_VERSION : int = 3
 
 
 # Stolen from Bomb demo
