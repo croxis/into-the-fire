@@ -1,6 +1,6 @@
 extends GutTest
-## Earthforce players start as Crewmen (owner, 2026-12-28). A patrol with 4 waypoints
-## reached, finished by docking, makes them Ensigns, which opens a patrol of their own
+## Earthforce players start as Crewmen (owner, 2026-12-28). A patrol with 3 waypoints
+## reached, finished by docking, makes them Petty Officers, which opens a patrol of their own
 ## in hyperspace: one circuit along the beams, then dock. The promotion is theirs for
 ## good, through death and restarts.
 
@@ -27,7 +27,7 @@ func before_each() -> void:
 	earthforce = galaxy.factions.create("Earthforce", true)
 	earthforce.ranks = PackedStringArray(["Crewman", "Petty Officer", "Ensign", "Lieutenant"])
 	earthforce.starting_rank = "Crewman"
-	earthforce.promotion_rank = "Ensign"
+	earthforce.promotion_rank = "Petty Officer"
 	home = _system("Home", HOME_POINT)
 	_system("East", HOME_POINT + Vector3(300000, 0, 0))
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)
@@ -93,26 +93,26 @@ func _fly_patrol(hits: int) -> void:
 	shifts.check(10 + SHIFT)
 
 
-func test_four_waypoints_and_docking_make_an_ensign() -> void:
-	_launch()
-	_fly_patrol(4)
-	assert_eq(pilot.rank_name(), "Crewman", "not before docking")
-	_dock()
-	assert_eq(pilot.rank_name(), "Ensign")
-	assert_eq(galaxy.state.promoted_rank(_player_id, "Earthforce"), "Ensign")
-
-
-func test_three_waypoints_are_not_enough() -> void:
+func test_three_waypoints_and_docking_make_a_petty_officer() -> void:
 	_launch()
 	_fly_patrol(3)
-	assert_string_contains(fighter.comms.reply, "4 waypoints")
+	assert_eq(pilot.rank_name(), "Crewman", "not before docking")
+	_dock()
+	assert_eq(pilot.rank_name(), "Petty Officer")
+	assert_eq(galaxy.state.promoted_rank(_player_id, "Earthforce"), "Petty Officer")
+
+
+func test_two_waypoints_are_not_enough() -> void:
+	_launch()
+	_fly_patrol(2)
+	assert_string_contains(fighter.comms.reply, "3 waypoints")
 	_dock()
 	assert_eq(pilot.rank_name(), "Crewman")
 
 
 func test_shot_down_on_the_way_back_loses_the_promotion() -> void:
 	_launch()
-	_fly_patrol(4)
+	_fly_patrol(3)
 	galaxy.spawns.rules.mode = RespawnRules.Mode.NONE
 	var id := pilot.pilot_id
 	galaxy.spawns.on_ship_destroyed(fighter)
@@ -122,11 +122,11 @@ func test_shot_down_on_the_way_back_loses_the_promotion() -> void:
 	assert_eq(pilot.rank_name(), "Crewman")
 
 
-func test_a_promoted_player_spawns_as_an_ensign_again() -> void:
+func test_a_promoted_player_spawns_as_a_petty_officer_again() -> void:
 	_launch()
-	galaxy.state.promote(_player_id, "Earthforce", "Ensign")
+	galaxy.state.promote(_player_id, "Earthforce", "Petty Officer")
 	var other := galaxy.spawns.enter_world(carrier, "Ann", earthforce, multiplayer.get_unique_id(), _player_id)
-	assert_eq(other.rank_name(), "Ensign")
+	assert_eq(other.rank_name(), "Petty Officer")
 
 
 func test_a_promotion_is_saved() -> void:
@@ -147,7 +147,7 @@ func test_promoting_keeps_the_docks_journal_row() -> void:
 	galaxy.scenario_id = &"b5:sandbox"
 	galaxy.active_galaxy = true  # The saver journals only a whole, saved world.
 	_launch()
-	_fly_patrol(4)
+	_fly_patrol(3)
 	var left := fighter.ship_id
 	var data := pilot.serialize()
 	fighter.crew.remove_passenger(pilot)
@@ -157,8 +157,8 @@ func test_promoting_keeps_the_docks_journal_row() -> void:
 	shifts.check(SHIFT + 10)
 	store.flush()
 	var row: PlayerJournal.Entry = PlayerJournal.load_from(store)[0]
-	assert_eq([row.left_ship_id, row.rank], [left, 2])
-	assert_eq(store.query("SELECT title FROM player_ranks")[0].title, "Ensign")
+	assert_eq([row.left_ship_id, row.rank], [left, 1])
+	assert_eq(store.query("SELECT title FROM player_ranks")[0].title, "Petty Officer")
 	galaxy.saver.store = null
 	store.close()
 
@@ -167,7 +167,7 @@ func test_the_npc_posting_of_an_older_save_is_hidden_too() -> void:
 	_launch()
 	earthforce.promotion_rank = ""
 	var theirs := HyperspacePatrol.keep_posted(galaxy.state.objectives, 77, carrier, 2)
-	earthforce.promotion_rank = "Ensign"
+	earthforce.promotion_rank = "Petty Officer"
 	HyperspacePatrol.keep_posted(galaxy.state.objectives, 77, carrier, 2)
 	assert_does_not_have(galaxy.replicator.relevant_for(pilot), theirs)
 
@@ -176,19 +176,19 @@ func _hyper_posting() -> Objective:
 	return HyperspacePatrol.keep_player_patrol_posted(galaxy.state.objectives, carrier)
 
 
-func test_the_hyperspace_patrol_is_for_ensigns() -> void:
+func test_the_hyperspace_patrol_is_for_petty_officers() -> void:
 	_launch()
 	var posting := _hyper_posting()
 	assert_does_not_have(galaxy.replicator.relevant_for(pilot), posting)
 	assert_ne(_claim(posting), "")
-	pilot.rank = 2
+	pilot.rank = 1
 	assert_has(galaxy.replicator.relevant_for(pilot), posting)
 	assert_has(galaxy.replicator.relevant_for(pilot), patrol, "the first patrol stays open to them")
 	assert_eq(_claim(posting), "")
 
 
 func test_the_npcs_hyperspace_patrol_is_not_offered_to_players() -> void:
-	_launch(2)
+	_launch(1)
 	var theirs := HyperspacePatrol.keep_posted(galaxy.state.objectives, 77, carrier, 2)
 	assert_does_not_have(galaxy.replicator.relevant_for(pilot), theirs)
 	assert_ne(_claim(theirs), "")
@@ -200,7 +200,7 @@ func test_no_hyperspace_patrol_where_nobody_is_promoted() -> void:
 
 
 func test_a_circuit_flown_in_hyperspace_pays_and_ends_the_patrol() -> void:
-	_launch(2)
+	_launch(1)
 	var posting := _hyper_posting()
 	assert_eq(_claim(posting), "")
 	var legs := HyperspacePatrol.circuit(galaxy, "Home")

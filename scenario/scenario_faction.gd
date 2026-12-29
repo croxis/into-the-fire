@@ -18,7 +18,7 @@ extends Resource
 ## once they dock (PatrolShifts), from their ladder; empty: none. It also gets this faction's
 ## bases a hyperspace patrol for players of that rank and up (HyperspacePatrol).
 @export var promotion_rank := ""
-@export var promotion_waypoints := 4
+@export var promotion_waypoints := 3
 ## Its place among the starts a new player is shown first on the join screen, from 1 (Faction.track);
 ## 0: with the other factions. A scenario where none has one shows them all alike.
 @export var track := 0
