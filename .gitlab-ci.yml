@@ -158,5 +158,5 @@ notify-discord-release:
     - |
       jq -n --arg msg "**ITF $CI_COMMIT_TAG** is out: $CI_PROJECT_URL/-/releases/$CI_COMMIT_TAG" \
         '{content: $msg}' > payload.json
-    - curl -fsS -H "Content-Type: application/json" -d @payload.json "$DISCORD_RELEASE_WEBHOOK"
+    - 'curl -fsS -H "Content-Type: application/json" -d @payload.json "$DISCORD_RELEASE_WEBHOOK"'
 
