@@ -15,7 +15,8 @@ an AI pilot flies the helm.
 `PostInterceptObjectives`, `PostHyperspacePatrol`, `PostReinforcements`, `SendCargoRuns` (every 10 s), then the raiding carriers' trees. The logic is in classes without nodes (`ThreatAssessment`,
 `CommanderPatrol`, `CommanderIntercept`, `CommanderReinforce`); the tasks are thin.
 
-- Only last known positions are used, never a contact's real one (fog of war).
+- Only last known positions are used, never a contact's real one (fog of war). Keep one beside its body
+  (`System.body_at`), never as a bare point: everything on rails leaves a point behind (issue 54).
 - Which systems had hostiles is remembered apart from contacts (`ThreatMemory`), relative to the system's gate:
   a point in Sol's own space is left behind at once, as its gate and stations ride rails. Help goes only where
   its side is outnumbered (owner, 2026-12-22).

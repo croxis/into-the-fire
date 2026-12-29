@@ -53,7 +53,7 @@ world's and is the only thing that changes them on the server.
   `PatrolRoute` nodes (Marker3D waypoints) under a ship scene's `PatrolRoutes`; `PatrolRoute.pick` takes one
   that fits a radius, else builds a ring. DOCK (an order home: `params.carrier_id`, `params.system`): the
   pilot flies into the carrier's bay (`AiPilot.dock`); docking there completes it (`CrewOrders.docked`).
-  INTERCEPT (`ai/commander_intercept.gd`): `params.position` (last known, moved with `set_params`),
+  INTERCEPT (`ai/commander_intercept.gd`): `params.position` (last known, from `params.body`; moved with `set_params`),
   `contact_ship_id`, `anchor_ship_id`, `system`. MAN_CONSOLE (assigned, standing: `ship_id`, `console`
   path; `ai/crew_consoles.gd`). TRAVEL (assigned: `destination` system name, optional `via_gate_id`;
   `ai/npc_travel.gd`). REINFORCE (posting: `system` to help,

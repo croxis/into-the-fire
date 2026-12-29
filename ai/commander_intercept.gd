@@ -14,10 +14,12 @@ extends RefCounted
 ## every pilot waits for a player.
 ##
 ## Only the last known position is used, never the contact's real one: the side
-## knows only what its sensors saw (fog of war). No firing yet: pilots fly there
+## knows only what its sensors saw (fog of war). It is kept beside the body there
+## ("body" and "position", ThreatAssessment.place_of), so it goes where that
+## place goes (issue 54). No firing yet: pilots fly there
 ## and hold.
 
-## How far a remembered position must move before the posting follows it, in
+## How far a remembered position must move from its body before the posting follows it, in
 ## metres (so a contact drifting a little doesn't resend it every second).
 const FOLLOW_DISTANCE := 250.0
 
@@ -35,14 +37,18 @@ static func keep_intercepts_posted(board: ObjectiveBoard, issuer_id: int, anchor
 		var memory := side.contact_memory
 		for contact_id: int in memory:
 			var seen: Dictionary = memory[contact_id]
-			var at: Vector3 = seen["position"]
-			if seen.get("system", "") != String(system.name) \
-					or at.distance_to(anchor.global_position) > radius:
+			if seen.get("system", "") != String(system.name):
 				continue
+			var at := ThreatAssessment.place_of(system, seen)
+			if at.distance_to(anchor.global_position) > radius:
+				continue
+			var body: StringName = seen.get("body", &"")
+			var offset: Vector3 = seen["position"]
 			var posting: Objective = postings.get(contact_id)
 			if posting == null:
 				posting = board.post(Objective.Type.INTERCEPT, issuer_id, anchor.faction_id, slots_each, {
-					"position": at,
+					"position": offset,
+					"body": body,
 					"contact_ship_id": contact_id,
 					"anchor_ship_id": anchor.ship_id,
 					"system": String(system.name),
@@ -51,8 +57,9 @@ static func keep_intercepts_posted(board: ObjectiveBoard, issuer_id: int, anchor
 				Log.log([anchor.name, " posted ", posting, ": ", posting.description], Log.MessageType.INFO)
 			else:
 				postings.erase(contact_id)
-				if (posting.params["position"] as Vector3).distance_to(at) > FOLLOW_DISTANCE:
-					board.set_params(posting.id, {"position": at})
+				if posting.params.get("body", &"") != body \
+						or (posting.params["position"] as Vector3).distance_to(offset) > FOLLOW_DISTANCE:
+					board.set_params(posting.id, {"position": offset, "body": body})
 			kept.append(posting)
 	for stale: Objective in postings.values():
 		_stand_down(board, issuer_id, anchor, stale)

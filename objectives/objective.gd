@@ -64,9 +64,9 @@ var claims: Array[int] = []
 ## What to do, by type: PATROL has "route" (Array of Vector3, relative to the
 ## ship "anchor_ship_id" in its frame without scale: PatrolRoute.from_anchor)
 ## and "system" (the system's name); with "players_only" (true) NPCs may not take it
-## (is_for_players; CommanderPatrol.keep_player_patrol_posted). INTERCEPT has "position" (where the side
-## last saw the contact, system space), "contact_ship_id", "anchor_ship_id" (the
-## issuer's ship) and "system". MAN_CONSOLE (a commander's order, assigned):
+## (is_for_players; CommanderPatrol.keep_player_patrol_posted). INTERCEPT has "position" (where the side last
+## saw the contact: from "body", System.body_at; a point in system space without
+## one), "contact_ship_id", "anchor_ship_id" (the issuer's ship) and "system". MAN_CONSOLE (a commander's order, assigned):
 ## "ship_id" and "console" (its path from that ship); a standing order until
 ## cancelled (CrewConsoles). TRAVEL (assigned for now): "destination" (a
 ## system's name) and optionally "via_gate_id" (the gate to leave by; else the

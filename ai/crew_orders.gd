@@ -102,7 +102,9 @@ static func in_engage_range(character: Character, objective: Objective) -> bool:
 	var here := System.find_for(ship) if ship else null
 	if doctrine == null or here == null or String(here.name) != objective.params.get("system", ""):
 		return false
-	var at: Vector3 = objective.params.get("position", Vector3.INF)
+	if not objective.params.has("position"):
+		return false
+	var at := ThreatAssessment.place_of(here, objective.params)
 	return ship.global_position.distance_to(at) <= doctrine.intercept_range
 
 
@@ -253,12 +255,13 @@ static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 
 ## (ai/trees/fly_orders.tres); these are its tasks' steps.
 
 ## Where [param character] flies for INTERCEPT [param objective]: its last known
-## position; null when the character is not in that system.
+## position, where its body has got to; null when the character is not in that system.
 static func intercept_point(character: Character, objective: Objective) -> Variant:
 	var here := System.find_for(character.current_ship) if character.current_ship else null
 	if here == null or String(here.name) != objective.params.get("system", ""):
 		return null
-	return objective.params.get("position", Vector3.ZERO)
+	return ThreatAssessment.place_of(here, objective.params) if objective.params.has("position") \
+			else Vector3.ZERO
 
 
 ## PATROL [param objective]'s anchor ship and route (relative to it): {"anchor",
@@ -302,7 +305,8 @@ static func _distance_km(character: Character, objective: Objective, galaxy: Gal
 	if System.find_for(anchor) != System.find_for(here):
 		return FAR_KM  # Another system: far, for now.
 	# An intercept is as far as where the contact was seen, not its issuer.
-	var target: Vector3 = objective.params.get("position", anchor.global_position)
+	var target := ThreatAssessment.place_of(System.find_for(here), objective.params) \
+			if objective.params.has("position") else anchor.global_position
 	return here.global_position.distance_to(target) / 1000.0
 
 

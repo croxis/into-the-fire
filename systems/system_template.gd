@@ -161,6 +161,31 @@ func place_by_clock(place: Vector3) -> Vector3:
 	return place + FrameShift.body_shift(ephemeris, body, _state_tick, NetworkTime.tick)
 
 
+## The body something seen at [param place] now stays beside: the one "stopped"
+## means there (Ephemeris.reference_body_at), or empty with no bodies. Keep a
+## sighting as its offset from body_position, not as a point: stations and gates
+## ride rails at kilometres a second.
+func body_at(place: Vector3) -> StringName:
+	if ephemeris == null or not ephemeris.valid:
+		return &""
+	return ephemeris.reference_body_at(place, seconds_at(NetworkTime.tick + ticks_ahead()))
+
+
+## Where [param body] (body_at) is now, as what rides rails here is placed;
+## zero for none, so an offset from it is then a point.
+func body_position(body: StringName) -> Vector3:
+	if body == &"" or ephemeris == null or not ephemeris.valid:
+		return Vector3.ZERO
+	return ephemeris.position_of(body, seconds_at(NetworkTime.tick + ticks_ahead()))
+
+
+## Its velocity now, m/s; zero for none.
+func body_velocity(body: StringName) -> Vector3:
+	if body == &"" or ephemeris == null or not ephemeris.valid:
+		return Vector3.ZERO
+	return ephemeris.velocity_of(body, seconds_at(NetworkTime.tick + ticks_ahead()))
+
+
 ## How the medium moves at [param place] at [param seconds] (seconds_at), m/s:
 ## zero but in hyperspace, and by a nav beacon there.
 func current_at(place: Vector3, seconds: float) -> Vector3:

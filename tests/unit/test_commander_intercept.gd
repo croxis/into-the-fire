@@ -125,6 +125,50 @@ func test_a_forgotten_contact_is_called_off_and_its_pilots_sent_home() -> void:
 	assert_eq(orders[0].type, Objective.Type.DOCK, "home to the carrier")
 
 
+# Moving bodies ---------------------------------------------------------------
+
+## Where Babylon 5 is at [param tick], in the Epsilon Eridani system.
+func _b5_at(tick: int) -> Vector3:
+	return system.ephemeris.position_of(&"babylon_5", System.seconds_at(tick))
+
+
+func test_an_intercept_stays_beside_what_the_contact_was_seen_by() -> void:
+	# Issue 54: everything here moves with its body (B5 at 2.3 km/s, Io at 17),
+	# so a point in the system's own space is left behind at once.
+	system.ephemeris = Ephemeris.new(load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem)
+	var narn := galaxy.factions.create("Narn Regime")
+	narn.relations[b5.top_faction.faction_id] = -10
+	NetworkTime._tick = 1000
+	var carrier := _carrier()
+	carrier.place(Transform3D(Basis(), _b5_at(1000) + Vector3(0, 3000, 0)))
+	var raider := _carrier()
+	raider.faction_id = narn.faction_id
+	raider.place(Transform3D(Basis(), _b5_at(1000) + Vector3(8000, 0, 0)))
+	carrier.detected_ships.append(raider)
+	ThreatAssessment.observe(carrier, 0.0)
+	var o := _keep(carrier)[0]
+	var pilot := _pilot(carrier)
+	TakeOrders.claim(pilot, galaxy)
+	ShipLaunch.launch(carrier, pilot, galaxy.ids)
+	var fighter: Ship = system.get_ships().filter(func(s: Ship) -> bool: return s != carrier and s != raider)[0]
+	var seated: Character = fighter.get_crew()[0]
+	assert_true(FlyOrders.fly(seated))
+
+	# A minute on, nobody having seen it since: 140 km further round the planet.
+	NetworkTime._tick = 4600
+	carrier.place(Transform3D(Basis(), _b5_at(4600) + Vector3(0, 3000, 0)))
+	fighter.place(carrier.global_transform)
+	var expected := _b5_at(4600) + Vector3(8000, 0, 0)
+	assert_eq(_keep(carrier), [o], "still within the carrier's 20 km")
+	assert_true(CrewOrders.in_engage_range(seated, o))
+	assert_almost_eq(CrewOrders.intercept_point(seated, o) as Vector3, expected, Vector3.ONE * 0.1)
+	assert_almost_eq(seated.ai_pilot.current_target(), expected, Vector3.ONE * 0.1,
+			"the pilot's point moved with it, without new orders")
+	var b5_velocity := system.ephemeris.velocity_of(&"babylon_5", System.seconds_at(4600))
+	assert_almost_eq(seated.ai_pilot._anchor.velocity(fighter), b5_velocity, Vector3.ONE * 0.1,
+			"and it keeps pace there, not at rest beside a point that races away")
+
+
 # The pilots -----------------------------------------------------------------
 
 func test_an_air_group_pilot_takes_an_intercept_and_launches_for_it() -> void:

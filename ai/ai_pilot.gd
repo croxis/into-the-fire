@@ -67,6 +67,16 @@ func fly_to(point: Vector3) -> void:
 	follow([point], false)
 
 
+## Fly to [param offset] from [param body] of [param where] (System.body_at) and
+## hold there, going where the body goes; with no body, fly_to.
+func fly_to_beside(where: System, body: StringName, offset: Vector3) -> void:
+	if body == &"":
+		fly_to(offset)
+		return
+	follow([offset], false)
+	_anchor = FlightAnchor.beside(where, body)
+
+
 ## Fly to [param point] (system space) and stay there without turning, no
 ## faster than its weakest jets can stop it, against whatever carries it off
 ## (hyperspace's currents): a big ship others dock with (KeepOffBeacons), whose

@@ -124,6 +124,9 @@ the shown one (owner 2026-12-06):
   "body": its rails body, else a ship's reference body), and the client keeps the ghost at its offset from
   that body, drifting at its last velocity relative to it, placed at `Galaxy.rails_tick`
   (`ContactLog.ghost_position`). A railed station's ghost rides its rails; a free object's stays put.
+- NPC intercepts keep a sighting the same way (`Faction.contact_memory` and the INTERCEPT order: "body" and
+  the offset from it, `ThreatAssessment.place_of`), and the pilot flies beside that body
+  (`AiPilot.fly_to_beside`, issue 54).
 - Not shifted yet: other things drawn at `Galaxy.shown_tick` in zone coordinates.
 
 **Checked from two clients (2026-12-09, `tests/lag/frame_run.sh`, 50 ms one way).** Watcher (from EASS

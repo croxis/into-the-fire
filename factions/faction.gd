@@ -69,8 +69,8 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 # For now just hold owned ships in the top level faction
 # TODO: Have better ownership tracking
 ## Server only: the ships hostile to this faction its side last saw
-## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "position":
-## Vector3, "system": name}. This faction's own, not the top faction's:
+## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "body": StringName,
+## "position": Vector3 from that body (ThreatAssessment.place_of), "system": name}. This faction's own, not the top faction's:
 ## relations can differ within a side.
 var contact_memory := {}
 ## Server only: the hostiles this faction remembers in each system, long after

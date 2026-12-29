@@ -6,7 +6,8 @@ extends RefCounted
 ## Server. observe() runs once a second from the commander: every ship its side
 ## detects now (the top faction's ships share one sensor picture) that is
 ## hostile to the commander's own faction is remembered on that faction
-## (Faction.contact_memory) with where it was seen. Each faction keeps its own
+## (Faction.contact_memory) with where it was seen: beside the body there
+## (System.body_at), as the rest of that place moves on. Each faction keeps its own
 ## memory because hostility is its own: relations can differ within a side.
 ## Hostility here is by faction (Hostility.hostile), not by pilot: the
 ## commander is staff of a carrier or station, never in a wing, so an arena's
@@ -45,7 +46,9 @@ static func observe(commander_ship: Ship, now: float) -> void:
 				continue
 			if Hostility.hostile(side, seen.faction_to(side)):
 				var where := System.find_for(seen)
-				side.contact_memory[seen.ship_id] = {"seen": now, "position": seen.global_position,
+				var body := where.body_at(seen.global_position) if where else &""
+				side.contact_memory[seen.ship_id] = {"seen": now, "body": body,
+						"position": seen.global_position - (where.body_position(body) if where else Vector3.ZERO),
 						"system": String(where.name) if where else ""}
 				ThreatMemory.remember(side, seen, where, now)
 	var alive: Variant = _ship_ids_in_world(commander_ship)  # A set, or null outside a Galaxy.
@@ -54,6 +57,12 @@ static func observe(commander_ship: Ship, now: float) -> void:
 				or (alive != null and not alive.has(id)):
 			side.contact_memory.erase(id)
 	ThreatMemory.forget_old(side, now, alive)
+
+
+## Where [param sighting] in [param where] (a contact memory, or an INTERCEPT's
+## params) is now: "position" from "body", or a point with no body.
+static func place_of(where: System, sighting: Dictionary) -> Vector3:
+	return where.body_position(sighting.get("body", &"")) + (sighting["position"] as Vector3)
 
 
 ## The threat to [param ship] at [param now] (seconds): the sum over its
