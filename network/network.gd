@@ -29,6 +29,9 @@ var player_password := ""
 var pending := {}
 var server_password := ""
 var server_name := ""
+## Client: the server refused this join and said why (auth_failed). The link
+## ends after that, which is no news: server_lost would replace the reason.
+var _refused := false
 ## Server: its key and certificate (DTLS); the certificate goes to clients.
 var identity: ServerIdentity
 ## Client: the server being joined, and the certificate it showed before (null
@@ -305,6 +308,7 @@ func join_game(ip, port, new_player_name, s_password, p_password):
 	Log.log(["Joining Game: ", ip, ":", port, " as " , new_player_name, " with id: ", multiplayer.get_unique_id()], Log.MessageType.INFO)
 	player_name = new_player_name
 	peer = ENetMultiplayerPeer.new()
+	_refused = false
 	server_password = s_password
 	player_password = p_password
 	# A player may join again after a refusal; connect the signals only once.
@@ -394,6 +398,9 @@ func on_server_disconnected():
 	Log.log(["Disconnected from server"], Log.MessageType.INFO)
 	_go_offline()
 	peer = null
+	if _refused:
+		_refused = false
+		return
 	server_lost.emit()
 
 
@@ -452,6 +459,7 @@ func _client_auth_callback(client_id: int, buf : PackedByteArray):
 	var error_msg := check_server_info(info, Content.registry.signature())
 	if error_msg.length() > 0:
 		Log.log(error_msg, Log.MessageType.PANIC)
+		_refused = true
 		peer.disconnect_peer(1)
 		auth_failed.emit(1, error_msg)
 		return
