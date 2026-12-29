@@ -22,6 +22,11 @@ var no_save := false:
 		_show_unsaved_note()
 ## Under New Game's form: that the world won't be kept in saves.
 var _unsaved_note := Label.new()
+## The password fields, each moved into a row with its eye (PasswordReveal).
+@onready var _new_server_pass: LineEdit = $HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditServerPass
+@onready var _new_player_pass: LineEdit = $HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditPlayerPass
+@onready var _join_server_pass: LineEdit = $HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditServerPass
+@onready var _join_player_pass: LineEdit = $HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditPlayerPass
 const NEW_PAGE := "HBoxContainer/VBoxContainerOption/VBoxContainerNew"
 const GAME_NAME := NEW_PAGE + "/GridContainer/LineEditGameName"
 
@@ -40,7 +45,7 @@ func _ready():
 	$HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditIP.text = PlayerConfig.get_config("player", "ip", "127.0.0.1")
 	$HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditPort.text = str(PlayerConfig.get_config("player", "port", 2258))
 	# Remembered by network.gd once a join with this password succeeds.
-	$HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditServerPass.text = str(PlayerConfig.get_config("player", "server_password", ""))
+	_join_server_pass.text = str(PlayerConfig.get_config("player", "server_password", ""))
 	$HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditPort.text = str(PlayerConfig.get_config("player", "port", 2258))
 	
 	var resolution := Vector2i(PlayerConfig.get_config("graphics", "resolution_x", 0), PlayerConfig.get_config("graphics", "resolution_y", 0))
@@ -73,6 +78,8 @@ func _ready():
 			.set_pressed_no_signal(HelpProgress.wanted())
 	_fill_game_types()
 	_add_load_page()
+	for field: LineEdit in [_new_server_pass, _new_player_pass, _join_server_pass, _join_player_pass]:
+		PasswordReveal.attach(field)
 	add_child(ControllerDefaults.new())
 	add_to_group(RadialMenu.MENU_GROUP)
 	$"HBoxContainer/VBoxContainerOption/VBoxContainerOption/GridContainer/Set Keybindings".pressed.connect(
@@ -199,8 +206,8 @@ func _on_button_new_server_pressed():
 	if new_player_name == "":
 		print_debug("Error: Not valid player name")
 		return
-	var server_pass = $HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditServerPass.text
-	var player_pass = $HBoxContainer/VBoxContainerOption/VBoxContainerNew/GridContainer/LineEditPlayerPass.text
+	var server_pass = _new_server_pass.text
+	var player_pass = _new_player_pass.text
 	PlayerConfig.set_config("player", "name", new_player_name)
 	PlayerConfig.set_config("player", "port", port)
 	var scenario_id := chosen_scenario()
@@ -222,8 +229,8 @@ func _on_button_join_server_pressed():
 	if new_player_name == "":
 		print("Error: Not valid player name")
 		return
-	var server_pass = $HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditServerPass.text
-	var player_pass = $HBoxContainer/VBoxContainerOption/VBoxContainerJoin/GridContainer/LineEditPlayerPass.text
+	var server_pass = _join_server_pass.text
+	var player_pass = _join_player_pass.text
 	PlayerConfig.set_config("player", "name", new_player_name)
 	PlayerConfig.set_config("player", "ip", ip)
 	PlayerConfig.set_config("player", "port", port)

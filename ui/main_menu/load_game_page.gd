@@ -66,6 +66,8 @@ func _init() -> void:
 		edit.add_theme_font_size_override("font_size", FONT_SIZE)
 		edit.custom_minimum_size.x = 340
 		grid.add_child(edit)
+	for field: LineEdit in [server_password, player_password]:
+		PasswordReveal.attach(field)
 	var buttons := HBoxContainer.new()
 	add_child(buttons)
 	for button: Button in [continue_button, delete_button]:
