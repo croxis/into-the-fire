@@ -30,6 +30,7 @@ const MutationLock := preload("res://addons/godot_ai/utils/client_mutation_lock.
 const WindowsPortReservation := preload("res://addons/godot_ai/utils/windows_port_reservation.gd")
 const PortResolver := preload("res://addons/godot_ai/utils/port_resolver.gd")
 const UvResolution := preload("res://addons/godot_ai/utils/uv_resolution_policy.gd")
+const UvInstaller := preload("res://addons/godot_ai/utils/uv_installer.gd")
 
 const SERVER_NAME := "godot-ai"
 
@@ -895,6 +896,39 @@ static func entry_drift_is_version_pin_only(
 	var details := check_status_details_for_url_with_cli_path(id, url, "", old_context, previous_launch)
 	var status: int = details.get("status", Client.Status.ERROR)
 	return status == Client.Status.CONFIGURED
+
+
+## True when <id>'s entry is exactly what an older release of this major would
+## have written for this editor's settings, though not the release this update
+## replaced. That happens when an update missed the entry, or when another
+## project on the same port updated first and already moved it. Without this,
+## one missed update leaves the client behind at every later one.
+##
+## Only the replaced release's dependency policy is on disk, so the entry's own
+## cutoff and Python range stand in for it. Both must have the released form,
+## and everything else must match. An entry pinned to `from_version` is not
+## decided here: its policy is known, so another cutoff there is a hand edit.
+static func entry_missed_earlier_update(
+	id: String, from_version: String, launch_values: PackedStringArray, launch_context: Dictionary
+) -> bool:
+	var replaced := _pypi_pin_version(from_version.strip_edges())
+	var pinned := pinned_version_from_launch(launch_values)
+	if replaced.is_empty() or pinned.is_empty() or pinned == replaced:
+		return false
+	if not McpServerVersionCheck.is_older_same_major(pinned, str(launch_context.get("plugin_version", ""))):
+		return false
+	var context := launch_context.duplicate(true)
+	context["previous_dependency_policy"] = {
+		"known": true,
+		"cutoff": _launch_option(launch_values, "--exclude-newer"),
+		"python": _launch_option(launch_values, "--python"),
+	}
+	return entry_drift_is_version_pin_only(id, pinned, context)
+
+
+static func _launch_option(launch_values: PackedStringArray, option: String) -> String:
+	var index := launch_values.find(option)
+	return launch_values[index + 1] if index >= 0 and index + 1 < launch_values.size() else ""
 
 
 ## Detailed variant used by the dock refresh worker. Returns
@@ -2061,7 +2095,66 @@ const PREWARM_TIMEOUT_MS := 180000
 
 
 static func find_uvx(trace: Callable = Callable()) -> String:
-	return CliFinder.find(_uvx_cli_names(), trace)
+	var found := CliFinder.find(_uvx_cli_names(), trace)
+	if found.is_empty():
+		found = _first_uvx_in(_uvx_package_manager_dirs())
+	## The user's own uv wins; the private copy is for those who have none.
+	return found if not found.is_empty() else UvInstaller.find_uvx()
+
+
+## Whether uvx is in a place an installer puts it, from file checks alone. The
+## dock asks this on every focus-in while the server is blocked for want of a
+## launcher (#1472), so it must not start a process.
+static func uvx_file_present() -> bool:
+	return not (
+		CliFinder.find_file(_uvx_cli_names()).is_empty()
+		and _first_uvx_in(_uvx_package_manager_dirs()).is_empty()
+		and UvInstaller.find_uvx().is_empty()
+	)
+
+
+static func _first_uvx_in(dirs: Array[String]) -> String:
+	for dir in dirs:
+		for exe_name in _uvx_cli_names():
+			if FileAccess.file_exists(dir.path_join(exe_name)):
+				return dir.path_join(exe_name)
+	return ""
+
+
+## Where WinGet and Scoop put uvx. They add these to PATH, which an editor that
+## was already running does not see. Asked after the ordinary lookup, so they
+## never change which uvx an existing install resolves to.
+static func _uvx_package_manager_dirs(os_name: String = OS.get_name()) -> Array[String]:
+	var dirs: Array[String] = []
+	if os_name != "Windows":
+		return dirs
+	## env_lookup, not OS.get_environment: this runs on worker threads (#691).
+	var env := McpPathTemplate.env_lookup
+	for root: String in [
+		_under(env.call("LOCALAPPDATA"), "Microsoft/WinGet"), _under(env.call("ProgramFiles"), "WinGet")
+	]:
+		if root.is_empty():
+			continue
+		dirs.append(root.path_join("Links"))
+		## Without the right to create links, WinGet adds the package itself.
+		## Its folder is named after the package and the source it came from.
+		var packages := root.path_join("Packages")
+		if DirAccess.dir_exists_absolute(packages):
+			for package in DirAccess.get_directories_at(packages):
+				if package.begins_with("astral-sh.uv_"):
+					dirs.append(packages.path_join(package))
+	for roots: Array in [
+		[env.call("SCOOP"), _under(env.call("USERPROFILE"), "scoop")],
+		[env.call("SCOOP_GLOBAL"), _under(env.call("ProgramData"), "scoop")],
+	]:
+		var root: String = roots[1] if str(roots[0]).is_empty() else roots[0]
+		if not root.is_empty():
+			dirs.append(root.path_join("shims"))
+	return dirs
+
+
+static func _under(base: String, path: String) -> String:
+	return "" if base.is_empty() else base.path_join(path)
 
 
 ## Pure argv builder for the pre-warm spawn, split out so tests can pin the
