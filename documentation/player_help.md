@@ -10,6 +10,9 @@ A panel at the bottom right shows the controls that are useful at the moment, by
 | Flying | Turn, thrust, autobreak, next target |
 | A hostile is targeted | Fire, next target, aim at a part of it |
 | A ship or station that takes yours is targeted | Comms: request docking |
+| A patrol is over, not yet docked | How to dock: next target and comms; shown every time |
+| Then queued for a bay | Wait for a free one |
+| Then cleared to dock | Fly slowly into the marked bay, autobreak; shown every time |
 | A jump gate is targeted | Comms: request jump |
 | In hyperspace | Turn, thrust, and what to watch for there |
 

@@ -86,6 +86,51 @@ func test_a_carrier_of_ours_shows_how_to_ask_to_dock() -> void:
 	assert_eq(Array(panel.lines()), ["Docking", "C: Comms: request docking"])
 
 
+func test_a_finished_patrol_shows_how_to_dock_however_much_they_have_flown() -> void:
+	panel.progress.used(&"target", true)
+	panel.progress.used(&"dock", true)
+	galaxy.purse.must_dock = true
+	assert_eq(_moment(), M.PATROL_OVER)
+	panel.update()
+	assert_eq(Array(panel.lines()), ["Patrol over: dock", "Target your carrier or base, then ask",
+			"it by comms to let you dock.", "T: Target the next ship", "C: Comms: request docking"])
+	galaxy.hud.targets.select(_ship(&"b5:hyperion"))
+	assert_eq(_moment(), M.PATROL_OVER, "still, with the carrier targeted")
+
+
+func test_once_cleared_it_says_to_fly_into_the_bay() -> void:
+	galaxy.purse.must_dock = true
+	fighter.comms.dock_status = {"state": "cleared", "carrier": _ship(&"b5:hyperion").ship_id}
+	assert_eq(_moment(), M.CLEARED)
+	panel.update()
+	assert_has(Array(panel.lines()), "Fly slowly into the bay marked")
+
+
+## C on the carrier now would cancel the request (CommsMenu).
+func test_waiting_for_a_bay_it_does_not_say_to_ask_again() -> void:
+	galaxy.purse.must_dock = true
+	var hyperion := _ship(&"b5:hyperion")
+	fighter.comms.dock_status = {"state": "waiting", "carrier": hyperion.ship_id}
+	galaxy.hud.targets.select(hyperion)
+	assert_eq(_moment(), M.WAITING)
+	panel.update()
+	assert_eq(Array(panel.lines()), ["Waiting to dock", "Wait for a free bay."])
+
+
+func test_a_clearance_from_a_lost_carrier_is_forgotten() -> void:
+	galaxy.purse.must_dock = true
+	fighter.comms.dock_status = {"state": "cleared", "carrier": 9999}
+	assert_eq(_moment(), M.PATROL_OVER)
+
+
+func test_a_hostile_still_shows_the_guns_after_a_patrol() -> void:
+	var raiders := galaxy.factions.create("Raiders", true, false)
+	aircrew.relations[raiders.faction_id] = -10
+	galaxy.purse.must_dock = true
+	galaxy.hud.targets.select(_ship(&"b5:aurora_starfury", raiders))
+	assert_eq(_moment(), M.HOSTILE)
+
+
 func test_aboard_a_carrier_it_leads_to_the_launch_button() -> void:
 	var hyperion := _ship(&"b5:hyperion")
 	pilot._player_pilot_id = 0
