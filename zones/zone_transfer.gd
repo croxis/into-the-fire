@@ -43,6 +43,7 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 	moved.component_state = ship.component_state
 	moved.priority_target_id = ship.priority_target_id
 	moved.ownership = ship.ownership.copy() if ship.ownership else null  # Owner, captain, access (#46, #35).
+	moved.post = ship.post.copy() if ship.post else null
 	moved.ride_data = ride_data
 	Transponder.carry_over(ship, moved)  # Before its crew board, who get their cover from it.
 	to.add_ship(moved)

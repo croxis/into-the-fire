@@ -49,10 +49,10 @@ survives the move from carrier to fighter. Launching is the player's own path (`
 - For a tick after docking the old character's tree still runs, on a ship queued for deletion: a task that
   changes an order must check that (a cargo run turned back there).
 - The pilot tree: Wait 1 s, then a dynamic selector: clear of the station's bay (`ClearStationBay`, once a launch), fight, else travel, else hyperspace patrol, else reinforce,
-  else claim and fly, else `KeepOffBeacons`. So orders wait while it fights.
-- `KeepOffBeacons` (owner, 2026-12-22): a capital's helmsman in hyperspace with nothing else to do keeps it where it
-  is, on its jets, and 18 km or more from any beacon (`AiPilot.keep_station`). Not `fly_to`: a big ship turns
-  right about to brake, and its bay with it. `System.beams` is never null: ask `Zones.hyperspace()` where it is.
+  else claim and fly, else `ReturnToPost`, `KeepOffBeacons`, `HoldStation`. So orders wait while it fights.
+- A capital's idle helmsman keeps it where it is, on its jets (`AiPilot.keep_station`; not `fly_to`: it turns right
+  about to brake, and its bay with it): `KeepOffBeacons` in hyperspace, 18 km off beacons, `HoldStation` by a
+  station or gate. To its post (`ShipPost`) only when ordered. `System.beams` is never null: ask `Zones.hyperspace()` where it is.
 
 ## Cargo runs
 

@@ -87,10 +87,16 @@ func keep_station(point: Vector3) -> void:
 	_start(StationKeeping.new(point))
 
 
-## The point it keeps station at (keep_station), or Vector3.INF.
+## Keep station (keep_station) at [param offset] from [param body] of [param where]
+## (System.body_at), going where the body goes.
+func keep_station_beside(where: System, body: StringName, offset: Vector3) -> void:
+	_start(StationKeeping.new(offset, FlightAnchor.beside(where, body)))
+
+
+## The point it keeps station at now (keep_station, keep_station_beside), or Vector3.INF.
 func station() -> Vector3:
 	var keeping := _manoeuvre as StationKeeping
-	return keeping.point if keeping else Vector3.INF
+	return keeping.target() if keeping else Vector3.INF
 
 
 ## Come to a stop as quickly as it can (turned tail-first, braking on its main

@@ -186,6 +186,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("ship '%s': system '%s' is not in the scenario's systems" % [label, ship.system])
 		if ship.near_body != &"" and ship.rails_body != &"":
 			errors.append("ship '%s': on rails and near a body at once" % label)
+		if ship.is_its_post and (ship.near_body == &"" or kind != &"ship"):
+			errors.append("ship '%s': a post needs a ship with a near_body" % label)
 		if ship.home and not scenario.ships.any(func(s: ScenarioShip) -> bool: return s.ship_name == ship.home):
 			errors.append("ship '%s': home '%s' is not one of the scenario's ships" % [label, ship.home])
 		if ship.faction and not names.has(ship.faction):
@@ -362,6 +364,8 @@ static func entry_record(entry: ScenarioShip, content: ContentRegistry, registry
 	if not near.is_empty():
 		record.motion.position = near.position + entry.position
 		record.motion.linear_velocity = near.velocity
+		if entry.is_its_post:
+			record.post = ShipPost.at(entry.system, entry.near_body, entry.position)
 	for crew in entry.crew:
 		var crew_rec := crew_record(crew, faction, registry, ids)
 		if crew.wing:

@@ -37,6 +37,7 @@ enum Type {
 	RAID,
 	SCOUT,
 	HOLD_STATION,
+	RETURN_TO_POST,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -97,6 +98,8 @@ var claims: Array[int] = []
 ## "turned" (those that had to turn back before the gate); RaidDuty.
 ## SCOUT (claimed the same way) has "anchor_ship_id", "system", "beacon", "out" and
 ## "position" (where to watch the beam from); CommanderRaid.
+## RETURN_TO_POST (assigned to a ship's helm): "anchor_ship_id", the ship to take back to
+## its post (ShipPost); completed once there. Nothing gives it yet.
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

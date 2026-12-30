@@ -53,6 +53,8 @@ var hangars: Hangars
 ## Who owns it, who flies it, where it is based (hangars #46); null: its
 ## faction's, nobody assigned, no home (ShipOwnership.resolve).
 var ownership: ShipOwnership
+## Where it is stationed (Ship.post); null: nowhere.
+var post: ShipPost
 ## Its hacked transponder (#61); null: none fitted.
 var transponder: Cover
 ## Dumped cargo's time left (DumpedCargo, #62); null: not dumped cargo, or none known.

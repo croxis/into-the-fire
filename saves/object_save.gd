@@ -88,6 +88,10 @@ const TRANSPONDER_TABLE := "CREATE TABLE IF NOT EXISTS object_transponder (objec
 const ADRIFT_TABLE := "CREATE TABLE IF NOT EXISTS object_adrift (object_id BIGINT PRIMARY KEY,"\
 		+ " expires_tick BIGINT)"
 
+## Where ships are stationed (ShipPost, format 22). No row: nowhere.
+const POST_TABLE := "CREATE TABLE IF NOT EXISTS object_post (object_id BIGINT PRIMARY KEY, system TEXT,"\
+		+ " body_id TEXT, ox DOUBLE PRECISION, oy DOUBLE PRECISION, oz DOUBLE PRECISION)"
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS objects (id BIGINT PRIMARY KEY, kind TEXT, content_id TEXT, name TEXT,"
 			+ " system TEXT, faction_id BIGINT, invulnerable BIGINT, survives_zero_hull BIGINT,"
@@ -111,7 +115,7 @@ const SCHEMA := [
 			+ " seat TEXT)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
 ] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE, TRANSPONDER_TABLE,
-		ADRIFT_TABLE, LOTS_TABLE] + PLAYER_OWNER_TABLES
+		ADRIFT_TABLE, LOTS_TABLE, POST_TABLE] + PLAYER_OWNER_TABLES
 
 ## Each table's columns, in insert order; the first is the object's ID.
 const COLUMNS := {
@@ -139,6 +143,7 @@ const COLUMNS := {
 			"cover_faction_id"],
 	"object_transponder": ["object_id", "cover_faction_id", "blown"],
 	"object_adrift": ["object_id", "expires_tick"],
+	"object_post": ["object_id", "system", "body_id", "ox", "oy", "oz"],
 }
 
 ## The component tables, each keyed by object_id.
@@ -146,7 +151,7 @@ const COMPONENTS := ["object_motion", "object_hull", "object_systems", "object_r
 		"object_cargo", "object_cargo_lots", "object_crew", "object_stowed", "object_hangars", "object_hangar_out",
 		"object_owner", "object_access", "object_production", "object_hangar_replacing", "object_captain",
 		"object_owner_player", "object_access_players", "object_transponder",
-		"object_adrift"]
+		"object_adrift", "object_post"]
 
 ## What the last load read: the objects still in the world (not tombstones).
 var records: Array[ObjectRecord] = []
@@ -419,6 +424,10 @@ static func load_from(store: SaveStore) -> ObjectSave:
 		if r:
 			r.adrift = ObjectRecord.Adrift.new()
 			r.adrift.expires_tick = int(row.expires_tick)
+	for row in _rows(store, "object_post", "object_id"):
+		var r: ObjectRecord = by_id.get(int(row.object_id))
+		if r:
+			r.post = ShipPost.at(StringName(row.system), StringName(row.body_id), Vector3(row.ox, row.oy, row.oz))
 	for row in _rows(store, "object_owner", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
 		if r:
@@ -553,6 +562,9 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 		out["object_transponder"] = [[id, r.transponder.faction_id, int(r.transponder.blown)]]
 	if r.adrift:
 		out["object_adrift"] = [[id, r.adrift.expires_tick]]
+	if r.post:
+		out["object_post"] = [[id, String(r.post.system), String(r.post.body_id), r.post.offset.x, r.post.offset.y,
+				r.post.offset.z]]
 	if r.ownership:
 		var o := r.ownership
 		out["object_owner"] = [[id, o.owner_faction_id, o.owner_pilot_id, o.assigned_pilot_id, o.home_id]]

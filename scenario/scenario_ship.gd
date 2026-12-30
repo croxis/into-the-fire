@@ -50,6 +50,9 @@ extends Resource
 ## moving with the body's velocity, so it coasts along with it (gravity keeps
 ## it there; star systems step 3). Empty: position is in the zone's frame.
 @export var near_body: StringName
+## With near_body: that place is its post (ShipPost), kept with the ship, which its
+## helmsman can be ordered back to.
+@export var is_its_post := false
 ## Its market (Market, on a station with one): the stock it wants of each good,
 ## by content ID, which prices it. A good not here isn't traded, unless
 ## other_goods_target says otherwise.

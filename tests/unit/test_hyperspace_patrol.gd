@@ -181,7 +181,7 @@ func test_its_carriers_pilots_take_it_and_launch_for_it() -> void:
 func test_the_pilot_tree_fights_then_travels_then_patrols_hyperspace_then_flies_orders() -> void:
 	var tree: BehaviorTree = load("res://ai/roles/pilot.tres")
 	var act: BTTask = tree.root_task.get_child(1)
-	assert_eq(act.get_child_count(), 7)
+	assert_eq(act.get_child_count(), 9)
 	var patrol: BTTask = act.get_child(3)
 	assert_true(patrol is BTDynamicSequence, "a fight still interrupts it")
 	assert_eq(patrol.get_child(0).get_script(), preload("res://ai/tasks/hyperspace_patrol/has_hyperspace_patrol.gd"))

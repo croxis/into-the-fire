@@ -149,6 +149,16 @@ func test_a_ship_is_on_rails_or_near_a_body_not_both() -> void:
 	assert_eq(ScenarioLoader.validate(s, content).size(), 1)
 
 
+func test_a_post_needs_a_body_to_be_beside() -> void:
+	var s := _scenario()
+	var ship := _ship("Guard", "Earth Alliance")
+	ship.is_its_post = true
+	s.ships.assign([ship])
+	assert_eq(ScenarioLoader.validate(s, content).size(), 1)
+	ship.near_body = &"babylon_5"
+	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray())
+
+
 func test_a_stations_planet_must_be_listed_once() -> void:
 	var s := _scenario()
 	var station := _ship("Shop", "Earth Alliance")

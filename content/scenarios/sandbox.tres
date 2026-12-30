@@ -254,6 +254,7 @@ faction = "Earthforce"
 operating_funds = 100000
 crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_captainhy"), SubResource("Resource_helmhy"), SubResource("Resource_deckhy"), SubResource("Resource_crewhy"), SubResource("Resource_generalef"), SubResource("Resource_hypilot1"), SubResource("Resource_hypilot2"), SubResource("Resource_hypilot3")])
 near_body = &"io_station"
+is_its_post = true
 
 [sub_resource type="Resource" id="Resource_gate1"]
 script = ExtResource("4_jdg3x")

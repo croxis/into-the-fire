@@ -36,8 +36,9 @@ extends RefCounted
 ## EconomySave.TRADE_TABLES, #97).
 ## 20: the players who lead factions (factions.leader_player_id, #102).
 ## 21: the ranks players were promoted to (PLAYER_RANKS_TABLE).
+## 22: where ships are stationed (ObjectSave.POST_TABLE).
 ## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 21
+const FORMAT_VERSION := 22
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"

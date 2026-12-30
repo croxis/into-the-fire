@@ -122,6 +122,9 @@ static func steps() -> Array:
 		# Players' promotions. Empty: nobody had been promoted.
 		{to = 21, name = "player ranks", statements = func(_store: SaveStore) -> Array:
 			return [[WorldSave.PLAYER_RANKS_TABLE]]},
+		# Ships' posts. Empty: none had one (the Hyperion's comes by content migration).
+		{to = 22, name = "ship posts", statements = func(store: SaveStore) -> Array:
+			return [[ObjectSave.POST_TABLE]] if store.has_table("objects") else []},
 	]
 
 

@@ -12,6 +12,9 @@
 [ext_resource type="BehaviorTree" uid="uid://c4reinf0rce1h" path="res://ai/trees/reinforce.tres" id="12_reinforce_tree"]
 [ext_resource type="Script" uid="uid://b0pg1cupkoqw7" path="res://ai/tasks/crew/keep_off_beacons.gd" id="13_keep_off"]
 [ext_resource type="Script" uid="uid://dk8mx52uurgui" path="res://ai/tasks/crew/clear_station_bay.gd" id="14_clear_bay"]
+[ext_resource type="Script" uid="uid://c7l2o6rppo2es" path="res://ai/tasks/crew/has_post_order.gd" id="15_post_order"]
+[ext_resource type="Script" uid="uid://b743j514cydpm" path="res://ai/tasks/crew/return_to_post.gd" id="16_to_post"]
+[ext_resource type="Script" uid="uid://deu1w522u7h1f" path="res://ai/tasks/crew/hold_station.gd" id="17_hold"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_pilot"]
 
@@ -95,9 +98,22 @@ children = [SubResource("BTDecorator_claim"), SubResource("BTSubtree_fly")]
 [sub_resource type="BTAction" id="BTAction_keep_off"]
 script = ExtResource("13_keep_off")
 
+[sub_resource type="BTCondition" id="BTCondition_post_order"]
+script = ExtResource("15_post_order")
+
+[sub_resource type="BTAction" id="BTAction_to_post"]
+script = ExtResource("16_to_post")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_post"]
+custom_name = "Ordered back to its post"
+children = [SubResource("BTCondition_post_order"), SubResource("BTAction_to_post")]
+
+[sub_resource type="BTAction" id="BTAction_hold"]
+script = ExtResource("17_hold")
+
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_act"]
-custom_name = "Clear of the bay it left, then fight, else travel, else patrol hyperspace, else reinforce, else fly orders, else (a capital in hyperspace) keep station"
-children = [SubResource("BTAction_clear_bay"), SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_reinforce"), SubResource("BTDynamicSequence_orders"), SubResource("BTAction_keep_off")]
+custom_name = "Clear of the bay it left, then fight, else travel, else patrol hyperspace, else reinforce, else fly orders, else back to its post if ordered, else (a capital) keep station: in hyperspace off the beacons, elsewhere where it is"
+children = [SubResource("BTAction_clear_bay"), SubResource("BTCooldown_engage"), SubResource("BTDynamicSequence_travel"), SubResource("BTDynamicSequence_hs_patrol"), SubResource("BTDynamicSequence_reinforce"), SubResource("BTDynamicSequence_orders"), SubResource("BTDynamicSequence_post"), SubResource("BTAction_keep_off"), SubResource("BTAction_hold")]
 
 [sub_resource type="BTSequence" id="BTSequence_pilot"]
 custom_name = "Pilot"

@@ -204,3 +204,9 @@ func test_its_ownership_and_captain_move_with_it() -> void:
 	assert_eq(moved.ownership.captain_pilot_id, 7)
 	assert_eq(moved.ownership.access, ShipOwnership.Access.CREW_LIST)
 	assert_eq(Array(moved.ownership.allowed), [7, 8])
+
+
+func test_its_post_moves_with_it() -> void:
+	var ship := _fighter()
+	ship.post = ShipPost.at(&"b5:sol_system", &"io_station", Vector3(5000, 0, 0))
+	assert_eq(_move(ship).post.offset, Vector3(5000, 0, 0))

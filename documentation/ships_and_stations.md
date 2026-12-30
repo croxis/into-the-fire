@@ -144,7 +144,13 @@ there yet: NPCs docking capital ships.
 A capital ship whose port is within 5 m of a dock's face when its world is built is held there
 (`DockingPolicy.hold_at_docks`): one that was docked when the world was saved, or one a scenario starts docked
 (place it with `near_body`, its port on the dock's: "EAS Tradewind" at Io). Don't park a ship loose beside a
-station near Io: it drifts away.
+station near Io with nobody at the helm: it drifts away, 78 km in 81 minutes. The station rides at a fixed offset
+from the gate, which no orbit follows, so no start velocity helps.
+
+A capital ship with an NPC at the helm and nothing else to do holds its place beside a station or gate, wherever
+it was left (`HoldStation`; owner, 2026-12-30). `Ship.post` (`ShipPost`) is where it is stationed: a system, a body
+and an offset from it, set by a scenario ship's `is_its_post` and saved with the ship, so it outlives its crew. The
+helmsman flies there only on a RETURN_TO_POST objective, which nothing gives yet. Tests: `test_capital_holds_station.gd`.
 
 A ship that drops cargo when damaged has a `CargoDump`: [dumped_cargo.md](dumped_cargo.md).
 
