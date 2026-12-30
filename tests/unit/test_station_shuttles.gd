@@ -103,7 +103,7 @@ func test_each_moon_station_has_two_pilots_and_starfuries_more_than_its_patrol()
 		for station_name: String in JOVIAN + ["Io Trade Station"]:
 			var station := _station(galaxy, station_name)
 			var wing := "Io Wing" if station_name.begins_with("Io") else station_name.get_slice(" ", 0) + " Patrol"
-			var want := station.faction.get_doctrine().minimum_patrol_fighters + 2
+			var want := station.faction.get_doctrine().station_patrols.under_threat + 2  # At its largest.
 			assert_eq(galaxy.state.air_groups.pilots(station.ship_id, wing).size(), want, "%s: %s" % [id, wing])
 			assert_eq(_kept(station).count(&"b5:aurora_starfury"), want, "%s: %s" % [id, station_name])
 		remove_child(galaxy)

@@ -115,7 +115,7 @@ func test_io_station_is_part_of_the_jovian_colonies_which_players_may_join() -> 
 	assert_true(colonies.accept_players, "players may join the Jovian Colonies")
 	assert_not_null(colonies.doctrine, "the Colonies' stations patrol")
 	if colonies.doctrine:
-		assert_eq(colonies.doctrine.minimum_patrol_fighters, 3)
+		assert_eq(colonies.doctrine.station_patrols.own_system_by_gate, 1)  # Owner, 2026-12-30.
 	var earthforce := factions.find_by_name("Earthforce")
 	assert_not_null(earthforce, "Earthforce, for the moon stations' pilots")
 	if earthforce:

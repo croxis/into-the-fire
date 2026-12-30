@@ -1,8 +1,8 @@
 class_name CommanderPatrol
 extends RefCounted
 ## Server: a commander's patrol, without nodes of its own (the commander tree's
-## tasks call these). From the threat to its ship, doctrine says how many
-## fighters it wants out (wanted_fighters); it keeps one patrol posting with
+## tasks call these). From where its ship is and the threat to it, doctrine says how
+## many fighters it wants out (wanted_fighters); it keeps one patrol posting with
 ## that many slots (keep_patrol_posted), counting only the pilots who accepted
 ## it. fighters_out lists its side's fighters near it, for whoever needs them.
 ##
@@ -18,11 +18,52 @@ extends RefCounted
 const PLAYER_SLOTS := 16
 
 
-## How many fighters [param doctrine] wants out at [param threat].
-static func wanted_fighters(doctrine: FactionDoctrine, threat: float) -> int:
+## How many fighters [param doctrine] wants out round [param anchor] at [param threat]
+## (ThreatAssessment.threat_to): PatrolDoctrine's number for where it is, and more by the threat.
+static func wanted_fighters(doctrine: FactionDoctrine, anchor: Ship, threat: float) -> int:
 	if doctrine == null:
 		return 0
-	return doctrine.minimum_patrol_fighters + ceili(threat * doctrine.fighters_per_threat)
+	var patrols := doctrine.patrols_of(anchor)
+	var base := patrols.fighters(in_own_system(anchor), by_gate(doctrine, anchor), is_threatened(anchor)) \
+			if patrols else 0
+	return base + ceili(threat * doctrine.fighters_per_threat)
+
+
+## Whether a faction of [param anchor]'s side claims the system it is in.
+static func in_own_system(anchor: Ship) -> bool:
+	var system := System.find_for(anchor)
+	var galaxy := Galaxy.find_for(anchor)
+	if system == null or galaxy == null or anchor.faction == null:
+		return false
+	var claimant := galaxy.factions.get_by_id(system.claimed_by_id)
+	return claimant != null and claimant.top_faction == anchor.faction.top_faction
+
+
+## Whether a jump gate or a nav beacon in [param anchor]'s zone is as near as
+## [param doctrine] calls near. Measured each time: they ride rails, and capital ships move.
+static func by_gate(doctrine: FactionDoctrine, anchor: Ship) -> bool:
+	var system := System.find_for(anchor)
+	if doctrine == null or system == null:
+		return false
+	for o in system.get_objects():
+		if not o.is_queued_for_deletion() \
+				and o.global_position.distance_to(anchor.global_position) <= doctrine.near_gate_distance \
+				and (o.get_component(JumpGateControl) or o.get_component(BeaconRoute)):
+			return true
+	return false
+
+
+## Whether [param anchor]'s faction remembers hostiles in the system it is in: for a minute
+## anywhere in it (ThreatAssessment), and for 20 within reach of its gate (ThreatMemory), so
+## a raid's lull doesn't send the patrol home.
+static func is_threatened(anchor: Ship) -> bool:
+	var system := System.find_for(anchor)
+	var side := anchor.faction
+	if system == null or side == null:
+		return false
+	var here := String(system.name)
+	return not ThreatMemory.threats_in(side, here).is_empty() \
+			or side.contact_memory.values().any(func(seen: Dictionary) -> bool: return seen.get("system") == here)
 
 
 ## The fighters on [param anchor]'s side (its faction or a wing below it) out in
@@ -83,21 +124,28 @@ static func keep_patrol_posted(board: ObjectiveBoard, issuer_id: int, anchor: Sh
 	return posting
 
 
-## Sends [param count] of [param posting]'s claimants home: NPCs before players,
-## and pilots no longer in the world (their claims just go) before either.
+## Sends [param count] of [param posting]'s claimants home: NPCs before players, those
+## not out flying yet before those who are, and pilots no longer in the world before any.
+## Only who is out gets a DOCK order (NPCs aboard stop waiting to launch): kept aboard, it would pull them home from their next flight.
 static func recall(board: ObjectiveBoard, issuer_id: int, anchor: Ship, posting: Objective,
 		count: int) -> void:
 	var galaxy := Galaxy.find_for(anchor)
 	var system := System.find_for(anchor)
 	var order := posting.claims.duplicate()
+	var is_out := func(c: Character) -> bool:
+		var ship := c.current_ship if c else null
+		return ship != null and not ship.is_station and not ship.is_capital
 	var rank := func(id: int) -> int:
 		var c := galaxy.zones.character_by_pilot_id(id) if galaxy else null
-		return 0 if c == null else (2 if c.is_player() else 1)
+		return 0 if c == null else (3 if c.is_player() else 1) + int(is_out.call(c))
 	order.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
 	for id: int in order.slice(0, mini(count, order.size())):
 		board.release(posting.id, id)
-		if rank.call(id) == 0:
-			continue  # Not in the world: nobody to send home.
+		var pilot := galaxy.zones.character_by_pilot_id(id) if galaxy else null
+		if not is_out.call(pilot):  # Aboard already, or not in the world: nobody to send home.
+			if pilot and pilot.current_ship and not pilot.is_player():
+				pilot.current_ship.deck.cancel_launch(pilot)  # Else they go out with nothing to do.
+			continue
 		var dock := board.assign(Objective.Type.DOCK, issuer_id, id, anchor.faction_id, {
 			"carrier_id": anchor.ship_id,
 			"system": String(system.name) if system else "",

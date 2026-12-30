@@ -205,14 +205,14 @@ func test_unknown_factions_on_ships_and_crew() -> void:
 func test_build_factions_keeps_tree_and_flags() -> void:
 	var s := _scenario()
 	s.factions[1].doctrine = FactionDoctrine.new()
-	s.factions[1].doctrine.minimum_patrol_fighters = 2
+	s.factions[1].doctrine.hyperspace_patrol = 2
 	var registry := ScenarioLoader.build_factions(s)
 
 	assert_eq(registry.size(), 3)
 	var aircrew := registry.find_by_name("Aircrew")
 	assert_true(aircrew.accept_players)
 	assert_eq(aircrew.parent_faction, registry.find_by_name("Babylon 5"))
-	assert_eq(registry.find_by_name("Babylon 5").doctrine.minimum_patrol_fighters, 2)
+	assert_eq(registry.find_by_name("Babylon 5").doctrine.hyperspace_patrol, 2)
 	assert_ne(registry.find_by_name("Babylon 5").doctrine, s.factions[1].doctrine,
 			"a copy: the world must not change the scenario resource")
 

@@ -113,7 +113,7 @@ Code: `ai/hyperspace_patrol.gd` (`HyperspacePatrol`), `ai/trees/hyperspace_patro
 `ai/tasks/hyperspace_patrol/`. Owner, 2026-12-14 and 2026-12-16.
 
 - **Posting.** A commander's `PostHyperspacePatrol` keeps one HYPERSPACE_PATROL posting round its ship.
-  - It has doctrine's `hyperspace_patrol` slots: 0 by default, 2 for Babylon 5 in Sandbox and Testbox.
+  - It has doctrine's `hyperspace_patrol` slots: 0 by default, 2 for Babylon 5 in Sandbox and Testbox; none for a base far from a gate (`patrol_doctrine.md`).
   - Nothing is posted where the system's beacon has no beam.
   - With 0 wanted, the patrol is stood down and its pilots are sent home. A pilot that claimed it but has not
     launched only lets go, so no orders are left waiting for its next launch.

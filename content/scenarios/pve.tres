@@ -7,6 +7,39 @@
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
 [ext_resource type="Script" uid="uid://yueheaxdxll" path="res://waves/wave_rules.gd" id="6_waves"]
 [ext_resource type="Script" uid="uid://blm1pydegg0u" path="res://spawning/respawn_rules.gd" id="7_respawn"]
+[ext_resource type="Script" uid="uid://dr5nigggd0odg" path="res://factions/patrol_doctrine.gd" id="8_patrol"]
+
+[sub_resource type="Resource" id="Resource_b5patrol_stations"]
+script = ExtResource("8_patrol")
+own_system_by_gate = 3
+own_system_remote = 3
+neutral_system_by_gate = 3
+neutral_system_remote = 3
+under_threat = 3
+
+[sub_resource type="Resource" id="Resource_b5patrol_capitals"]
+script = ExtResource("8_patrol")
+own_system_by_gate = 3
+own_system_remote = 3
+neutral_system_by_gate = 3
+neutral_system_remote = 3
+under_threat = 3
+
+[sub_resource type="Resource" id="Resource_raidpatrol_stations"]
+script = ExtResource("8_patrol")
+own_system_by_gate = 2
+own_system_remote = 2
+neutral_system_by_gate = 2
+neutral_system_remote = 2
+under_threat = 2
+
+[sub_resource type="Resource" id="Resource_raidpatrol_capitals"]
+script = ExtResource("8_patrol")
+own_system_by_gate = 2
+own_system_remote = 2
+neutral_system_by_gate = 2
+neutral_system_remote = 2
+under_threat = 2
 
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
@@ -15,7 +48,8 @@ ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "L
 
 [sub_resource type="Resource" id="Resource_4cmn0"]
 script = ExtResource("2_4xcc8")
-minimum_patrol_fighters = 3
+station_patrols = SubResource("Resource_b5patrol_stations")
+capital_ship_patrols = SubResource("Resource_b5patrol_capitals")
 fighters_per_contact = 2
 intercept_range = 20000.0
 retreat_when_hull_percent = 0.25
@@ -31,7 +65,8 @@ ranks = null
 
 [sub_resource type="Resource" id="Resource_raidoc"]
 script = ExtResource("2_4xcc8")
-minimum_patrol_fighters = 2
+station_patrols = SubResource("Resource_raidpatrol_stations")
+capital_ship_patrols = SubResource("Resource_raidpatrol_capitals")
 fighters_per_contact = 2
 intercept_range = 20000.0
 

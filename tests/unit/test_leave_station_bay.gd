@@ -19,6 +19,10 @@ func test_patrol_fighters_get_clear_of_their_trade_stations() -> void:
 	galaxy.scenario_id = &"b5:testbox"
 	add_child_autofree(galaxy)
 	assert_true(galaxy.start_new_world())
+	for side in galaxy.factions.all():
+		if side.doctrine and side.doctrine.station_patrols:  # Three from each, wherever it is.
+			side.doctrine.station_patrols.own_system_by_gate = 3
+			side.doctrine.station_patrols.own_system_remote = 3
 	var since := {}  # Fighter -> [its station, the tick it was first seen, its name].
 	var clear := {}
 	for step in 110:

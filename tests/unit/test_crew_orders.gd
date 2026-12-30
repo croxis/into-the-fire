@@ -317,7 +317,7 @@ func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 
 func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	# The whole chain with an air group: Babylon 5's commander posts a patrol of
-	# 3 and a hyperspace patrol of 2 (slice 5), and five pilots of its four wings
+	# 2 (neutral space, by a gate) and a hyperspace patrol of 2 (slice 5), and four pilots of its four wings
 	# (in Babylon 5's faction) claim them, launch and fly them; the rest stay aboard,
 	# but for those flying its shuttles to other systems (#63 slice 3): one at once, more later.
 	var world: Galaxy = preload("res://Galaxy.tscn").instantiate()
@@ -330,13 +330,13 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	var in_fighter := func(f: Ship) -> bool: return not in_shuttle.call(f)
 	for i in 20:
 		await wait_physics_frames(30)  # The crew think once a second.
-		if _patrol_fighters(world, ran).filter(in_fighter).size() >= 5:
+		if _patrol_fighters(world, ran).filter(in_fighter).size() >= 4:
 			break
 	var fighters := _patrol_fighters(world, ran).filter(in_fighter)
-	assert_eq(fighters.size(), 5, "five fighters out")
+	assert_eq(fighters.size(), 4, "four fighters out")
 	var kinds := fighters.map(func(f: Ship) -> Objective.Type:
 			return world.state.objectives.claimed_by(f.get_crew()[0].pilot_id)[0].type)
-	assert_eq(kinds.count(Objective.Type.PATROL), 3, "three on patrol")
+	assert_eq(kinds.count(Objective.Type.PATROL), 2, "two on patrol")
 	assert_eq(kinds.count(Objective.Type.HYPERSPACE_PATROL), 2, "a pair for hyperspace")
 	for i in 6:
 		await wait_physics_frames(30)
@@ -354,8 +354,8 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
 	var shuttles := _patrol_fighters(world, ran).filter(in_shuttle).size()
 	assert_gt(shuttles, 0, "a cargo shuttle")
-	assert_eq(staff.size() + shuttles, 10,
-			"its other 4 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor")
+	assert_eq(staff.size() + shuttles, 11,
+			"its other 5 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:
@@ -591,7 +591,9 @@ func test_the_pve_commander_recalls_when_it_wants_fewer() -> void:
 				func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
 			break
 	assert_eq(_patrol_fighters(world).size(), 3, "three out on patrol")
-	world.factions.find_by_name("Babylon 5").doctrine.minimum_patrol_fighters = 1
+	var patrols := world.factions.find_by_name("Babylon 5").doctrine.station_patrols
+	patrols.neutral_system_by_gate = 1
+	patrols.under_threat = 1
 	var homeward := []
 	for i in 10:
 		await wait_physics_frames(30)  # The commander thinks once a second, the pilots too.

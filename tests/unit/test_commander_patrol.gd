@@ -35,19 +35,6 @@ func _ship(id: StringName, faction: Faction, x := 0.0, pilot := "") -> Ship:
 	return ship
 
 
-func _doctrine(minimum: int, per_threat := 0) -> FactionDoctrine:
-	var d := FactionDoctrine.new()
-	d.minimum_patrol_fighters = minimum
-	d.fighters_per_threat = per_threat
-	return d
-
-
-func test_doctrine_says_how_many_fighters_to_want() -> void:
-	assert_eq(CommanderPatrol.wanted_fighters(_doctrine(3), 0.0), 3, "at no threat, the minimum")
-	assert_eq(CommanderPatrol.wanted_fighters(_doctrine(3, 2), 1.5), 6, "more with threat, rounded up")
-	assert_eq(CommanderPatrol.wanted_fighters(null, 0.0), 0, "no doctrine, no patrol")
-
-
 func test_no_threat_without_hostile_contacts() -> void:
 	var station := _ship(&"b5:hyperion", b5)
 	assert_eq(ThreatAssessment.threat_to(station, 0.0), 0.0, "nothing seen, nothing remembered")
@@ -206,3 +193,23 @@ func test_none_wanted_stands_the_patrol_down() -> void:
 	assert_eq((patrol.posting as Objective).state, Objective.State.CANCELLED)
 	assert_eq(board.issued_by(7).filter(func(o: Objective) -> bool: return o.type == Objective.Type.DOCK).size(), 3,
 			"everyone ordered home")
+
+
+func test_standing_down_orders_home_only_those_out_flying() -> void:
+	# 2026-12-30: patrols now shrink after every raid. A pilot who took it but is still
+	# aboard only lets go: a DOCK order kept there would pull them home from their next flight.
+	var anchor := _ship(&"b5:hyperion", b5)
+	var board := galaxy.state.objectives
+	var posting := CommanderPatrol.keep_patrol_posted(board, 7, anchor, 2, 20000.0)
+	var out: Character = _ship(&"b5:aurora_starfury", aircrew, 3000, "Alpha 1").get_crew()[0]
+	var aboard := anchor.spawn_crew(Character.pilot_data("Alpha 2", aircrew.faction_id, 0, galaxy.ids.next_pilot()))
+	for pilot: Character in [out, aboard]:
+		board.claim(posting.id, pilot.pilot_id, aircrew, galaxy.factions)
+	anchor.deck.queue_launch(aboard)
+	assert_eq(anchor.deck.launches_waiting(), 1)
+	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 1, 20000.0)
+	assert_eq(anchor.deck.launches_waiting(), 0, "nor launches later with nothing to do")
+	assert_eq(posting.claims, [out.pilot_id] as Array[int], "who hasn't launched is let go first")
+	assert_eq(board.assigned_to(aboard.pilot_id), [])
+	CommanderPatrol.keep_patrol_posted(board, 7, anchor, 0, 20000.0)
+	assert_eq(board.assigned_to(out.pilot_id).size(), 1, "ordered home")

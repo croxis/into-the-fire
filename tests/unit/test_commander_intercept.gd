@@ -117,6 +117,13 @@ func test_a_forgotten_contact_is_called_off_and_its_pilots_sent_home() -> void:
 	var o := _keep(carrier)[0]
 	var pilot := _pilot(carrier)
 	assert_eq(galaxy.state.objectives.claim(o.id, pilot.pilot_id, b5, galaxy.factions), "")
+	var fighter: Ship = Content.instantiate(&"b5:aurora_starfury")
+	fighter.ship_id = galaxy.ids.next_ship()
+	system.add_ship(fighter)
+	fighter.faction_id = b5.faction_id
+	carrier.get_node("Crew").remove_child(pilot)
+	pilot.free()
+	pilot = fighter.spawn_crew(Character.pilot_data("Alpha 1", b5.faction_id, 0, o.claims[0]))  # Launched.
 	b5.contact_memory.erase(500)
 	assert_eq(_keep(carrier), [])
 	assert_eq(o.state, Objective.State.CANCELLED)

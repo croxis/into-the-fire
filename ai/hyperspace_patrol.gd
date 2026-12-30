@@ -113,12 +113,13 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 
 
 ## Keeps the players' hyperspace patrol round [param anchor] posted, where its faction
-## promotes and its system has a circuit; null otherwise. Issued by the world (0), as the
+## promotes, its system has a circuit and it is [param by_gate] (CommanderPatrol.by_gate);
+## null otherwise. Issued by the world (0), as the
 ## players' patrol is (CommanderPatrol), and posted anew if the anchor changed sides or systems.
-static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship) -> Objective:
+static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship, by_gate := true) -> Objective:
 	var galaxy := Galaxy.find_for(anchor)
 	var system := System.find_for(anchor)
-	var rank := anchor.faction.promotion_rank if anchor.faction else ""
+	var rank := anchor.faction.promotion_rank if anchor.faction and by_gate else ""  # None: no posting.
 	var posting := player_posting_of(board, anchor)
 	if posting and (rank.is_empty() or posting.faction_id != anchor.faction_id or system == null
 			or posting.params.get("system") != String(system.name)):

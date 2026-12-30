@@ -84,6 +84,11 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	for id in scenario.arena_systems + scenario.any_console_systems:
 		if id not in scenario.systems:
 			errors.append("rules for system '%s', which is not in the scenario's systems" % id)
+	for id in scenario.claimed_systems:
+		if id not in scenario.systems:
+			errors.append("a claim to system '%s', which is not in the scenario's systems" % id)
+		elif not names.has(scenario.claimed_systems[id]):
+			errors.append("system '%s' is claimed by '%s', which is not a faction" % [id, scenario.claimed_systems[id]])
 	for id in scenario.hyperspace_points:
 		if id not in scenario.systems:
 			errors.append("hyperspace point for system '%s', which is not in the scenario's systems" % id)
@@ -275,7 +280,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 					continue
 			var faction := registry.create(f.name, f.accept_players, f.accept_children, parent)
 			if f.doctrine:
-				faction.doctrine = f.doctrine.duplicate()
+				faction.doctrine = f.doctrine.duplicate(true)  # Its patrols too
 			faction.excluded_from_picture = f.excluded_from_picture
 			faction.ranks = f.ranks.duplicate()
 			faction.description = f.description

@@ -161,7 +161,7 @@ A ship that drops cargo when damaged has a `CargoDump`: [dumped_cargo.md](dumped
 2. Add a `ScenarioShip` to a scenario ([scenarios.md](scenarios.md)): content ID, name, system, place, faction,
    crew. For a station, crew with `console` set sit there; crew with a `wing` are its pilots.
 3. For its fighters to patrol it needs an NPC at `StationCommand` and a faction whose doctrine sets
-   `minimum_patrol_fighters`. Use a child faction if it should differ from its parent's.
+   `station_patrols` or `capital_ship_patrols` (`patrol_doctrine.md`). Use a child faction if it should differ from its parent's.
 
 To hold a station in a fixed place beside another body, give it a body whose parent is that one and an `offset`
 in metres. The trade station at Io is `io_station` in `systems/sol/sol.tres`, 50 km from the gate it shares an

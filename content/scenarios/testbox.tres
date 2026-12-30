@@ -6,6 +6,19 @@
 [ext_resource type="Script" uid="uid://78ussjjn4gyk" path="res://scenario/scenario_ship.gd" id="4_jdg3x"]
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
 [ext_resource type="Script" uid="uid://c4pf4fe1jjubp" path="res://economy/body_economy.gd" id="6_body"]
+[ext_resource type="Script" uid="uid://dr5nigggd0odg" path="res://factions/patrol_doctrine.gd" id="8_patrol"]
+
+[sub_resource type="Resource" id="Resource_eapatrol_stations"]
+script = ExtResource("8_patrol")
+own_system_by_gate = 1
+neutral_system_by_gate = 2
+under_threat = 3
+
+[sub_resource type="Resource" id="Resource_eapatrol_capitals"]
+script = ExtResource("8_patrol")
+own_system_by_gate = 1
+neutral_system_by_gate = 2
+under_threat = 3
 
 [sub_resource type="Resource" id="Resource_li8ju"]
 script = ExtResource("1_aa56t")
@@ -15,7 +28,8 @@ starting_money = 1000000000000
 
 [sub_resource type="Resource" id="Resource_4cmn0"]
 script = ExtResource("2_4xcc8")
-minimum_patrol_fighters = 3
+station_patrols = SubResource("Resource_eapatrol_stations")
+capital_ship_patrols = SubResource("Resource_eapatrol_capitals")
 hyperspace_patrol = 2
 escort_fighters = 2
 fighters_per_contact = 2
@@ -102,7 +116,8 @@ rails_body = &"jump_gate"
 
 [sub_resource type="Resource" id="Resource_iodoctrine"]
 script = ExtResource("2_4xcc8")
-minimum_patrol_fighters = 3
+station_patrols = SubResource("Resource_eapatrol_stations")
+capital_ship_patrols = SubResource("Resource_eapatrol_capitals")
 escort_fighters = 2
 fighters_per_contact = 2
 retreat_when_hull_percent = 0.25
@@ -514,7 +529,8 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_s
 
 [sub_resource type="Resource" id="Resource_proximadoctrine"]
 script = ExtResource("2_4xcc8")
-minimum_patrol_fighters = 3
+station_patrols = SubResource("Resource_eapatrol_stations")
+capital_ship_patrols = SubResource("Resource_eapatrol_capitals")
 escort_fighters = 2
 fighters_per_contact = 2
 retreat_when_hull_percent = 0.25
@@ -629,5 +645,9 @@ systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_gate_proxima"), SubResource("Resource_proximastation")])
 bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5"), SubResource("Resource_body_proxima_iii")])
 any_console_systems = Array[StringName]([&"b5:ran", &"b5:sol_system", &"b5:proxima"])
+claimed_systems = Dictionary[StringName, String]({
+&"b5:proxima": "Earth Alliance",
+&"b5:sol_system": "Earth Alliance"
+})
 hyperspace_m_per_ly = 10000.0
 players_pick_wing = true

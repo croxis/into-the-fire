@@ -3,8 +3,13 @@ extends Resource
 class_name FactionDoctrine
 ## How a faction's commanders behave (server only; not sent to clients).
 
-## Fighters a commander wants out on patrol at no threat (CommanderPatrol).
-@export var minimum_patrol_fighters: int = 0
+## The patrols its stations and its capital ships keep, by where they are (CommanderPatrol).
+## Null: none, and none offered to players there.
+@export var station_patrols: PatrolDoctrine
+@export var capital_ship_patrols: PatrolDoctrine
+## A base with a jump gate or nav beacon this close is by a gate, in metres. Only those
+## keep hyperspace patrols, or offer them to players (owner, 2026-12-30).
+@export var near_gate_distance: float = 200000.0
 ## Fighters a commander keeps on patrol in hyperspace, out along each tachyon
 ## beam from its system's beacon and back (HyperspacePatrol); 0 for none.
 @export var hyperspace_patrol: int = 0
@@ -35,3 +40,8 @@ class_name FactionDoctrine
 ## position is this close (CrewOrders.can_do), and breaks off a patrol for it.
 ## Farther ones are left to players or to an order given outright.
 @export var intercept_range: float = 5000
+
+
+## The patrols [param base] keeps: a capital ship's or a station's.
+func patrols_of(base: Ship) -> PatrolDoctrine:
+	return capital_ship_patrols if base.is_capital else station_patrols

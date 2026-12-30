@@ -31,6 +31,7 @@ func _fighters_out() -> Array[Ship]:
 
 
 func test_the_patrol_flies_out_and_leaves_the_bays_to_a_player() -> void:
+	hyperion.faction.get_doctrine().capital_ship_patrols.own_system_by_gate = 3  # One for each bay.
 	await Ticks.run(900, 1)
 	var patrol := _fighters_out()
 	assert_eq(patrol.size(), 3, "its patrol, one from each bay")

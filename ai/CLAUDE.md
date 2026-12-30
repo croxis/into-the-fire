@@ -22,7 +22,7 @@ an AI pilot flies the helm.
   its side is outnumbered (owner, 2026-12-22).
 - Doctrine `intercept_range` (owner, 2026-11-29) is how far NPCs engage on their own, from their own ship: a
   posted intercept beyond it is left to players, one assigned outright is followed anyway. Child factions use
-  their parent's doctrine (`Faction.get_doctrine`).
+  their parent's doctrine (`Faction.get_doctrine`). Patrol sizes: `documentation/patrol_doctrine.md`.
 - Only pilots who accepted the patrol count: a player flying nearby displaces nobody (owner 2026-11-29). A
   surplus gets DOCK orders home, NPCs first.
 - In the arena B5 and its staff are in no wing, neutral to all of them, so its commander sees no threat

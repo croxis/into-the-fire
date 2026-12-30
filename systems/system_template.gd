@@ -13,6 +13,9 @@ class_name System
 ## another player (owner, 2026-11-29). Set by a scenario
 ## (Scenario.any_console_systems: Ran in the Sandbox and PvP).
 @export var players_use_any_console := false
+## Server: the faction that claims this system (Scenario.claimed_systems), 0 for neutral space.
+## Commanders keep different patrols at home and elsewhere (CommanderPatrol).
+var claimed_by_id := FactionRegistry.NO_FACTION
 ## What this zone's space does to sensors (fog of war; SensorMedium). None is
 ## clear space; hyperspace dulls them.
 @export var sensor_medium: SensorMedium

@@ -114,6 +114,8 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		var system: System = scene.instantiate()
 		system.arena = system.arena or id in _scenario.arena_systems
 		system.players_use_any_console = system.players_use_any_console or id in _scenario.any_console_systems
+		var claimant := _galaxy.factions.find_by_name(_scenario.claimed_systems.get(id, ""))
+		system.claimed_by_id = claimant.faction_id if claimant else FactionRegistry.NO_FACTION
 		if Zones.HYPERSPACE in _scenario.systems:
 			system.hyperspace_point = hyperspace_point_of(_scenario, id, system.star_name)
 		_galaxy.zones.add_system(system)
