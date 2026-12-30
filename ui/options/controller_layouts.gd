@@ -29,6 +29,7 @@ const _LAYOUT_IDS: Array[StringName] = [XBOX, PLAYSTATION, SWITCH, STICK]
 const _STICK_WORDS: Array[String] = [
 	"joystick", "flight", "hotas", "throttle", "vkb", "gladiator", "virpil", "winwing",
 	"thrustmaster", "t.16000", "warthog", "saitek", "x52", "x56", "extreme 3d", "honeycomb",
+	"fighterstick", "combatstick",
 ]
 
 

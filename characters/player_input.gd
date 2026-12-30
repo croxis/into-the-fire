@@ -2,6 +2,8 @@
 extends Node
 class_name PlayerInput
 
+const AxisTuning := preload("res://ui/options/axis_tuning.gd")
+
 # For now throttle is capped at  1. In the future we can boost power to engines.
 @export var throttle: Vector3 = Vector3():
 	set(value):
@@ -26,11 +28,10 @@ func _gather():
 	rotation_throttle = Vector3(0, 0, 0)
 	debug_all_stop = false
 
-	# Consider squaring or cubing results to get more precise movements 
-	throttle.z = Input.get_axis("throttle_backward", "throttle_forward")
-	rotation_throttle.y = Input.get_axis("right_rotation", "left_rotation")
-	rotation_throttle.x = ControllerBindings.pitch_from_axis(Input.get_axis("up_rotation", "down_rotation"))
-	rotation_throttle.z = Input.get_axis("clock_rotation", "counter_rotation")
+	throttle.z = AxisTuning.axis("throttle_backward", "throttle_forward")
+	rotation_throttle.y = AxisTuning.axis("right_rotation", "left_rotation")
+	rotation_throttle.x = AxisTuning.axis("up_rotation", "down_rotation")
+	rotation_throttle.z = AxisTuning.axis("clock_rotation", "counter_rotation")
 
 	if (Input.is_action_pressed("forward_full_thrust")):
 		throttle.z = -1

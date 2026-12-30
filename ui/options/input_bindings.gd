@@ -25,6 +25,17 @@ const CLEARED_KEY := "cleared_actions"
 const _CONSOLE: Array[StringName] = [&"limbo_auto_complete_reverse", &"limbo_console_search_history"]
 const _SWITCHES: Array[StringName] = [&"rts_mode_toggle", &"camera_change", &"limbo_console_toggle"]
 
+## The flight actions that are the two directions of one axis: {the one on its + side in the
+## project: [the other, what both are called]}. A flight stick's page binds them together
+## (owner, 2026-12-29); keys and gamepads have an input for each. The thrust names are
+## reversed: throttle_backward pushes the ship forward (InputSynchronizer).
+const FLIGHT_AXES := {
+	&"throttle_backward": [&"throttle_forward", "Throttle (forward / back)"],
+	&"right_rotation": [&"left_rotation", "Yaw (turn left / right)"],
+	&"up_rotation": [&"down_rotation", "Pitch (nose up / down)"],
+	&"clock_rotation": [&"counter_rotation", "Roll (clockwise / counter)"],
+}
+
 
 ## The game's own action names, in the order the addon lists them.
 func actions() -> Array[StringName]:
@@ -90,6 +101,101 @@ func assign(event: InputEvent, action: StringName, old: InputEvent = null, repla
 		for other in actions():
 			if other != action and has_input(event, other):
 				_save(other)
+
+
+## What [param action] is called on a flight stick's page: its two directions as one.
+static func stick_title(action: StringName) -> String:
+	for head: StringName in FLIGHT_AXES:
+		if action == head or action == FLIGHT_AXES[head][0]:
+			return FLIGHT_AXES[head][1]
+	return String(action).capitalize()
+
+
+## The inputs of both directions of [param head] (in FLIGHT_AXES), a whole axis once.
+static func axis_events(head: StringName) -> Array[InputEvent]:
+	var events: Array[InputEvent] = []
+	for action: StringName in [head, FLIGHT_AXES[head][0]]:
+		for event in InputMap.action_get_events(action):
+			if not events.any(_same_axis.bind(event)):
+				events.append(event)
+	return events
+
+
+## Whether the axis of [param event] works both directions of [param head].
+static func has_whole_axis(event: InputEvent, head: StringName) -> bool:
+	return [head, FLIGHT_AXES[head][0]].all(func(action: StringName) -> bool:
+			return InputMap.action_get_events(action).any(_same_axis.bind(event)))
+
+
+## The other actions that use either direction of the axis [param event] is on.
+func axis_clashes(event: InputEventJoypadMotion, head: StringName) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for side: float in [-1.0, 1.0]:
+		for action in clashes(_half(event, side), head):
+			if action != FLIGHT_AXES[head][0] and not action in found:
+				found.append(action)
+	return found
+
+
+## Gives the whole axis [param event] is on to both directions of [param head], in place of
+## [param old] (null: beside what they have). They stay the way round they are now; the axis's
+## own invert turns them (AxisTuning).
+func assign_axis(event: InputEventJoypadMotion, head: StringName, old: InputEvent = null, replace := true) -> void:
+	var others := axis_clashes(event, head)
+	var other_half: StringName = FLIGHT_AXES[head][0]
+	var side := _side(event.device, head, other_half)
+	for action: StringName in [head, other_half]:
+		var half := _half(event, side if action == head else -side)
+		if replace:
+			for other in others:
+				remove(half, other)
+		var events: Array[InputEvent] = []
+		var at := -1
+		for held in InputMap.action_get_events(action):
+			if (old and _same_axis(held, old)) or _same_axis(held, event):
+				at = events.size() if at == -1 else at
+				if held.device == -1:  # Any stick's: the others keep it.
+					for stick in sticks:
+						if stick != event.device and (old == null or stick != old.device):
+							var kept := held.duplicate() as InputEvent
+							kept.device = stick
+							events.append(kept)
+			else:
+				events.append(held)
+		events.insert(events.size() if at == -1 else at, half)
+		_set_events(action, events)
+	if not replace:
+		for other in others:
+			_save(other)  # As in assign().
+
+
+## Takes the axis or button [param event] off both directions of [param head].
+func clear_axis(event: InputEvent, head: StringName) -> void:
+	for action: StringName in [head, FLIGHT_AXES[head][0]]:
+		_set_events(action, InputMap.action_get_events(action).filter(func(held: InputEvent) -> bool:
+				return not _same_axis(held, event)))
+
+
+## Which side of a stick's axis [param head] has now: 1 or -1.
+static func _side(device: int, head: StringName, other_half: StringName) -> float:
+	for action: StringName in [head, other_half]:
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadMotion and event.device in [-1, device]:
+				return signf(event.axis_value) * (1.0 if action == head else -1.0)
+	return 1.0
+
+
+static func _half(event: InputEventJoypadMotion, side: float) -> InputEventJoypadMotion:
+	var half := event.duplicate() as InputEventJoypadMotion
+	half.axis_value = side
+	return half
+
+
+## Whether both are one axis, whichever way; for other inputs, whether they are the same.
+static func _same_axis(a: InputEvent, b: InputEvent) -> bool:
+	if a is InputEventJoypadMotion and b is InputEventJoypadMotion:
+		return a.axis == b.axis and same_input(_half(a, 1.0), _half(b, 1.0))
+	return same_input(a, b)
 
 
 ## Takes [param event] itself off [param action]: one entry of a list.

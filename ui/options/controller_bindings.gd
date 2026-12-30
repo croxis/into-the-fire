@@ -11,27 +11,6 @@ extends "res://ui/options/input_bindings.gd"
 ## Only the game's own actions are listed; Godot's built-in `ui_*` actions are left
 ## alone, as in the addon's other keybinding tables.
 
-## Where the pitch flip is kept (PlayerConfig, user://player_config.cfg).
-const INVERT_SECTION := "input"
-const INVERT_PITCH_KEY := "invert_pitch"
-
-
-## Whether the player flipped the stick's pitch: pushing down points the nose
-## up. Off by default. One setting for every pad, as the bindings are.
-static func invert_pitch() -> bool:
-	return PlayerConfig.get_config(INVERT_SECTION, INVERT_PITCH_KEY, false) == true
-
-
-static func set_invert_pitch(on: bool) -> void:
-	PlayerConfig.set_config(INVERT_SECTION, INVERT_PITCH_KEY, on)
-
-
-## The pitch input the ship gets from the stick's up/down axis (`up_rotation`,
-## `down_rotation`), flipped when the player asked for it. Called where the
-## pilot's input is gathered, so the server only ever sees the flipped value.
-static func pitch_from_axis(value: float) -> float:
-	return -value if invert_pitch() else value
-
 
 ## A readable name for an action, as the addon's tables show it.
 static func action_title(action: StringName) -> String:

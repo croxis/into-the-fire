@@ -97,5 +97,29 @@ wait for it, and no gamepad gets them.
   else they wait until one of those is so. A stick that has bindings already gets no other stick's.
 - A gamepad's page and the question above leave out an unplugged stick's bindings.
 
-Code: `ui/options/input_bindings.gd` (the rules and saving), `stick_numbers.gd`, `binding_conflict_prompt.gd` (the question), and our
+**A flight stick's axes** are bound whole: throttle, yaw, pitch and roll are one entry each, for both directions
+(`InputBindings.FLIGHT_AXES`), and only an axis can go there. Keys and gamepads keep an entry for each direction. The
+window takes the way an axis is moved, not where it is, so a lever can start anywhere. A new axis keeps the direction the
+old one had; Direction on the second tab turns it round. An entry that says "Axis 3 + only" has lost its other direction:
+choose the axis again.
+
+**How a controller's axes answer** is on the second tab of its page, one row an axis, with a bar showing where the axis is
+(line) and what it gives (blue). A flight stick's Direction and Deadzone are in its list too, beside the axis. Saved by
+the controller's name, in `axis_tuning` in section `input`.
+
+| Setting | Flight stick | Gamepad | What it does |
+|---|---|---|---|
+| Deadzone | 3% for axes 1 and 2, 5% for the others | Thumbsticks 15%, triggers 5% | Travel around zero that gives nothing |
+| Curve | 1.0 | Thumbsticks 1.5, triggers 1.0 | 1 is even all the way; higher is finer near zero |
+| Full at | 100% | 100% | How far to push for full |
+| Direction | Normal | Normal; not for triggers | Inverted swaps the axis's two directions |
+| Zero at | Middle | - | A lever with one direction has its zero at an end, and works the action on its other end |
+
+- Gamepads had one Invert pitch box before. If it was ticked, a gamepad's left stick up / down starts as Inverted.
+- A flight stick's inputs are numbered from 1 (Button 1, Axis 3 +). Godot sends a hat as buttons 12 to 15, so those
+  read "Hat up / Button 12": a stick that has both can't use them for different things.
+- Godot doesn't say where a lever is until it first moves, so until then it gives nothing.
+- Flight axes are read by `AxisTuning.axis`, never `Input.get_axis`, which has one deadzone for all devices (0.5 here).
+
+Code: `ui/options/axis_tuning.gd` and `axis_panel.gd` (how axes answer), `ui/options/input_bindings.gd` (the rules and saving), `stick_numbers.gd`, `binding_conflict_prompt.gd` (the question), and our
 scripts over the addon's list and window in `ui/options/scenes/menus/options_menu/input/`.

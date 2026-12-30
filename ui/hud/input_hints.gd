@@ -18,6 +18,11 @@ const _MOUSE_NAMES := {
 	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down",
 }
 
+const _HATS := {
+	JOY_BUTTON_DPAD_UP: "Hat up", JOY_BUTTON_DPAD_DOWN: "Hat down",
+	JOY_BUTTON_DPAD_LEFT: "Hat left", JOY_BUTTON_DPAD_RIGHT: "Hat right",
+}
+
 
 ## The device [param event] comes from: KEYBOARD, a pad's ID, or [param current] when it
 ## says nothing: the mouse moving, or a stick barely off its middle.
@@ -99,8 +104,19 @@ static func _pad_part(event: InputEvent, layout: StringName) -> Dictionary:
 					return {"text": control.name, "control": ""}
 				return {"text": "%s %s" % [control.name, String(slot.label).to_lower()],
 						"control": "" if slot.label == "Click" else control.name}
-	# A flight stick: worded as on its page of the key bindings screen, and its two main axes
+	# A gamepad's input that its layout leaves out, or a flight stick's: worded as on its page of the key bindings screen, and its two main axes
 	# together just "Stick".
 	var motion := event as InputEventJoypadMotion
-	return {"text": InputEventHelper.get_text(event),
+	return {"text": numbered_text(event) if layout == ControllerLayouts.STICK else InputEventHelper.get_text(event),
 			"control": "Stick" if motion and motion.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] else ""}
+
+
+## A flight stick's input by number, from 1 as on the stick and in other games. Godot sends a
+## hat as buttons 11 to 14, which a stick with that many buttons has too.
+static func numbered_text(event: InputEvent) -> String:
+	var motion := event as InputEventJoypadMotion
+	if motion:
+		return "Axis %d %s" % [motion.axis + 1, "+" if motion.axis_value > 0.0 else "-"]
+	var index := (event as InputEventJoypadButton).button_index
+	var text := "Button %d" % (index + 1)
+	return "%s / %s" % [_HATS[index], text] if index in _HATS else text

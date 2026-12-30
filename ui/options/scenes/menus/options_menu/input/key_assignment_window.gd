@@ -7,6 +7,8 @@ extends "res://addons/maaacks_options_menus/base/nodes/menus/options_menu/input/
 signal clear_pressed
 
 const LISTEN_TIME := 5.0
+## How far a flight stick's axis has to move to be chosen, of 2 from end to end.
+const TRAVEL := 0.4
 
 var clear_button := Button.new()
 var listen_button := Button.new()
@@ -15,8 +17,14 @@ var can_clear := false:
 	set(value):
 		can_clear = value
 		clear_button.disabled = not value
+## Whether a flight stick's inputs are being bound (InputHints.numbered_text).
+var numbered := false
+## Whether only an axis will do: for both directions of a flight action at once.
+var axes_only := false
 
 var _left := 0.0
+## Where each axis of a flight stick was when first heard: {Vector2i(device, axis): value}.
+var _from: Dictionary[Vector2i, float] = {}
 
 
 func _ready() -> void:
@@ -47,8 +55,32 @@ func _process(delta: float) -> void:
 		input_text_edit.placeholder_text = "%s\n%d" % [_waiting_for(), ceili(_left)]
 
 
+func _record_input_event(event: InputEvent) -> void:
+	super(event)
+	if numbered and last_input_event == event:
+		input_label.text = InputHints.numbered_text(event)
+
+
+## A flight stick's axis is chosen by the way it is moved, not by where it is: a lever has no
+## middle to come back to, and pulled down from its top it is still on its + side.
+func _process_input_event(event: InputEvent) -> void:
+	var motion := event as InputEventJoypadMotion
+	if not numbered or not listening:
+		super(event)
+	elif motion:
+		get_viewport().set_input_as_handled()  # Else it moves the focus.
+		var travel: float = motion.axis_value - _from.get_or_add(Vector2i(motion.device, motion.axis), motion.axis_value)
+		if absf(travel) >= TRAVEL:
+			var moved := motion.duplicate() as InputEventJoypadMotion
+			moved.axis_value = signf(travel)
+			super(moved)
+	elif not axes_only:
+		super(event)
+
+
 func _start_listening() -> void:
 	super()
+	_from.clear()
 	_left = LISTEN_TIME
 
 
@@ -58,6 +90,8 @@ func _stop_listening() -> void:
 
 
 func _waiting_for() -> String:
+	if axes_only:
+		return "Move an axis, either way..."
 	if InputEventHelper.DEVICE_JOYPAD in accept_input_devices:
 		return "Press a button or move an axis..."
 	return "Press a key or mouse button..."

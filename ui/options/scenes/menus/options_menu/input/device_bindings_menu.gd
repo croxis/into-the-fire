@@ -9,6 +9,7 @@ extends VBoxContainer
 
 const KEYBOARD_SCENE := "res://ui/options/scenes/menus/options_menu/input/input_options_menu.tscn"
 const Prompt := preload("res://ui/options/binding_conflict_prompt.gd")
+const AxisPanel := preload("res://ui/options/axis_panel.gd")
 const CLEAR_ACTION := &"clear"
 const NO_ACTION_TEXT := "(nothing)"
 
@@ -32,9 +33,11 @@ var _next := Button.new()
 var _title := Label.new()
 var _layout_picker := OptionButton.new()
 var _hint := Label.new()
-var _invert_pitch := CheckBox.new()
 var _keyboard_page: Control
 var _stick_page: Control
+var _axis_panel := AxisPanel.new()
+## What a controller's page shows: what its inputs do, or how its axes answer.
+var _tabs := TabBar.new()
 var _diagram := ControllerDiagram.new()
 
 var _edit_dialog := ConfirmationDialog.new()
@@ -56,11 +59,11 @@ var _lists: Array[Control] = []
 static func pages_for(pads: Dictionary) -> Array[Dictionary]:
 	var pages: Array[Dictionary] = [{kind = &"keyboard", title = "Keyboard & Mouse", key = "keyboard"}]
 	if pads.is_empty():
-		pages.append({kind = &"gamepad", title = "Gamepad (none connected)", key = "none",
+		pages.append({kind = &"gamepad", title = "Gamepad (none connected)", key = "none", device = -1,
 				layout = ControllerLayouts.XBOX})
 	for device: int in pads:
 		var pad_name: String = pads[device]
-		pages.append({kind = &"gamepad", title = pad_name, key = "%d:%s" % [device, pad_name],
+		pages.append({kind = &"gamepad", title = pad_name, key = "%d:%s" % [device, pad_name], device = device,
 				layout = ControllerLayouts.layout_for_joy_name(pad_name)})
 	return pages
 
@@ -93,10 +96,10 @@ func _build() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.modulate = Color(1, 1, 1, 0.6)
 	add_child(_hint)
-	_invert_pitch.text = "Invert pitch: push down to point the nose up"
-	_invert_pitch.tooltip_text = "Flips the stick's up and down. Applies to every gamepad."
-	_invert_pitch.toggled.connect(ControllerBindings.set_invert_pitch)
-	add_child(_invert_pitch)
+	_tabs.add_tab("Buttons and axes")
+	_tabs.add_tab("Axis settings: deadzone, curve, invert")
+	_tabs.tab_changed.connect(func(_tab: int) -> void: _show_page())
+	add_child(_tabs)
 
 	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -104,6 +107,8 @@ func _build() -> void:
 	_diagram.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_diagram.control_pressed.connect(_open_editor)
 	body.add_child(_diagram)
+	_axis_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	body.add_child(_axis_panel)
 	if not keyboard_scene_path.is_empty():
 		_keyboard_page = _table_menu(KEYBOARD_COLUMNS)
 		_keyboard_page.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -130,6 +135,7 @@ func _build() -> void:
 func _table_menu(columns: Array[int]) -> Control:
 	var menu: Control = (load(keyboard_scene_path) as PackedScene).instantiate()
 	var table: InputActionsDeviceTable = menu.get_node("%InputActionsDeviceTable")
+	table.set(&"numbered", columns == STICK_COLUMNS)
 	table.action_group_input_devices = columns.duplicate()
 	menu.connect(&"changed", _show_changes)
 	_lists.append(menu)
@@ -180,6 +186,10 @@ func _refresh_pages() -> void:
 	_pages = pages_for(_connected_pads())
 	bindings.sticks.assign(Input.get_connected_joypads().filter(func(device: int) -> bool:
 			return ControllerLayouts.layout_for_joy_name(Input.get_joy_name(device)) == ControllerLayouts.STICK))
+	for list in _lists:
+		list.bindings.sticks = bindings.sticks
+		list.get_node("%InputActionsDeviceTable").gamepads.assign(Input.get_connected_joypads().filter(
+				func(device: int) -> bool: return not device in bindings.sticks))
 	_page = 0
 	for i in _pages.size():
 		if _pages[i].key == old_key:
@@ -193,35 +203,40 @@ func _step(direction: int) -> void:
 
 
 func _show_page() -> void:
-	_show_changes()
 	var page := _pages[_page]
+	var is_pad: bool = page.kind == &"gamepad"
+	var layout_id: StringName = _layout_choice.get(page.key, page.layout) if is_pad else &""
+	var layout := ControllerLayouts.get_layout(layout_id) if is_pad else {}
+	var as_list: bool = layout.get("list", false) and _stick_page != null
+	var is_plugged_in: bool = is_pad and page.device >= 0
+	var shows_axes := is_plugged_in and _tabs.current_tab == 1
+	if as_list:
+		var table := _stick_page.find_children("*", "InputActionsDeviceTable", true, false)[0]
+		table.set(&"device", page.device)
+		table.set(&"joy_name", page.title if is_plugged_in else "")
+	_show_changes()
 	_title.text = "%s    (%d of %d)" % [page.title, _page + 1, _pages.size()]
 	_previous.disabled = _pages.size() < 2
 	_next.disabled = _pages.size() < 2
-	var is_pad: bool = page.kind == &"gamepad"
-	if _keyboard_page:
-		_keyboard_page.visible = not is_pad
 	_layout_picker.visible = is_pad
 	_hint.visible = is_pad
-	_invert_pitch.visible = is_pad
-	if is_pad:
-		_invert_pitch.set_pressed_no_signal(ControllerBindings.invert_pitch())
-	if not is_pad:
-		_diagram.visible = false
-		if _stick_page:
-			_stick_page.visible = false
-		return
-	var layout_id: StringName = _layout_choice.get(page.key, page.layout)
-	var layout := ControllerLayouts.get_layout(layout_id)
-	var as_list: bool = layout.get("list", false) and _stick_page != null
-	_diagram.visible = not as_list
+	_tabs.visible = is_plugged_in
+	_axis_panel.visible = shows_axes
+	_diagram.visible = is_pad and not as_list and not shows_axes
+	if _keyboard_page:
+		_keyboard_page.visible = not is_pad
 	if _stick_page:
-		_stick_page.visible = as_list
+		_stick_page.visible = as_list and not shows_axes
+	if not is_pad:
+		return
 	for i in _layout_picker.item_count:
 		if _layout_picker.get_item_metadata(i) == layout_id:
 			_layout_picker.select(i)
-	if as_list:
-		_hint.text = "Press an entry, then press a button or move an axis on your device."
+	if shows_axes:
+		_axis_panel.show_device(page.device, page.title)
+		_hint.text = "The white line is where an axis is, blue is what the ship gets."
+	elif as_list:
+		_hint.text = "To bind an input, press an entry, then press a button or move an axis on your device."
 	elif page.key == "none":
 		_hint.text = "Connect a gamepad to see its own layout."
 	else:

@@ -35,6 +35,8 @@ func _ready() -> void:
 func _open_key_assignment_window(action_name: String, readable_input_name := "", accepted_input_devices: Array = []) -> void:
 	key_assignment_window.can_clear = active_menu.editing_event() != null
 	key_assignment_window.last_input_event = null
+	key_assignment_window.numbered = active_menu.numbered
+	key_assignment_window.axes_only = active_menu.edits_axis()
 	super(action_name, readable_input_name, accepted_input_devices)
 
 
@@ -42,15 +44,38 @@ func _add_action_event() -> void:
 	_action = active_menu.editing_action_name
 	_event = key_assignment_window.last_input_event
 	_old = active_menu.editing_event()
-	if _event == null or bindings.already_does(_event, _action):
+	if _event == null:
+		return
+	if active_menu.edits_axis():
+		_add_axis()
+		return
+	if bindings.already_does(_event, _action):
 		return
 	var others := bindings.clashes(_event, _action)
 	if others.is_empty():
 		_assign(false)
 		return
 	# Once the window that asked for the input has closed.
-	prompt.ask.call_deferred(active_menu.input_text(_event), others.map(ControllerBindings.action_title),
-			ControllerBindings.action_title(_action), _event)
+	prompt.ask.call_deferred(active_menu.input_text(_event), _titles(others), _titles([_action])[0], _event)
+
+
+## A whole axis for both directions of a flight action.
+func _add_axis() -> void:
+	var others := bindings.axis_clashes(_event, _action)
+	if others.is_empty():
+		_assign(false)
+		return
+	prompt.ask.call_deferred("Axis %d" % (_event.axis + 1), _titles(others), _titles([_action])[0], _event)
+
+
+## As the list calls them, each once.
+func _titles(actions: Array) -> Array:
+	var titles := []
+	for action: StringName in actions:
+		var title := InputBindings.stick_title(action) if active_menu.numbered else ControllerBindings.action_title(action)
+		if not title in titles:
+			titles.append(title)
+	return titles
 
 
 func _on_answered(choice: Prompt.Choice) -> void:
@@ -59,13 +84,19 @@ func _on_answered(choice: Prompt.Choice) -> void:
 
 
 func _assign(replace: bool) -> void:
-	bindings.assign(_event, _action, _old, replace)
+	if active_menu.numbered and _action in InputBindings.FLIGHT_AXES:
+		bindings.assign_axis(_event, _action, _old, replace)
+	else:
+		bindings.assign(_event, _action, _old, replace)
 	refresh()
 	changed.emit()
 
 
 func _on_clear_pressed() -> void:
-	bindings.clear(active_menu.editing_event(), active_menu.editing_action_name)
+	if active_menu.edits_axis():
+		bindings.clear_axis(active_menu.editing_event(), active_menu.editing_action_name)
+	else:
+		bindings.clear(active_menu.editing_event(), active_menu.editing_action_name)
 	refresh()
 	changed.emit()
 
