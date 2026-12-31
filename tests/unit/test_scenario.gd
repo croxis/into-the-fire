@@ -442,7 +442,9 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		"Interplanetary Expeditions": "Earth Alliance",  # Owner, 2026-12-25.
 		"Jovian Colonies": "Earth Alliance",  # Io, Europa, Ganymede and Callisto stations (#33).
 		"Centauri": "",  # No player may join it yet (owner, 2026-12-31).
-		"Centauri Royal Navy": "Centauri"})  # Its military, closed too.
+		"Centauri Royal Navy": "Centauri",  # Its military, closed too.
+		"Narn": "",  # Not joinable yet (owner, 2026-12-31).
+		"Narn Military": "Narn"})
 	var factions := ScenarioLoader.build_factions(sandbox)
 	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders", "Jovian Colonies", "Proxima Colony",
 			"Interplanetary Expeditions"]:

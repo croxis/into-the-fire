@@ -980,11 +980,23 @@ parent = "Centauri"
 accept_players = false
 military = true
 
+[sub_resource type="Resource" id="Resource_narn"]
+script = ExtResource("1_aa56t")
+name = "Narn"
+accept_players = false
+
+[sub_resource type="Resource" id="Resource_narnmil"]
+script = ExtResource("1_aa56t")
+name = "Narn Military"
+parent = "Narn"
+accept_players = false
+military = true
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
 starting_money = 1000
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction"), SubResource("Resource_centauri"), SubResource("Resource_crn")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction"), SubResource("Resource_centauri"), SubResource("Resource_crn"), SubResource("Resource_narn"), SubResource("Resource_narnmil")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5:proxima"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier"), SubResource("Resource_gate_proxima"), SubResource("Resource_proximastation")])
 arrivals = Array[ExtResource("7_arrival")]([SubResource("Resource_raiderarrival")])
