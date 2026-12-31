@@ -43,14 +43,16 @@ static func pick_target(character: Character, current: Ship = null) -> Ship:
 ## The nearest hostile in the pilot's side's picture within doctrine
 ## intercept_range of its ship, in its system; [param current] while it still
 ## qualifies. For an escort, only near its charge (EscortDuty.LEASH); on a raid, what
-## the raid is after (RaidDuty.target_for). Null with
-## none, or without a doctrine, system or galaxy.
+## the raid is after (RaidDuty.target_for); in a wing somebody leads, nothing
+## (LedWings.holds_fire). Null with none, or without a doctrine, system or galaxy.
 static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var ship := character.current_ship
 	var doctrine := character.faction.get_doctrine() if character.faction else null
 	var system := System.find_for(ship) if ship else null
 	var galaxy := Galaxy.find_for(ship) if ship else null
 	if doctrine == null or system == null or galaxy == null:
+		return null
+	if LedWings.holds_fire(character, galaxy):
 		return null
 	var raid := RaidDuty.held_by(character, galaxy)
 	if raid:

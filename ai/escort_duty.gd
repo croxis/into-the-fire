@@ -17,6 +17,9 @@ extends RefCounted
 ## Its pilots are picked as it is posted and claim it at once. One that drops out
 ## (shot down, or too damaged) is not replaced (owner): the slot goes with it.
 ##
+## A wing somebody leads (LED_WING, LedWings) flies by the same rules and tree, its leader's
+## ship the charge. It has no end of its own here: LedWings ends it.
+##
 ## They fight only hostiles within LEASH of the charge (guards, asked by
 ## Engagement.nearest_hostile), so a fight can't draw them away from it. Once the
 ## order is over, one with a hostile to fight finishes that first, then goes home.
@@ -52,12 +55,7 @@ static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilot
 		"system": String(system.name),
 		"places": pilots.map(func(c: Character) -> int: return c.pilot_id),  # Whose is which (place_of).
 	}, "Escort %s until it is back at %s" % [charge.name, home.name])
-	for pilot in pilots:
-		board.release_all(pilot.pilot_id)
-		var why := board.claim(order.id, pilot.pilot_id, pilot.faction, galaxy.factions, pilot.wing_carrier_id)
-		if why:
-			Log.log([pilot.name, " could not claim ", order, ": ", why], Log.MessageType.WARNING)
-	_close_open_slots(galaxy, order)
+	give_to(galaxy, order, pilots)
 	if order.is_closed():
 		return null
 	charge.remove_meta(&"formation_swapped")  # An earlier escort's sides (Formation).
@@ -65,16 +63,28 @@ static func post(galaxy: Galaxy, issuer_id: int, home: Ship, charge: Ship, pilot
 	return order
 
 
+## [param pilots] claim [param order], just posted for them, and let go of any other. With none
+## who could, it is closed.
+static func give_to(galaxy: Galaxy, order: Objective, pilots: Array[Character]) -> void:
+	var board := galaxy.state.objectives
+	for pilot in pilots:
+		board.release_all(pilot.pilot_id)
+		var why := board.claim(order.id, pilot.pilot_id, pilot.faction, galaxy.factions, pilot.wing_carrier_id)
+		if why:
+			Log.log([pilot.name, " could not claim ", order, ": ", why], Log.MessageType.WARNING)
+	_close_open_slots(galaxy, order)
+
+
 ## Up to [param most] NPC pilots [param home] can send: those its patrols and
 ## reinforcements don't need (they come first), then, only with [param off_patrol],
-## those flying its patrol.
-static func pilots_for(galaxy: Galaxy, home: Ship, most: int, off_patrol: bool) -> Array[Character]:
+## those flying its patrol. [param may_go]: only those it says yes to (CommanderReinforce.spare_pilots).
+static func pilots_for(galaxy: Galaxy, home: Ship, most: int, off_patrol: bool, may_go := Callable()) -> Array[Character]:
 	var board := galaxy.state.objectives
 	var promised := 0  # To reinforcements nobody has taken yet; spare_pilots leaves those to its caller.
 	for o in board.all():
 		if o.type == Objective.Type.REINFORCE and o.params.get("anchor_ship_id") == home.ship_id:
 			promised += o.open_slots()
-	var out := CommanderReinforce.spare_pilots(board, home).slice(promised)
+	var out := CommanderReinforce.spare_pilots(board, home, may_go).slice(promised)
 	if off_patrol:
 		for o in board.all():
 			if o.type != Objective.Type.PATROL or o.params.get("anchor_ship_id") != home.ship_id:
@@ -87,10 +97,14 @@ static func pilots_for(galaxy: Galaxy, home: Ship, most: int, off_patrol: bool) 
 	return out.slice(0, most)
 
 
-## The ESCORT order [param character] holds, or null.
+## The order [param character] holds to fly beside a ship (ESCORT or LED_WING), or null.
 static func held_by(character: Character, galaxy: Galaxy) -> Objective:
 	var held := CrewOrders.held_claim(character, galaxy) if character and galaxy else null
-	return held if held and held.type == Objective.Type.ESCORT else null
+	return held if held and _is_beside(held) else null
+
+
+static func _is_beside(order: Objective) -> bool:
+	return order.type == Objective.Type.ESCORT or order.type == Objective.Type.LED_WING
 
 
 ## The escort order for the ship with [param ship_id], or null. Not one that is over,
@@ -105,10 +119,15 @@ static func order_for(galaxy: Galaxy, ship_id: int) -> Objective:
 # The charge --------------------------------------------------------------------
 
 ## [param order]'s charge, out in any system, hyperspace too; null when it is in a
-## hangar, or gone.
+## hangar, or gone, or a wing's leader is aboard a station or carrier ("aboard").
 static func charge_of(galaxy: Galaxy, order: Objective) -> Ship:
+	return null if order.params.get("aboard", false) else ship_anywhere(galaxy, order.params.get("charge_id", 0))
+
+
+## The ship with [param ship_id], in whatever system, or null.
+static func ship_anywhere(galaxy: Galaxy, ship_id: int) -> Ship:
 	for system in galaxy.zones.systems():
-		var ship := CrewOrders.ship_by_id(galaxy, system.name, order.params.get("charge_id", 0))
+		var ship := CrewOrders.ship_by_id(galaxy, system.name, ship_id)
 		if ship:
 			return ship
 	return null
@@ -116,6 +135,8 @@ static func charge_of(galaxy: Galaxy, order: Objective) -> Ship:
 
 ## The station (or carrier) [param order]'s charge is docked at, or null.
 static func docked_at(galaxy: Galaxy, order: Objective) -> Ship:
+	if order.params.get("aboard", false):
+		return ship_anywhere(galaxy, order.params.get("charge_id", 0))
 	var charge := charge_of(galaxy, order)
 	if charge:
 		return charge.docking.station() if charge.is_docked() else null
@@ -224,7 +245,7 @@ static func is_missing_escorts(galaxy: Galaxy, charge: Ship) -> bool:
 ## Whether [param order] is over (_why_over).
 ## Once found so (finish), it stays so, even if the charge sets out again.
 static func is_over(galaxy: Galaxy, order: Objective) -> bool:
-	return order.params.has("ended") or _why_over(galaxy, order) != ""
+	return order.params.has("ended") or (order.type == Objective.Type.ESCORT and _why_over(galaxy, order) != "")
 
 
 ## Why [param order] ends now, or "": its charge is home, gone, found to be hostile
@@ -338,11 +359,11 @@ static func drop(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 	_close_open_slots(galaxy, order)
 
 
-## Pilot [param pilot_id]'s ship was destroyed (SpawnService): off any escort. Kept,
+## Pilot [param pilot_id]'s ship was destroyed (SpawnService): off any escort or wing. Kept,
 ## the pilot would launch for it again from wherever they respawn.
 static func lost(galaxy: Galaxy, pilot_id: int) -> void:
 	for order in galaxy.state.objectives.claimed_by(pilot_id):
-		if order.type == Objective.Type.ESCORT:
+		if _is_beside(order):
 			galaxy.state.objectives.release(order.id, pilot_id)
 			_close_open_slots(galaxy, order)
 

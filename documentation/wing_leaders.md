@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slices 1 (names, ranks, crews, saves), 2 (merit) and 3 (ship access, allowances) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances) and 4 (summoned wings) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -135,6 +135,64 @@ of the base. The base's own patrol keeps its pilots. A Raider carrier gets 4 mor
 - The leader's 10 merit is split by how long each led.
 - A summoned wing goes home.
 
+### As built (slice 4)
+
+Points marked *(chosen)* were settled while building it. The owner settled those marked (owner) on 2026-12-31.
+
+**Who**: the Sandbox's Earthforce, Babylon 5 and Raiders, and the Testbox's Babylon 5, by `ScenarioFaction.wing_rules`
+(`WingRules`). It isn't passed on to child factions. A rank that isn't listed gets as many as the one below it: a Captain gets 9.
+
+**Summoning**
+
+- The home base is the station or carrier whose air group the player is in *(chosen)*.
+- **Free pilots** (owner) are fighter pilots aboard with nothing to do. Patrols and promised reinforcements keep theirs, and so
+  do the cargo shuttles (`WingRules.kept_wings`). They can be of another faction on the same side, as Earthforce's are at the
+  Jovian stations. Fewer than the rank's number is fine. Each needs a fighter, which `LaunchReserve` then keeps for them.
+- A player leads one wing at a time, and has a wing or an escort but not both *(chosen)*: they would fly in the same places.
+- Rank counts only at the summons: a demoted leader keeps the wing until it ends.
+
+**Flying**
+
+- NPC pilots hold one `LED_WING` order and fly the escort tree with the leader's ship as the charge: beside it, through gates,
+  and after it on their own if left behind. Near a friendly station (about 3 km from its bay's way in), or with the leader aboard
+  any station or carrier, they wait outside it.
+- **Form up means hold formation, don't fight** (owner), whatever happens, until the combat orders of slice 6. A pilot whose
+  hull is below the doctrine's retreat line goes home and isn't replaced.
+- **Return to base** ends the wing when given to all of it. Given to one wingman, only they go. They dock, their fighter
+  is back in the hangar, and they are free again.
+- Nine have been flown through a gate together once, in a test: all came through, the nearest two 44 m apart.
+
+**Players in a wing** join by the leader's name and leave when they like. They hold no order, cost nothing, and read the
+leader's orders as a line on their HUD.
+
+**Money**: paid ahead, the first 5 minutes at the summons, then every 5 minutes for the NPC pilots still in it, all or
+nothing *(chosen)*. Nothing is given back when it ends early. Wages leave the world (`Ledger.sink`).
+
+**It goes home** when the leader orders it, is shot down, changes sides, or is away for 2 minutes; when nobody can pay; when no
+NPC pilot is left; when its base is gone (its pilots then dock at another). **Away** (owner) is disconnected or docked, or aboard
+a capital ship without flying it. So a leader who summons from the ready room has 2 minutes to launch.
+
+**A restart** (owner): the wing goes on with the same pilots and the same time to the next wages. Its leader is away until
+their player logs in.
+
+**Secrecy**: every answer goes to the one who asked, and nobody outside a wing is told of it. Whoever asks to join a wing of
+another side, by true factions, reads the same as for a wing that doesn't exist, or it would give away a Raider under cover.
+
+**Until the menu of slice 5**, the console (the ` key) has `wing summon`, `wing form [pilot]`, `wing home [pilot]`,
+`wing join <leader>` and `wing leave`. They send the requests the menu will send (`LedWings.request_*`), so they work for
+joined players too. The host's `player_rank <player> <rank>` gives a rank, with its merit, for playtests.
+
+**Worlds saved before this** keep the crews they have: no reserve pilots at the Testbox's Babylon 5, and four pilots on a Raider
+carrier that is there already. Carriers that arrive later have eight.
+
+**Known gaps**
+
+- The wing of a Raider under cover who docks at a hostile station waits outside it for up to 2 minutes. It is shot at, and
+  anyone watching can guess whose it is.
+- Joining and leaving over and over fills the leader's HUD with messages: there is no rate limit.
+
+Code: `led_wings/`. Tests: `test_led_wings.gd`, `test_led_wings_flight.gd`, `test_led_wings_save.gd`.
+
 ## Wing missions
 
 | Mission | Offered | Ends |
@@ -209,12 +267,12 @@ whole feature: format 23.
 | Merit, and what of it is since the last docking | `player_merit`, by player and faction name | Slice 2 |
 | Who gives a stipend | `faction_payments.stipend_from_id` (0: the parent) | Slice 3 |
 | Wings, their members, how long each led | `led_wings`, `led_wing_members` | Slice 4 |
-| Orders, to the wing or to one pilot | `led_wing_orders` | Slice 4 |
+| Orders, to the wing or to one pilot | `led_wing_orders` | Slice 6 |
 | Missions offered, and their goals | `objectives`, as they are | Slice 7 |
 
-What slice 4 uses is empty until then. Not settled:
+`led_wing_orders` is empty until slice 6: form up is what a wing does without any. `led_wing_members.led_seconds` is 0 until
+slice 7, which splits the leader's merit by it. A wing out flying goes on after a restart. Not settled:
 
-- Whether a wing out flying goes on after a restart. The tables allow it.
 - What a Hunt looks for: the memory of hostiles seen earlier isn't saved, so an offered Hunt ends with a restart unless its
   objective holds enough by itself.
 

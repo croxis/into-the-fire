@@ -102,9 +102,23 @@ subtree = ExtResource("12_scout_tree")
 custom_name = "Scout: watch the beam"
 children = [SubResource("BTCondition_scout"), SubResource("BTSubtree_scout")]
 
+[sub_resource type="BTCondition" id="BTCondition_ledwing"]
+script = ExtResource("1_held")
+type = 26
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_ledwing"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_ledwing"]
+blackboard_plan = SubResource("BlackboardPlan_ledwing")
+subtree = ExtResource("10_escort_tree")
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_ledwing"]
+custom_name = "In a wing somebody leads: beside its leader, as an escort"
+children = [SubResource("BTCondition_ledwing"), SubResource("BTSubtree_ledwing")]
+
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_fly"]
 custom_name = "Fly the order it holds"
-children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol"), SubResource("BTDynamicSequence_cargo"), SubResource("BTDynamicSequence_escort"), SubResource("BTDynamicSequence_raid"), SubResource("BTDynamicSequence_scout")]
+children = [SubResource("BTDynamicSequence_intercept"), SubResource("BTDynamicSequence_dock"), SubResource("BTDynamicSequence_patrol"), SubResource("BTDynamicSequence_cargo"), SubResource("BTDynamicSequence_escort"), SubResource("BTDynamicSequence_raid"), SubResource("BTDynamicSequence_scout"), SubResource("BTDynamicSequence_ledwing")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_fly")

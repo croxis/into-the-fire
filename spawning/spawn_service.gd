@@ -484,6 +484,7 @@ func on_ship_destroyed(ship: Ship) -> void:
 		CargoRun.lost(_galaxy, old_pilot.pilot_id)  # Its shuttle went too, flying or in a hangar here.
 		EscortDuty.lost(_galaxy, old_pilot.pilot_id)
 		RaidDuty.lost(_galaxy, old_pilot.pilot_id)
+		_galaxy.led_wings.lost(old_pilot)
 		_galaxy.escort_pay.guard_lost(old_pilot.get_player_id())
 		_galaxy.merit.lost(old_pilot)  # Before they come back: it may cost their rank.
 		var respawned: Character = null

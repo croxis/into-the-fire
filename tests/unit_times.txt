@@ -18,6 +18,9 @@
 4 test_hangar_save.gd
 13 test_hull_avoidance.gd
 2 test_hyperspace_patrol.gd
+2 test_led_wings.gd
+24 test_led_wings_flight.gd
+6 test_led_wings_save.gd
 4 test_io_hub.gd
 3 test_journal_recovery.gd
 121 test_keep_station.gd

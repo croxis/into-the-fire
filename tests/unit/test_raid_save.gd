@@ -67,7 +67,7 @@ func test_a_raid_under_way_goes_on_after_a_restart() -> void:
 	var side := carrier.faction
 	assert_eq(side.get_doctrine().raid_fighters, 3)
 	var free := CommanderRaid.free_pilots(galaxy, carrier)
-	assert_eq(free.size(), 4, "the Sandbox's Raider pilots")
+	assert_eq(free.size(), 8, "the Sandbox's Raider pilots, four of them for wings (#113)")
 	var route := CommanderRaid.route_for(galaxy, carrier)
 	assert_false(route.is_empty(), "its carrier is near enough to the beam's end")
 

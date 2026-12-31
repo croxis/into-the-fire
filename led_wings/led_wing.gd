@@ -1,0 +1,23 @@
+class_name LedWing
+extends RefCounted
+## A wing somebody leads for one flight: plain data, by ID (WorldState.led_wings), as saves
+## keep it. LedWings holds its rules and alone changes it. Not one of a carrier's air group
+## (AirGroups): those are where pilots belong.
+
+var id := 0
+## The leader's faction as they summoned it.
+var faction_id := FactionRegistry.NO_FACTION
+## The ship ID of the station or carrier its NPC pilots come from and go home to.
+var base_id := 0
+## The mission it flies (slice 7); 0: summoned.
+var objective_id := 0
+var leader_pilot_id := 0
+## The account its NPC pilots' wages come from.
+var payer_account_id := 0
+## Game time until the next wages are due.
+var seconds_to_pay := 0.0
+## How long its leader has been away.
+var leader_away_seconds := 0.0
+## The pilot IDs of everyone else in it: first the NPCs, who hold its LED_WING order, then
+## the players who joined.
+var members: Array[int] = []

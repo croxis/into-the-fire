@@ -21,6 +21,9 @@ extends Resource
 ## hyperspace (Merit); empty: no merit, no promotions, no such patrol. Not passed on to its
 ## child factions.
 @export var merit: MeritRules
+## Who may summon a wing of its bases' pilots, how many, and who pays them (LedWings); empty:
+## nobody. Not passed on to its child factions.
+@export var wing_rules: WingRules
 ## Its place among the starts a new player is shown first on the join screen, from 1 (Faction.track);
 ## 0: with the other factions. A scenario where none has one shows them all alike.
 @export var track := 0

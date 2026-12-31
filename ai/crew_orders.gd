@@ -11,7 +11,8 @@ extends RefCounted
 ## TRAVEL (assigned) for pilots, flown by the travel tree (NpcTravel);
 ## HYPERSPACE_PATROL and REINFORCE as PATROL, each flown by its own tree
 ## (HyperspacePatrol, CommanderReinforce); CARGO_RUN (assigned) for a station's
-## NPC pilots (CargoRun); ESCORT for the air group's pilots picked for it (EscortDuty); RAID and SCOUT the same (RaidDuty, CommanderRaid). HOLD_STATION (assigned) for a carrier's helm is flown by
+## NPC pilots (CargoRun); ESCORT for the air group's pilots picked for it (EscortDuty); RAID and SCOUT the same (RaidDuty, CommanderRaid),
+## LED_WING too (LedWings: nobody else may take one, so can_do doesn't know it). HOLD_STATION (assigned) for a carrier's helm is flown by
 ## KeepOffBeacons (CommanderProwl), not taken here. A character holds at most one
 ## claim; the ObjectiveBoard is where it is kept (by pilot ID), so it carries
 ## over when the pilot moves from carrier to fighter.
@@ -24,7 +25,7 @@ const PLAYERS_FIRST_SECONDS := 30.0
 ## The orders a pilot aboard a carrier launches for.
 const LAUNCH_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.INTERCEPT,
 		Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.CARGO_RUN,
-		Objective.Type.ESCORT, Objective.Type.RAID, Objective.Type.SCOUT]
+		Objective.Type.ESCORT, Objective.Type.RAID, Objective.Type.SCOUT, Objective.Type.LED_WING]
 ## The missions that wait: routine ones. Intercepts, escorts, reinforcements,
 ## raids and their scouts are urgent and are taken at once.
 const PLAYERS_FIRST_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL]

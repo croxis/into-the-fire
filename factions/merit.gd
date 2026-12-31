@@ -80,6 +80,24 @@ func check() -> void:
 			_news.erase(id)
 
 
+## Gives [param c], a player, the rank called [param title] in their faction's ladder, and the
+## merit it takes where any is earned: the host's console, for playtests. False: no such rank.
+func set_rank(c: Character, title: String) -> bool:
+	var ladder := c.faction.get_ranks() if c.faction else PackedStringArray()
+	if title not in ladder:
+		return false
+	c.rank = ladder.find(title)
+	_galaxy.state.promote(c.get_player_id(), c.faction.resource_name, title)
+	if c.faction.merit_rules:
+		var r := _record(c.get_player_id(), c.faction)
+		r.total = 0
+		for i in c.rank + 1:
+			r.total = maxi(r.total, c.faction.merit_rules.ranks.get(ladder[i], 0))
+		r.since_docking = 0
+		_galaxy.saver.note_merit(c)
+	return true
+
+
 ## [param c]'s ship is being destroyed. Call before they respawn: they come back at the rank
 ## they have left.
 func lost(c: Character) -> void:

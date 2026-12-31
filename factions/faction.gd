@@ -28,6 +28,9 @@ var any_craft_rank := ""
 ## What its players earn merit for and the ranks it brings (Merit); null: none. Server only,
 ## from the scenario, not saved, not inherited.
 var merit_rules: MeritRules
+## Who may summon a wing and what it costs (LedWings); null: nobody. Server only, not saved, not
+## passed on to child factions.
+var wing_rules: WingRules
 @export var accept_children := false
 @export var faction_id: int
 @export var member_ids: Array[int] = []

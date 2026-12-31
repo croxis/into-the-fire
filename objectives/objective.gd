@@ -9,7 +9,8 @@ extends RefCounted
 ## 50 food here, fly this route) are the same record; what differs is the type
 ## and whether any NPC has behaviour for it. NPCs carry out PATROL, INTERCEPT,
 ## DOCK (CrewOrders), TRAVEL (NpcTravel), HYPERSPACE_PATROL (HyperspacePatrol) and
-## REINFORCE (CommanderReinforce), CARGO_RUN (CargoRun), ESCORT (EscortDuty), RAID (RaidDuty) and SCOUT (CommanderRaid) so far.
+## REINFORCE (CommanderReinforce), CARGO_RUN (CargoRun), ESCORT (EscortDuty), RAID (RaidDuty), SCOUT (CommanderRaid)
+## and LED_WING (LedWings) so far.
 
 enum Type {
 	CAPTURE,
@@ -38,6 +39,7 @@ enum Type {
 	SCOUT,
 	HOLD_STATION,
 	RETURN_TO_POST,
+	LED_WING,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -100,6 +102,9 @@ var claims: Array[int] = []
 ## "position" (where to watch the beam from); CommanderRaid.
 ## RETURN_TO_POST (assigned to a ship's helm): "anchor_ship_id", the ship to take back to
 ## its post (ShipPost); completed once there. Nothing gives it yet.
+## LED_WING (claimed the same way) has "wing_id" (LedWing), "anchor_ship_id" (its pilots' home),
+## "system" and "places" as ESCORT, and "charge_id" (the leader's ship, or with "aboard" the
+## station or carrier they are aboard); LedWings.
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

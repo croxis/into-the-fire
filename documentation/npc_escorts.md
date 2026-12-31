@@ -4,7 +4,7 @@ How a station's fighters keep beside a ship until it is home. The owner decided 
 #67 has every decision). Steps 1 to 5 are built, through gates and hyperspace too. The code is in `ai/` (`escort_duty.gd`,
 `tasks/escort/`, `trees/escort.tres`), and everything runs on the server.
 
-Players who fly along are paid for it: `combat_pay.md`.
+Players who fly along are paid for it: `combat_pay.md`. Wings that players lead fly by the same tree: `wing_leaders.md`.
 
 Not built: ferrying fighters to another station (#72), parked.
 

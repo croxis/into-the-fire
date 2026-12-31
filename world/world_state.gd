@@ -44,6 +44,8 @@ var promotions: Dictionary[int, Dictionary] = {}
 ## Server: players' merit (Merit, which alone changes it), by player ID, then faction name
 ## -> Merit.Record.
 var merit: Dictionary[int, Dictionary] = {}
+## Server: the wings somebody leads now, by LedWing.id (LedWings, which alone changes them).
+var led_wings: Dictionary[int, LedWing] = {}
 ## Server: the content migrations applied to this world, by name, in the
 ## order they ran (ContentMigrations, saves #40). A new world has every known one.
 var migrations: Array[StringName] = []

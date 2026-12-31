@@ -72,6 +72,9 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			var ladder := _ladder_of(scenario, f.name)
 			for problem in f.merit.problems(ladder, maxi(0, ladder.find(f.starting_rank))):
 				errors.append("faction '%s': %s" % [f.name, problem])
+		if f.wing_rules:
+			for problem in f.wing_rules.problems(_ladder_of(scenario, f.name), _crew_wings(scenario)):
+				errors.append("faction '%s': %s" % [f.name, problem])
 		if f.track < 0 or (f.track > 0 and not f.accept_players):
 			errors.append("faction '%s': track %d, but it takes no players or is below 0" % [f.name, f.track])
 		if f.track > 0 and scenario.factions.any(func(o: ScenarioFaction) -> bool: return o != f and o.track == f.track):
@@ -248,6 +251,16 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	return errors
 
 
+## The wings the scenario's crews fly in, those of ships that arrive later too.
+static func _crew_wings(scenario: Scenario) -> PackedStringArray:
+	var out := PackedStringArray()
+	for ship: ScenarioShip in scenario.ships + scenario.arrivals.map(func(a: ScenarioArrival) -> ScenarioShip: return a.ship):
+		for crew in ship.crew if ship else []:
+			if crew.wing and crew.wing not in out:
+				out.append(crew.wing)
+	return out
+
+
 ## The rank ladder faction [param faction_name] uses in [param scenario]: its
 ## own, else the nearest above it (as Faction.get_ranks), else empty.
 static func _ladder_of(scenario: Scenario, faction_name: String) -> PackedStringArray:
@@ -312,6 +325,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.starting_rank = f.starting_rank
 			faction.any_craft_rank = f.any_craft_rank
 			faction.merit_rules = f.merit.duplicate() if f.merit else null
+			faction.wing_rules = f.wing_rules.duplicate() if f.wing_rules else null
 			faction.track = f.track
 			faction.starts_with_own = f.starts_with_own
 			faction.first_steps = f.first_steps

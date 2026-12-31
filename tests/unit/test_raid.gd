@@ -684,7 +684,7 @@ func test_the_sandboxs_raiders_raid() -> void:
 			assert_eq(f.doctrine.first_raid_seconds, 600.0)
 	for s in scenario.ships:
 		if s.faction == "Raiders":
-			assert_eq(s.crew.filter(func(c: ScenarioCrew) -> bool: return c.wing != "").size(), 4)
+			assert_eq(s.crew.filter(func(c: ScenarioCrew) -> bool: return c.wing != "").size(), 8)
 
 
 func test_the_sandboxs_carrier_waits_where_the_ore_arrives() -> void:

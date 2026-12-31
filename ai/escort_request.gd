@@ -31,6 +31,8 @@ static func refusal(galaxy: Galaxy, station: Ship, ship: Ship) -> String:
 		return "nobody is in command"
 	if EscortDuty.order_for(galaxy, ship.ship_id):
 		return "you already have an escort"
+	if ship.get_crew().any(func(c: Character) -> bool: return galaxy.led_wings.led_by(c.pilot_id) != null):
+		return "your wing flies with you"  # In the places escorts would take.
 	if EscortDuty.pilots_for(galaxy, station, 1, false).is_empty():
 		return "no fighters free"
 	return ""

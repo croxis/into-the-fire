@@ -1,0 +1,16 @@
+# Wings that players lead
+
+`documentation/wing_leaders.md` has the design, the owner's decisions and what is built. `LedWings` (`Galaxy.led_wings`) holds
+the rules and is the only thing that changes a `LedWing` record (`WorldState.led_wings`). `WingRules` is scenario data.
+
+- Not an air group's wing (`AirGroups`), which is where a pilot belongs. A led wing lasts one summons.
+- Its NPC pilots are those who claim its `LED_WING` objective; `LedWing.members` also lists the players. `EscortDuty` flies the
+  order as an escort of the leader's ship, but never ends it: `LedWings` does.
+- Take a pilot out with `EscortDuty.drop`, never by releasing the claim alone: they would stay out there with no orders.
+- Every request comes in by a `request_*` RPC and finds its sender from the connection. Rank, place, money and wing are checked
+  on the server, whatever the client's menu shows.
+- Never tell anyone outside a wing that it exists, and compare true factions (`Character.faction`): a leader may be a Raider under
+  cover. The order has `npcs_only`, so it is never sent to players as a posting.
+- Wages are taken ahead and saved with the time left, so a restart can't take them twice.
+- Choose who may go before keeping the patrol's places (`CommanderReinforce.spare_pilots`, `may_go`), or the patrol loses pilots.
+- To come: the menu (slice 5), combat orders (6: `led_wing_orders`, and `holds_fire` goes), missions (7).

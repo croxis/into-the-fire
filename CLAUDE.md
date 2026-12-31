@@ -87,6 +87,7 @@ machines; nothing on the server path may depend on rendering.
 - `characters/`: `Character` (crew, player or NPC), input, LimboAI state.
 - `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`), `Merit` (`Galaxy.merit`: players' ranks).
   ID 0 is "no faction".
+- `led_wings/`: `LedWings` (`Galaxy.led_wings`), wings that players summon and lead (its `CLAUDE.md`).
 - `objectives/`: `ObjectiveBoard` (`Galaxy.state.objectives`), how orders reach NPCs and players (its `CLAUDE.md`).
   `ai/` (NPC AI, its `CLAUDE.md`).
 - `source_art/`: source files the game does not load; Godot skips the folder (`.gdignore`).

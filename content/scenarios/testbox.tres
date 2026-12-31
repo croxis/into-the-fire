@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://cggnptf6cr6i7" path="res://scenario/scenario_crew.gd" id="5_tgw0d"]
 [ext_resource type="Script" uid="uid://c4pf4fe1jjubp" path="res://economy/body_economy.gd" id="6_body"]
 [ext_resource type="Script" uid="uid://dr5nigggd0odg" path="res://factions/patrol_doctrine.gd" id="8_patrol"]
+[ext_resource type="Script" uid="uid://bj38pr4syec2m" path="res://led_wings/wing_rules.gd" id="9_wings"]
 
 [sub_resource type="Resource" id="Resource_eapatrol_stations"]
 script = ExtResource("8_patrol")
@@ -36,6 +37,15 @@ escort_fighters = 2
 fighters_per_contact = 2
 retreat_when_hull_percent = 0.25
 
+[sub_resource type="Resource" id="Resource_efwings"]
+script = ExtResource("9_wings")
+pilots = Dictionary[String, int]({
+"Lieutenant": 3,
+"Lieutenant Commander": 5,
+"Commander": 9
+})
+kept_wings = PackedStringArray("B5 Cargo Flight")
+
 [sub_resource type="Resource" id="Resource_dv56f"]
 script = ExtResource("1_aa56t")
 name = "Babylon 5"
@@ -43,6 +53,7 @@ parent = "Earth Alliance"
 accept_players = true
 description = "The station at Epsilon Eridani, neutral ground between the great powers. Fly its Starfuries to guard it, or trade with Sol through the jump gate."
 doctrine = SubResource("Resource_4cmn0")
+wing_rules = SubResource("Resource_efwings")
 ranks = PackedStringArray()
 starting_money = 50000
 spend_min_rank = 0
@@ -80,13 +91,98 @@ name = "Chloe Bennett"
 rank = "Ensign"
 wing = "B5 Cargo Flight"
 
+[sub_resource type="Resource" id="Resource_b5pilot1"]
+script = ExtResource("5_tgw0d")
+name = "Rhys Calder"
+rank = "Lieutenant"
+wing = "B5 Reserve"
+wing_commander = true
+
+[sub_resource type="Resource" id="Resource_b5pilot2"]
+script = ExtResource("5_tgw0d")
+name = "Anya Petrova"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot3"]
+script = ExtResource("5_tgw0d")
+name = "Kwame Osei"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot4"]
+script = ExtResource("5_tgw0d")
+name = "Lena Marsh"
+rank = "Petty Officer"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot5"]
+script = ExtResource("5_tgw0d")
+name = "Hana Sato"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot6"]
+script = ExtResource("5_tgw0d")
+name = "Karren Waffer"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot7"]
+script = ExtResource("5_tgw0d")
+name = "Doe John"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot8"]
+script = ExtResource("5_tgw0d")
+name = "Ines Halloran"
+rank = "Petty Officer"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot9"]
+script = ExtResource("5_tgw0d")
+name = "Piotr Lang"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot10"]
+script = ExtResource("5_tgw0d")
+name = "Bea Sorrell"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot11"]
+script = ExtResource("5_tgw0d")
+name = "Farah Quist"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot12"]
+script = ExtResource("5_tgw0d")
+name = "Milo Tarrant"
+rank = "Petty Officer"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot13"]
+script = ExtResource("5_tgw0d")
+name = "Greta Lindqvist"
+rank = "Ensign"
+wing = "B5 Reserve"
+
+[sub_resource type="Resource" id="Resource_b5pilot14"]
+script = ExtResource("5_tgw0d")
+name = "Dario Feng"
+rank = "Ensign"
+wing = "B5 Reserve"
+
 [sub_resource type="Resource" id="Resource_4jxjt"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:babylon_5"
 ship_name = "Babylon 5"
 system = &"b5:ran"
 faction = "Babylon 5"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3"), SubResource("Resource_b5pilot1"), SubResource("Resource_b5pilot2"), SubResource("Resource_b5pilot3"), SubResource("Resource_b5pilot4"), SubResource("Resource_b5pilot5"), SubResource("Resource_b5pilot6"), SubResource("Resource_b5pilot7"), SubResource("Resource_b5pilot8"), SubResource("Resource_b5pilot9"), SubResource("Resource_b5pilot10"), SubResource("Resource_b5pilot11"), SubResource("Resource_b5pilot12"), SubResource("Resource_b5pilot13"), SubResource("Resource_b5pilot14")])
 wings = PackedStringArray("Alpha Wing", "Beta Wing", "Delta Wing", "Zeta Wing")
 invulnerable = true
 rails_body = &"babylon_5"

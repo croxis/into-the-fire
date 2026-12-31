@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://bm14iloxxycq0" path="res://scenario/scenario_arrival.gd" id="7_arrival"]
 [ext_resource type="Script" uid="uid://dr5nigggd0odg" path="res://factions/patrol_doctrine.gd" id="8_patrol"]
 [ext_resource type="Script" uid="uid://d3oc4dyf8fnsk" path="res://factions/merit_rules.gd" id="9_merit"]
+[ext_resource type="Script" uid="uid://bj38pr4syec2m" path="res://led_wings/wing_rules.gd" id="10_wings"]
 
 [sub_resource type="Resource" id="Resource_eapatrol_stations"]
 script = ExtResource("8_patrol")
@@ -58,6 +59,15 @@ ranks = Dictionary[String, int]({
 senior_rank = "Ensign"
 hyperspace_patrol_rank = "Petty Officer"
 
+[sub_resource type="Resource" id="Resource_efwings"]
+script = ExtResource("10_wings")
+pilots = Dictionary[String, int]({
+"Lieutenant": 3,
+"Lieutenant Commander": 5,
+"Commander": 9
+})
+kept_wings = PackedStringArray("B5 Cargo Flight", "Io Cargo Flight", "Europa Cargo Flight", "Ganymede Cargo Flight", "Callisto Cargo Flight", "Proxima Cargo Flight")
+
 [sub_resource type="Resource" id="Resource_efrc1"]
 script = ExtResource("1_aa56t")
 name = "Earthforce"
@@ -69,6 +79,7 @@ first_steps = &"patrol"
 starting_rank = "Crewman"
 any_craft_rank = "Ensign"
 merit = SubResource("Resource_efmerit")
+wing_rules = SubResource("Resource_efwings")
 description = "Earth's military. You start as a Crewman with a Starfury of your own: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
 doctrine = SubResource("Resource_efdoctrine")
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain", "General")
@@ -90,6 +101,7 @@ starts_with_own = true
 description = "The station at Epsilon Eridani. You start as a Crewman with a Starfury of your own to guard it. From Ensign up you may fly its cargo shuttles too."
 doctrine = SubResource("Resource_4cmn0")
 merit = SubResource("Resource_efmerit")
+wing_rules = SubResource("Resource_efwings")
 ranks = null
 starting_money = 50000
 stipend = 6000
@@ -112,6 +124,13 @@ ranks = Dictionary[String, int]({
 })
 stolen_per_100_cr = 1
 
+[sub_resource type="Resource" id="Resource_raidwings"]
+script = ExtResource("10_wings")
+pilots = Dictionary[String, int]({
+"Lieutenant": 3
+})
+leader_pays = true
+
 [sub_resource type="Resource" id="Resource_raid1"]
 script = ExtResource("1_aa56t")
 name = "Raiders"
@@ -121,6 +140,7 @@ first_steps = &"raid"
 description = "Pirates. Attack cargo ships and sell what they drop, from your carrier or under cover at someone else's station. The Earth Alliance shoots on sight."
 doctrine = SubResource("Resource_raiderdoctrine")
 merit = SubResource("Resource_raidmerit")
+wing_rules = SubResource("Resource_raidwings")
 ranks = PackedStringArray("Recruit", "Raider", "Lieutenant", "Captain")
 rank_titles = PackedStringArray("Recruit", "Raider", "Lt", "Capt")
 relations = Dictionary[String, int]({
@@ -794,6 +814,30 @@ name = "Sable Ortega"
 rank = "Raider"
 wing = "Raider Wing"
 
+[sub_resource type="Resource" id="Resource_raiderpilot5"]
+script = ExtResource("5_tgw0d")
+name = "Nell Harrow"
+rank = "Raider"
+wing = "Raider Wing"
+
+[sub_resource type="Resource" id="Resource_raiderpilot6"]
+script = ExtResource("5_tgw0d")
+name = "Juno Pike"
+rank = "Raider"
+wing = "Raider Wing"
+
+[sub_resource type="Resource" id="Resource_raiderpilot7"]
+script = ExtResource("5_tgw0d")
+name = "Oskar Veld"
+rank = "Raider"
+wing = "Raider Wing"
+
+[sub_resource type="Resource" id="Resource_raiderpilot8"]
+script = ExtResource("5_tgw0d")
+name = "Tamar Quill"
+rank = "Raider"
+wing = "Raider Wing"
+
 [sub_resource type="Resource" id="Resource_raidercarrier"]
 script = ExtResource("4_jdg3x")
 content_id = &"b5:raider_carrier"
@@ -801,7 +845,7 @@ ship_name = "Raider Carrier"
 system = &"b5:hyperspace"
 position = Vector3(-31230, -21578, -67525)
 faction = "Raiders"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raiderhelm"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4"), SubResource("Resource_raiderpilot1"), SubResource("Resource_raiderpilot2"), SubResource("Resource_raiderpilot3"), SubResource("Resource_raiderpilot4")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_raidercaptain"), SubResource("Resource_raiderdeck"), SubResource("Resource_raiderhelm"), SubResource("Resource_raidergunner1"), SubResource("Resource_raidergunner2"), SubResource("Resource_raidergunner3"), SubResource("Resource_raidergunner4"), SubResource("Resource_raiderpilot1"), SubResource("Resource_raiderpilot2"), SubResource("Resource_raiderpilot3"), SubResource("Resource_raiderpilot4"), SubResource("Resource_raiderpilot5"), SubResource("Resource_raiderpilot6"), SubResource("Resource_raiderpilot7"), SubResource("Resource_raiderpilot8")])
 hangar_stock = Dictionary[StringName, int]({&"b5:raider_fighter": 24, &"b5:ea_shuttle_cargo": 2})
 hangar_covers = Dictionary[StringName, String]({&"b5:ea_shuttle_cargo": "Earth Alliance"})
 other_goods_target = 1000

@@ -185,13 +185,16 @@ static func _fighters_in(carrier: Ship) -> int:
 ## The pilots [param anchor] can send away: aboard, with no orders, past those
 ## its own patrols still have room for, and no more than the fighters that aren't
 ## spoken for by those waiting to launch (without one, a pilot takes a shuttle).
-static func spare_pilots(board: ObjectiveBoard, anchor: Ship) -> Array[Character]:
+## [param may_go] (a pilot -> bool) leaves out the others before the patrols' places are taken off:
+## afterwards, a place could be kept for one who wasn't going anyway, and the patrol lose a pilot.
+static func spare_pilots(board: ObjectiveBoard, anchor: Ship, may_go := Callable()) -> Array[Character]:
 	var idle: Array[Character] = []
 	var fighters := _fighters_in(anchor)
 	for c in wing_aboard(anchor):
 		var orders := board.claimed_by(c.pilot_id) + board.assigned_to(c.pilot_id)
 		if orders.is_empty():
-			idle.append(c)
+			if not may_go.is_valid() or may_go.call(c):
+				idle.append(c)
 		elif not orders.any(func(o: Objective) -> bool: return o.type == Objective.Type.CARGO_RUN):
 			fighters -= 1
 	idle = idle.slice(0, maxi(fighters, 0))

@@ -76,8 +76,8 @@ const PLAYER_MERIT_TABLE := "CREATE TABLE IF NOT EXISTS player_merit (player_id 
 		+ " merit BIGINT, since_docking BIGINT, PRIMARY KEY (player_id, faction))"
 
 ## For the wing leader feature (documentation/wing_leaders.md, "Saves"), so that a world started
-## at one slice of it can go on with the next. Those led_* are empty: nothing writes or reads
-## them yet. The slice that does adds its tables to TABLES.
+## at one slice of it can go on with the next. led_wing_orders is empty: nothing writes or reads
+## it yet (slice 6, which adds it to TABLES).
 const WING_TABLES := [
 	PLAYER_MERIT_TABLE,
 	# A wing led on a mission (objective_id) or a summons (0). Not an air group's (air_group_wings):
@@ -85,7 +85,7 @@ const WING_TABLES := [
 	"CREATE TABLE IF NOT EXISTS led_wings (id BIGINT PRIMARY KEY, faction_id BIGINT, base_id BIGINT,"
 			+ " objective_id BIGINT, leader_pilot_id BIGINT, payer_account_id BIGINT,"
 			+ " seconds_to_pay DOUBLE PRECISION, leader_away_seconds DOUBLE PRECISION)",
-	# led_seconds: how long each led it, which splits the leader's merit.
+	# led_seconds: how long each led it, which splits the leader's merit. 0 until missions (slice 7).
 	"CREATE TABLE IF NOT EXISTS led_wing_members (wing_id BIGINT, place BIGINT, pilot_id BIGINT,"
 			+ " led_seconds DOUBLE PRECISION, PRIMARY KEY (wing_id, place))",
 	# pilot_id 0: the whole wing's. The place (Hold here) is from body, as ShipPost's.
@@ -136,7 +136,7 @@ const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
 		"objective_rewards",
 		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations", "player_ranks",
-		"player_merit"]
+		"player_merit", "led_wings", "led_wing_members"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -242,6 +242,20 @@ static func load_from(store: SaveStore) -> Saved:
 			r.total = int(row.merit)
 			r.since_docking = int(row.since_docking)
 			saved.merit.get_or_add(int(row.player_id), {})[String(row.faction)] = r
+	if store.has_table("led_wings"):  # Format 23 and later.
+		for row in store.query("SELECT * FROM led_wings ORDER BY id"):
+			var w := LedWing.new()
+			w.id = int(row.id)
+			w.faction_id = int(row.faction_id)
+			w.base_id = int(row.base_id)
+			w.objective_id = int(row.objective_id)
+			w.leader_pilot_id = int(row.leader_pilot_id)
+			w.payer_account_id = int(row.payer_account_id)
+			w.seconds_to_pay = float(row.seconds_to_pay)
+			w.leader_away_seconds = float(row.leader_away_seconds)
+			for member in store.query("SELECT pilot_id FROM led_wing_members WHERE wing_id = ? ORDER BY place", [w.id]):
+				w.members.append(int(member.pilot_id))
+			saved.led_wings[w.id] = w
 	saved.objects = ObjectSave.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
@@ -288,6 +302,14 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		out.append_array(upsert_ranks(player_id, state.promotions[player_id]))
 	for player_id: int in state.merit:
 		out.append_array(upsert_merit(player_id, state.merit[player_id]))
+	for w: LedWing in state.led_wings.values():
+		out.append(["INSERT INTO led_wings (id, faction_id, base_id, objective_id, leader_pilot_id, payer_account_id,"
+				+ " seconds_to_pay, leader_away_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+				[w.id, w.faction_id, w.base_id, w.objective_id, w.leader_pilot_id, w.payer_account_id,
+				w.seconds_to_pay, w.leader_away_seconds]])
+		for i in w.members.size():
+			out.append(["INSERT INTO led_wing_members (wing_id, place, pilot_id, led_seconds) VALUES (?, ?, ?, ?)",
+					[w.id, i, w.members[i], 0.0]])
 	for o in state.objectives.all():
 		_objective_rows(o, out)
 	for carrier: Dictionary in state.air_groups.to_data():
@@ -533,6 +555,7 @@ class Saved:
 	var players: PlayerRecords
 	var promotions: Dictionary[int, Dictionary] = {}
 	var merit: Dictionary[int, Dictionary] = {}
+	var led_wings: Dictionary[int, LedWing] = {}
 	var objectives: Array[Objective] = []
 	var air_groups: AirGroups
 	## When its recurring ships come next (WorldState.arrivals), in this game's ticks.
@@ -570,3 +593,4 @@ class Saved:
 		if with_object_records:
 			galaxy.state.objectives = ObjectiveBoard.restored(ids, objectives)
 			galaxy.state.air_groups = air_groups
+			galaxy.state.led_wings = led_wings  # Its pilots are among the objects, its order an objective.
