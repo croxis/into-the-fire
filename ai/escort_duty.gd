@@ -12,7 +12,8 @@ extends RefCounted
 ##
 ## Near a station the charge docks, launches and waits its turn, and a place beside
 ## it could be inside the hull. So its escorts hold off that station's bay instead
-## (waits_at), from when it comes within CargoRun.NEAR of it until it is that far out.
+## (waits_at), from when it comes within CargoRun.NEAR of it until it is that far out. A wing
+## goes to a leader launched off a cobra bay's arm sooner (_is_clear_of_arm).
 ##
 ## Its pilots are picked as it is posted and claim it at once. One that drops out
 ## (shot down, or too damaged) is not replaced (owner): the slot goes with it.
@@ -304,9 +305,18 @@ static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
 			continue
 		# The cheap test first: finding a bay's way in searches the station's scene.
 		if charge.global_position.distance_to(station.global_position) \
-				<= station.visual_radius() + BayApproach.DOCK_APPROACH + CargoRun.NEAR and CargoRun.is_near(charge, station):
+				<= station.visual_radius() + BayApproach.DOCK_APPROACH + CargoRun.NEAR and CargoRun.is_near(charge, station) \
+				and not (order.type == Objective.Type.LED_WING and _is_clear_of_arm(charge, station)):
 			return station
 	return null
+
+
+## Whether [param charge] left [param station] by a launch arm (Babylon 5's cobra bays) and has
+## been clear of it: not the way ships dock, so its wing needn't stay out of it (owner, 2026-12-31).
+## Not once it asks to dock, nor when it has been away since (LedWings._watch_arm).
+static func _is_clear_of_arm(charge: Ship, station: Ship) -> bool:
+	return charge.left_arm_of == station.ship_id and charge.is_past_arm \
+			and station.deck.cleared_lane(charge) == null and station.deck.place_in_queue(charge) == 0
 
 
 ## Which place in the formation (Formation.offset) is [param pilot_id]'s, for

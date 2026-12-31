@@ -5,6 +5,10 @@ extends RefCounted
 ## Without a marker of its own, a bay's approach point is this far out from it (m), along
 ## the line from the carrier's centre through it.
 const DOCK_APPROACH := 500.0
+## Straight out of a launch arm (Babylon 5's cobra bays) the way is clear this far (m: the arm's
+## CLEAR_WAY), and a ship this near its end may turn.
+const ARM_WAY := 500.0
+const CLEAR_OF_ARM := 400.0
 
 
 ## [approach point, bay middle] (system space) for [param carrier]'s bay nearest
@@ -48,6 +52,15 @@ static func to(carrier: Ship, from: Vector3, lane: Area3D = null) -> Array[Vecto
 		out = out.normalized() if out.length() > 1.0 else carrier.global_basis.y.normalized()
 		approach = bay + out * DOCK_APPROACH
 	return [approach, bay]
+
+
+## Whether [param ship], launched by an arm of [param station], has left the way out of it. Only
+## straight out is it clear: the bays turn past a part of the station that doesn't.
+static func is_clear_of_arm(station: Ship, ship: Ship) -> bool:
+	if ship.freeze:
+		return false  # Still on it.
+	var from := station.global_transform.orthonormalized() * ship.left_arm_at.origin
+	return ship.global_position.distance_to(from) >= CLEAR_OF_ARM
 
 
 ## The middles of [param area]'s shapes (its boxes), in system space.

@@ -68,7 +68,7 @@ pilots by place in the formation). `EscortDuty.post` picks the pilots and they c
 | When | The escorts |
 | --- | --- |
 | The charge flies | Keep their places beside it (`KeepFormation`) |
-| It is docked, or within 3 km of a station's bay, its home's too | Hold off that station's bay (`WaitForCharge`) |
+| It is docked, or within 3 km of a station's bay, its home's too | Hold off that station's bay (`WaitForCharge`); a player's wing comes sooner after a cobra bay launch (`wing_leaders.md`) |
 | It shelters at their home from a threat (`npc_cargo_runs.md`) | Hold off that station's bay; the escort goes on |
 | It docks at their home | They finish any fight, then dock too; the order is COMPLETED |
 | Its player sends them home | They finish any fight, then dock; the order is COMPLETED |

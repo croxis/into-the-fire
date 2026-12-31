@@ -542,6 +542,21 @@ func test_shot_down_the_wing_goes_home_and_they_hear_it_when_back() -> void:
 	assert_string_contains(_reply(back), "shot down")
 
 
+func test_lost_to_something_else_they_hear_what_and_not_that_they_were_shot_down() -> void:
+	_pilots(3)
+	var me := _leader()
+	wings.summon(me)
+	me.current_ship.destroy("it touched the jump vortex")
+	assert_null(_wing())
+	await wait_physics_frames(3)
+	wings.check(0.5)
+	var back := galaxy.zones.player_character(me.get_player_id() if is_instance_valid(me) else 1)
+	assert_not_null(back)
+	var said := _reply(back)
+	assert_string_contains(said, "touched the jump vortex")
+	assert_eq(said.find("shot down"), -1, said)
+
+
 func test_a_demoted_leader_keeps_it() -> void:
 	_pilots(3)
 	var me := _leader()

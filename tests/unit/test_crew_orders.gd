@@ -291,6 +291,7 @@ func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 			break
 	var fighters := _patrol_fighters(world)
 	assert_eq(fighters.size(), 3, "three fighters out")
+	_let_off_their_arms(fighters)
 	# Each new pilot's tree thinks a second after taking the helm.
 	for i in 6:
 		await wait_physics_frames(30)
@@ -338,6 +339,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 			return world.state.objectives.claimed_by(f.get_crew()[0].pilot_id)[0].type)
 	assert_eq(kinds.count(Objective.Type.PATROL), 2, "two on patrol")
 	assert_eq(kinds.count(Objective.Type.HYPERSPACE_PATROL), 2, "a pair for hyperspace")
+	_let_off_their_arms(fighters)
 	for i in 6:
 		await wait_physics_frames(30)
 		if fighters.all(func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
@@ -372,6 +374,14 @@ func _patrol_fighters(world: Galaxy, system: System = null) -> Array:
 		if not s.is_station and not s.is_capital and not s.get_crew().is_empty():
 			out.append(s)
 	return out
+
+
+## These worlds run no ticks, so nothing lets [param fighters] off Babylon 5's launch arms, and
+## their pilots turn for their orders only once clear of them (ClearStationBay).
+func _let_off_their_arms(fighters: Array) -> void:
+	for f: Ship in fighters:
+		f.freeze = false
+		f.left_arm_of = 0
 
 
 func _commander_id(world: Galaxy) -> int:
@@ -587,6 +597,7 @@ func test_the_pve_commander_recalls_when_it_wants_fewer() -> void:
 	assert_true(world.start_new_world())
 	for i in 20:
 		await wait_physics_frames(30)
+		_let_off_their_arms(_patrol_fighters(world))
 		if _patrol_fighters(world).size() >= 3 and _patrol_fighters(world).all(
 				func(f: Ship) -> bool: return f.get_crew()[0].ai_pilot.has_orders()):
 			break

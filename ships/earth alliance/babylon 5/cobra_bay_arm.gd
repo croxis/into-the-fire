@@ -93,6 +93,7 @@ func spawn_ship(_newship: Ship):
 	# neighbour let go just then hit it and lost the station's speed.
 	ship.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	var station := _station()
+	ship.left_arm_of = station.ship_id if station else 0
 	if multiplayer.has_multiplayer_peer() and station:
 		for peer in multiplayer.get_peers():
 			if station.interest.is_known_to(peer):
@@ -214,6 +215,9 @@ func update_to(server_ticks: float) -> void:
 		var station := _station()
 		var station_velocity := station.motion_velocity() if station else Vector3.ZERO
 		ship.linear_velocity = station_velocity - ship.global_transform.basis.z.normalized() * LAUNCH_SPEED
+		if station:
+			ship.left_arm_at = station.global_transform.orthonormalized().affine_inverse() \
+					* ship.global_transform.orthonormalized()
 		ship = null
 		Log.detail(Log.Category.SHIPS, ["Finish deploy animation"])
 	if ticks < deploy_ticks() + return_ticks():

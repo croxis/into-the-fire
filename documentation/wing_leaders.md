@@ -155,7 +155,8 @@ Points marked *(chosen)* were settled while building it. The owner settled those
 
 - NPC pilots hold one `LED_WING` order and fly the escort tree with the leader's ship as the charge: beside it, through gates,
   and after it on their own if left behind. Near a friendly station (about 3 km from its bay's way in), or with the leader aboard
-  any station or carrier, they wait outside it.
+  any station or carrier, they wait outside it. **Launched from a cobra bay** (owner), the leader has them once 400 m from its
+  arm, until they ask to dock or have been 3 km away.
 - **Form up means hold formation, don't fight** (owner), whatever happens, until the combat orders of slice 6. A pilot whose
   hull is below the doctrine's retreat line goes home and isn't replaced.
 - **Return to base** ends the wing when given to all of it. Given to one wingman, only they go. They dock, their fighter

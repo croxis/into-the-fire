@@ -109,6 +109,12 @@ var damage_log := DamageLog.new()
 ## none). Synced to the ship's crew as a shipwide bracket (PriorityIndicator);
 ## each crew member may still target something else.
 var priority_target_id := 0
+## Server: the station whose launch arm it is on or left by (its ship_id; 0: none, or it has been
+## away since), and how the arm let it go, in that station's frame (BayApproach.is_clear_of_arm).
+var left_arm_of := 0
+var left_arm_at := Transform3D.IDENTITY
+## Server: a wing's leader who has been clear of that arm since (LedWings._watch_arm).
+var is_past_arm := false
 ## Its cockpit's screens, on while the local player is aboard (HudLayer).
 var displays: CockpitDisplays
 ## Its rides through jump vortices, in and out.

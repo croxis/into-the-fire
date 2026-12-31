@@ -398,11 +398,17 @@ func debug_set_health(new_health):
 var leaves_cargo := true
 
 
-## Server: destroys it, once. [param why]: what did, for the log, if not the shots that hit it.
+## Server: what destroyed it, in words ("it touched the jump vortex"); "" for the shots that hit it.
+var destroyed_by := ""
+
+
+## Server: destroys it, once. [param why]: what did, for the log and destroyed_by, if not the shots
+## that hit it.
 func destroy(why := "") -> void:
 	if _destroyed:
 		return
 	_destroyed = true
+	destroyed_by = why
 	Log.log([loss_report(why)], Log.MessageType.INFO)
 	destroyed.emit(self)
 	if faction:

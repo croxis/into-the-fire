@@ -53,6 +53,7 @@ var _active := false
 var _steady_at := -10  # The last tick it turned to, or kept, the heading to hold at its point (face).
 var _steers_for := 1  # Ticks until it steers again (steer).
 var _waiting := false  # Waiting to dock (hold_off): its last point is beside a station.
+var _line_only := false  # On a route: a clear line is enough, with no room beside it (leave_arm).
 var _manoeuvre: Manoeuvre = null  # What it flies; null: its route.
 var _fight: GunFight = null  # What it fights (engage); its route waits.
 var _detour := HullDetour.new()
@@ -173,6 +174,16 @@ func leave_bay(carrier: Ship, lane: Area3D, ship: Ship) -> bool:
 	return true
 
 
+## Launched off an arm of [param carrier] (Babylon 5's cobra bays): fly straight out. The arm
+## made sure of that way only, so no detour round what is just beside it.
+func leave_arm(carrier: Ship, ship: Ship) -> void:
+	var at := carrier.global_transform.orthonormalized() * ship.left_arm_at
+	var route: Array[Vector3] = [PatrolRoute.anchor_frame(carrier).affine_inverse()
+			* (at.origin - at.basis.z * BayApproach.ARM_WAY)]
+	follow(route, false, carrier)
+	_line_only = true
+
+
 ## On its way along the route it has (until the next one), keep clear of [param other],
 ## flying about here too, and of its escorts: an escort that waits for it.
 func keep_clear_of(other: Ship) -> void:
@@ -290,6 +301,7 @@ func follow(route: Array[Vector3], loop: bool, anchor: Node3D = null) -> void:
 	_route = route.duplicate()
 	_loop = loop
 	_waiting = false
+	_line_only = false
 	hurries = false
 	_anchor = FlightAnchor.new(anchor)
 	_facing = Vector3.ZERO
@@ -489,7 +501,7 @@ func _fly_route(ship: Ship) -> Array[Vector3]:
 	if holding and distance < HOLD_RADIUS:
 		_arrived_at_last = true
 	# A station or capital ship in the way: round it first.
-	var detour := _detour.corner(ship, target)
+	var detour := _detour.corner(ship, target, _line_only)
 	if detour.is_finite():
 		return _detour.steer(ship, detour, _cruise())
 	var a := Steering.accelerations(ship)

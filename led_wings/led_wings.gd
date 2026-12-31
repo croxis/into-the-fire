@@ -304,7 +304,8 @@ func check(seconds: float) -> void:
 func lost(c: Character) -> void:
 	var w := led_by(c.pilot_id)
 	if w:
-		_end(w, "you were shot down", c)
+		var why := c.current_ship.destroyed_by if c.current_ship else ""
+		_end(w, "you lost your ship (%s)" % why if why else "you were shot down", c)
 
 
 ## A world continued from a save: orders whose wing isn't in it are called off, or their
@@ -337,6 +338,7 @@ static func _is_aboard(c: Character) -> bool:
 func _follow(order: Objective, leader: Character, base: Ship) -> void:
 	if leader == null or leader.current_ship == null:
 		return  # Between two ships, or gone: check() counts them away.
+	_watch_arm(leader.current_ship)
 	var now := {
 		"charge_id": leader.current_ship.ship_id,
 		"aboard": _is_aboard(leader),
@@ -348,6 +350,20 @@ func _follow(order: Objective, leader: Character, base: Ship) -> void:
 				leader.current_ship.remove_meta(&"formation_swapped")  # An earlier escort's sides (Formation).
 			_galaxy.state.objectives.set_params(order.id, now)
 			return
+
+
+## Its wing may come to a leader's [param ship] near the station whose arm launched it
+## (EscortDuty.waits_at) once it has been clear of the arm. It stays so, or one stopped just there
+## would drift back over the line and send them all off. Until it has been away: near the station
+## again, it may mean to dock.
+func _watch_arm(ship: Ship) -> void:
+	if ship.left_arm_of == 0:
+		return
+	var station := EscortDuty.ship_anywhere(_galaxy, ship.left_arm_of)
+	if station == null or not CargoRun.is_near(ship, station):
+		ship.left_arm_of = 0
+	elif BayApproach.is_clear_of_arm(station, ship):
+		ship.is_past_arm = true
 
 
 ## Members who are no more: NPCs off the order (lost, or gone home damaged), players no longer in
