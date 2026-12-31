@@ -7,6 +7,10 @@ extends RefCounted
 ##
 ## Not serialized yet: the save format is still to be built.
 
+## Server: objective [param id] is over and off the board, whichever board that is: a
+## restart or a save replaces it (WorldHappenings.objective_closed).
+signal objective_closed(id: int, state: Objective.State)
+
 ## The world's name (a server's game name).
 var game_name := "default"
 ## What this world's chance comes from where every machine must get the same

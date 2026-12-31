@@ -166,6 +166,7 @@ static func launch(carrier: Ship, passenger: Character, ids: WorldIds, craft_id 
 	if carrier.galaxy:
 		EscortRequest.remind(carrier.galaxy, new_ship)
 		carrier.galaxy.saver.note(pilot, &"launch", carrier)  # Players only (#41).
+		carrier.galaxy.happenings.ship_launched.emit(new_ship.ship_id, carrier.ship_id)
 	if pilot.is_player():
 		carrier.crew.hide_passenger_hud(pilot.multiplayer_id)
 	_finish(carrier.get_tree(), new_ship, pilot, held)

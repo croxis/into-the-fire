@@ -70,6 +70,8 @@ static func move(ship: Ship, to: System, at: Transform3D, velocity: Vector3, spi
 		if galaxy:
 			galaxy.saver.note(pilot, &"jump")  # Players only (#41), seated: where they are now.
 	Log.log(["Moved ", moved.name, " to ", to.name], Log.MessageType.SUCCESS)
+	if galaxy:
+		galaxy.happenings.ship_arrived.emit(moved.ship_id, String(to.name))
 	return moved
 
 

@@ -177,6 +177,8 @@ func depart() -> String:
 	_ashore.clear()
 	_leaving = NetworkTime.tick
 	Log.log([ship.name, " leaves ", at.name if at else "its dock"], Log.MessageType.INFO)
+	if ship.galaxy and at:
+		ship.galaxy.happenings.ship_launched.emit(ship.ship_id, at.ship_id)
 	return ""
 
 

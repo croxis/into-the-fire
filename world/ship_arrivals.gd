@@ -97,6 +97,7 @@ func server_tick(tick: int) -> void:
 		Log.log([ship.name, " (", ship.ship_id, ") arrives: ", rule.name, ", ", count(rule), " now"],
 				Log.MessageType.INFO)
 		arrived.emit(ship)
+		_galaxy.happenings.ship_arrived.emit(ship.ship_id, String(ship.get_current_system().name))
 
 
 ## How many ships of [param rule]'s type its faction has now, in every system.

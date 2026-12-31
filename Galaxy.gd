@@ -112,6 +112,8 @@ var freeze_guard := FreezeGuard.new()
 var saver := WorldSaver.new(self)
 ## Server: player characters back from the journal, waiting for their players (#41).
 var absent := AbsentPlayers.new(self)
+## Server: signals for what happens in this world, by ID (story events, #120).
+var happenings := WorldHappenings.new()
 ## Server: patrol shifts, counted and paid (economy slice 7b, #35).
 var patrol_shifts := PatrolShifts.new(self)
 ## Server: players' merit and the ranks it brings.
@@ -190,6 +192,7 @@ func _ready():
 			MarketMemory.observe(self, zone)
 			CargoDesk.run_zone(self, zone)
 			CompanyTrade.run_zone(self, zone))
+	add_child(happenings)
 	add_child(freeze_guard)
 	add_child(saver)
 	add_child(absent)
@@ -441,10 +444,11 @@ func leave_world() -> void:
 	world_left.emit()
 
 
-## Lets this world's records find a pilot's character, to pay their reward
-## (WorldState.find_pilot): a record holds no nodes.
+## Lets this world's records, which hold no nodes, find a pilot's character to pay their
+## reward (WorldState.find_pilot), and tell happenings of objectives that are over.
 func _give_pilots() -> void:
 	state.find_pilot = func(pilot_id: int) -> Character: return zones.character_by_pilot_id(pilot_id)
+	state.objective_closed.connect(happenings.objective_closed.emit)
 
 
 ## Takes down what end_world and leave_world both do: the systems (with what

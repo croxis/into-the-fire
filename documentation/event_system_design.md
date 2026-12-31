@@ -1,6 +1,6 @@
 # Story events: design proposal
 
-Status: approved by the owner on 2026-12-30, nothing built. Issues #120-#129 (Groundwork).
+Status: approved by the owner on 2026-12-30; the signals (#120) are built. Issues #120-#129 (Groundwork).
 
 Goal: a second Sandbox with the same starting situation, where events from the series start from triggers in the
 world, can end differently than on the show, and leave marks that change later events and the simulation.
@@ -131,7 +131,8 @@ Game systems --signals--> WorldHappenings --> StoryDirector --actions--> arrival
 ### WorldHappenings (`Galaxy.happenings`)
 
 One server-only object with typed signals: `ship_destroyed`, `ship_attacked`, `ship_docked`, `ship_launched`,
-`ship_arrived`, `gate_opened`, `objective_closed`, `standing_changed`, `station_captured`.
+`ship_arrived`, `gate_opened`, `objective_closed`, `standing_changed`, `station_captured`. Built (#120) but for the last
+two, which come with their features.
 
 - A child of `Galaxy`, not an autoload: state belongs to a world, and tests build their own.
 - It passes **IDs, not nodes**. A small ship's node is freed when it docks, but its `ship_id` lives on.

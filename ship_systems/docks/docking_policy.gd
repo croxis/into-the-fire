@@ -82,6 +82,8 @@ static func try_dock(carrier: Ship, ship: Ship, bay: Area3D = null) -> String:
 		var market := carrier.get_component(Market) as Market
 		if market:
 			market.charge_docking(ship)
+		if carrier.galaxy:
+			carrier.galaxy.happenings.ship_docked.emit(ship.ship_id, carrier.ship_id)
 		return ""
 	bring_aboard(carrier, ship)
 	return ""
@@ -118,6 +120,8 @@ static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 			carrier.galaxy.saver.note(aboard, PlayerJournal.STOW if hangar else &"dock", carrier, ship.ship_id)
 	ship.leave()  # Not a bare queue_free: its faction would list it for good.
 	CrewOrders.docked(carrier, pilots)  # Orders to come home here are done.
+	if carrier.galaxy:
+		carrier.galaxy.happenings.ship_docked.emit(ship.ship_id, carrier.ship_id)
 	return true
 
 

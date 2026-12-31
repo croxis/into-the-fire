@@ -24,6 +24,7 @@ extends TimedEffect
 var _point: WeakRef  # The jump point this opening made.
 var _exit: WeakRef  # Its pair in hyperspace (exit_point), if any.
 var _point_for := -1  # The since_tick it was made for.
+var _restored := -1  # The since_tick of an opening it was given (apply_state: a save's), not its own.
 var _direction := JumpVortex.Direction.ENTRY  # This opening's: into hyperspace, or out of it.
 ## An opening for a ship in hyperspace: where its yellow entry there opens
 ## (a Transform3D), else null.
@@ -111,6 +112,7 @@ func apply_state(state: Variant) -> void:
 	if not (state is Array) or state.size() < 2:
 		return
 	super(state.slice(0, 2))
+	_restored = since_tick
 	if state.size() >= 3:
 		_direction = state[2]
 
@@ -154,6 +156,11 @@ func server_tick(tick: int) -> void:
 		return
 	_point_for = since_tick
 	_open_vortex(vortex_tick())
+	# A loaded gate that was open already makes its vortex again, but that is no news.
+	var news := since_tick != _restored or tick == vortex_tick()
+	var galaxy := Galaxy.find_for(self)
+	if news and galaxy and jump_point() and not object is Ship:  # Not a ship's own jump engine.
+		galaxy.happenings.gate_opened.emit(object.ship_id, _direction)
 
 
 ## Opens this opening's jump point at [param tick]; an entry also opens its

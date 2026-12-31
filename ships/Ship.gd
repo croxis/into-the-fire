@@ -238,6 +238,7 @@ func _ready() -> void:
 		destroyed.connect(galaxy.spawns.on_ship_destroyed)
 		destroyed.connect(KillPay.on_destroyed)
 		destroyed.connect(galaxy.escort_pay.lost)
+		destroyed.connect(galaxy.happenings.on_ship_destroyed)
 		snapshots.clock = galaxy.snapshot_clock
 
 
@@ -687,8 +688,12 @@ func _on_area_3d_dock_body_entered(body) -> void:
 			return
 
 
-## Server: notes who did it (DamageLog), then takes it (SpaceObject.take_shot).
+## Server: tells of the attack and notes who did it (DamageLog), then takes it
+## (SpaceObject.take_shot).
 func take_shot(damage: float, shot: Shot, at := Vector3.INF) -> void:
+	if shot and galaxy and not is_lost_or_left():  # Not a wreck, hit again the same tick.
+		galaxy.happenings.ship_attacked.emit(ship_id, shot.shooter_id,
+				shot.side.faction_id if shot.side else FactionRegistry.NO_FACTION, shot.player_id)
 	if shot and not invulnerable:
 		damage_log.note(shot, self, damage)
 	super(damage, shot, at)

@@ -249,6 +249,7 @@ func _make_wave(point: SpaceObject, tick: int) -> int:
 			_crew_turrets(carrier, "Raider Gunner %d-%d" % [wave, i + 1])
 			for p in rules.pilots_per_carrier:
 				_crew(carrier, "Raider Pilot %d-%d-%d" % [wave, i + 1, p + 1], true, "")
+			_galaxy.happenings.ship_arrived.emit(carrier.ship_id, String(system.name))
 	for i in fighters:
 		# A ring around the axis, clear of any carrier there, SPACING apart.
 		var angle := TAU * i / maxi(1, fighters)
@@ -259,6 +260,7 @@ func _make_wave(point: SpaceObject, tick: int) -> int:
 		if fighter:
 			made += 1
 			_crew(fighter, "Raider Pilot %d-%d" % [wave, i + 1], true, "Consoles/Cockpit")
+			_galaxy.happenings.ship_arrived.emit(fighter.ship_id, String(system.name))
 	return made
 
 

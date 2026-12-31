@@ -45,6 +45,8 @@ var client_tick := -1
 ## NPC) and their faction. They may be dead by the time it hits.
 var player_id := 0
 var side: Faction
+## The ID of the ship that fired it (0: nobody known), also once that ship is gone.
+var shooter_id := 0
 ## Server: their name, for the log (DamageLog.by).
 var pilot_name: StringName
 
@@ -55,6 +57,7 @@ func _init(from: Vector3, v: Vector3, tick: int, muzzle_damage: float, fired_by:
 	fire_tick = tick
 	damage = muzzle_damage
 	shooter = fired_by
+	shooter_id = fired_by.ship_id if fired_by else 0
 
 
 ## Notes who fired it, for the damage it does (DamageLog). Null: nobody known.

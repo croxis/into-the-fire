@@ -355,6 +355,9 @@ func _close(id: int, state: Objective.State) -> void:
 	if o.reward > 0:
 		_settle(o)
 	changed.emit(o)
+	var state_of_world: WorldState = world.get_ref() if world else null
+	if state_of_world:
+		state_of_world.objective_closed.emit(id, state)
 
 
 ## Puts [param held] credits of [param payer]'s in [param o]'s escrow and posts it.
