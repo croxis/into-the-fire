@@ -181,6 +181,8 @@ func _settle(c: Character) -> void:
 		var text := "You are promoted to %s" % c.faction.rank_name(rank)
 		if c.rank < opens and rank >= opens:
 			text += ": hyperspace patrols are open to you"
+		if c.faction.takes_any_craft(rank) and not c.faction.takes_any_craft(c.rank):
+			text += ": you may fly any free ship of your side"
 		c.rank = rank
 		_galaxy.state.promote(c.get_player_id(), c.faction.resource_name, c.rank_name())
 		ShipLaunch.tell(c.current_ship, c, text)

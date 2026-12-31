@@ -51,6 +51,8 @@ static func in_words(why: String) -> String:
 			return "that ship isn't assigned to you"
 		"assigned to another pilot":
 			return "that ship is assigned to another pilot"
+		"reserved for a pilot about to launch":
+			return "that ship is reserved for a pilot about to launch. Pick another"
 		"its mod is gone":
 			return "that kind of ship isn't in this game any more"
 	if why.begins_with("needs rank "):
@@ -196,8 +198,8 @@ static func helm_console(ship: Ship) -> Console:
 
 ## What [param carrier] launches for [param passenger]: {"hangar":
 ## ShipStorage, "record": ObjectRecord} for a kept ship: the one with ID
-## [param craft_id], or for 0 the oldest they may take (more time for the
-## others to be repaired, #48); {"hangar": ShipStorage} for a new
+## [param craft_id], or for 0 a military player's own fighter (_is_their_fighter), else the oldest they may take
+## (more time for the others to be repaired, #48); {"hangar": ShipStorage} for a new
 ## launch_ship_id from that hangar in an arena with none left they may take
 ## (RespawnRules.unlimited_craft: past its room, at once); {} for a new
 ## launch_ship_id from a carrier with no hangar; or {"why": String} when nothing can launch: no such ship
@@ -209,16 +211,23 @@ static func pick_craft(carrier: Ship, passenger: Character, craft_id := 0) -> Di
 	if hangars.is_empty():
 		return {} if craft_id == 0 else {"why": "no such ship aboard"}
 	var refused := ""
+	var first := {}
+	var reserve := LaunchReserve.new(carrier, passenger)
 	for hangar in hangars:
 		for record in hangar.stored():
 			if craft_id != 0 and record.object_id != craft_id:
 				continue
-			var why := craft_refusal(hangar, record, passenger)
-			if why == "":
-				return {"hangar": hangar, "record": record}
+			var why := craft_refusal(hangar, record, passenger, reserve)
 			if craft_id != 0:
-				return {"why": why}
-			refused = why
+				return {"why": why} if why else {"hangar": hangar, "record": record}
+			if why:
+				refused = why
+			elif _is_their_fighter(hangar, record, passenger):
+				return {"hangar": hangar, "record": record}
+			elif first.is_empty():
+				first = {"hangar": hangar, "record": record}
+	if first:
+		return first
 	if craft_id != 0:
 		return {"why": "no such ship aboard"}
 	var fresh := _arena_hangar(carrier)
@@ -230,11 +239,14 @@ static func pick_craft(carrier: Ship, passenger: Character, craft_id := 0) -> Di
 
 
 ## Why [param who] may not take [param record]'s ship from [param hangar], or
-## "" when they may (AccessRules, with its type's rank: min_rank_for).
-static func craft_refusal(hangar: ShipStorage, record: ObjectRecord, who: Character) -> String:
+## "" when they may (AccessRules, with its type's rank: min_rank_for). [param reserve]: who else
+## is about to launch there, when asking about many; null: worked out here if it matters.
+static func craft_refusal(hangar: ShipStorage, record: ObjectRecord, who: Character,
+		reserve: LaunchReserve = null) -> String:
 	if not Content.registry.has(record.content_id):
 		return "its mod is gone"  # Kept, never launched.
-	return AccessRules.refusal(who, hangar.ownership_of(record), min_rank_for(record.content_id))
+	return AccessRules.refusal(who, hangar.ownership_of(record), min_rank_for(record.content_id),
+			func() -> bool: return (reserve if reserve else LaunchReserve.new(hangar.object as Ship, who)).holds(record))
 
 
 ## The rank a ship of [param content_id] asks of a pilot when nobody is
@@ -245,8 +257,16 @@ static func min_rank_for(content_id: StringName) -> int:
 	return int(Content.registry.scene_property(content_id, &"min_pilot_rank", 0))
 
 
-## The stored ships of [param carrier] that [param who] may take, oldest
-## first, as plain rows for their client's picker (HangarCapability):
+## Whether [param record] is the fighter [param who], in a military, is assigned: what they
+## launch in unless they pick another. Not a shuttle their faction bought for them (ShipSales).
+static func _is_their_fighter(hangar: ShipStorage, record: ObjectRecord, who: Character) -> bool:
+	return AssignedFighter.applies_to(who) and hangar.ownership_of(record).assigned_pilot_id == who.pilot_id \
+			and not StoredHold.is_cargo_ship(record)
+
+
+## The stored ships of [param carrier] that [param who] may take, a military player's own
+## fighter first (what Launch takes when nothing is picked), then oldest first, as
+## plain rows for their client's picker (HangarCapability):
 ## {id, content_id, condition (hull, 0 to 1), hangar (the one it launches
 ## from, as players read it: ShipStorage.display_name)}, and yours on a ship of their own,
 ## or assigned on one assigned to them. A carrier with no
@@ -256,16 +276,22 @@ static func choices_for(carrier: Ship, who: Character, ids: WorldIds) -> Array[D
 	ShipStorage.number_stored([carrier] as Array[SpaceObject], ids)
 	var out: Array[Dictionary] = []
 	var hangars := ShipStorage.all_of(carrier)
+	var reserve := LaunchReserve.new(carrier, who)
+	var theirs := 0
 	for hangar in hangars:
 		for record in hangar.stored():
-			if craft_refusal(hangar, record, who) == "":
+			if craft_refusal(hangar, record, who, reserve) == "":
 				var row := {"id": record.object_id, "content_id": String(record.content_id),
 						"condition": condition_of(record), "hangar": hangar.display_name()}
 				if record.ownership and record.ownership.owned_by(who):
 					row["yours"] = true
 				elif record.ownership and record.ownership.assigned_pilot_id == who.pilot_id:
 					row["assigned"] = true
-				out.append(row)
+				if _is_their_fighter(hangar, record, who):
+					out.insert(theirs, row)
+					theirs += 1
+				else:
+					out.append(row)
 	if hangars.is_empty() or (out.is_empty() and _arena_hangar(carrier) != null):
 		out.append({"id": 0, "content_id": String(carrier.launch_ship_id), "condition": 1.0, "hangar": ""})
 	return out

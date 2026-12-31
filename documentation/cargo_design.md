@@ -76,8 +76,9 @@ server runs, and a new trader who earns from the first run.
 
 - **Spoo** (until 2026-12-25): 64 to 96 credits, 1 m³. Babylon 5 makes 120 an hour and starts with 1,000. Io's people eat 100 an hour. Out of
   water, Babylon 5 works at half speed like any station (`LifeSupport`).
-- **Borrowing**: no rank, no deposit. Earth Alliance players at Babylon 5 or Io, Jovian Colonies players at Io
-  (`tests/unit/test_starting_trader.gd`).
+- **Borrowing**: no deposit. Earth Alliance players at Babylon 5 or Io, Jovian Colonies players at Io
+  (`tests/unit/test_starting_trader.gd`). No rank either, except in the Sandbox's militaries: Earthforce's and Babylon 5's
+  players borrow from Ensign up (`wing_leaders.md`).
 - **Every good** (`ScenarioShip.other_goods_target`): Io wants 1,000 of each good its own list leaves out, a mod's too.
 - **Grants** (`StationGrants`): 20,000 credits each 4 hours of game time (owner). Io's fund opens with 100,000, or nobody
   could sell there until money came in.

@@ -13,8 +13,11 @@ extends RefCounted
 ##   rank. Unassigned: those it allows, or anyone of at least the rank asked
 ##   for, on the owning faction's ladder (Console.rank_on). A trading company's
 ##   (Faction.is_company): its own members only, or its side would borrow them all.
-##   A player in a military (Faction.military; owner, 2026-12-27) takes no
-##   unassigned one: only the one assigned to them (AssignedFighter).
+##   A player in a military (Faction.military; owner, 2026-12-27) takes only the
+##   one assigned to them (AssignedFighter); from its any_craft_rank up (owner,
+##   2026-12-30: Ensign) also an unassigned one, but none a pilot is about to
+##   launch in (LaunchReserve). Asked at each launch and trade, so a demotion
+##   counts from the next one; nobody is taken out of a craft in flight.
 ##
 ## What rank a ship asks for is the caller's (ShipLaunch.min_rank_for: a ship
 ## type's min_pilot_rank, unconfirmed), so changing that rule changes nothing here.
@@ -22,7 +25,10 @@ extends RefCounted
 
 ## Why [param who] may not take what [param ownership] describes, needing
 ## rank [param min_rank] when that matters, or "" when they may. Server.
-static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> String:
+## [param is_reserved]: func() -> bool, whether it is kept for a pilot about to launch;
+## called only where that matters.
+static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0,
+		is_reserved := Callable()) -> String:
 	if who == null or who.is_queued_for_deletion():
 		return "nobody"
 	if ownership.is_private():
@@ -44,7 +50,10 @@ static func refusal(who: Character, ownership: ShipOwnership, min_rank := 0) -> 
 	if ownership.allows(who):
 		return ""
 	if who.is_player() and who.faction and who.faction.military:
-		return "not assigned to you"
+		if not who.faction.takes_any_craft(who.rank):
+			return "not assigned to you"
+		if is_reserved.is_valid() and is_reserved.call():
+			return "reserved for a pilot about to launch"
 	if min_rank <= 0:
 		return ""  # Any rank: a rank name off the owner's ladder (rank_on -1) is no bar.
 	var ladder := owner.get_ranks() if owner else PackedStringArray()

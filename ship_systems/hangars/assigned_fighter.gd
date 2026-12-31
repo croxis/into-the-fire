@@ -3,7 +3,7 @@ extends RefCounted
 ## Server: the fighter a player in a military faction (Faction.military) is assigned
 ## (#88; owner 2026-12-27: they get one on joining, and their ready room lists it alone).
 ## It stays the faction's, with ShipOwnership.assigned_pilot_id set, so AccessRules lets
-## nobody else take it, and refuses its pilot the faction's other ships.
+## nobody else take it, and below Faction.any_craft_rank refuses its pilot the faction's other ships.
 ##
 ## No state: ensure is asked as they join, whenever their ready room's list is, and as they
 ## launch. So a new life (a new pilot ID), a lost fighter, a crash that lost the assignment and
@@ -20,7 +20,7 @@ extends RefCounted
 ## (RespawnRules.unlimited_craft) and a carrier without a hangar launch new ones instead.
 
 
-## Whether [param who] flies only what they are assigned.
+## Whether [param who] is assigned a fighter.
 static func applies_to(who: Character) -> bool:
 	return who != null and who.is_player() and who.faction != null and who.faction.military
 

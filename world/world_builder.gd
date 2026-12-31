@@ -54,9 +54,10 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
 			if theirs:
-				f.description = theirs.description  # Not saved either, nor the next five.
+				f.description = theirs.description  # Not saved either, nor the next six.
 				f.military = theirs.military
 				f.starting_rank = theirs.starting_rank
+				f.any_craft_rank = theirs.any_craft_rank
 				f.merit_rules = theirs.merit_rules
 				f.track = theirs.track
 				f.first_steps = theirs.first_steps
@@ -330,6 +331,11 @@ func _set_up_economy(placed: Array[SpaceObject]) -> void:
 		if entry.spend_min_rank >= 0:
 			economy.set_spending_rules(faction, entry.spend_min_rank, entry.spend_allowance,
 					entry.spend_approval_over)
+	for entry in _scenario.factions:  # Once every treasury is open: one may give to another.
+		var faction := _galaxy.factions.find_by_name(entry.name)
+		if faction:
+			economy.open_stipend(faction, entry.stipend, _galaxy.factions.find_by_name(entry.stipend_from)
+					if entry.stipend_from else null, _galaxy.factions)
 	for object in placed:
 		# to_records hands out IDs in the scenario's order from 1, and saves keep them.
 		# Its scene too: the scenario may have been edited since the save.

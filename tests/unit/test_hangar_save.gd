@@ -100,10 +100,11 @@ func _stored_ids(hangar: ShipStorage) -> Array[int]:
 	return out
 
 
-## Ivanova enters the world aboard Babylon 5.
+## Ivanova enters the world aboard Babylon 5, of the Earth Alliance: no military, so she is
+## assigned no fighter and takes the oldest, or a shuttle.
 func _spawn_ivanova(galaxy: Galaxy) -> Character:
 	var b5 := _b5(galaxy)
-	var ivanova := galaxy.spawns.enter_world(b5, "Ivanova", galaxy.factions.get_by_id(b5.faction_id), 0, PLAYER_ID)
+	var ivanova := galaxy.spawns.enter_world(b5, "Ivanova", galaxy.factions.find_by_name("Earth Alliance"), 0, PLAYER_ID)
 	assert_not_null(ivanova)
 	return ivanova
 

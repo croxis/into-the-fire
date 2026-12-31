@@ -27,7 +27,8 @@ restart, because the new world's factions reuse the old faction IDs.
   crew-list places: `ShipOwnership.owner_player_id`, owner 2026-12-22), `CHARACTER` (an NPC's pilot ID),
   `FACTION`, `STATION` (operating and build funds), `ESCROW` (an objective's reward, `objectives/CLAUDE.md`).
 - **`Economy`**: the rules for faction money. Only members spend a treasury; money moves along the faction tree
-  only by stipend (down) and tax (up). Allowances and service are keyed by wallet, so a respawn doesn't reset
+  only by stipend (down, from the parent or the giver it names) and tax (up). A scenario's stipend goes in with
+  `open_stipend`, which pays the first at once and only once (#112). Allowances (spending limits) and service are keyed by wallet, so a respawn doesn't reset
   them. Only the leader reads `audit` and `statement` (owner 2026-12-21: two lists).
 - **`EconomyTick`** (`Galaxy.economy_tick`, #32): each zone once a minute of game time, staggered; then
   `zone_ticked(zone, seconds)`, the hook for the rest of a zone's economy (`LifeSupport`, `HangarUpkeep`). It has

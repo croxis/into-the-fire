@@ -109,8 +109,8 @@ func set_spending_rules(faction: Faction, min_rank: int, allowance: int, approva
 ## [param spender] pays [param amount] from [param faction]'s treasury
 ## (default: their own faction's) to [param to]: a purchase for the faction,
 ## which owns what it buys. Only members spend a treasury, so no one spends a
-## parent's (or a child's) directly; money moves between them by stipend and
-## tax (run_period).
+## parent's (or a child's) directly; money moves between them by stipend (from
+## the parent, or the faction it names) and tax (run_period).
 ## Every try by a member goes in the faction's audit.
 func spend(spender: Character, to: Account, amount: int, reason: String,
 		faction: Faction = null) -> Spend:
@@ -444,28 +444,51 @@ func forget_saved(store: SaveStore, marks: Dictionary) -> void:
 ## buyer's limit; null leaves that as it is.
 func run_period(factions: FactionRegistry, tied: Variant = null) -> void:
 	for f in factions.all():
-		var parent := f.parent_faction
-		if parent == null:
-			continue
-		var stipend: Dictionary = _stipends.get(f.faction_id, {})
-		if not stipend.is_empty():
-			_pay_up_to(treasury(parent), treasury(f), stipend.amount, "stipend")
-			var short: int = stipend.floor - treasury(f).balance
-			_pay_up_to(treasury(parent), treasury(f), short, "stipend floor")
-		_pay_up_to(treasury(f), treasury(parent), _taxes.get(f.faction_id, 0), "tax")
+		_pay_stipend(f, factions)
+		if f.parent_faction:
+			_pay_up_to(treasury(f), treasury(f.parent_faction), _taxes.get(f.faction_id, 0), "tax")
 	_spent.clear()
 	if tied != null:
 		_tied = tied
 
 
-## [param child]'s parent sends it [param amount] credits each period, and
+## [param child] is sent [param amount] credits each period, and
 ## more if needed to bring its treasury up to [param floor_balance] (an NPC faction's
-## floor stipend). 0 and 0: none.
-func set_stipend(child: Faction, amount: int, floor_balance := 0) -> void:
+## floor stipend). 0 and 0: none. [param giver] pays, as much as it has; null: the
+## parent, whichever that is at the time. A period paid short isn't made up later.
+func set_stipend(child: Faction, amount: int, floor_balance := 0, giver: Faction = null) -> void:
 	if amount <= 0 and floor_balance <= 0:
 		_stipends.erase(child.faction_id)
 	else:
-		_stipends[child.faction_id] = {"amount": maxi(amount, 0), "floor": maxi(floor_balance, 0)}
+		_stipends[child.faction_id] = {"amount": maxi(amount, 0), "floor": maxi(floor_balance, 0),
+				"from": giver.faction_id if giver else FactionRegistry.NO_FACTION}
+
+
+## Server, on every boot: the scenario's stipend for [param child] (ScenarioFaction.stipend),
+## [param amount] credits a period from [param giver]; 0: none. One it didn't have is paid at
+## once, so a new world doesn't wait an hour for its first. After that the amount may change,
+## but it is paid only by run_period.
+##
+## That it has a stipend is the record that the first was paid: both happen in this one call,
+## so no save comes between them, and a world saved before the stipend existed gets its first
+## when it is next continued.
+func open_stipend(child: Faction, amount: int, giver: Faction, factions: FactionRegistry) -> void:
+	var is_new := not _stipends.has(child.faction_id)
+	set_stipend(child, amount, 0, giver)
+	if is_new:
+		_pay_stipend(child, factions)
+
+
+func _pay_stipend(child: Faction, factions: FactionRegistry) -> void:
+	var stipend: Dictionary = _stipends.get(child.faction_id, {})
+	if stipend.is_empty():
+		return
+	var giver := child.parent_faction if stipend.from == FactionRegistry.NO_FACTION \
+			else factions.get_by_id(stipend.from)
+	if giver == null:
+		return
+	_pay_up_to(treasury(giver), treasury(child), stipend.amount, "stipend")
+	_pay_up_to(treasury(giver), treasury(child), stipend.floor - treasury(child).balance, "stipend floor")
 
 
 ## [param child] sends [param amount] credits up to its parent each period.

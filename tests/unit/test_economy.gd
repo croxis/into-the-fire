@@ -179,6 +179,45 @@ func test_a_parent_never_pays_more_than_it_has() -> void:
 	assert_eq(economy.treasury(ea).balance, 0)
 
 
+func test_a_stipend_comes_from_the_faction_it_names() -> void:
+	var wing := factions.create("Alpha Wing", true, false, b5)
+	economy.ledger.mint(economy.treasury(ea), 10_000, "start")
+	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
+	economy.set_stipend(wing, 1000, 0, ea)
+	economy.run_period(factions)
+	assert_eq(economy.treasury(wing).balance, 1000)
+	assert_eq(economy.treasury(ea).balance, 9000)
+	assert_eq(economy.treasury(b5).balance, 10_000, "not its parent")
+
+
+func test_a_new_stipend_is_paid_at_once_and_then_by_the_period() -> void:
+	economy.ledger.mint(economy.treasury(ea), 10_000, "start")
+	economy.open_stipend(b5, 1000, ea, factions)
+	economy.open_stipend(b5, 1000, ea, factions)
+	assert_eq(economy.treasury(b5).balance, 1000, "once")
+	economy.open_stipend(b5, 1500, ea, factions)
+	assert_eq(economy.treasury(b5).balance, 1000, "a change isn't a first")
+	economy.run_period(factions)
+	assert_eq(economy.treasury(b5).balance, 2500)
+	economy.open_stipend(b5, 0, null, factions)
+	economy.run_period(factions)
+	assert_eq(economy.treasury(b5).balance, 2500, "none any more")
+
+
+func test_a_giver_short_of_money_gives_what_it_has_and_owes_nothing() -> void:
+	var wing := factions.create("Alpha Wing", true, false, b5)
+	economy.ledger.mint(economy.treasury(ea), 1500, "start")
+	economy.open_stipend(b5, 1000, ea, factions)
+	economy.open_stipend(wing, 1000, ea, factions)
+	assert_eq([economy.treasury(b5).balance, economy.treasury(wing).balance, economy.treasury(ea).balance],
+			[1000, 500, 0], "in the order they are listed")
+	economy.ledger.mint(economy.treasury(ea), 5000, "taxes")
+	economy.open_stipend(wing, 1000, ea, factions)
+	assert_eq(economy.treasury(wing).balance, 500, "its first was paid, if short")
+	economy.run_period(factions)
+	assert_eq([economy.treasury(b5).balance, economy.treasury(wing).balance], [2000, 1500], "the shortfall isn't made up")
+
+
 func test_leaving_keeps_the_wallet_and_pays_military_severance() -> void:
 	economy.ledger.mint(economy.treasury(b5), 10_000, "start")
 	economy.set_severance(b5, 10)  # 10 credits per rank step per hour online.

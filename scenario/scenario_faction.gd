@@ -9,9 +9,12 @@ extends Resource
 ## What a player does in it, a sentence or two, shown as they pick a faction to join
 ## (Faction.description). Write one for every faction that accepts players.
 @export_multiline var description := ""
-## A military: each player is assigned a fighter at their base, and flies only that and
-## their own ships (Faction.military, AssignedFighter). Not passed on to its child factions.
+## A military: each player is assigned a fighter at their base, and below
+## any_craft_rank flies only that and their own ships (Faction.military, AssignedFighter). Not passed on to its child factions.
 @export var military := false
+## With military: the rank, by name in its ladder, from which its players may also take any
+## unassigned small craft of their side (AccessRules); empty: none may.
+@export var any_craft_rank := ""
 ## The rank players join at, by name in its ladder; empty: the lowest.
 @export var starting_rank := ""
 ## What its players earn merit for, the ranks it brings, and who may fly its patrol in
@@ -44,6 +47,11 @@ extends Resource
 @export var relations: Dictionary[String, int] = {}
 ## Credits its treasury has in a new world.
 @export var starting_money := 0
+## Credits its treasury is given every hour of game time, the first as the world starts
+## (Economy.open_stipend), and the faction whose treasury gives them, by name; empty: its
+## parent. What isn't spent is kept.
+@export var stipend := 0
+@export var stipend_from := ""
 ## Who may spend its treasury (Economy.set_spending_rules): members of this rank
 ## and up, by place in its ladder from 0. -1: only its leader.
 @export var spend_min_rank := -1

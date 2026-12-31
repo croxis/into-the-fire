@@ -122,7 +122,7 @@ func test_buying_from_the_wallet_makes_the_ship_yours() -> void:
 
 func test_no_sale_below_the_minimum() -> void:
 	var b5 := _b5()
-	var ann := _player(b5, 100000)
+	var ann := _player(b5, 100000, "Earth Alliance")  # No military: a fighter assigned to her would be one fewer for sale.
 	assert_eq(ShipSales.buy(b5, ann, STARFURY, false), "")
 	assert_eq(ShipSales.buy(b5, ann, STARFURY, false), "")
 	assert_eq(ShipSales.buy(b5, ann, STARFURY, false), "none for sale")

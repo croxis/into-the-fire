@@ -103,6 +103,18 @@ func test_faction_rules_allowances_and_requests_come_back() -> void:
 	assert_eq(after.leave_faction(ivanova), 40, "service: (3 + 1) steps x 10 x 1 hour")
 
 
+func test_who_gives_a_stipend_is_saved() -> void:
+	var ea := galaxy.factions.create("Earth Alliance")
+	economy.ledger.mint(economy.treasury(ea), 10_000, "start")
+	economy.set_stipend(b5, 1000, 0, ea)
+	assert_eq(WorldSave.save(galaxy, store, 100), OK)
+	assert_eq(store.query("SELECT faction_id, stipend, stipend_from_id FROM faction_payments"),
+			[{"faction_id": b5.faction_id, "stipend": 1000, "stipend_from_id": ea.faction_id}])
+	var after := _reload()
+	after.run_period(galaxy.factions)
+	assert_eq(after.treasury(b5).balance, 1000, "b5 has no parent")
+
+
 func test_saving_twice_writes_each_transfer_once() -> void:
 	economy.ledger.mint(supplier, 10, "one")
 	WorldSave.save(galaxy, store, 100)

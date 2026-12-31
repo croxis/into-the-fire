@@ -54,6 +54,14 @@ func _treasury() -> Account:
 	return galaxy.state.economy.treasury(galaxy.factions.find_by_name("Earth Alliance"))
 
 
+## What the Earth Alliance gives other factions an hour (test_stipends.gd).
+func _stipends() -> int:
+	var sum := 0
+	for f in (load(Content.path_of(galaxy.scenario_id)) as Scenario).factions:
+		sum += f.stipend
+	return sum
+
+
 ## The minute of game time ending at [param tick] passes in Sol, for what runs on
 ## the zone's clock.
 func _minute(tick: int) -> void:
@@ -97,7 +105,7 @@ func test_io_sells_on_a_good_it_neither_needs_nor_makes() -> void:
 func test_the_earth_alliance_starts_with_a_trillion() -> void:
 	for id: StringName in [&"b5:sandbox", &"b5:testbox"]:
 		_start(id)
-		assert_eq(_treasury().balance, 1_000_000_000_000, id)
+		assert_eq(_treasury().balance, 1_000_000_000_000 - _stipends(), id)  # The first are paid at once.
 
 
 func test_it_puts_money_in_ios_fund_every_4_hours() -> void:
@@ -289,7 +297,8 @@ func test_the_economy_tick_runs_both() -> void:
 		tick.advance_to(minute * 3600)
 		if minute == 61:
 			assert_gt(galaxy.state.freight.size(), 0, "freight has left after an hour")
-	assert_eq(_treasury().balance, treasury - _market(io).grant_credits, "one grant in 4 hours")
+	assert_eq(_treasury().balance, treasury - _market(io).grant_credits - 4 * _stipends(),
+			"one grant in 4 hours, and the stipends of each")
 
 
 # Room for players --------------------------------------------------------------------

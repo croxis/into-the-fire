@@ -10,8 +10,8 @@ const SUCCESSOR_WANTED := -1
 ## What a player does in it, for the join screen; may be empty. Sent to clients. Not
 ## saved: the scenario's, on every boot, as the doctrine is.
 @export var description := ""
-## Its players are assigned a fighter, and fly only that and their own ships (AssignedFighter,
-## AccessRules). This faction's own: not passed on to those below it. Sent to clients; not
+## Its players are assigned a fighter, and below any_craft_rank fly only that and their own
+## ships (AssignedFighter, AccessRules). This faction's own: not passed on to those below it. Sent to clients; not
 ## saved, as the description.
 @export var military := false
 ## Its place among the few starts a new player is shown first on the join screen, from 1;
@@ -22,6 +22,9 @@ const SUCCESSOR_WANTED := -1
 @export var first_steps := &""
 ## The rank its players join at, by name in its ladder; empty: the lowest. Server only, not saved.
 var starting_rank := ""
+## In a military, the rank from which its players may take any unassigned craft of their side
+## (takes_any_craft), by name in its ladder; empty: none may. Server only, not saved.
+var any_craft_rank := ""
 ## What its players earn merit for and the ranks it brings (Merit); null: none. Server only,
 ## from the scenario, not saved, not inherited.
 var merit_rules: MeritRules
@@ -177,6 +180,12 @@ func rank_title(index: int) -> String:
 ## The rank its players join at, as an index into its ladder.
 func starting_rank_index() -> int:
 	return maxi(0, get_ranks().find(starting_rank))
+
+
+## Server: whether rank [param rank] of its ladder is high enough for any_craft_rank.
+func takes_any_craft(rank: int) -> bool:
+	var from := get_ranks().find(any_craft_rank) if any_craft_rank else -1
+	return from >= 0 and rank >= from
 
 
 func add_member(pilot: Character) -> void:

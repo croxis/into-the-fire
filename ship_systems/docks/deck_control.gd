@@ -223,6 +223,16 @@ func launch_craft(character: Character) -> int:
 	return _launch_crafts.get(character.get_instance_id(), 0)
 
 
+## The characters waiting to launch who still may, first come first.
+func launch_queue() -> Array[Character]:
+	_prune(_launch_queue)
+	var out: Array[Character] = []
+	for w in _launch_queue:
+		if _still_waiting(w.get_ref()) == "":
+			out.append(w.get_ref())
+	return out
+
+
 ## Why [param character] still waits to launch, as players read it; "" when it doesn't.
 func launch_wait(character: Character) -> String:
 	_prune(_launch_queue)

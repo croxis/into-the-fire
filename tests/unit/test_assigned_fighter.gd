@@ -1,7 +1,7 @@
 extends GutTest
 ## Joining a military (#88, owner 2026-12-27): a starting rank, a Starfury of the player's
 ## own, a base picked or a random one, and a ready room that lists that Starfury alone.
-## In the Sandbox, where Earthforce is the one military. NPC pilots keep theirs.
+## In the Sandbox, mostly with Earthforce; Babylon 5 is a military too (#112). NPC pilots keep theirs.
 
 const STARFURY := &"b5:aurora_starfury"
 const SHUTTLE := &"b5:ea_shuttle_cargo"
@@ -90,7 +90,7 @@ func test_a_new_player_is_a_crewman_and_kept_off_command() -> void:
 	var at_b5 := _join(b5, 8)
 	for path in ["StationCommand", "DeckControl"]:
 		assert_string_contains((b5.get_node("Consoles/" + path) as Console).refusal(at_b5), "needs rank", path)
-	assert_eq(_join(b5, 9, galaxy.factions.find_by_name("Babylon 5")).rank, 0, "no other faction's")
+	assert_eq(_join(b5, 9, galaxy.factions.find_by_name("Babylon 5")).rank_name(), "Crewman", "Babylon 5's too")
 
 
 func test_a_starting_rank_must_be_on_the_ladder() -> void:
@@ -123,7 +123,7 @@ func test_two_players_at_one_base_get_one_each() -> void:
 
 
 func test_other_factions_lists_stay_as_they_are() -> void:
-	var who := _join(b5, 7, galaxy.factions.find_by_name("Babylon 5"))
+	var who := _join(b5, 7, galaxy.factions.find_by_name("Earth Alliance"))
 	assert_eq(_rows(b5, who).size(), _stored(b5).size(), "every ship")
 	assert_eq(_assigned(b5, who).size(), 0)
 

@@ -21,6 +21,10 @@ const FAR_KM := 50.0
 ## How long NPCs leave a new mission, or a reopened slot, to the players (owner's playtest, 2026-12-27;
 ## #90): they took every patrol about a second after it was posted.
 const PLAYERS_FIRST_SECONDS := 30.0
+## The orders a pilot aboard a carrier launches for.
+const LAUNCH_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.INTERCEPT,
+		Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.CARGO_RUN,
+		Objective.Type.ESCORT, Objective.Type.RAID, Objective.Type.SCOUT]
 ## The missions that wait: routine ones. Intercepts, escorts, reinforcements,
 ## raids and their scouts are urgent and are taken at once.
 const PLAYERS_FIRST_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.HYPERSPACE_PATROL]
@@ -225,9 +229,7 @@ static func _claim(character: Character, objective: Objective, galaxy: Galaxy) -
 ## A CARGO_RUN flies its own shuttle, whatever was picked. Returns why not ("" when launched).
 static func launch_for_orders(character: Character, galaxy: Galaxy, craft_id := 0) -> String:
 	var held := galaxy.state.objectives.claimed_by(character.pilot_id)
-	if held.is_empty() or not held[0].type in [Objective.Type.PATROL, Objective.Type.INTERCEPT,
-			Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.CARGO_RUN,
-			Objective.Type.ESCORT, Objective.Type.RAID, Objective.Type.SCOUT]:
+	if held.is_empty() or not held[0].type in LAUNCH_TYPES:
 		return "nothing to fly out for"
 	if held[0].type == Objective.Type.ESCORT and EscortDuty.is_over(galaxy, held[0]):
 		EscortDuty.finish(galaxy, held[0])

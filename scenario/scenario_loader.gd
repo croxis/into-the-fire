@@ -65,6 +65,9 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("faction '%s': %d rank titles for %d ranks" % [f.name, f.rank_titles.size(), f.ranks.size()])
 		if f.starting_rank and f.starting_rank not in _ladder_of(scenario, f.name):
 			errors.append("faction '%s': starting rank '%s' is not in its ladder" % [f.name, f.starting_rank])
+		if f.any_craft_rank and (not f.military or f.any_craft_rank not in _ladder_of(scenario, f.name)):
+			errors.append("faction '%s': any craft from rank '%s', but that is not in its ladder, or it is no military"
+					% [f.name, f.any_craft_rank])
 		if f.merit:
 			var ladder := _ladder_of(scenario, f.name)
 			for problem in f.merit.problems(ladder, maxi(0, ladder.find(f.starting_rank))):
@@ -78,6 +81,13 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				errors.append("faction '%s': starts at '%s', which is not in the scenario" % [f.name, place])
 		if f.starting_money < 0:
 			errors.append("faction '%s': starting money is below 0" % f.name)
+		if f.stipend < 0:
+			errors.append("faction '%s': its stipend is below 0" % f.name)
+		if f.stipend_from and (f.stipend_from == f.name or not scenario.factions.any(
+				func(o: ScenarioFaction) -> bool: return o.name == f.stipend_from)):
+			errors.append("faction '%s': its stipend comes from '%s', which is not another faction" % [f.name, f.stipend_from])
+		elif f.stipend > 0 and f.stipend_from == "" and f.parent == "":
+			errors.append("faction '%s': nobody gives its stipend" % f.name)
 		if f.spend_allowance < 0 or f.spend_approval_over < 0:
 			errors.append("faction '%s': a spending limit is below 0" % f.name)
 	for id in scenario.systems:
@@ -300,6 +310,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.description = f.description
 			faction.military = f.military
 			faction.starting_rank = f.starting_rank
+			faction.any_craft_rank = f.any_craft_rank
 			faction.merit_rules = f.merit.duplicate() if f.merit else null
 			faction.track = f.track
 			faction.first_steps = f.first_steps

@@ -42,7 +42,7 @@ const SCHEMA := [
 			+ " PRIMARY KEY (faction_id, wallet_id))",
 	"CREATE TABLE IF NOT EXISTS faction_spend_requests (id BIGINT PRIMARY KEY, faction_id BIGINT,"
 			+ " wallet_id BIGINT, to_id BIGINT, amount BIGINT, reason TEXT)",
-	# stipend_from_id: the faction that gives the stipend; 0, as every row has yet: its parent.
+	# stipend_from_id: the faction that gives the stipend; 0: its parent.
 	"CREATE TABLE IF NOT EXISTS faction_payments (faction_id BIGINT PRIMARY KEY, stipend BIGINT,"
 			+ " stipend_floor BIGINT, tax BIGINT, severance BIGINT, stipend_from_id BIGINT DEFAULT 0)",
 	"CREATE TABLE IF NOT EXISTS faction_service (faction_id BIGINT, wallet_id BIGINT, seconds BIGINT,"
@@ -113,10 +113,10 @@ static func statements(economy: Economy) -> Array:
 	for from: Dictionary in [data.stipends, data.taxes, data.severance]:
 		paying.merge(from)
 	for id: int in paying:
-		var stipend: Dictionary = data.stipends.get(id, {"amount": 0, "floor": 0})
-		out.append(["INSERT INTO faction_payments (faction_id, stipend, stipend_floor, tax, severance)"
-				+ " VALUES (?, ?, ?, ?, ?)", [id, stipend.amount, stipend.floor, data.taxes.get(id, 0),
-				data.severance.get(id, 0)]])
+		var stipend: Dictionary = data.stipends.get(id, {"amount": 0, "floor": 0, "from": 0})
+		out.append(["INSERT INTO faction_payments (faction_id, stipend, stipend_floor, tax, severance,"
+				+ " stipend_from_id) VALUES (?, ?, ?, ?, ?, ?)", [id, stipend.amount, stipend.floor,
+				data.taxes.get(id, 0), data.severance.get(id, 0), stipend.from]])
 	return out
 
 
@@ -174,7 +174,8 @@ static func load_from(store: SaveStore, next: Dictionary) -> Economy:
 	var severance := {}
 	for r in store.query("SELECT * FROM faction_payments"):
 		if int(r.stipend) or int(r.stipend_floor):
-			stipends[int(r.faction_id)] = {"amount": int(r.stipend), "floor": int(r.stipend_floor)}
+			stipends[int(r.faction_id)] = {"amount": int(r.stipend), "floor": int(r.stipend_floor),
+					"from": int(r.stipend_from_id)}
 		if int(r.tax):
 			taxes[int(r.faction_id)] = int(r.tax)
 		if int(r.severance):

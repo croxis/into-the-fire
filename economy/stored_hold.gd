@@ -101,9 +101,10 @@ static func rows_for(character: Character) -> Array[Dictionary]:
 	var market := station.get_component(Market) as Market if station else null
 	if market == null or market.goods().is_empty() or not market.serves(character):
 		return out  # Market.trade would refuse every trade.
+	var reserve := LaunchReserve.new(station as Ship, character)
 	for hangar in ShipStorage.all_of(station):
 		for record in hangar.stored():
-			if record.object_id == 0 or ShipLaunch.craft_refusal(hangar, record, character) != "":
+			if record.object_id == 0 or ShipLaunch.craft_refusal(hangar, record, character, reserve) != "":
 				continue
 			var capacity := capacity_of(record)
 			var cargo := {}

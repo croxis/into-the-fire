@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slices 1 (names, ranks, crews, saves) and 2 (merit) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves), 2 (merit) and 3 (ship access, allowances) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -83,6 +83,27 @@ Code: `factions/merit.gd` (`Merit`, `Galaxy.merit`), `factions/merit_rules.gd`, 
   pilot about to launch.
 - Raiders keep today's rule.
 
+### As built (slice 3)
+
+Points marked *(chosen)* were settled while building it.
+
+- **Who**: players of a faction with `military` set; `ScenarioFaction.any_craft_rank` names the rank. In the Sandbox that is
+  Earthforce and Babylon 5 (owner, 2026-12-31), both from Ensign. So Babylon 5's players too have a fighter assigned, are
+  offered a random start, and need the rank for a console: `any_console_systems` doesn't count for a military. Its new
+  players can't fly a cargo shuttle until Ensign, unless they buy one.
+- **Checked by the server** (`AccessRules`) for the ready room's list, at the request, when a waiting launch goes, and when
+  trading with a stored shuttle's hold.
+- **Reserved** (`LaunchReserve`) *(chosen)*: the craft a waiting pilot picked, a cargo run's shuttle, and one craft for each
+  NPC aboard with orders to fly. An NPC without orders reserves nothing: players come first. Only players of rank are
+  refused a reserved craft; NPCs and other factions' players take turns as before.
+- **Launch with nothing picked** takes a military player's own fighter first.
+- **Trading companies'** ships stay for their own members.
+- **Demotion** *(chosen)*: it only comes with losing a craft, so nobody is demoted in flight. The lower rank counts from the
+  next launch or trade. Cargo left in a stored shuttle waits there. If someone else takes the shuttle, the station pays them for what its
+  market buys and can afford; the rest goes with the shuttle, unpaid.
+
+Tests: `test_craft_by_rank.gd`.
+
 ## A wing
 
 - It has a leader, NPCs who obey, and players who may follow an order or ignore it. It exists for one mission or one summons.
@@ -152,11 +173,21 @@ kept. The amounts are to cover the expected cost (owner); the estimate is Claude
 | Total | 11,600 cr | 5,800 cr |
 | **Allowance** | **12,000 cr** | **6,000 cr** |
 
-Two things to know when building it:
+**As built (slice 3)**. The code calls an allowance a *stipend*: in `Economy`, "allowance" is a member's spending limit.
 
-- `Economy.set_stipend` pays from the direct parent. Babylon 5's is Earthforce, so a stipend needs to name who gives it.
-- In the Sandbox any member of Babylon 5 may spend its treasury (2,000 cr an hour, and 5,000 cr in cargo). Purchases can use up
-  the money meant for wings.
+- `ScenarioFaction.stipend` and `stipend_from`. The giver is named because Babylon 5's parent is Earthforce, not the Earth
+  Alliance.
+- **The first** is paid as the world is built, the next at each full hour of world time (`Economy.run_period`).
+- **Never twice**: `Economy.open_stipend` sets a stipend the world doesn't have yet and pays it in the same call. The saved
+  stipend is therefore the record that the first was paid.
+- **A format 23 world from before this** *(chosen)* gets its first when next continued. A changed amount in the scenario
+  counts from the next hour.
+- **A giver short of money** *(chosen)* pays what it has, in the scenario's order (Earthforce first). The rest isn't made
+  up later.
+- Any member of Babylon 5 may spend its treasury in the Sandbox (2,000 cr an hour, and 5,000 cr in cargo), so purchases can
+  use up the money meant for wings. Known and accepted.
+
+Tests: `test_stipends.gd`.
 
 ## Controls and HUD
 
@@ -181,13 +212,11 @@ whole feature: format 23.
 | Orders, to the wing or to one pilot | `led_wing_orders` | Slice 4 |
 | Missions offered, and their goals | `objectives`, as they are | Slice 7 |
 
-What slices 3 and 4 use is empty until then. Not settled:
+What slice 4 uses is empty until then. Not settled:
 
 - Whether a wing out flying goes on after a restart. The tables allow it.
 - What a Hunt looks for: the memory of hostiles seen earlier isn't saved, so an offered Hunt ends with a restart unless its
   objective holds enough by itself.
-- When an allowance is due: budget periods count from the world's time, so nothing is saved for it. An allowance at the first
-  tick would need to know it was paid.
 
 A table that turns out wrong can still get a format step, which keeps worlds of format 23.
 
