@@ -710,3 +710,32 @@ func test_the_carrier_sees_a_burning_shuttle_at_15_km() -> void:
 	for km: float in [14.0, 16.0]:
 		assert_eq(ShipSensors.detects(carrier.sensor, shuttle.global_position + Vector3(0, km * 1000.0, 0), shuttle,
 				hyperspace.sensor_medium), km < 15.0, "%s km, output %s" % [km, shuttle.em_output])
+
+
+# Prey that only passes the beacon (#109) ----------------------------------------
+
+func test_prey_that_flies_on_past_the_beacon_is_let_go_and_the_next_raid_may_go_at_once() -> void:
+	var out := _raid_out()
+	var raid: Objective = out[0]
+	var shuttle: Ship = out[1]
+	assert_gt(_clock().next_tick, NetworkTime.tick)
+	# Measured 50 km out: one that stops goes at 768 m/s, turning 73 degrees at 786, 25 degrees at 1054.
+	shuttle.place(Transform3D(Basis(), SOL + way * 50_000))
+	for speed: float in [768.0, 786.0]:
+		shuttle.linear_velocity = -way * speed
+		assert_eq(RaidDuty.why_over(galaxy, raid), "", "%d m/s" % speed)
+	shuttle.linear_velocity = -way * 1054.0
+	assert_eq(RaidDuty.why_over(galaxy, raid), RaidDuty.TOO_FAST_ENDS)
+	shuttle.health = shuttle.max_health - 10
+	assert_eq(RaidDuty.why_over(galaxy, raid), "", "hit, it runs: they are beside it")
+	shuttle.health = shuttle.max_health
+	RaidDuty.finish(galaxy, raid)
+	assert_eq(_clock().next_tick, NetworkTime.tick)
+
+
+func test_no_raid_on_one_already_too_fast_to_catch() -> void:
+	var route := CommanderRaid.route_for(galaxy, carrier)
+	var shuttle := _shuttle(110_000.0, 1100.0)
+	assert_eq(CommanderRaid.choose_prey(galaxy, carrier, route, 1), shuttle)
+	shuttle.linear_velocity = -way * 1370.0
+	assert_null(CommanderRaid.choose_prey(galaxy, carrier, route, 1))

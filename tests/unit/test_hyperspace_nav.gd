@@ -266,3 +266,108 @@ func test_a_player_the_ai_flies_passes_like_an_npc() -> void:
 	assert_false(HyperspaceNav.passes_by(fury, _beacon("Hub"), 15000.0), "flying it themself")
 	player.ai_flies = true
 	assert_true(HyperspaceNav.passes_by(fury, _beacon("Hub"), 15000.0))
+
+
+# --- Beside the beams (Raider carriers) -------------------------------------------
+
+const ASIDE := 3300.0
+const CLEAR := 18000.0
+
+
+## Checks a way beside the beams from [param from] to [param to]: never too near Hub, and
+## always where a beam or its beacon's halo is received.
+func _check_beside(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var way := HyperspaceNav.way_beside(hyperspace, from, to, ASIDE, CLEAR)
+	assert_eq(way[-1], to)
+	var before := from
+	for place in way:
+		assert_gte(HUB.distance_to(Geometry3D.get_closest_point_to_segment(HUB, before, place)), CLEAR - 1.0)
+		for i in 11:
+			var at := before.lerp(place, i / 10.0)
+			assert_true(hyperspace.beams.distance_from(at) < 3400.0 or at.distance_to(HUB) < 30_100.0, "%s" % at)
+		before = place
+	return way
+
+
+func test_beside_the_beams_it_rounds_the_beacon() -> void:
+	for degrees: int in [0, 25, 70, 110, 150]:
+		_beacon("Far").place(Transform3D(Basis(), HUB + NEAR.direction_to(HUB).rotated(Vector3.UP, deg_to_rad(degrees)) * 110000.0))
+		var far := _beacon("Far").global_position
+		for up: Vector3 in [Vector3.UP, Vector3.DOWN]:
+			_check_beside(HUB.move_toward(NEAR, 50000) + Vector3.UP * 3300, HUB.move_toward(far, 50000) + up * 3300)
+	# Set off again while going round, as after a save.
+	_check_beside(HUB + Vector3(0, 19000, 0), HUB.move_toward(_beacon("Far").global_position, 50000) + Vector3.UP * 3300)
+
+
+func test_sent_elsewhere_near_a_beacon_it_neither_goes_to_it_nor_round_it() -> void:
+	# As when it hides on its way: a place beside the same beam, further out or nearer.
+	var up := Vector3.UP
+	var place_at := func(row: Array, i: int) -> Vector3: return HUB.move_toward(FAR, row[i]) + up * row[i + 1]
+	for row: Array in [[20000, 1900, 20000, 3570], [20000, 3300, 30000, 3300], [28000, 1900, 19000, 3570], [18500, 3300, 50000, 3300]]:
+		var from: Vector3 = place_at.call(row, 0)
+		var to: Vector3 = place_at.call(row, 2)
+		var before := from
+		var far := 0.0
+		for place in HyperspaceNav.way_beside(hyperspace, from, to, ASIDE, CLEAR):
+			assert_gte(HUB.distance_to(Geometry3D.get_closest_point_to_segment(HUB, before, place)), CLEAR - 1.0)
+			far += before.distance_to(place)
+			before = place
+		assert_lt(far, from.distance_to(to) + 2000.0, "%s" % [row])
+
+
+func test_between_two_beacons_near_each_other_it_does_not_turn_back() -> void:
+	_beacon("Near").place(Transform3D(Basis(), HUB - Vector3(48000, 0, 0)))
+	var from := HUB - Vector3(23000, 0, 0) + Vector3.UP * 1900
+	for place in _check_beside(from, HUB.move_toward(FAR, 50000) + Vector3.UP * 3300):
+		assert_gt(place.x, from.x - 1000.0, "never back toward Near")
+
+
+func test_beside_one_beam_it_goes_along_it() -> void:
+	var up := Vector3.UP
+	var way := _check_beside(NEAR.move_toward(HUB, 45000) + up * 3300, NEAR.move_toward(HUB, 75000) + up * 3300)
+	assert_eq(way.size(), 3)
+	assert_almost_eq(hyperspace.beams.distance_from(way[0].lerp(way[1], 0.5)), ASIDE, 1.0)
+	var near := NEAR.move_toward(HUB, 45000) + up * 3500
+	assert_eq(HyperspaceNav.way_beside(hyperspace, near - up * 200, near, ASIDE, CLEAR), PackedVector3Array([near]), "near: straight")
+
+
+func test_how_far_off_the_carriers_sensor_reads_a_signal() -> void:
+	var off := TachyonBeams.off_at(0.25, 1.5)
+	assert_almost_eq(off, 1909.0, 1.0)
+	assert_almost_eq(TachyonBeams.strength_at(off, 1.5), 0.25, 0.001)
+	assert_almost_eq(TachyonBeams.off_at(0.1, 1.5), 3307.0, 1.0)
+
+
+func test_a_carrier_slides_round_a_beacon_to_its_next_place() -> void:
+	var from := HUB.move_toward(NEAR, 50000) + Vector3.UP * 3300
+	var to := HUB.move_toward(FAR, 50000) + Vector3.UP * 3300
+	var pilot := _npc(&"b5:raider_carrier", from)
+	var ship := pilot.current_ship
+	# As its commander orders (CommanderProwl), flown by its own tree (KeepOffBeacons).
+	galaxy.state.objectives.assign(Objective.Type.HOLD_STATION, 0, pilot.pilot_id, side.faction_id,
+			{"anchor_ship_id": ship.ship_id, "system": String(hyperspace.name), "position": to}, "Keep the ship there")
+	var along_beam := []  # The signal while on its way along a beam, clear of both ends of the leg.
+	var nearest := INF
+	var fastest := 0.0
+	var weakest := 1.0
+	var tick := 100
+	while tick < 100 + 60 * 60 * 40 and ship.global_position.distance_to(to) > 300.0:
+		NetworkTime._tick = tick
+		await Ticks.run(300, tick, 30)
+		tick += 300
+		ship.beam.sense()
+		var out := ship.global_position.distance_to(HUB)
+		if out < 42000.0:  # Beyond, it waits at the edge of its reach, and a current may push it over.
+			weakest = minf(weakest, ship.beam.strength)
+		if out > 31000.0 and out < 41000.0:
+			along_beam.append(TachyonBeams.strength_at(hyperspace.beams.distance_from(ship.global_position), 1.5))
+		nearest = minf(nearest, out)
+		fastest = maxf(fastest, ship.linear_velocity.length())
+	gut.p("Signal along the beams %.2f to %.2f" % [along_beam.min(), along_beam.max()])
+	assert_between(along_beam.min(), 0.085, 0.14)  # 0.092 to 0.133 in six other currents.
+	assert_between(along_beam.max(), 0.085, 0.14)
+	gut.p("Slid there in %.0f s, at most %.0f m/s, %.0f m from Hub, weakest signal %.3f" % [(tick - 100) / 60.0,
+			fastest, nearest, weakest])
+	assert_lt(ship.global_position.distance_to(to), 300.0)
+	assert_gt(nearest, 17500.0, "its gate stays shut")
+	assert_gt(weakest, 0.0)

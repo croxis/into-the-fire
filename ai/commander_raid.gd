@@ -132,6 +132,14 @@ static func clock_of(galaxy: Galaxy, side: Faction, doctrine: FactionDoctrine) -
 	return clocks[title]
 
 
+## [param order]'s raid never had a chance: the next may go as soon as its fighters are back.
+static func raid_again(galaxy: Galaxy, order: Objective) -> void:
+	var side := galaxy.factions.get_by_id(order.faction_id)
+	var doctrine := side.get_doctrine() if side else null
+	if doctrine:
+		clock_of(galaxy, side, doctrine).next_tick = NetworkTime.tick
+
+
 ## [param side]'s order of [param type] still open, of any of its carriers, or null.
 static func order_of(galaxy: Galaxy, side: Faction, type: Objective.Type) -> Objective:
 	for o in galaxy.state.objectives.all():
@@ -250,7 +258,7 @@ static func is_in_hyperspace(galaxy: Galaxy, ship_id: int) -> bool:
 
 ## The cargo ship [param carrier]'s raid of [param fighters] goes for: hostile, seen by its
 ## side, on its way along the beam to [param route]'s beacon, far enough out that the raid is
-## there first, and with no more guards seen than the raid has fighters. Of those, the one that comes first. Null with none.
+## there first, not too fast to catch, and with no more guards seen than the raid has fighters. Of those, the one that comes first. Null with none.
 static func choose_prey(galaxy: Galaxy, carrier: Ship, route: Dictionary, fighters: int) -> Ship:
 	var needed := seconds_to_wait(carrier, route, fighters)
 	var best: Ship = null
@@ -260,6 +268,8 @@ static func choose_prey(galaxy: Galaxy, carrier: Ship, route: Dictionary, fighte
 				or not Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)) \
 				or is_guarded(ship, carrier.faction, fighters):
 			continue
+		if RaidDuty.is_too_fast((ship.global_position - route.beacon).dot(route.out), -ship.linear_velocity.dot(route.out)):
+			continue  # It flies on past the beacon.
 		var left := seconds_left(ship.global_position, ship.linear_velocity, route)
 		if left >= needed and left < soonest:
 			best = ship

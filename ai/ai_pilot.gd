@@ -88,13 +88,19 @@ func keep_station(point: Vector3) -> void:
 	_start(StationKeeping.new(point))
 
 
+## Keep station (keep_station) at [param point] in hyperspace, going there beside the tachyon beams,
+## [param aside] metres off them and [param clear] from the beacons it passes (HyperspaceNav.way_beside).
+func keep_station_by_beams(point: Vector3, aside: float, clear: float) -> void:
+	_start(BeamSlide.new(point, aside, clear))
+
+
 ## Keep station (keep_station) at [param offset] from [param body] of [param where]
 ## (System.body_at), going where the body goes.
 func keep_station_beside(where: System, body: StringName, offset: Vector3) -> void:
 	_start(StationKeeping.new(offset, FlightAnchor.beside(where, body)))
 
 
-## The point it keeps station at now (keep_station, keep_station_beside), or Vector3.INF.
+## The point it keeps station at now, or goes to for that (keep_station, _by_beams, _beside), or Vector3.INF.
 func station() -> Vector3:
 	var keeping := _manoeuvre as StationKeeping
 	return keeping.target() if keeping else Vector3.INF

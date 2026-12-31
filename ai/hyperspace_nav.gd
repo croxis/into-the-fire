@@ -21,6 +21,14 @@ const ON_IT := 1.0
 const SIDES := 16
 
 
+## Going beside the beams (way_beside), a ship leaves one this far from a beacon to go round it,
+## m: the end of its halo; takes this far along a beam to get to its distance from it, m; and
+## goes round in steps of this angle.
+const ROUND_FROM := 30000.0
+const JOINING := 4000.0
+const ROUND_STEP := PI / 12.0
+
+
 ## The places to fly to in turn from [param from] to [param to] in [param hyperspace]: the
 ## beacons to pass, then [param to] itself, a beacon or any place on a beam. Only [param to] when
 ## a beam received here leads to it, or none does at all. From off every beam, by the nearest.
@@ -70,6 +78,106 @@ static func way(hyperspace: System, from: Vector3, to: Vector3) -> PackedVector3
 	return best
 
 
+## The places to fly to in turn from [param from] to [param to], a place beside a beam, for a ship
+## that goes [param aside] metres off the beams' middle, on the side it is on, and never nearer
+## than [param clear] to a beacon it passes: it leaves the beam before, goes round in the
+## beacon's halo, and joins the next beam.
+static func way_beside(hyperspace: System, from: Vector3, to: Vector3, aside: float, clear: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var end := hyperspace.beams.nearest_point(to)
+	if end.is_finite():
+		var stops := way(hyperspace, from, end)
+		var behind := _in_the_way(hyperspace, from, stops[0], clear)
+		if behind.is_finite():
+			stops.insert(0, behind)
+		var on := hyperspace.beams.nearest_point_toward(stops[0], from)
+		if not on.is_finite():
+			return PackedVector3Array([to])
+		var last := _side(to - end, stops[-2].direction_to(end) if stops.size() > 1 else on.direction_to(end), Vector3.UP)
+		var side := _side(from - on, on.direction_to(stops[0]), last)
+		var here := from
+		var joins := true  # Its place now is not yet that far off the beam.
+		for i in stops.size() - 1:
+			var beacon := stops[i]
+			var next := stops[i + 1]
+			if here.distance_to(beacon) > ROUND_FROM:
+				var leaves := beacon + beacon.direction_to(on) * minf(ROUND_FROM, beacon.distance_to(on)) + side * aside
+				if joins:
+					_join(out, on, leaves - side * aside, side * aside)
+				out.append(leaves)
+				here = leaves
+			var next_side := last if i == stops.size() - 2 else _side(side, beacon.direction_to(next), Vector3.UP)
+			# Halfway at most to another beacon, but as far as the place it goes to, if that is nearer.
+			var far := beacon.distance_to(next) / (1.0 if i == stops.size() - 2 else 2.0)
+			on = beacon + beacon.direction_to(next) * minf(ROUND_FROM, far)
+			_go_round(out, beacon, here, on + next_side * aside, clear, side)
+			here = on + next_side * aside
+			out.append(here)
+			side = next_side
+			joins = false
+		if joins:
+			_join(out, on, end, side * aside)
+		_join(out, end, on, last * aside)
+	out.append(to)
+	return out
+
+
+## The beacon a ship at [param from], still in its halo, must yet go round to get to [param to] on a
+## beam from there: straight on it would come within [param clear] of it. Vector3.INF with none.
+static func _in_the_way(hyperspace: System, from: Vector3, to: Vector3, clear: float) -> Vector3:
+	# It makes first for a place a little further along the beam (_join).
+	var on := hyperspace.beams.nearest_point_toward(to, from)
+	var joins := on.move_toward(to, JOINING) if on.is_finite() and on.distance_to(to) > 3.0 * JOINING else to
+	for beam in _beams(hyperspace):
+		for beacon: SpaceObject in beam:
+			var place := beacon.global_position
+			var off := from.distance_to(place)
+			if off < ROUND_FROM and to.distance_to(place) > ON_IT and to.distance_to(_on(beam, to)) < ON_IT \
+					and place.distance_to(Geometry3D.get_closest_point_to_segment(place, from, joins)) < minf(clear, off) - 500.0:
+				return place
+	return Vector3.INF
+
+
+## Adds to [param out] a place [param aside] of the beam, JOINING along it from [param on] toward
+## [param toward], if they are far enough apart.
+static func _join(out: PackedVector3Array, on: Vector3, toward: Vector3, aside: Vector3) -> void:
+	if on.distance_to(toward) > 3.0 * JOINING:
+		out.append(on + on.direction_to(toward) * JOINING + aside)
+
+
+## [param off] straight away from the beam along [param along]; with nothing left, any such way near [param other].
+static func _side(off: Vector3, along: Vector3, other: Vector3) -> Vector3:
+	for v: Vector3 in [off, other, Vector3.UP, Vector3.RIGHT]:
+		var across := v - along * v.dot(along)
+		if across.length() > 0.01 * v.length() and across.length() > 0.001:
+			return across.normalized()
+	return Vector3.UP
+
+
+## Adds to [param out] the places by which to get from [param a] to [param b] no nearer than
+## [param clear] to [param beacon]: none when straight on is far enough. When the beacon is right
+## between them, round it on [param side].
+static func _go_round(out: PackedVector3Array, beacon: Vector3, a: Vector3, b: Vector3, clear: float, side: Vector3) -> void:
+	if beacon.distance_to(Geometry3D.get_closest_point_to_segment(beacon, a, b)) >= clear:
+		return
+	var from := beacon.direction_to(a)
+	if from.angle_to(beacon.direction_to(b)) < ROUND_STEP:
+		return  # The same way out from it: one of them is too near, and there is nothing to go round.
+	var axis := from.cross(beacon.direction_to(b))
+	axis = axis.normalized() if axis.length() > 0.05 else from.cross(_side(side, from, Vector3.UP)).normalized()
+	# The circle's corners lie outside it, or the straight legs between them would cut it.
+	var radius := clear / cos(ROUND_STEP / 2.0)
+	var angle := fposmod(from.signed_angle_to(beacon.direction_to(b), axis), TAU)
+	var begins := acos(minf(clear / a.distance_to(beacon), 1.0)) + ROUND_STEP / 2.0
+	var ends := angle - acos(minf(clear / b.distance_to(beacon), 1.0)) - ROUND_STEP / 2.0
+	var steps := maxi(ceili((ends - begins) / ROUND_STEP), 0)
+	if steps == 0:
+		out.append(beacon + from.rotated(axis, (begins + ends) / 2.0) * radius)
+		return
+	for i in steps + 1:
+		out.append(beacon + from.rotated(axis, lerpf(begins, ends, float(i) / steps)) * radius)
+
+
 ## The beacons at the ends of [param beams], each once; only the one at [param place], if there is one.
 static func _ends(beams: Array[Array], place: Vector3) -> Array[SpaceObject]:
 	var out: Array[SpaceObject] = []
@@ -110,11 +218,11 @@ static func joined(hyperspace: System, from: Vector3, to: Vector3) -> bool:
 
 
 ## How fast a ship that can change its velocity by [param push] m/s² may come to a turn of
-## [param angle] and still make it within TURN_ROOM. The turn takes |change| / push, half of it
+## [param angle] and still make it within [param room]. The turn takes |change| / push, half of it
 ## before the corner; INF straight on.
-static func corner_speed(angle: float, push: float) -> float:
+static func corner_speed(angle: float, push: float, room := TURN_ROOM) -> float:
 	var bend := sin(angle / 2.0)
-	return sqrt(push * TURN_ROOM / bend) if bend > 1e-4 else INF
+	return sqrt(push * room / bend) if bend > 1e-4 else INF
 
 
 ## How far before the corner a ship at [param speed] begins that turn, m (corner_speed).

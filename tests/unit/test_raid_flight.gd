@@ -27,6 +27,7 @@ var _destroyed: Array[String] = []
 func before_each() -> void:
 	_saved_tick = NetworkTime._tick
 	_tick = 0
+	way = (RAN - SOL).normalized()
 	NetworkTime._tick = 0
 	_destroyed.clear()
 	galaxy = preload("res://Galaxy.tscn").instantiate()
@@ -89,7 +90,7 @@ func _fly(seconds: float, per_frame := 10) -> void:
 
 ## A loaded cargo shuttle [param out] metres from Sol's beacon, flown there by an NPC, as fast
 ## as one that has begun to brake.
-func _shuttle(out: float, speed := 1350.0) -> Ship:
+func _shuttle(out: float, speed := 1350.0, bound := "Sol") -> Ship:
 	var s: Ship = Content.instantiate(SHUTTLE)
 	s.ship_id = galaxy.ids.next_ship()
 	s.name = "Shuttle"
@@ -104,7 +105,7 @@ func _shuttle(out: float, speed := 1350.0) -> Ship:
 		if console.get_capability(HelmCapability):
 			console.occupy(pilot)
 	galaxy.state.objectives.assign(Objective.Type.TRAVEL, 0, pilot.pilot_id, ea.faction_id,
-			{"destination": "Sol"}, "Travel to Sol")
+			{"destination": bound}, "Travel to " + bound)
 	return s
 
 
@@ -123,8 +124,19 @@ func test_a_raid_on_a_beam_so_short_the_shuttle_never_cruises() -> void:
 	await _raid(125_000.0, 800.0)
 
 
-## A shuttle [param out] metres from Sol's beacon, going at [param speed], is raided.
-func _raid(out: float, speed: float) -> void:
+func test_a_raid_on_a_shuttle_that_only_passes_the_beacon() -> void:
+	# On to Near, turning at Sol about as sharply as from Babylon 5 to Proxima (#109).
+	_system_moved("Near", SOL - way.rotated(Vector3.UP, deg_to_rad(73.0)) * 127_400.0)
+	await _raid(260_000.0, 1350.0, "Near")
+
+
+func _system_moved(title: String, to: Vector3) -> void:
+	(hyperspace.get_node("ships/%s Beacon" % title) as SpaceObject).place(Transform3D(Basis(), to))
+	galaxy.zones.get_system(title).hyperspace_point = to
+
+
+## A shuttle [param out] metres from Sol's beacon, going at [param speed] to [param bound], is raided.
+func _raid(out: float, speed: float, bound := "Sol") -> void:
 	# The scout at its post already: its way out takes minutes.
 	await _fly(2.0)
 	var scout := CommanderRaid.order_of(galaxy, raiders, Objective.Type.SCOUT)
@@ -135,7 +147,7 @@ func _raid(out: float, speed: float) -> void:
 	assert_eq(watcher.is_capital, false, "the scout is out")
 	watcher.place(Transform3D(Basis(), scout.params.position))
 	watcher.linear_velocity = Vector3.ZERO
-	var shuttle := _shuttle(out, speed)
+	var shuttle := _shuttle(out, speed, bound)
 	var id := shuttle.ship_id
 	var raid: Objective = null
 	var hull := 200
