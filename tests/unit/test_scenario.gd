@@ -440,7 +440,9 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		# Io's trade station is part of the Colonies, no faction of its own (owner, 2026-12-22).
 		"Proxima Colony": "Earth Alliance",  # Owner, 2026-12-24.
 		"Interplanetary Expeditions": "Earth Alliance",  # Owner, 2026-12-25.
-		"Jovian Colonies": "Earth Alliance"})  # Io, Europa, Ganymede and Callisto stations (#33).
+		"Jovian Colonies": "Earth Alliance",  # Io, Europa, Ganymede and Callisto stations (#33).
+		"Centauri": "",  # No player may join it yet (owner, 2026-12-31).
+		"Centauri Royal Navy": "Centauri"})  # Its military, closed too.
 	var factions := ScenarioLoader.build_factions(sandbox)
 	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders", "Jovian Colonies", "Proxima Colony",
 			"Interplanetary Expeditions"]:
