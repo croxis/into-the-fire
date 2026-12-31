@@ -36,7 +36,7 @@ func register_console_commands(galaxy: Galaxy) -> void:
 		EscortCommands.new(galaxy),  # npc_escort, for testing escorts.
 		WorldCommands.new(galaxy),  # game_over, for playtests.
 		LeaderCommands.new(galaxy),  # faction_leader: the host appoints a faction's leader.
-		WingCommands.new(galaxy),  # wing, until the wing menu; player_rank, for playtests.
+		WingCommands.new(galaxy),  # wing, to join one too; player_rank, for playtests.
 	]
 	for commands in console_commands:
 		commands.register()

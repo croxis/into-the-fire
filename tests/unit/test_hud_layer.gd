@@ -30,7 +30,7 @@ func _launch_button() -> Button:
 func _huds() -> Array:
 	return hud.get_children().filter(func(c: Node) -> bool:
 			return not c is ObjectivesPanel and c.name != "LeftColumn" \
-					and not c is TargetSelector and not c is CommsMenu and not c is DockStatusLabel \
+					and not c is TargetSelector and not c is CommsMenu and not c is WingMenu and not c is DockStatusLabel \
 					and not c is CommsReplyLabel and not c is CockpitFlash \
 					and not c is PriorityIndicator and not c is WaveCountdownLabel and not c is BalanceLabel and not c is MeritLabel \
 					and not c is TradeScreen and c.name != "TradeOpener" and not c is EndScreen and not c is SupplyLabel \

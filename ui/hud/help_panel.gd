@@ -136,7 +136,8 @@ func update() -> void:
 	if HelpProgress.wanted():
 		now = HelpTopics.moment_of(me, _galaxy)
 	_note_moment(now, me.current_ship.ship_id if me and me.current_ship else 0)
-	var content := HelpTopics.content(now, progress, device, layout_of(device))
+	var roster := _galaxy.wing_roster
+	var content := HelpTopics.content(now, progress, device, layout_of(device), roster.leading or roster.pilots > 0)
 	var first: Array[Dictionary] = []
 	if HelpProgress.wanted():
 		first = _first_steps(me)

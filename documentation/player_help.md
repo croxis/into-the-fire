@@ -15,6 +15,7 @@ A panel at the bottom right shows the controls that are useful at the moment, by
 | Then cleared to dock | Fly slowly into the marked bay, autobreak; shown every time |
 | A jump gate is targeted | Comms: request jump |
 | In hyperspace | Turn, thrust, and what to watch for there |
+| In the ready room or flying, for who may summon a wing or leads one | The wing menu, before the rest |
 
 - **Device**: it names keys, or a controller's buttons, for whichever was used last. Moving the mouse or a
   stick lying slightly off its middle doesn't count. A rebind shows at once. Where a controller has no button for
@@ -49,7 +50,7 @@ What a gamepad does before the player binds anything (`ui/options/controller_def
 | Right stick up, down | Thrust forward, back |
 | D-pad | Slide |
 | A, X | Fire |
-| RB, LB | Next, previous target |
+| RB, LB | Next, previous target; with Y held: next wingman, comms or wing page |
 | Y, held | Radial menu |
 | B | Trade: open or close (`trading_screen.md`) |
 
@@ -62,6 +63,8 @@ win: a button they gave something else has no default.
 to pick; let go in the middle to pick nothing. Comms with the target are on the upper half, autobreak (down), autospin
 (down left) and aiming at a part (down right) on the lower. The ship flies on, but doesn't turn, roll or slide until
 just after it closes. A flight stick has no button for it until the player binds one. The keyboard keeps C.
+LB turns to the wing page: summon a wing, or give yours one of six orders, with RB for one wingman at a time
+(`wing_leaders.md`). The keyboard has G for that, then 1 to 6.
 
 Code, in `ui/hud/`: `HelpTopics` (what to show when: add a control or moment there), `InputHints` (bindings in
 words), `HelpProgress` (the option and the counts), `HelpPanel` (drawing). Test players (`--launch`, `--gun`) don't

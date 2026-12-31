@@ -76,6 +76,8 @@ func _draw() -> void:
 	var selected := _galaxy.hud.targets.target()
 	var subsystem := _galaxy.hud.targets.subsystem()
 	var priority := PriorityIndicator.named_ship(own)
+	var roster := _galaxy.wing_roster
+	var at_edge: Array[Vector2] = []  # Where numbers of wingmen off screen stand.
 	var taken: Array[Rect2] = []  # The names drawn so far, on the canvas.
 	for ship in contacts_in(_galaxy.zone_view.zone, own):
 		var side := side_of(ship, mine, arena, me)
@@ -106,10 +108,38 @@ func _draw() -> void:
 			_draw_arrow(Vector2.ZERO, mark.angle, color, side == Side.HOSTILE)
 			if ship == selected:
 				draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 24, color, 2.0)  # The selected one's arrow is ringed.
+		var wing_mark := roster.mark_of(ship)
+		if wing_mark:
+			_draw_wing_mark(font, wing_mark, color, mark, at_edge)
 	_draw_bay(own, font)
 	if own and not own.is_capital and not own.is_station:
 		_draw_waypoint(font)  # Out in a small craft: dead or aboard, the last shift may linger.
 	draw_set_transform(Vector2.ZERO)
+
+
+## One of the player's wing (WingRoster): a chevron over the mark, with the number the wing list has for its
+## pilot, so its shape says it and not its colour. Off screen, the number by the arrow, on
+## the screen's side of it, clear of those already there ([param at_edge]): a wing often lies one way.
+func _draw_wing_mark(font: Font, text: String, color: Color, mark: Dictionary, at_edge: Array[Vector2]) -> void:
+	var half := Vector2(20.0, 0.0)
+	if not mark.on_screen:
+		var inward := edge_offset(mark.frame.origin, -Vector2.from_angle(mark.angle), at_edge)
+		at_edge.append(mark.frame.origin + inward)
+		draw_string(font, inward - half + Vector2(0.0, 5.0), text, HORIZONTAL_ALIGNMENT_CENTER, half.x * 2.0,
+				LABEL_SIZE + 2, color)
+		return
+	var tip := Vector2(0.0, -BRACKET * TARGET_SCALE - 10.0)  # Clear of the selected one's frame.
+	draw_polyline(PackedVector2Array([tip + Vector2(-9.0, 8.0), tip, tip + Vector2(9.0, 8.0)]), color, 2.5, true)
+	draw_string(font, tip - half - Vector2(0.0, 4.0), text, HORIZONTAL_ALIGNMENT_CENTER, half.x * 2.0,
+			LABEL_SIZE + 2, color)
+
+
+## How far from an arrow at [param at] its number goes, along [param way]: past the others in [param taken].
+static func edge_offset(at: Vector2, way: Vector2, taken: Array[Vector2]) -> Vector2:
+	var out := way * 28.0
+	while taken.any(func(other: Vector2) -> bool: return other.distance_to(at + out) < 17.0):
+		out += way * 6.0
+	return out
 
 
 ## A small square on the selected subsystem [param h] (Y). Leaves the

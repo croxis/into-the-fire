@@ -1,8 +1,8 @@
 class_name WingCommands
 extends RefCounted
-## Console commands (LimboConsole, the ` key) for wings (LedWings). "wing" stands in for the
-## wing menu until slice 5 of documentation/wing_leaders.md: it sends the server the same requests, so a
-## joined player may use it too, and the answers come on the HUD. "player_rank" is the host's, for playtests.
+## Console commands (LimboConsole, the ` key) for wings (LedWings). "wing" sends the
+## server the same requests as the wing menu (WingMenu), so a joined player may use it too, and the answers
+## come on the HUD. It is still the only way to join one. "player_rank" is the host's, for playtests.
 
 var _galaxy: Galaxy
 

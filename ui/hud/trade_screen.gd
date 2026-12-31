@@ -281,14 +281,15 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif not visible:
 		return
+	elif _galaxy.hud.radial.visible and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		_galaxy.hud.radial.take(event)  # LB and RB are the wheel's while it is open.
+		get_viewport().set_input_as_handled()  # The stick points there; the wheel reads it itself.
 	elif event.is_action_pressed(&"target_next"):
 		change_amount(STEP)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"target_prev"):
 		change_amount(-STEP)
 		get_viewport().set_input_as_handled()
-	elif _galaxy.hud.radial.visible and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
-		get_viewport().set_input_as_handled()  # The stick points there; the wheel reads it itself.
 
 
 ## Not while the main menu is up, or something else is being typed in.

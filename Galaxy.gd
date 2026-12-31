@@ -120,6 +120,8 @@ var patrol_shifts := PatrolShifts.new(self)
 var merit := Merit.new(self)
 ## Server: the wings players lead; clients ask it for one.
 var led_wings := LedWings.new(self)
+## What this machine's player knows of the wing they are in.
+var wing_roster := WingRoster.new(self)
 ## Server: minutes spent beside cargo ships, paid when they dock (#76).
 var escort_pay := EscortPay.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
@@ -202,6 +204,7 @@ func _ready():
 	add_child(escort_pay)
 	add_child(merit)
 	add_child(led_wings)
+	add_child(wing_roster)
 	zones.stepper = zone_stepper
 	zone_stepper.quiet_zones = func() -> Array: return zones.quiet_systems(zone_view.zone)
 	_list_system_scenes()
@@ -508,6 +511,7 @@ func _forget_world_here() -> void:
 	zone_view.clear()
 	contacts = ContactLog.new(1.0 / 60.0)
 	covers.forget_world()
+	wing_roster.forget_world()
 	if not multiplayer.is_server():
 		state.objectives = ObjectiveBoard.new(state.ids)
 
