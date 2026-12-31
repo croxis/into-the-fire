@@ -1,0 +1,9 @@
+
+# Subject: short, imperative, under about 72 characters
+#
+# Body: what changed and why. Wrap at 72 columns.
+#
+# Lines starting with # are removed when the commit is made.
+# Delete the Co-authored-by line if Claude did not write this change.
+
+Co-authored-by: Claude Haiku 5.5 <noreply@anthropic.com>
