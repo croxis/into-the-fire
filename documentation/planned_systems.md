@@ -17,17 +17,18 @@ A value that is missing or unknown is left empty. Add columns as new things are 
 |---|---|---|
 | 82 Eridani | Narn | 82 G. Eri |
 | Iota Centauri | Centauri Prime | Kulou |
-| Epsilon Indi | | |
+| Epsilon Indi | Ragesh | bayer:Eps Ind |
 
-The catalogue name is the star's `proper` value in `addons/star_field/databases/`.
+The catalogue name is an ID `StarCatalog.find` accepts: a `proper` name from `addons/star_field/databases/`, or
+a prefixed `bayer:`, `hip:`, `hyg:` or `gaia:` ID. Epsilon Indi has no proper name.
 
 ## Centauri Prime: possible alternatives
 
 Possible alternatives to Iota Centauri (owner, 2026-12-31); none is chosen. The first five are in Centaurus,
 and are class F-K main sequence in the game's catalogue unless the note says otherwise. Distances are in
-light years, from the catalogue's positions; "Ragesh?" is Epsilon Indi, which only fan sources give.
+light years, from the catalogue's positions; "Ragesh" is Epsilon Indi.
 
-| Star | Class | From Epsilon Eridani | From 82 Eridani | From Ragesh? | Note |
+| Star | Class | From Epsilon Eridani | From 82 Eridani | From Ragesh | Note |
 |---|---|---|---|---|---|
 | 1 Centauri (HIP 67153) | F3 V | 70.1 | 69.3 | 61.6 | Spectroscopic binary, 9.9 day orbit (Wikipedia) |
 | HIP 64408 (HD 114613) | G3 V | 72.9 | 70.9 | 65.2 | Wikipedia lists it as a G4 subgiant |
@@ -41,15 +42,18 @@ Wide companions have not been checked. The NASA Exoplanet Archive listed no plan
 
 ## Exoplanets
 
-One row per discovered or candidate planet, joined to the stars by real name. Mass is in Earth masses,
+One row per discovered, candidate or fictional planet, joined to the stars by real name. Mass is in Earth masses,
 radius in Earth radii, semimajor axis in AU, orbital period in days and inclination in degrees.
 
-| Real name | Status | Mass | Radius | Semimajor axis | Orbital period | Eccentricity | Inclination |
-|---|---|---|---|---|---|---|---|
-| 82 Eridani | | 2.15 | | 0.1257 | 18.3 | 0.064 | |
-| 82 Eridani | | 2.98 | | 0.3625 | 89.68 | 0.077 | |
-| 82 Eridani | | 5.82 | | 1.3541 | 647.6 | 0.45 | |
-| Epsilon Indi | Confirmed | 2065.88 | 11.6 | 15.76 | 25450 | 0.25 | 102.18 |
+| Real name | Status | Name | Mass | Radius | Semimajor axis | Orbital period | Eccentricity | Inclination |
+|---|---|---|---|---|---|---|---|---|
+| 82 Eridani | | | 2.15 | | 0.1257 | 18.3 | 0.064 | |
+| 82 Eridani | | | 2.98 | | 0.3625 | 89.68 | 0.077 | |
+| 82 Eridani | | | 5.82 | | 1.3541 | 647.6 | 0.45 | |
+| Epsilon Indi | Fictional | Ragesh I | 254 | 12.9 | 0.05 | 4.6 | | |
+| Epsilon Indi | Fictional | Ragesh II | 0.055 | 0.38 | 0.2 | 36.9 | | |
+| Epsilon Indi | Fictional | Ragesh III | 1.0 | 0.99 | 0.52 | 155 | | |
+| Epsilon Indi | Confirmed | Ragesh IV | 2065.88 | 11.6 | 15.76 | 25450 | 0.25 | 102.18 |
 
 ### Notes
 
@@ -59,3 +63,15 @@ radius in Earth radii, semimajor axis in AU, orbital period in days and inclinat
   not transit as far as these sources say, so treat it as a model value. Other published orbits disagree:
   semimajor axis 11.55 to 28.4 AU, period about 45 to 171 years, and one (2019) has inclination 64 degrees.
 - Epsilon Indi also has two brown dwarfs, Ba and Bb, orbiting each other about 1,460 AU out (projected).
+
+## Ragesh (planned, not built)
+
+- **Ragesh I** is a hot Jupiter with no moons; **Ragesh II** is a small bare world like Mercury.
+- **Ragesh III** is a habitable terrestrial world in the inner third of the habitable zone, about 0.47 to 0.59
+  AU. That zone (about 0.47 to 0.85 AU) is an estimate from the star's
+  [0.21 solar luminosities](https://en.wikipedia.org/wiki/Epsilon_Indi), not a published figure.
+- It has a Centauri agricultural colony of 5,000 people, which should export foodstuffs thanks to its fertile
+  land: a "fertile land" tag that multiplies food output by 10 (about 46 an hour made, 5 eaten; owner kept the
+  5,000 people and chose the boost, 2026-12-31).
+- A jump gate and, later, a Centauri trade station share one orbit, 100 km apart, about 2,000 km up.
+- In the fiction Ragesh III is protected by mines. Mines are a later game feature.
