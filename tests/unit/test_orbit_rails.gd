@@ -330,7 +330,9 @@ func test_its_velocity_is_the_new_systems_once_it_has_moved_there() -> void:
 	add_child_autofree(other)
 	other.ephemeris = Ephemeris.new(faster)
 	station.get_parent().remove_child(station)
-	other.add_station(station)
+	# Not under its "ships", which its spawner watches: that waits for a ready a moved node doesn't
+	# give again, and the engine then reports an error in whichever test runs next.
+	other.add_child(station)
 	assert_true(rails.is_active(), "riding there")
 	assert_eq(rails.velocity_at(100), other.ephemeris.velocity_of(&"babylon_5", System.seconds_at(100)))
 	assert_ne(rails.velocity_at(100), before)
