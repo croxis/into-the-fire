@@ -53,7 +53,7 @@ func test_my_own_wing_is_no_rival() -> void:
 
 
 func test_wings_of_different_air_groups_are_no_rivals() -> void:
-	# The arena rule is within one air group; between carriers, relations decide.
+	# The arena rule is within one air group; between carriers, scores decide.
 	var me := _pilot("Alpha Wing")
 	assert_false(Hostility.hostile_to(me, _pilot("Beta Wing", null, 8).current_ship, true))
 
@@ -68,9 +68,9 @@ func test_pilots_in_no_wing_and_carriers_are_no_rivals() -> void:
 	assert_false(Hostility.hostile_to(me, carrier, true), "a carrier with a Beta pilot aboard")
 
 
-func test_relations_still_count() -> void:
+func test_scores_still_count() -> void:
 	var narn := galaxy.factions.create("Narn Regime")
-	b5.relations[narn.faction_id] = -5
+	galaxy.factions.set_score(b5, narn, -30)
 	var enemy := _ship(&"b5:aurora_starfury")
 	enemy.faction_id = narn.faction_id
 	assert_true(Hostility.hostile_to(_pilot(""), enemy, false))

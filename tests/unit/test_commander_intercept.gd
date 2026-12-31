@@ -144,7 +144,7 @@ func test_an_intercept_stays_beside_what_the_contact_was_seen_by() -> void:
 	# so a point in the system's own space is left behind at once.
 	system.ephemeris = Ephemeris.new(load(Content.path_of(&"b5:epsilon_eridani")) as CelestialSystem)
 	var narn := galaxy.factions.create("Narn Regime")
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	NetworkTime._tick = 1000
 	var carrier := _carrier()
 	carrier.place(Transform3D(Basis(), _b5_at(1000) + Vector3(0, 3000, 0)))

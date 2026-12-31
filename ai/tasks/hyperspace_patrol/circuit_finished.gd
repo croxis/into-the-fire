@@ -17,10 +17,11 @@ func _tick(_delta: float) -> Status:
 	if ship == null or galaxy == null:
 		return FAILURE
 	var order_id: int = blackboard.get_var(&"travel_objective_id", 0, false)
-	if galaxy.state.objectives.get_objective(order_id) == null:
+	var order := galaxy.state.objectives.get_objective(order_id)
+	if order == null:
 		return FAILURE
 	var home: String = blackboard.get_var(&"travel_destination", "", false)
-	var legs := HyperspacePatrol.circuit(galaxy, home)
+	var legs := HyperspacePatrol.circuit(galaxy, home, galaxy.factions.get_by_id(order.faction_id))
 	if legs.is_empty():
 		return SUCCESS  # Its beacon or beams have gone: nothing to patrol, home by the exit.
 	var leg: int = blackboard.get_var(&"patrol_leg", 0, false)

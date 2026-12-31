@@ -32,7 +32,7 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance", true)
 	raiders = galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	here = _system("Here", Vector3.ZERO)
 	there = _system("There", Vector3(60_000, 0, 80_000))
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)

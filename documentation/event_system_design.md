@@ -1,6 +1,6 @@
 # Story events: design proposal
 
-Status: approved by the owner on 2026-12-30; the signals (#120) are built. Issues #120-#129 (Groundwork).
+Status: approved by the owner on 2026-12-30; the signals (#120) and the shared score with its war steps (#121) are built. Issues #120-#129 (Groundwork).
 
 Goal: a second Sandbox with the same starting situation, where events from the series start from triggers in the
 world, can end differently than on the show, and leave marks that change later events and the simulation.
@@ -27,6 +27,8 @@ score**, so both are always on the same step.
 | -10 or lower | Attacks that faction's ships in systems it controls, never in neutral space or another faction's systems |
 | -20 or lower | Border skirmishes too, where the two share a border |
 | -30 or lower | Full war, everywhere |
+
+Built (#121): `documentation/factions.md`, Hostility and relations. Raids into another system are still to come.
 
 What follows from it:
 
@@ -370,7 +372,7 @@ doing anything in the game.
 
 ## Traps found in our code
 
-- **Any standing below 0 is war today.** `Hostility.hostile` tests for less than 0 and an unset standing is 0, so
+- (Fixed by #121.) **Any standing below 0 is war today.** `Hostility.hostile` tests for less than 0 and an unset standing is 0, so
   "Minbari relations drop a little" would mean war with Earth at once. The steps under Decided replace this rule, and
   must be built before any event touches relations.
 - **Relations are fixed after start.** Nothing sets them in play. They are saved, but clients only get them on joining,

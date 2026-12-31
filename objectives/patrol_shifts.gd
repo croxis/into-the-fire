@@ -149,7 +149,7 @@ func _check_circuit(o: Objective, people: Dictionary, working: Dictionary, over:
 			s = Shift.new()
 			s.objective_id = o.id
 			s.anchor_ship_id = anchor.ship_id
-			s.circuit = HyperspacePatrol.circuit(_galaxy, home)
+			s.circuit = HyperspacePatrol.circuit(_galaxy, home, anchor.faction)
 			if s.circuit.is_empty():
 				continue
 			s.point = s.circuit[0]

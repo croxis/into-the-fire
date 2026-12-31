@@ -135,7 +135,7 @@ func test_escorts_fight_beside_the_charge_and_form_up_again() -> void:
 		brain.active = false  # On no cargo run, it would join the fight.
 	lead.ai_pilot.fly_to(Vector3(20000, 0, -90000))
 	var raiders := galaxy.factions.create("Raiders")
-	raiders.relations[ea.faction_id] = -5
+	galaxy.factions.set_score(raiders, ea, -30)
 	var hostile: Ship = Content.instantiate(FIGHTER)
 	hostile.ship_id = galaxy.ids.next_ship()
 	hostile.faction_id = raiders.faction_id

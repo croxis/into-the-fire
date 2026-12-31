@@ -90,6 +90,13 @@ func nearest_point_toward(point: Vector3, at: Vector3) -> Vector3:
 	return out
 
 
+## The beams [param at] is on, as an ordinary sensor receives them.
+func beams_at(at: Vector3) -> Array[Array]:
+	return _beams.filter(func(beam: Array) -> bool:
+			return is_instance_valid(beam[0]) and is_instance_valid(beam[1]) \
+					and at.distance_to(_nearest(beam, at)) <= _reach(beam, at))
+
+
 ## The signal, 0 to 1, [param off] metres from a beam's middle for a sensor of
 ## [param sensitivity], where the beam is received up to [param reach] out.
 static func strength_at(off: float, sensitivity: float, reach := REACH_M) -> float:

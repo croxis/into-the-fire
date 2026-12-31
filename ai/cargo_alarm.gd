@@ -95,7 +95,7 @@ static func threat_to(character: Character, galaxy: Galaxy) -> Ship:
 	var best: Ship = null
 	var best_distance := SEEN_WITHIN + GunAim.reach_of(ship)
 	for seen in Engagement.seen_by_side(character, galaxy):
-		if seen.is_station or System.find_for(seen) != system or not Hostility.hostile_to(character, seen, system.arena):
+		if seen.is_station or System.find_for(seen) != system or not Hostility.threatens(seen, character, system.arena):
 			continue
 		var d := ship.global_position.distance_to(seen.global_position)
 		if d <= best_distance and is_armed(seen):

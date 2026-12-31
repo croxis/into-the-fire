@@ -121,7 +121,7 @@ func test_two_shuttles_at_once_are_not_paid_twice() -> void:
 
 func test_only_a_small_craft_of_its_side_with_a_player_at_the_helm() -> void:
 	var raiders := galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	var spy := Build.player(galaxy, Build.ship(galaxy, system, SHUTTLE, raiders, Vector3(0, 1000, 50_000)), "Rae")
 	spy.current_ship.transponder.cover_faction_id = ea.faction_id
 	var captain := Build.player(galaxy, Build.ship(galaxy, system, &"b5:hyperion", ea, Vector3(0, -3000, 50_000)), "Cap")

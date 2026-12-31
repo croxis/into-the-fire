@@ -171,7 +171,7 @@ func test_respawn_goes_back_to_the_pilots_own_carrier_first() -> void:
 	pilot.wing_carrier_id = 42
 	assert_eq(system.nearest_carrier_for(pilot, dying), station, "its own carrier, though farther")
 	var narn := registry.create("Narn Regime")
-	narn.relations[earthforce.faction_id] = -10
+	registry.set_score(narn, earthforce, -30)
 	station.faction_id = narn.faction_id
 	assert_eq(system.nearest_carrier_for(pilot, dying), hyperion, "never a carrier turned hostile")
 

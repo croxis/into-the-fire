@@ -159,7 +159,7 @@ func refusal(c: Character) -> String:
 ## The station or carrier whose air group [param c] is in, wherever it is, or null.
 func base_of(c: Character) -> Ship:
 	var base := EscortDuty.ship_anywhere(_galaxy, c.wing_carrier_id) if c.wing_carrier_id else null
-	return base if base and base.has_launch_bays() and not Hostility.hostile(base.faction, c.faction) else null
+	return base if base and base.has_launch_bays() and not Hostility.hostile(base.faction, c.faction, base) else null
 
 
 ## The NPC pilots [param base] would send [param c]: those of their side with nothing to do, of

@@ -98,7 +98,7 @@ static func _views(galaxy: Galaxy, company: Faction, base: Ship, at: Ship) -> Di
 	for system in galaxy.zones.systems():
 		for ship in system.get_ships():
 			if ship.is_station and not ship.is_queued_for_deletion() and ship.get_component(Market) != null \
-					and not Hostility.hostile(company, ship.faction) \
+					and not Hostility.attacks(ship.faction, company, ship) \
 					and _seconds(galaxy, at, ship) + _seconds(galaxy, ship, base) <= CommanderCargo.MAX_TRIP:
 				views[ship] = CommanderCargo._view(company, ship, due)
 	return views

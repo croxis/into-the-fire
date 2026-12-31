@@ -32,7 +32,7 @@ func before_each() -> void:
 	ea = galaxy.factions.create("Earth Alliance")
 	b5 = galaxy.factions.create("Babylon 5", false, false, ea)
 	raiders = galaxy.factions.create("Raiders")
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	home = _system("Home", HOME_POINT)
 	away = _system("Away", AWAY_POINT)
 	hyperspace = Content.instantiate(Zones.HYPERSPACE)

@@ -98,7 +98,7 @@ static func in_danger(galaxy: Galaxy, carrier: Ship, route := {}) -> bool:
 	var fighters := 0
 	for seen in CommanderRaid.seen_by(carrier.faction):
 		if seen.is_station or System.find_for(seen) != System.find_for(carrier) \
-				or not Hostility.hostile(carrier.faction, seen.faction_to(carrier.faction)) \
+				or not Hostility.attacks(seen.faction_to(carrier.faction), carrier.faction, seen) \
 				or not CargoAlarm.is_armed(seen):
 			continue
 		var at := seen.global_position
@@ -283,7 +283,7 @@ static func note_cargo(galaxy: Galaxy, side: Faction) -> void:
 	var routes := CommanderRaid.routes(galaxy)
 	for ship in CommanderRaid.seen_by(side):
 		if not RaidDuty.is_cargo_ship(ship) or System.find_for(ship) != galaxy.zones.hyperspace() \
-				or not Hostility.hostile(side, ship.faction_to(side)):
+				or not Hostility.attacks(side, ship.faction_to(side), ship):
 			continue
 		for route in routes:
 			if CommanderRaid.is_coming(ship.global_position, ship.linear_velocity, route):

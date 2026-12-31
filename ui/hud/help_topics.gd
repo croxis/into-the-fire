@@ -76,7 +76,7 @@ static func moment_of(me: Character, galaxy: Galaxy) -> Moment:
 	if target == null:
 		return home
 	var arena := system.arena if system else false
-	if Hostility.hostile_to(me, target, arena):
+	if Hostility.hostile_to(me, target, arena) or Hostility.threatens(target, me, arena):
 		return Moment.HOSTILE if me.current_console.get_capability(WeaponsCapability) else home
 	for option in CommsMenu.options_for(me, target):
 		if option.action == "request_docking":

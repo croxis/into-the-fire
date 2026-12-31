@@ -261,7 +261,7 @@ static func _why_over(galaxy: Galaxy, order: Objective) -> String:
 	var charge := charge_of(galaxy, order)
 	if at == null and charge == null:
 		return "charge is gone"
-	if charge and order.params.has("asker") and Hostility.hostile(home.faction, charge.faction_to(home.faction)):
+	if charge and order.params.has("asker") and Hostility.attacks(home.faction, charge.faction_to(home.faction), charge):
 		return "charge is hostile"
 	return "charge is left alone" if _left_alone(galaxy, order, charge if at == null else null) else ""
 
@@ -301,7 +301,7 @@ static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
 		return at
 	for station in System.find_for(charge).get_ships():
 		if station == charge or not station.is_station or not station.accepts_docking \
-				or station.is_queued_for_deletion() or Hostility.hostile(charge.faction, station.faction):
+				or station.is_queued_for_deletion() or Hostility.attacks(station.faction, charge.faction, station):
 			continue
 		# The cheap test first: finding a bay's way in searches the station's scene.
 		if charge.global_position.distance_to(station.global_position) \

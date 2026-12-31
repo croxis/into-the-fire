@@ -42,6 +42,7 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 	var scenario_factions := ScenarioLoader.build_factions(scenario)
 	if saved:
 		_galaxy.factions = saved.factions
+		saved.factions.copy_locks(scenario_factions)
 		# Doctrine is AI configuration, not saved: the scenario's, by name.
 		# Members and leaders are pilot IDs: kept with the saved crews (#39);
 		# a save without objects (format 1) has the scenario's crews again,

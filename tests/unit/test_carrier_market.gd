@@ -191,7 +191,7 @@ func test_it_buys_no_more_than_it_wants_or_has_room_for() -> void:
 
 func test_other_sides_do_not_trade_with_it_even_at_peace() -> void:
 	var id := _dock_shuttle({ORE: 10})
-	raiders.relations.clear()
+	galaxy.factions.clear_scores()
 	var visitor := _join(galaxy.factions.find_by_name("Proxima Colony"), 8)
 	# A ship of the visitor's own, so only their side is in the way.
 	for hangar in ShipStorage.all_of(carrier):

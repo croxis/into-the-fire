@@ -208,7 +208,7 @@ func test_a_hostile_ship_opens_it_too() -> void:
 	# Owner, 2026-12-13: gates serve every ship, whatever its side.
 	var ours := galaxy.factions.create("Ours")
 	var theirs := galaxy.factions.create("Theirs")
-	theirs.relations[ours.faction_id] = -10
+	galaxy.factions.set_score(theirs, ours, -30)
 	gate.faction_id = ours.faction_id
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	ship.faction_id = theirs.faction_id

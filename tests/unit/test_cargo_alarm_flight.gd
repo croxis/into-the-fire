@@ -71,7 +71,7 @@ func test_it_hurries_to_shelter_waits_and_goes_on() -> void:
 	shuttle.linear_velocity = Vector3(0, 0, -250)
 	await _fly(3.0)
 	var raiders := galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	var raider: Ship = Content.instantiate(&"b5:raider_fighter")  # Nobody aboard: it only has to be seen.
 	raider.ship_id = galaxy.ids.next_ship()
 	system.add_ship(raider)

@@ -35,8 +35,9 @@ const LEG_REACHED := 1000.0
 ## The points a patrol from [param home] (a system's name) flies to in turn, in
 ## hyperspace: per beam from home's beacon, the turn TURN out along it, OUT out
 ## (on a short beam, SPARE short of the far beacon's arrival range), the turn
-## again. Empty when home has no beacon or its beacon no beam.
-static func circuit(galaxy: Galaxy, home: String) -> Array[Vector3]:
+## again. [param side]'s own patrol flies all of a beam that is its border with one it attacks
+## there (Hostility.BORDER), so that two sides' patrols meet. Empty when home has no beacon or its beacon no beam.
+static func circuit(galaxy: Galaxy, home: String, side: Faction = null) -> Array[Vector3]:
 	var legs: Array[Vector3] = []
 	var route := NpcTravel.beacon_route(galaxy, home)
 	var hyperspace := galaxy.zones.hyperspace() if galaxy else null
@@ -49,12 +50,23 @@ static func circuit(galaxy: Galaxy, home: String) -> Array[Vector3]:
 			continue
 		var other: SpaceObject = beam[1] if beam[0] == beacon else beam[0]
 		var to := other.global_position - from
-		var reach := minf(OUT, to.length() - route.arrival_range - SPARE)
+		var reach := to.length() - route.arrival_range - SPARE
+		if not _is_disputed(route.system, Borders.system_at(other), side):
+			reach = minf(reach, OUT)
 		if reach <= TURN:
 			continue  # Too short a beam to go out along and turn on.
 		var way := to.normalized()
 		legs.append_array([from + way * TURN, from + way * reach, from + way * TURN])
 	return legs
+
+
+## Whether [param side] holds [param near] and skirmishes with whoever holds [param far].
+static func _is_disputed(near: System, far: System, side: Faction) -> bool:
+	if side == null or far == null or not Borders.controls(near, side):
+		return false
+	var registry: FactionRegistry = side.registry.get_ref()
+	var theirs := registry.get_by_id(far.claimed_by_id)
+	return theirs != null and theirs.top_faction != side.top_faction and Hostility.score(side, theirs) <= Hostility.BORDER
 
 
 ## The leg to fly after leg [param index] of [param legs] at [param at]: the
@@ -85,7 +97,7 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 	var galaxy := Galaxy.find_for(anchor)
 	var system := System.find_for(anchor)
 	if posting == null:
-		if wanted <= 0 or galaxy == null or system == null or circuit(galaxy, String(system.name)).is_empty():
+		if wanted <= 0 or galaxy == null or system == null or circuit(galaxy, String(system.name), anchor.faction).is_empty():
 			return null
 		var params := {"anchor_ship_id": anchor.ship_id, "system": String(system.name)}
 		if _player_rank(anchor):
@@ -126,7 +138,7 @@ static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship, by_ga
 		board.cancel(posting.id)
 		posting = null
 	if posting == null:
-		if rank.is_empty() or galaxy == null or system == null or circuit(galaxy, String(system.name)).is_empty():
+		if rank.is_empty() or galaxy == null or system == null or circuit(galaxy, String(system.name), anchor.faction).is_empty():
 			return null
 		posting = board.post(Objective.Type.HYPERSPACE_PATROL, 0, anchor.faction_id, CommanderPatrol.PLAYER_SLOTS, {
 			"anchor_ship_id": anchor.ship_id,

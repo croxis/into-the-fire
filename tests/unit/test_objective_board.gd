@@ -56,7 +56,7 @@ func test_a_carriers_air_group_may_claim_its_patrols_whatever_their_faction() ->
 	assert_does_not_have(board.open_for(earthforce, registry, STATION + 1), patrol, "not another carrier's")
 	assert_ne(board.claim(patrol.id, ALPHA_1, earthforce, registry), "", "checked: no carrier, no claim")
 	assert_eq(board.claim(patrol.id, ALPHA_1, earthforce, registry, STATION), "")
-	narn.relations[colonies.faction_id] = -10
+	registry.set_score(narn, colonies, -30)
 	assert_ne(board.claim(patrol.id, NARN_PILOT, narn, registry, STATION), "",
 			"never a side hostile to the poster's, even aboard")
 	var dock := board.post(Objective.Type.DOCK, COMMANDER, colonies.faction_id, 1,

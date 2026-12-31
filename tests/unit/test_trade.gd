@@ -178,11 +178,11 @@ func test_only_the_ships_pilot_trades_its_cargo() -> void:
 
 func test_a_hostile_faction_is_refused() -> void:
 	var raiders := galaxy.factions.create("Raiders")
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	ship.faction_id = raiders.faction_id
 	assert_string_contains(_buy(1), "hostile")
 	_assert_nothing_moved("hostile")
-	raiders.relations.clear()
+	galaxy.factions.clear_scores()
 	assert_eq(_buy(1), "", "neutral is welcome")
 
 

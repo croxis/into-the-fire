@@ -5,11 +5,11 @@ extends RefCounted
 ##
 ## Server. observe() runs once a second from the commander: every ship its side
 ## detects now (the top faction's ships share one sensor picture) that is
-## hostile to the commander's own faction is remembered on that faction
+## one the commander's own faction attacks where it is, is remembered on that faction
 ## (Faction.contact_memory) with where it was seen: beside the body there
 ## (System.body_at), as the rest of that place moves on. Each faction keeps its own
-## memory because hostility is its own: relations can differ within a side.
-## Hostility here is by faction (Hostility.hostile), not by pilot: the
+## memory because hostility is its own: scores can differ within a side.
+## Hostility here is by faction (Hostility.attacks), not by pilot: the
 ## commander is staff of a carrier or station, never in a wing, so an arena's
 ## rival wings (Hostility.hostile_to) are no threat to it.
 ## threat_to() sums those memories, each weighted down as it ages, until
@@ -44,7 +44,7 @@ static func observe(commander_ship: Ship, now: float) -> void:
 			if seen.is_queued_for_deletion() or seen.faction == null \
 					or not seen is Ship:  # A jump point is no threat.
 				continue
-			if Hostility.hostile(side, seen.faction_to(side)):
+			if Hostility.attacks(side, seen.faction_to(side), seen):
 				var where := System.find_for(seen)
 				var body := where.body_at(seen.global_position) if where else &""
 				side.contact_memory[seen.ship_id] = {"seen": now, "body": body,

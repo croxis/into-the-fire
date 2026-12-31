@@ -249,14 +249,27 @@ func test_relations_are_loaded_by_faction_id() -> void:
 	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray())
 	var registry := ScenarioLoader.build_factions(s)
 	var ea := registry.find_by_name("Earth Alliance")
-	assert_eq(registry.find_by_name("Narn Regime").relations, {ea.faction_id: -10})
+	assert_eq(Hostility.score(ea, registry.find_by_name("Narn Regime")), -10)
 
 
 func test_bad_relations_are_reported() -> void:
 	var s := _scenario()
 	s.factions.append(_faction("Narn Regime"))
-	s.factions[3].relations = {"Vorlons": -10, "Narn Regime": 3, "Earth Alliance": 11}
+	s.factions[3].relations = {"Vorlons": -10, "Narn Regime": 3, "Earth Alliance": ScenarioLoader.SCORE_LIMIT + 1}
 	assert_eq(ScenarioLoader.validate(s, content).size(), 3, "unknown, itself, out of range")
+
+
+func test_a_pair_is_listed_once_or_alike_and_only_its_relations_lock() -> void:
+	var s := _scenario()
+	s.factions.append(_faction("Narn Regime"))
+	s.factions[0].relations = {"Narn Regime": -10}
+	s.factions[3].relations = {"Earth Alliance": -10}
+	assert_eq(ScenarioLoader.validate(s, content), PackedStringArray())
+	s.factions[3].relations = {"Earth Alliance": -20}
+	assert_eq(ScenarioLoader.validate(s, content).size(), 2, "one score, two numbers")
+	s.factions[3].relations = {}
+	s.factions[3].locked_relations = ["Earth Alliance"]
+	assert_eq(ScenarioLoader.validate(s, content).size(), 1, "locked, but none listed there")
 
 
 func test_no_relations_along_one_line_of_command() -> void:
@@ -568,7 +581,7 @@ func test_sandbox_raiders_are_hostile_and_have_one_carrier() -> void:
 	# transports once the economy has some.
 	var sandbox := load(Content.path_of(&"b5:sandbox")) as Scenario
 	var factions := ScenarioLoader.build_factions(sandbox)
-	assert_true(Hostility.hostile(factions.find_by_name("Babylon 5"), factions.find_by_name("Raiders")))
+	assert_true(Hostility.at_war(factions.find_by_name("Babylon 5"), factions.find_by_name("Raiders")))
 	var raiders := []
 	for s in sandbox.ships:
 		if s.faction == "Raiders":

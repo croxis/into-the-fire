@@ -1,59 +1,104 @@
 class_name Hostility
 extends RefCounted
-## Who is hostile to whom.
+## Who attacks whom, and where (owner, 2026-12-30: documentation/factions.md).
 ##
-## - Relations (Faction.relations, -10..10 by faction ID): two factions are
-##   hostile when either one's standing toward the other is below 0. A
-##   standing toward a faction covers the factions below it, and a faction
-##   inherits its parent's standings, its own
-##   overriding them: within one faction's lookup the most specific entry wins.
-##   Across the two, any negative wins: a friendly standing can't cancel the
-##   other side's hostility. Scenarios can't set relations along one line of
-##   the tree (ScenarioLoader.validate): a parent and its children never fight.
+## - Scores: each pair of factions shares one number (FactionRegistry.set_score), 0 neutral.
+##   War comes from it alone, in steps:
+##   - CLAIMS (-10) or lower: a side attacks the other's ships in systems it controls (Borders.controls).
+##   - BORDER (-20) or lower: both also do on a tachyon beam between a system of each.
+##   - WAR (-30) or lower: everywhere.
+##   So it is asked at a place, a ship or station there, and at the first step the answer
+##   depends on who asks: attacks(a, b) isn't attacks(b, a).
+##   A score covers the factions below both, and one of their own beats it (score).
+## - Fighting back: whoever hits a ship may be shot at from it for a while, whatever the score
+##   (DamageLog.was_hit_by). Server only.
 ## - Arena (System.arena: Ran in PvP; owner, 2026-12-16): the wings of one
 ##   carrier's air group are hostile to each other, NPC or player alike
 ##   (hostile_to: by pilot, as wings are no factions). The carrier and its staff
-##   are in no wing: neutral to all of them. Factions alone never meet the
-##   arena rule: hostile() is relations only.
+##   are in no wing: neutral to all of them. Factions alone never meet the arena rule.
+
+const CLAIMS := -10
+const BORDER := -20
+const WAR := -30
 
 
-## Whether factions [param a] and [param b] are hostile, by their relations.
-## Nothing is hostile to itself or to "no faction". The arena rule is by pilot
-## (hostile_to), not here.
-static func hostile(a: Faction, b: Faction) -> bool:
+## The score [param a] and [param b] share, 0 with none: their own, else that of the nearest
+## factions above them that have one (of two as near, the lower).
+static func score(a: Faction, b: Faction) -> int:
 	if a == null or b == null or a == b:
+		return 0
+	var registry: FactionRegistry = a.registry.get_ref() if a.registry else null
+	if registry == null:
+		return 0
+	var best := 0
+	var best_steps := 0x7fffffff
+	var mine := a
+	var up := 0
+	while mine:
+		var theirs := b
+		var steps := up
+		while theirs and steps <= best_steps:
+			var own: Variant = registry.own_score(mine.faction_id, theirs.faction_id)
+			if own != null:
+				best = mini(best, own) if steps == best_steps else int(own)
+				best_steps = steps
+				break
+			theirs = theirs.parent_faction
+			steps += 1
+		mine = mine.parent_faction
+		up += 1
+	return best
+
+
+## Whether [param a] and [param b] fight wherever they meet.
+static func at_war(a: Faction, b: Faction) -> bool:
+	return score(a, b) <= WAR
+
+
+## Whether [param a] attacks [param b]'s ships on sight where [param here] is (null: in neutral space).
+static func attacks(a: Faction, b: Faction, here: SpaceObject) -> bool:
+	var s := score(a, b)
+	if s > CLAIMS:
 		return false
-	return standing(a, b) < 0 or standing(b, a) < 0
+	if s <= WAR:
+		return true
+	var system := System.find_for(here) if here else null
+	if system == null:
+		return false
+	if Borders.controls(system, a):
+		return true
+	return s <= BORDER and Borders.is_disputed(system, here.global_position, a, b)
 
 
-## [param a]'s standing toward [param b] (-10..10; 0 when it has none): its
-## own or inherited entry for [param b], else for the nearest faction above
-## [param b] that has one.
-static func standing(a: Faction, b: Faction) -> int:
-	var toward := b
-	while toward:
-		var id := toward.faction_id
-		var whose := a
-		while whose:
-			if whose.relations.has(id):
-				return int(whose.relations[id])
-			whose = whose.parent_faction
-		toward = toward.parent_faction
-	return 0
+## Whether either of [param a] and [param b] attacks the other where [param here] is.
+static func hostile(a: Faction, b: Faction, here: SpaceObject) -> bool:
+	return attacks(a, b, here) or attacks(b, a, here)
 
 
-## Whether [param ship] is hostile to [param pilot] in a system that is or
-## isn't an [param arena]: the faction they take it for (faction_to) is
-## hostile to theirs (hostile), or, in an
-## arena, its fighter pilot flies in another wing of the same carrier's air group
-## (Character.wing_carrier_id, wing). Works on clients too: the wing fields
-## replicate. No pilot: nothing is.
+## Whether [param pilot] may shoot at [param ship] on sight, in a system that is or isn't an
+## [param arena]: their faction attacks the one they take it for (faction_to) there, it hit the
+## ship they are aboard, or, in an arena, it is a rival wing's (is_rival).
+## No pilot: nobody does.
 static func hostile_to(pilot: Character, ship: SpaceObject, arena: bool) -> bool:
 	if pilot == null or ship == null:
 		return false
-	if hostile(pilot.faction, ship.faction_to(pilot.faction)):
-		return true
-	if not arena or pilot.wing_carrier_id == 0:
+	return attacks(pilot.faction, ship.faction_to(pilot.faction), ship) or hit_first(pilot, pilot.current_ship, ship) \
+			or (arena and is_rival(pilot, ship))
+
+
+## Whether [param ship] is a danger to [param pilot]: the faction they take it for attacks
+## theirs there, or as in hostile_to it hit them, or is a rival.
+static func threatens(ship: SpaceObject, pilot: Character, arena: bool) -> bool:
+	if pilot == null or ship == null:
+		return false
+	return attacks(ship.faction_to(pilot.faction), pilot.faction, ship) or hit_first(pilot, pilot.current_ship, ship) \
+			or (arena and is_rival(pilot, ship))
+
+
+## Whether [param ship]'s fighter pilot flies in another wing of [param pilot]'s own carrier's
+## air group (Character.wing_carrier_id, wing). Works on clients too: the wing fields replicate.
+static func is_rival(pilot: Character, ship: SpaceObject) -> bool:
+	if pilot.wing_carrier_id == 0:
 		return false
 	var theirs := wing_pilot(ship)
 	return theirs != null and theirs.wing_carrier_id == pilot.wing_carrier_id and theirs.wing != pilot.wing
@@ -69,3 +114,12 @@ static func wing_pilot(ship: SpaceObject) -> Character:
 		if not c.is_queued_for_deletion() and c.wing_carrier_id != 0:
 			return c
 	return null
+
+
+## Server: whether [param ship] hit [param mine], the ship [param pilot] is aboard or guards, a
+## while ago at most (DamageLog). Never one of the pilot's own side, as far as they know.
+static func hit_first(pilot: Character, mine: Ship, ship: SpaceObject) -> bool:
+	if mine == null or not mine.damage_log.was_hit_by(ship.ship_id):
+		return false
+	var theirs := ship.faction_to(pilot.faction)
+	return theirs == null or pilot.faction == null or theirs.top_faction != pilot.faction.top_faction

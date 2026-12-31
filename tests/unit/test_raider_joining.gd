@@ -115,7 +115,7 @@ func test_a_raider_buys_a_fighter_from_it() -> void:
 
 func test_only_its_own_side_buys_from_a_carrier() -> void:
 	var ea := galaxy.factions.find_by_name("Earth Alliance")
-	raiders.relations.clear()
+	galaxy.factions.clear_scores()
 	var other := carrier.spawn_crew(Character.pilot_data("Visitor", ea.faction_id, 0, galaxy.ids.next_pilot(), 8))
 	galaxy.state.economy.ledger.mint(galaxy.state.economy.wallet_of(other), 10_000, "test")
 	assert_eq(ShipSales.buy(carrier, other, FIGHTER, false), "it sells to its own side only")

@@ -34,7 +34,7 @@ func before_each() -> void:
 	galaxy.state.world_seed = 1234
 	ea = galaxy.factions.create("Earth Alliance", true)
 	raiders = galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	raiders.doctrine = FactionDoctrine.new()
 	raiders.doctrine.raid_fighters = 3
 	raiders.doctrine.retreat_when_hull_percent = 0.25

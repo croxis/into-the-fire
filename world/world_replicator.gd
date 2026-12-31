@@ -46,8 +46,9 @@ func _init(galaxy: Galaxy) -> void:
 static func snapshot_of(factions: FactionRegistry, zones: Zones = null, world_seed := 0) -> Dictionary:
 	var rules := {}
 	for system in zones.systems() if zones else []:
-		if system.arena or system.players_use_any_console:
-			rules[String(system.name)] = rules_of(system)
+		var said := rules_of(system)
+		if not said.is_empty():
+			rules[String(system.name)] = said
 	var sides := factions.to_data()
 	for entry: Dictionary in sides.factions:
 		# Pilot IDs, which only the server reads: they would tell a modified client
@@ -59,9 +60,18 @@ static func snapshot_of(factions: FactionRegistry, zones: Zones = null, world_se
 			"seed": world_seed}
 
 
-## A system's play-testing rules, as the snapshot carries them.
+## What the snapshot says of a system: its play-testing rules, who claims it and, for hyperspace,
+## which sides share a border (Hostility asks both). Empty: nothing.
 static func rules_of(system: System) -> Dictionary:
-	return {"arena": system.arena, "any_console": system.players_use_any_console}
+	var out := {}
+	if system.arena or system.players_use_any_console:
+		out = {"arena": system.arena, "any_console": system.players_use_any_console}
+	if system.claimed_by_id != FactionRegistry.NO_FACTION:
+		out["claimed_by"] = system.claimed_by_id
+	var borders := Borders.pairs(system)
+	if not borders.is_empty():
+		out["borders"] = borders
+	return out
 
 
 ## True once this machine has the world to show: the server's own, or on a
@@ -127,6 +137,8 @@ func _apply_rules(system: System) -> void:
 	var rules: Dictionary = _system_rules[String(system.name)]
 	system.arena = rules.get("arena", false)
 	system.players_use_any_console = rules.get("any_console", false)
+	system.claimed_by_id = rules.get("claimed_by", FactionRegistry.NO_FACTION)
+	system.borders.assign(rules.get("borders", []))
 
 
 # Objectives ------------------------------------------------------------------

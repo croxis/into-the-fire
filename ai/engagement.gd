@@ -69,7 +69,8 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 		var d := here.distance_to(seen.global_position)
 		if d > doctrine.intercept_range or (d >= best_distance and seen != current):
 			continue
-		if not Hostility.hostile_to(character, seen, system.arena):
+		if not Hostility.hostile_to(character, seen, system.arena) \
+				and not Hostility.hit_first(character, guarded, seen):  # Its escort fights back for it.
 			continue
 		if scouting and RaidDuty.is_cargo_ship(seen):
 			continue  # It watches them; the raid does the shooting.

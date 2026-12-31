@@ -185,7 +185,7 @@ func test_mercenary_work_is_open_to_any_side_not_hostile() -> void:
 	var o := board.post_rewarded(Objective.Type.DESTROY, 0, b5.faction_id, 1, {}, "Hunt raiders", fund, 100, true)
 	assert_has(board.open_for(narn, world.factions), o)
 	assert_has(board.open_for(ea, world.factions), o, "nor is a side above it left out")
-	narn.relations[b5.faction_id] = -5
+	world.factions.set_score(narn, b5, -30)
 	assert_does_not_have(board.open_for(narn, world.factions), o)
 	assert_ne(board.claim(o.id, PILOT_A, narn, world.factions), "")
 

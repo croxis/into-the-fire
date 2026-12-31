@@ -57,7 +57,7 @@ func test_players_defend_babylon_5_and_raiders_are_everyones_enemy() -> void:
 		return
 	assert_true(b5.accept_players, "players join Babylon 5, then pick a wing of its air group")
 	assert_false(raiders.accept_players, "players defend")
-	assert_true(Hostility.hostile(raiders, b5), "Raiders attack Babylon 5")
+	assert_true(Hostility.at_war(raiders, b5), "Raiders attack Babylon 5")
 	for f: Faction in factions.all():
 		assert_false(f.resource_name.ends_with(" Wing"), f.resource_name + ": wings are air groups now, not factions")
 	assert_not_null(raiders.get_doctrine(), "Raider carriers launch their fighters")

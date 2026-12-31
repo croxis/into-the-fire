@@ -31,12 +31,7 @@ static func wanted_fighters(doctrine: FactionDoctrine, anchor: Ship, threat: flo
 
 ## Whether a faction of [param anchor]'s side claims the system it is in.
 static func in_own_system(anchor: Ship) -> bool:
-	var system := System.find_for(anchor)
-	var galaxy := Galaxy.find_for(anchor)
-	if system == null or galaxy == null or anchor.faction == null:
-		return false
-	var claimant := galaxy.factions.get_by_id(system.claimed_by_id)
-	return claimant != null and claimant.top_faction == anchor.faction.top_faction
+	return Borders.controls(System.find_for(anchor), anchor.faction)
 
 
 ## Whether a jump gate or a nav beacon in [param anchor]'s zone is as near as

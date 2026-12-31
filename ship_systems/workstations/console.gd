@@ -145,14 +145,14 @@ func refusal(character: Character) -> String:
 	var where := System.find_for(here)
 	if where and where.players_use_any_console and character.is_player() \
 			and not (character.faction and character.faction.military) \
-			and not Hostility.hostile(here.faction, character.faction):
+			and not Hostility.hostile(here.faction, character.faction, here):
 		return ""
 	var side := here.faction
 	var mine := character.faction
 	if side and (mine == null or mine.top_faction != side.top_faction):
 		# A visitor not hostile to the ship's side, who docked here (Q6), may
 		# wait in its ready room to launch, or see its ship vendor; its rank is on another ladder.
-		if mine and is_public() and not Hostility.hostile(side, character.faction_to(side)):
+		if mine and is_public() and not Hostility.attacks(side, character.faction_to(side), here):
 			return ""
 		return "not this ship's side"
 	# Its captain's access (economy slice 7a, #35): crew list, rank, or anyone

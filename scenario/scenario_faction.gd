@@ -47,10 +47,12 @@ extends Resource
 ## The short form of each of its `ranks`, in the same order, put in front of names
 ## ("Lt": Faction.rank_titles). Empty: its members are shown by name only.
 @export var rank_titles := PackedStringArray()
-## Its standing toward other factions, by their names here: -10..10, below 0
-## hostile (Hostility). Covers the factions below each; its own child factions
-## inherit it.
+## Its scores with other factions, by their names here: 0 neutral, from -10 they fight in the
+## systems they control, from -20 along their borders, from -30 everywhere (Hostility). A pair
+## shares one, so list it with one of the two. Covers the factions below each but for scores of their own.
 @export var relations: Dictionary[String, int] = {}
+## Those of its scores that never move (FactionRegistry.lock), by the other's name in relations.
+@export var locked_relations := PackedStringArray()
 ## Credits its treasury has in a new world.
 @export var starting_money := 0
 ## Credits its treasury is given every hour of game time, the first as the world starts

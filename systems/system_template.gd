@@ -13,7 +13,8 @@ class_name System
 ## another player (owner, 2026-11-29). Set by a scenario
 ## (Scenario.any_console_systems: Ran in the Sandbox and PvP).
 @export var players_use_any_console := false
-## Server: the faction that claims this system (Scenario.claimed_systems), 0 for neutral space.
+## The faction that claims this system (Scenario.claimed_systems), 0 for neutral space. Clients
+## are told (WorldReplicator): where a side attacks depends on it (Hostility).
 ## Commanders keep different patrols at home and elsewhere (CommanderPatrol).
 var claimed_by_id := FactionRegistry.NO_FACTION
 ## What this zone's space does to sensors (fog of war; SensorMedium). None is
@@ -84,6 +85,8 @@ var _state_tick := -1  # The tick the last step took everything here to.
 var shots := ShotField.new(self)
 ## Server: the tachyon beams between nav beacons here (hyperspace only; NavBeacons).
 var beams := TachyonBeams.new()
+## Client: the sides that share a border in this zone (Borders.pairs), told by the server.
+var borders: Array[Vector2i] = []
 ## A client's: every nav beacon it has been told of here, {ship ID: [place, halo]}. They don't
 ## move, and it needs those just left behind (_beacons).
 var _beacons_seen := {}
@@ -366,7 +369,7 @@ static func takes_back(target: Ship, pilot: Character, destroyed: Ship) -> bool:
 			or not target.has_launch_bays():
 		return false
 	if pilot.wing_carrier_id != 0 and target.ship_id == pilot.wing_carrier_id:
-		return not Hostility.hostile(pilot.faction, target.faction)
+		return not Hostility.hostile(pilot.faction, target.faction, target)
 	return (target.is_capital or target.is_station) and (_on_side(target, pilot.faction)
 			or (pilot.is_player() and target.ship_id in pilot.faction.start_ids))
 

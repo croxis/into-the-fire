@@ -90,7 +90,7 @@ func _hostile(at: Vector3, seen_by: Character) -> Ship:
 	var raiders := galaxy.factions.find_by_name("Raiders")
 	if raiders == null:
 		raiders = galaxy.factions.create("Raiders")
-		raiders.relations[ea.faction_id] = -5
+		galaxy.factions.set_score(raiders, ea, -30)
 	var ship: Ship = Content.instantiate(FIGHTER)
 	ship.ship_id = galaxy.ids.next_ship()
 	ship.name = "Hostile"
@@ -374,6 +374,31 @@ func test_an_escort_fights_only_near_its_charge() -> void:
 	EscortDuty.drop(galaxy, order, order.claims[1])
 	galaxy.state.objectives.release_all(pilot.pilot_id)
 	assert_eq(Engagement.pick_target(pilot), hostile, "no longer an escort: doctrine alone")
+
+
+## Another side's ship under escort: hit by a neutral, its escort fights back for it; hit by a stray
+## shot of the escort's own side, it doesn't turn on them (#121).
+func test_an_escort_fights_back_for_its_charge_but_never_at_its_own_side() -> void:
+	_with_doctrine()
+	var charge := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead").current_ship
+	var pilot := _who(_escort_of(charge).claims[0])
+	charge.faction_id = galaxy.factions.create("Narn").faction_id
+	var friend := _flying(FIGHTER, Vector3(21500, 0, 0), "Friend").current_ship
+	pilot.current_ship.detected_ships.append(friend)
+	assert_has(Engagement.seen_by_side(pilot, galaxy), friend, "seen, so only its side spares it")
+	_hit(charge, friend)
+	assert_null(Engagement.pick_target(pilot), "a stray shot of its own side")
+	var neutral := _hostile(Vector3(22000, 0, 0), pilot)
+	galaxy.factions.clear_scores()
+	assert_null(Engagement.pick_target(pilot), "neutral")
+	_hit(charge, neutral)
+	assert_eq(Engagement.pick_target(pilot), neutral, "it hit the charge")
+
+
+func _hit(target: Ship, by: Ship) -> void:
+	var shot := Shot.new(Vector3.ZERO, Vector3.FORWARD, 0, 1.0, by)
+	shot.side = by.faction
+	target.take_shot(1.0, shot)
 
 
 func test_a_waiting_escort_fights_near_the_station_its_charge_is_in() -> void:

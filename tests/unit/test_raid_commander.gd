@@ -26,7 +26,7 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance", true)
 	raiders = galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	raiders.doctrine = FactionDoctrine.new()
 	raiders.doctrine.raid_fighters = 3
 	_system("Sol", SOL)

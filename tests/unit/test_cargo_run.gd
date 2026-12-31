@@ -324,7 +324,7 @@ func test_a_hostile_destination_turns_it_back() -> void:
 	var ship := _launch()
 	assert_eq(CargoRun.trouble(ship, run, galaxy), "")
 	var raiders := galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	other.faction_id = raiders.faction_id
 	assert_ne(CargoRun.trouble(ship, run, galaxy), "")
 

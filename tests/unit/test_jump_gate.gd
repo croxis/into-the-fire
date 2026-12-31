@@ -361,10 +361,10 @@ func test_it_opens_for_its_owners_enemies_too() -> void:
 	# Owner, 2026-12-13: gates serve every ship, whatever its side.
 	var b5 := galaxy.factions.create("Babylon 5")
 	var narn := galaxy.factions.create("Narn Regime")
-	b5.relations[narn.faction_id] = -5
+	galaxy.factions.set_score(b5, narn, -30)
 	gate.faction_id = b5.faction_id
 	var fighter := _fighter(Vector3(0, 0, 20000), narn)
-	assert_true(Hostility.hostile(b5, narn), "the test's sides are hostile")
+	assert_true(Hostility.at_war(b5, narn), "the test's sides are hostile")
 	assert_eq(_control().refusal_for(fighter), "")
 
 

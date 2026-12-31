@@ -209,7 +209,7 @@ func test_a_shuttle_running_from_a_threat_goes_on_running_after_a_restart() -> v
 	shuttle.is_spawning = false
 	shuttle.place(Transform3D(Basis(), home.global_position + Vector3(0, 0, 30_000)))
 	var outlaws := galaxy.factions.create("Outlaws", true)
-	outlaws.relations[shuttle.faction.top_faction.faction_id] = -10
+	galaxy.factions.set_score(outlaws, shuttle.faction.top_faction, -30)
 	var raider: Ship = Content.instantiate(&"b5:raider_fighter")
 	raider.ship_id = galaxy.ids.next_ship()
 	System.find_for(shuttle).add_ship(raider)

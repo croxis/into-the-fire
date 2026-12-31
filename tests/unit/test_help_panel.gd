@@ -72,7 +72,7 @@ func test_flying_shows_the_basic_controls_with_the_keys_bound() -> void:
 
 func test_a_hostile_target_shows_the_guns() -> void:
 	var raiders := galaxy.factions.create("Raiders", true, false)
-	aircrew.relations[raiders.faction_id] = -10
+	galaxy.factions.set_score(aircrew, raiders, -30)
 	galaxy.hud.targets.select(_ship(&"b5:aurora_starfury", raiders))
 	assert_eq(_moment(), M.HOSTILE)
 	panel.update()
@@ -125,7 +125,7 @@ func test_a_clearance_from_a_lost_carrier_is_forgotten() -> void:
 
 func test_a_hostile_still_shows_the_guns_after_a_patrol() -> void:
 	var raiders := galaxy.factions.create("Raiders", true, false)
-	aircrew.relations[raiders.faction_id] = -10
+	galaxy.factions.set_score(aircrew, raiders, -30)
 	galaxy.purse.must_dock = true
 	galaxy.hud.targets.select(_ship(&"b5:aurora_starfury", raiders))
 	assert_eq(_moment(), M.HOSTILE)

@@ -91,7 +91,7 @@ func test_a_refused_trade_moves_nothing() -> void:
 
 func test_a_hostile_station_is_refused() -> void:
 	var raiders := galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	home.faction_id = raiders.faction_id
 	assert_eq(_market(other).trade_for(home, record, WATER, 10, false), "hostile ships don't trade here")
 

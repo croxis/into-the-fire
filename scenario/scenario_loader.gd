@@ -12,6 +12,8 @@ extends RefCounted
 ## Content kinds a scenario entry (ScenarioShip) may place: ships and stations,
 ## and other objects (a jump gate, a jump point). Only ships take crew.
 const PLACEABLE_KINDS: Array[StringName] = [&"ship", &"object"]
+## The furthest a score between two factions may start from 0.
+const SCORE_LIMIT := 100
 
 
 ## Everything wrong with [param scenario], or an empty array.
@@ -25,8 +27,10 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("faction '%s' is listed twice" % f.name)
 		names[f.name] = true
 	var parents := {}
+	var by_name := {}
 	for f in scenario.factions:
 		parents[f.name] = f.parent
+		by_name[f.name] = f
 	# Whether faction [param above] is [param below] or an ancestor of it (loops stop).
 	var in_line := func(above: String, below: String) -> bool:
 		var seen := {}
@@ -47,11 +51,16 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 				errors.append("faction '%s' has a relation with itself" % f.name)
 			elif in_line.call(other, f.name) or in_line.call(f.name, other):
 				# A parent and its children are one chain of command: a child
-				# inherits its parent's standings (Hostility).
+				# shares its parent's scores (Hostility).
 				errors.append("faction '%s' has a relation with '%s', above or below it" % [f.name, other])
-			elif absi(f.relations[other]) > 10:
-				errors.append("faction '%s': relation with '%s' is %d, outside -10..10" % [
-						f.name, other, f.relations[other]])
+			elif absi(f.relations[other]) > SCORE_LIMIT:
+				errors.append("faction '%s': relation with '%s' is %d, outside -%d..%d" % [
+						f.name, other, f.relations[other], SCORE_LIMIT, SCORE_LIMIT])
+			elif by_name[other].relations.get(f.name, f.relations[other]) != f.relations[other]:
+				errors.append("factions '%s' and '%s' share one score, but list two" % [f.name, other])
+		for other in f.locked_relations:
+			if not f.relations.has(other):
+				errors.append("faction '%s': its relation with '%s' is locked, but it has none" % [f.name, other])
 
 	for f: String in scenario.undercover_starts:
 		if not names.has(f):
@@ -330,11 +339,13 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.starts_with_own = f.starts_with_own
 			faction.first_steps = f.first_steps
 			pending.erase(f)
-	# Relations by name become relations by faction ID, now that every ID exists.
+	# Relations by name become scores by faction ID, now that every ID exists.
 	for f in scenario.factions:
 		var faction := registry.find_by_name(f.name)
 		for other_name: String in f.relations:
-			faction.relations[registry.find_by_name(other_name).faction_id] = f.relations[other_name]
+			registry.set_score(faction, registry.find_by_name(other_name), f.relations[other_name])
+		for other_name in f.locked_relations:
+			registry.lock(faction, registry.find_by_name(other_name))
 	return registry
 
 

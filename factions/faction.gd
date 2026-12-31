@@ -5,7 +5,6 @@ const SUCCESSOR_WANTED := -1
 
 @export_category("Faction Data")
 
-@export var relations := {} # These are $Factions: +-10 scale
 @export var accept_players := false
 ## What a player does in it, for the join screen; may be empty. Sent to clients. Not
 ## saved: the scenario's, on every boot, as the doctrine is.
@@ -84,7 +83,7 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 ## Server only: the ships hostile to this faction its side last saw
 ## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "body": StringName,
 ## "position": Vector3 from that body (ThreatAssessment.place_of), "system": name}. This faction's own, not the top faction's:
-## relations can differ within a side.
+## scores can differ within a side.
 var contact_memory := {}
 ## Server only: the hostiles this faction remembers in each system, long after
 ## contact_memory lets them go: system name -> ship ID -> {"seen", "local"}

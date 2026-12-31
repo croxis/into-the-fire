@@ -35,8 +35,8 @@ func _played_world() -> Galaxy:
 	b5.member_ids.assign([4, 9])
 	var raiders := galaxy.factions.create("Raiders")
 	raiders.active = false
-	b5.relations[raiders.faction_id] = -10
-	raiders.relations[b5.faction_id] = -7
+	galaxy.factions.set_score(b5, raiders, -37)
+	galaxy.factions.set_score(ea, raiders, 4)
 	for i in 3:
 		galaxy.ids.next_ship()
 	for i in 12:

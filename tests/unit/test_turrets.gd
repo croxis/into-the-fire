@@ -19,7 +19,7 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance")
 	narn = galaxy.factions.create("Narn Regime")
-	narn.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(narn, ea, -30)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)

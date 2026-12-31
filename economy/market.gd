@@ -224,7 +224,7 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 		if not _trades_with(trader.faction):
 			return OWN_SIDE_ONLY
 		var ship := trader.current_ship
-		if Hostility.hostile(ship.faction_to(object.faction), object.faction):
+		if _refuses(ship.faction_to(object.faction)):
 			return "hostile ships don't trade here"
 		return _trade_with(ship.cargo, trader, good_id, count, selling, quoted, for_faction)
 	var found := StoredHold.find(object, trader, craft_id)
@@ -232,7 +232,7 @@ func trade(trader: Character, good_id: StringName, count: int, selling: bool, qu
 		return found.why
 	if not _trades_with(trader.faction):
 		return OWN_SIDE_ONLY
-	if Hostility.hostile(trader.faction_to(object.faction), object.faction):
+	if _refuses(trader.faction_to(object.faction)):
 		return "hostile ships don't trade here"
 	var record: ObjectRecord = found.record
 	var hangar: ShipStorage = found.hangar
@@ -415,10 +415,15 @@ func _trades_with(side: Faction) -> bool:
 			and side.top_faction == object.faction.top_faction)
 
 
+## Whether its side would attack [param side]'s ships here: then it doesn't trade with them either.
+func _refuses(side: Faction) -> bool:
+	return Hostility.attacks(object.faction, side, object)
+
+
 ## Whether [param character], aboard, would be served here (StoredHold.rows_for).
 func serves(character: Character) -> bool:
 	return _trades_with(character.faction) \
-			and not Hostility.hostile(character.faction_to(object.faction), object.faction)
+			and not _refuses(character.faction_to(object.faction))
 
 
 static func _reason(good_id: StringName, count: int, selling: bool) -> String:
@@ -447,7 +452,7 @@ func trade_from(theirs: Account, side: Faction, trader: String, record: ObjectRe
 		count: int, selling: bool) -> String:
 	if not _trades_with(side):
 		return OWN_SIDE_ONLY
-	if Hostility.hostile(side, object.faction):
+	if _refuses(side):
 		return "hostile ships don't trade here"
 	var payer := CargoPayers.payer_with(theirs)
 	var cargo := StoredHold.hold_of(record, payer)

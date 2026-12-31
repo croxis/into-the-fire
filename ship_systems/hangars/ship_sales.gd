@@ -187,7 +187,7 @@ static func _refusal(station: Ship, who: Character) -> String:
 	if not station.is_station and (who.faction == null or station.faction == null \
 			or who.faction.top_faction != station.faction.top_faction):
 		return "it sells to its own side only"
-	if Hostility.hostile(station.faction, who.faction_to(station.faction)):
+	if Hostility.attacks(station.faction, who.faction_to(station.faction), station):
 		return "hostile"
 	return ""
 

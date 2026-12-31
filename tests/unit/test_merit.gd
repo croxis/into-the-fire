@@ -26,7 +26,7 @@ func before_each() -> void:
 	earthforce.merit_rules.senior_rank = "Ensign"
 	raiders = _faction("Raiders", ["Recruit", "Raider", "Lieutenant", "Captain"], {"Raider": 50, "Lieutenant": 300})
 	raiders.merit_rules.stolen_per_100_cr = 1
-	raiders.relations[earthforce.faction_id] = -10
+	galaxy.factions.set_score(raiders, earthforce, -30)
 	system = Build.system(galaxy, "Here")
 	base = Build.station(galaxy, system, "Io", earthforce)
 	ann = _player("Ann")

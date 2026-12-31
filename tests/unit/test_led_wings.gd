@@ -25,8 +25,8 @@ func before_each() -> void:
 	system = Build.system(galaxy, "Here")
 	ef = _faction("Earthforce", false)
 	raiders = _faction("Raiders", true)
-	ef.relations[raiders.faction_id] = -10
-	raiders.relations[ef.faction_id] = -10
+	galaxy.factions.set_score(ef, raiders, -30)
+	galaxy.factions.set_score(raiders, ef, -30)
 	base = Build.station(galaxy, system, "Base", ef)
 	_stock(base, Build.STARFURY, 12)
 	_give(galaxy.state.economy.treasury(ef), 10_000)

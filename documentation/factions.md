@@ -100,26 +100,42 @@ owned and detected ships, and `excluded_from_picture` (which factions are covert
 
 ## Hostility and relations
 
-`factions/hostility.gd` decides who fights whom. `Hostility.hostile(a, b)` is factions alone, by
-relations; `Hostility.hostile_to(pilot, ship, arena)` adds the arena's air-group rule, by pilot. NPC
-pilots (`ai/engagement.gd`), turret gunners (`TurretCapability.pick_target`) and the HUD's red marks
-(`ContactBrackets`) ask `hostile_to`; commanders' threat memory (`ai/threat_assessment.gd`) asks
-`hostile`, because a commander is carrier or station staff, in no wing. Two rules:
+Each pair of factions shares **one score** (owner, 2026-12-30, #121): `FactionRegistry.set_score(a, b, score)`, read with
+`Hostility.score(a, b)`. 0 is neutral. It covers the factions below both, and one of their own beats it: the entry the
+fewest steps up counts, of two as near the lower. War comes from the score alone, in steps:
 
-- **Relations.** `Faction.relations` maps faction IDs to a standing from -10 to 10. Two factions are
-  hostile when either one's standing toward the other is below 0, so a side that is attacked counts
-  its attacker as a threat too. A standing toward a faction covers the factions below it, and a
-  faction inherits its parent's standings with its own overriding them;
-  within one faction's lookup the most specific entry wins (`Hostility.standing`), but across the two
-  any negative wins: a friendly standing can't cancel the other side's hostility. Scenarios can't set
-  a relation between a faction and one above or below it. Scenarios set them by faction name
-  (`ScenarioFaction.relations`; the Sandbox's and PvE's Raiders are -10 toward the Earth Alliance), and
-  they reach clients with the rest of the faction data.
+| Score | Who attacks |
+| --- | --- |
+| above -10 | Nobody. |
+| -10 or lower | Each side, the other's ships in systems it controls (`System.claimed_by_id`, from `Scenario.claimed_systems`). Nowhere else: Ran is nobody's, hyperspace is neutral. |
+| -20 or lower | Both, also on a tachyon beam that runs directly between a system of each (`Borders`). Their hyperspace patrols fly that whole beam, not 50 km of it, so that they meet. |
+| -30 or lower | Both, everywhere. |
+
+So the question always has a place, a ship or station there, and at the first step a direction:
+
+- `Hostility.attacks(a, b, here)`: whether `a` attacks `b`'s ships there. Commanders, raids, and stations: they refuse
+  docking, trade and sales exactly where their side would attack. NPC traders ask it of the station they are bound for.
+- `Hostility.hostile(a, b, here)`: either of them does.
+- `Hostility.hostile_to(pilot, ship, arena)`: whether this pilot may shoot at it on sight. NPC pilots (`ai/engagement.gd`) and turret
+  gunners. `Hostility.threatens(ship, pilot, arena)` is the other way round: cargo shuttles run from those. The HUD's red marks
+  (`ContactBrackets`) mean either.
+- `Hostility.at_war(a, b)`: the last step, for what has no place (who may claim an objective).
+
+More rules:
+
+- **Fighting back.** Whoever hits a ship may be shot at from it for a minute, whatever the score, and by its escort
+  (`DamageLog.was_hit_by`). A stray shot of its own side starts no fight. Only the server knows: a player's HUD doesn't mark
+  a neutral ship red for it.
 - **Arena.** In a system marked `arena` (by a scenario, as Ran in PvP), the wings of one carrier's air
-  group are hostile to each other (`Hostility.hostile_to`, by pilot, since wings are no factions; below);
+  group are hostile to each other (`Hostility.is_rival`, by pilot, since wings are no factions; below);
   the carrier and its staff stay neutral to them. A wing pilot at a turret fights the other wings too.
+- **Scenarios** set scores by faction name, once a pair (`ScenarioFaction.relations`), never between a faction and one above or
+  below it. `locked_relations` lists those that never move (`FactionRegistry.is_locked`), applied on every boot, not saved. The Raiders are
+  locked at -30 with the Earth Alliance, the Centauri, the Narn and the Minbari.
+- **Clients** get the scores with the faction data, and who claims a system and which sides share a border in the snapshot's
+  `system_rules`. Beams are the server's alone (fog of war), so from -20 their HUD marks the other side red all over hyperspace.
 
-Nothing changes relations during play yet.
+Nothing changes scores during play yet (#122): whoever does must ask `is_locked` first and tell the clients.
 
 ## Ranks and names
 

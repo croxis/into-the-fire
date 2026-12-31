@@ -147,7 +147,7 @@ join any of the three, the Jovian Colonies, Interplanetary Expeditions (a tradin
 Wing (owner, 2026-12-15), nine NPC pilots in Babylon 5's faction (`ScenarioCrew.wing`;
 `documentation/factions.md`, Carrier air groups), and three of them fly its commander's patrol of 3
 (`test_sandbox_launches_babylon_5s_air_group_on_patrol`). Babylon 5 can be destroyed, and losing it doesn't end the
-game. The Raiders are a faction with a carrier in hyperspace and a new one every hour (`arrivals`), hostile to the Earth Alliance by relations (-10,
+game. The Raiders are a faction with a carrier in hyperspace and a new one every hour (`arrivals`), at war with the Earth Alliance (a score of -30, locked,
 `ScenarioFaction.relations`; `documentation/factions.md`, Hostility and relations): they will prey on poorly
 defended transports once the economy has some. No Narn for now. Dedicated servers play the Sandbox, so the
 join smoke test and the lag scripts join Babylon 5.

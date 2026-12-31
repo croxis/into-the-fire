@@ -87,7 +87,7 @@ static func best_run(galaxy: Galaxy, station: Ship, pilot: Character) -> Diction
 	for system in galaxy.zones.systems():
 		for ship in system.get_ships():
 			if ship != station and ship.is_station and not ship.is_queued_for_deletion() \
-					and ship.get_component(Market) != null and not Hostility.hostile(station.faction, ship.faction) \
+					and ship.get_component(Market) != null and not Hostility.attacks(ship.faction, station.faction, ship) \
 					and trip_seconds(station, ship) <= MAX_TRIP:
 				partners.append(ship)
 	if partners.is_empty():

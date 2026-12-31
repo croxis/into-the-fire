@@ -204,4 +204,4 @@ static func is_carrier_for(carrier: Ship, ship: Ship) -> bool:
 	var b := ship.faction_to(a)
 	if a == null or b == null:
 		return false
-	return not Hostility.hostile(a, b) if not ship.is_capital else a.top_faction == b.top_faction
+	return not Hostility.attacks(a, b, carrier) if not ship.is_capital else a.top_faction == b.top_faction

@@ -223,7 +223,7 @@ static func fits(carrier: Ship, ship: Ship) -> bool:
 
 
 ## Why [param ship] may not dock with [param carrier] for who it is, or "".
-## A small ship of any side not hostile to the carrier's may (owner 2026-12-21,
+## A small ship of any side the carrier's wouldn't attack where it is may (owner 2026-12-21,
 ## Q6: anyone not hostile may store a ship; no fee yet); a capital ship only of
 ## the carrier's own side, as before.
 static func side_refusal(carrier: Ship, ship: Ship) -> String:
@@ -231,7 +231,7 @@ static func side_refusal(carrier: Ship, ship: Ship) -> String:
 	# before (a pilot of no side couldn't sit in a side's ready room to leave).
 	if ship.is_capital or carrier.faction == null or ship.faction == null:
 		return "" if same_side(carrier, ship) else "not on %s's side" % carrier.name
-	if Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)):
+	if Hostility.attacks(carrier.faction, ship.faction_to(carrier.faction), carrier):
 		return "hostile to %s" % carrier.name
 	return ""
 

@@ -25,7 +25,7 @@ func before_each() -> void:
 	earthforce = galaxy.factions.create("Earthforce", true)
 	earthforce.parent_faction = ea
 	raiders = galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	system = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)

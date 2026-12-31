@@ -1,5 +1,5 @@
 extends GutTest
-## Faction hostility by relations (Hostility.hostile), and the threat to a ship:
+## Faction hostility by shared scores (Hostility), and the threat to a ship:
 ## what its side saw hostile lately, fading over ThreatAssessment.MEMORY_SECONDS.
 ## The arena rule between wings is by pilot: test_hostility.gd.
 
@@ -30,19 +30,19 @@ func _ship(id: StringName, faction: Faction) -> Ship:
 	return ship
 
 
-func test_a_negative_standing_makes_both_sides_hostile() -> void:
-	narn.relations[b5.top_faction.faction_id] = -5  # The Narn toward the Earth Alliance.
-	assert_true(Hostility.hostile(narn, aircrew), "toward a faction covers those below it")
-	assert_true(Hostility.hostile(aircrew, narn), "both ways: the attacked see a threat too")
-	assert_true(Hostility.hostile(b5, narn))
-	narn.relations[b5.top_faction.faction_id] = 0
-	assert_false(Hostility.hostile(aircrew, narn), "0 is neutral")
+func test_a_low_score_makes_both_sides_hostile() -> void:
+	galaxy.factions.set_score(narn, b5.top_faction, -30)  # The Narn toward the Earth Alliance.
+	assert_true(Hostility.at_war(narn, aircrew), "toward a faction covers those below it")
+	assert_true(Hostility.at_war(aircrew, narn), "one score, both ways")
+	assert_true(Hostility.at_war(b5, narn))
+	galaxy.factions.set_score(narn, b5.top_faction, 0)
+	assert_false(Hostility.hostile(aircrew, narn, null), "0 is neutral")
 
 
 func test_babylon_5_sees_a_hostile_narn_ship_as_a_threat_and_intercepts_it() -> void:
 	# Relations drive the commander: the Narn contact its side detects is
 	# remembered, threatens, and draws an intercept from its air group.
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	var station := _ship(&"b5:hyperion", b5)
 	var cruiser := _ship(&"b5:hyperion", narn)
 	cruiser.place(Transform3D(Basis(), Vector3(9000, 0, 0)))
@@ -55,14 +55,14 @@ func test_babylon_5_sees_a_hostile_narn_ship_as_a_threat_and_intercepts_it() -> 
 	assert_eq(posted[0].params.contact_ship_id, cruiser.ship_id)
 
 
-func test_relations_survive_the_copy_sent_to_clients() -> void:
+func test_scores_survive_the_copy_sent_to_clients() -> void:
 	# Keys are faction IDs (ints); a copy that made them strings would make
 	# every standing 0 on clients, and the HUD would show no enemies.
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	var copy := FactionRegistry.from_data(galaxy.factions.to_data())
 	var their_aircrew := copy.find_by_name("Aircrew")
 	var their_narn := copy.find_by_name("Narn Regime")
-	assert_true(Hostility.hostile(their_aircrew, their_narn))
+	assert_true(Hostility.at_war(their_aircrew, their_narn))
 	assert_eq(ContactBrackets.side_of(_ship_of(their_narn), their_aircrew), ContactBrackets.Side.HOSTILE,
 			"the HUD marks it hostile")
 
@@ -76,24 +76,24 @@ func _ship_of(faction: Faction) -> Ship:
 	return ship
 
 
-func test_the_most_specific_standing_wins_and_children_inherit() -> void:
+func test_the_most_specific_score_wins_and_children_inherit() -> void:
 	var ea := b5.top_faction
-	ea.relations[narn.faction_id] = -5
-	b5.relations[narn.faction_id] = 2  # Babylon 5 keeps talking to them.
-	assert_true(Hostility.hostile(ea, narn))
-	assert_false(Hostility.hostile(b5, narn), "its own entry beats its parent's")
-	assert_false(Hostility.hostile(aircrew, narn), "its children inherit Babylon 5's")
-	assert_eq(Hostility.standing(aircrew, narn), 2)
+	galaxy.factions.set_score(ea, narn, -30)
+	galaxy.factions.set_score(b5, narn, 2)  # Babylon 5 keeps talking to them.
+	assert_true(Hostility.at_war(ea, narn))
+	assert_false(Hostility.hostile(b5, narn, null), "its own entry beats its parent's")
+	assert_false(Hostility.hostile(aircrew, narn, null), "its children inherit Babylon 5's")
+	assert_eq(Hostility.score(aircrew, narn), 2)
 
 
 func test_nothing_is_hostile_to_itself_or_to_no_faction() -> void:
-	narn.relations[narn.faction_id] = -10  # Even a nonsense standing toward itself.
-	assert_false(Hostility.hostile(narn, narn))
-	assert_false(Hostility.hostile(narn, null))
+	galaxy.factions.set_score(narn, narn, -30)  # Even a nonsense score with itself.
+	assert_false(Hostility.hostile(narn, narn, null))
+	assert_false(Hostility.hostile(narn, null, null))
 
 
 func test_a_hostile_contact_seen_is_remembered_and_threatens() -> void:
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	var commander := _ship(&"b5:hyperion", b5)
 	var enemy := _ship(&"b5:aurora_starfury", narn)
 	commander.detected_ships.append(enemy)
@@ -105,7 +105,7 @@ func test_a_hostile_contact_seen_is_remembered_and_threatens() -> void:
 
 
 func test_a_contact_is_forgotten_after_its_memory_runs_out() -> void:
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	var commander := _ship(&"b5:hyperion", b5)
 	commander.detected_ships.append(_ship(&"b5:aurora_starfury", narn))
 	ThreatAssessment.observe(commander, 0.0)
@@ -119,17 +119,17 @@ func test_a_contact_is_forgotten_after_its_memory_runs_out() -> void:
 func test_friends_and_neutrals_are_not_threats() -> void:
 	var commander := _ship(&"b5:hyperion", b5)
 	commander.detected_ships.append(_ship(&"b5:aurora_starfury", aircrew))  # Its own side's ship.
-	commander.detected_ships.append(_ship(&"b5:aurora_starfury", narn))  # Neutral here: no relations yet.
+	commander.detected_ships.append(_ship(&"b5:aurora_starfury", narn))  # Neutral here: no score yet.
 	ThreatAssessment.observe(commander, 0.0)
 	assert_eq(b5.contact_memory.size(), 0, "nothing hostile to the side was seen")
 	assert_eq(ThreatAssessment.threat_to(commander, 0.0), 0.0)
 
 
 func test_factions_of_one_side_keep_their_own_memories() -> void:
-	# They share one sensor picture, but relations can differ within a side:
+	# They share one sensor picture, but scores can differ within a side:
 	# Babylon 5 is at war with the Narn, Earthforce is not.
 	var earthforce := galaxy.factions.create("Earthforce", true, false, b5.top_faction)
-	narn.relations[b5.faction_id] = -10
+	galaxy.factions.set_score(narn, b5, -30)
 	var station := _ship(&"b5:hyperion", b5)
 	var cruiser := _ship(&"b5:hyperion", earthforce)
 	var narn_ship := _ship(&"b5:aurora_starfury", narn)
@@ -158,7 +158,7 @@ func test_in_an_arena_rival_wings_are_no_threat_to_their_carrier() -> void:
 
 
 func test_a_destroyed_contact_is_forgotten_at_once() -> void:
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	var commander := _ship(&"b5:hyperion", b5)
 	var enemy := _ship(&"b5:aurora_starfury", narn)
 	commander.detected_ships.append(enemy)
@@ -170,23 +170,32 @@ func test_a_destroyed_contact_is_forgotten_at_once() -> void:
 	assert_eq(ThreatAssessment.threat_to(commander, 1.0), 0.0)
 
 
-## A standing as the rule says it: a faction's own entries laid over its parent's.
-func _inherited(faction: Faction) -> Dictionary:
-	var out := _inherited(faction.parent_faction) if faction.parent_faction else {}
-	out.merge(faction.relations, true)
+## The score as the rule says it: of every pair of these two or those above them that has one,
+## the fewest steps up in all; of two as near, the lower.
+func _plain_score(registry: FactionRegistry, a: Faction, b: Faction) -> int:
+	var found := []
+	var up_a := 0
+	for x in _line(a):
+		var up_b := 0
+		for y in _line(b):
+			var own: Variant = registry.own_score(x.faction_id, y.faction_id)
+			if own != null:
+				found.append([up_a + up_b, own])
+			up_b += 1
+		up_a += 1
+	found.sort()
+	return found[0][1] if found and a != b else 0
+
+
+func _line(f: Faction) -> Array[Faction]:
+	var out: Array[Faction] = []
+	while f:
+		out.append(f)
+		f = f.parent_faction
 	return out
 
 
-func _plain_standing(a: Faction, b: Faction) -> int:
-	var f := b
-	while f:
-		if _inherited(a).has(f.faction_id):
-			return _inherited(a)[f.faction_id]
-		f = f.parent_faction
-	return 0
-
-
-func test_standings_follow_the_rule_in_any_tree() -> void:
+func test_scores_follow_the_rule_in_any_tree() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261227
 	var wrong := 0
@@ -198,14 +207,14 @@ func test_standings_follow_the_rule_in_any_tree() -> void:
 			var parent: Faction = all[rng.randi_range(0, i - 1)] if i > 3 else null
 			all.append(registry.create("F%d" % i, true, false, parent))
 		for i in 16:
-			all[rng.randi_range(0, 11)].relations[all[rng.randi_range(0, 11)].faction_id] = rng.randi_range(-5, 5)
+			registry.set_score(all[rng.randi_range(0, 11)], all[rng.randi_range(0, 11)], rng.randi_range(-5, 5))
 		for a in all:
 			for b in all:
-				var want := _plain_standing(a, b)
+				var want := _plain_score(registry, a, b)
 				set_ones += int(want != 0)
-				wrong += int(Hostility.standing(a, b) != want)
+				wrong += int(Hostility.score(a, b) != want)
 	assert_eq(wrong, 0)
-	assert_gt(set_ones, 300, "enough standings to tell")
+	assert_gt(set_ones, 300, "enough scores to tell")
 
 
 ## Counts how often it is asked for a faction.
@@ -220,11 +229,13 @@ class CountedRegistry extends FactionRegistry:
 func test_a_hostile_many_ships_see_is_looked_at_once() -> void:
 	# Each of a side's ships has its own list of what it sees: with 25 seeing 12 Raiders
 	# a look round took 3 ms on the dev PC, 0.35 once each was taken once (2026-12-27).
-	narn.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(narn, b5.top_faction, -30)
 	var enemy := _ship(&"b5:aurora_starfury", narn)
 	var counted := CountedRegistry.new()
+	for i in narn.faction_id - 1:
+		counted.create("Other %d" % i)  # Scores go by ID: the copy has the same one.
 	var copy := counted.create("Narn Regime")
-	copy.relations[b5.top_faction.faction_id] = -10
+	galaxy.factions.set_score(copy, b5.top_faction, -30)
 	enemy.faction_registry = counted
 	enemy.faction_id = copy.faction_id
 	var commander := _ship(&"b5:hyperion", b5)

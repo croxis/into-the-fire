@@ -65,7 +65,7 @@ func assign(type: Objective.Type, issuer_id: int, assignee_id: int, faction_id: 
 
 ## Posts an objective that pays [param reward] credits from [param payer],
 ## taken now, to those who claimed it when it is completed. With
-## [param to_outsiders], mercenary work: any side not hostile may claim it.
+## [param to_outsiders], mercenary work: any side it isn't at war with may claim it.
 ## Null, and nothing posted, for no reward or one [param payer] can't cover.
 func post_rewarded(type: Objective.Type, issuer_id: int, faction_id: int, slots: int, params: Dictionary,
 		description: String, payer: Account, reward: int, to_outsiders := false) -> Objective:
@@ -425,9 +425,10 @@ static func _update_state(o: Objective) -> void:
 
 
 ## Whether [param faction] is the objective's side or below it; for one open to
-## outsiders, whether it isn't hostile to that side. A patrol or intercept a
+## outsiders, whether they aren't at war (short of that, the station itself refuses whom it
+## would attack where it is). A patrol or intercept a
 ## carrier posts is also its own air group's, whatever their faction, unless
-## hostile: [param carrier_id] is the carrier whose air group the pilot is in
+## at war: [param carrier_id] is the carrier whose air group the pilot is in
 ## (Character.wing_carrier_id, set by the server; 0: none). Owner, 2026-12-22:
 ## a Jovian station's Earthforce pilots fly its patrols. A pilot under a
 ## [param cover] is an outsider of that faction to goods contracts alone: a
@@ -437,10 +438,10 @@ static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry,
 	var side := registry.get_by_id(o.faction_id)
 	if faction == null or side == null:
 		return false
-	if o.open_to_outsiders and not Hostility.hostile(cover if cover and o.is_contract() else faction, side):
+	if o.open_to_outsiders and not Hostility.at_war(cover if cover and o.is_contract() else faction, side):
 		return true
 	if carrier_id != 0 and o.type in AIR_GROUP_TYPES and o.params.get("anchor_ship_id", 0) == carrier_id \
-			and not Hostility.hostile(faction, side):
+			and not Hostility.at_war(faction, side):
 		return true
 	return faction == side or faction.is_a_parent(side)
 

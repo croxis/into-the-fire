@@ -331,7 +331,7 @@ static func side_of(ship: SpaceObject, mine: Faction, arena := false, me: Charac
 	var theirs := ship.faction_to(mine)
 	if mine == null or theirs == null:
 		return Side.OTHER
-	if Hostility.hostile_to(me, ship, arena) if me else Hostility.hostile(mine, theirs):
+	if Hostility.hostile(mine, theirs, ship) or (me and Hostility.hostile_to(me, ship, arena)):
 		return Side.HOSTILE
 	return Side.OWN if theirs.top_faction == mine.top_faction else Side.OTHER
 

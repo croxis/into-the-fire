@@ -119,7 +119,7 @@ static func refusal(galaxy: Galaxy, home: Ship, pilot: Character, from: Ship, to
 		var market := station.get_component(Market) as Market
 		if market == null or not market.trades(good_id):
 			return "%s doesn't trade %s" % [station.name, good_id]
-		if Hostility.hostile(home.faction, station.faction):
+		if Hostility.attacks(station.faction, home.faction, station):
 			return "%s is hostile" % station.name
 	if pilot == null or pilot.is_player() or pilot.current_ship != home or pilot.wing_carrier_id != home.ship_id:
 		return "no pilot of the station's own aboard"
@@ -210,7 +210,7 @@ static func next_station(galaxy: Galaxy, run: Objective) -> Ship:
 
 
 static func _takes_us(galaxy: Galaxy, run: Objective, station: Ship) -> bool:
-	return station != null and not Hostility.hostile(galaxy.factions.get_by_id(run.faction_id), station.faction)
+	return station != null and not Hostility.attacks(station.faction, galaxy.factions.get_by_id(run.faction_id), station)
 
 
 ## Whether [param run] can't get from [param here] to its next station (not gone),

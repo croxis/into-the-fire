@@ -256,8 +256,8 @@ func test_a_turret_covers_every_side() -> void:
 
 func test_an_npc_gunner_shoots_an_enemy_fighter() -> void:
 	var narn := galaxy.factions.create("Narn Regime")
-	narn.relations[raiders.faction_id] = -10
-	raiders.relations[narn.faction_id] = -10
+	galaxy.factions.set_score(narn, raiders, -30)
+	galaxy.factions.set_score(raiders, narn, -30)
 	var enemy: Ship = Content.instantiate(&"b5:aurora_starfury")
 	enemy.ship_id = galaxy.ids.next_ship()
 	system.add_ship(enemy)

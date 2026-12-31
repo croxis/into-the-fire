@@ -203,7 +203,7 @@ func test_an_extra_starfury_of_babylon_5s_goes_to_the_main_hangar() -> void:
 func test_a_neutral_ship_may_dock_and_a_hostile_one_may_not() -> void:
 	var traders := galaxy.factions.create("Traders")
 	var raiders := galaxy.factions.create("Raiders")
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	var neutral := _ship(SHUTTLE, traders)
 	var hostile := _ship(SHUTTLE, raiders)
 	assert_eq(DockingPolicy.request_refusal(b5, neutral), "", "not hostile: may store its ship (Q6)")

@@ -144,8 +144,12 @@ wing_rules = SubResource("Resource_raidwings")
 ranks = PackedStringArray("Recruit", "Raider", "Lieutenant", "Captain")
 rank_titles = PackedStringArray("Recruit", "Raider", "Lt", "Capt")
 relations = Dictionary[String, int]({
-"Earth Alliance": -10
+"Centauri": -30,
+"Earth Alliance": -30,
+"Minbari": -30,
+"Narn": -30
 })
+locked_relations = PackedStringArray("Earth Alliance", "Centauri", "Narn", "Minbari")
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")

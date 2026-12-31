@@ -257,7 +257,7 @@ static func choose_prey(galaxy: Galaxy, carrier: Ship, route: Dictionary, fighte
 	var soonest := INF
 	for ship in seen_by(carrier.faction):
 		if not RaidDuty.is_cargo_ship(ship) or System.find_for(ship) != System.find_for(carrier) \
-				or not Hostility.hostile(carrier.faction, ship.faction_to(carrier.faction)) \
+				or not Hostility.attacks(carrier.faction, ship.faction_to(carrier.faction), ship) \
 				or is_guarded(ship, carrier.faction, fighters):
 			continue
 		var left := seconds_left(ship.global_position, ship.linear_velocity, route)
@@ -274,7 +274,7 @@ static func is_guarded(prey: Ship, side: Faction, fighters: int) -> bool:
 	for s in seen_by(side):
 		if s == prey or s.is_station or System.find_for(s) != System.find_for(prey) \
 				or s.global_position.distance_to(prey.global_position) > RaidDuty.COVER \
-				or not Hostility.hostile(side, s.faction_to(side)) or not CargoAlarm.is_armed(s):
+				or not Hostility.hostile(side, s.faction_to(side), s) or not CargoAlarm.is_armed(s):
 			continue
 		if s.is_capital:
 			return true

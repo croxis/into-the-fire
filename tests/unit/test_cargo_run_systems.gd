@@ -317,7 +317,7 @@ func test_a_shelter_that_turns_hostile_is_given_up() -> void:
 	assert_true(CargoRun.find_way_home(galaxy, run, there))
 	assert_eq(CargoRun.destination(galaxy, run), other)
 	var raiders := galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	other.faction_id = raiders.faction_id
 	assert_ne(CargoRun.destination(galaxy, run), other)
 	assert_false(CargoRun.find_way_home(galaxy, run, there), "nowhere left")
@@ -329,7 +329,7 @@ func test_a_lost_or_hostile_station_in_another_system_turns_it_back() -> void:
 	var ship := _launch()
 	assert_eq(CargoRun.trouble(ship, run, galaxy), "")
 	var raiders := galaxy.factions.create("Raiders", true)
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	other.faction_id = raiders.faction_id
 	assert_ne(CargoRun.trouble(ship, run, galaxy), "", "hostile")
 	other.leave()
@@ -432,7 +432,7 @@ func test_an_escort_left_behind_fights_nobody_on_the_way() -> void:
 	var escort := fighter.spawn_crew(Character.pilot_data("Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_not_null(EscortDuty.post(galaxy, 0, home, out[1], [escort] as Array[Character]))
 	var raiders := galaxy.factions.create("Raiders")
-	raiders.relations[ea.faction_id] = -5
+	galaxy.factions.set_score(raiders, ea, -30)
 	var hostile: Ship = Content.instantiate(&"b5:aurora_starfury")
 	hostile.ship_id = galaxy.ids.next_ship()
 	hostile.faction_id = raiders.faction_id

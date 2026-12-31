@@ -392,12 +392,14 @@ static func _faction_rows(registry: FactionRegistry, out: Array) -> void:
 		for i in f.member_ids.size():
 			out.append(["INSERT INTO faction_members (faction_id, place, pilot_id) VALUES (?, ?, ?)",
 					[f.faction_id, i, f.member_ids[i]]])
-		for other: int in f.relations:
-			out.append(["INSERT INTO faction_relations (faction_id, other_id, stance) VALUES (?, ?, ?)",
-					[f.faction_id, other, int(f.relations[other])]])
 		for i in f.ranks.size():
 			out.append(["INSERT INTO faction_ranks (faction_id, place, title, short_title) VALUES (?, ?, ?, ?)",
 					[f.faction_id, i, f.ranks[i], f.rank_titles[i] if i < f.rank_titles.size() else ""]])
+	# One row for each pair, the lower ID first. Older saves may hold two, one each way
+	# (FactionRegistry.from_data takes the worse).
+	var scores := registry.scores()
+	for p: Vector2i in scores:
+		out.append(["INSERT INTO faction_relations (faction_id, other_id, stance) VALUES (?, ?, ?)", [p.x, p.y, scores[p]]])
 
 
 static func _load_factions(store: SaveStore, next_id: int) -> FactionRegistry:

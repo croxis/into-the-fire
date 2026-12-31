@@ -110,7 +110,7 @@ func test_a_ship_that_only_leaves_is_not_destroyed() -> void:
 func test_a_hit_on_a_neutral_ship_names_who_fired() -> void:
 	system = _add_system()
 	var target := _ship(STARFURY, narn)
-	assert_false(Hostility.hostile(ea, narn), "neutral")
+	assert_false(Hostility.hostile(ea, narn, null), "neutral")
 	for player: bool in [true, false]:
 		_heard.clear()
 		var by := _fighter("Ann" if player else "Bob", player)

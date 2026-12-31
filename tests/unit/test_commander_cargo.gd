@@ -189,7 +189,7 @@ func test_it_may_spend_its_whole_fund_but_no_more() -> void:
 
 func test_a_hostile_station_is_no_partner() -> void:
 	var raiders := galaxy.factions.create("Raiders")
-	raiders.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(raiders, ea, -30)
 	other.faction_id = raiders.faction_id
 	assert_null(_send())
 

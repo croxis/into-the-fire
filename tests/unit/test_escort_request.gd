@@ -270,7 +270,7 @@ func test_nobody_guards_a_ship_found_to_be_hostile() -> void:
 	_pilots(2)
 	home.comms.request_escort()
 	var order := _order()
-	narn.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(narn, ea, -30)
 	ship.faction_id = narn.faction_id
 	assert_true(EscortDuty.is_over(galaxy, order))
 	EscortDuty.finish(galaxy, order)
@@ -280,7 +280,7 @@ func test_nobody_guards_a_ship_found_to_be_hostile() -> void:
 func test_a_disguised_ship_gets_the_escort_of_the_side_it_poses_as() -> void:
 	# Owner, 2026-12-23: as docking does, until its cover is blown.
 	_pilots(2)
-	narn.relations[ea.faction_id] = -10
+	galaxy.factions.set_score(narn, ea, -30)
 	ship.faction_id = narn.faction_id
 	assert_ne(EscortRequest.refusal(galaxy, home, ship), "", "a Narn ship")
 	ship.transponder.cover_faction_id = ea.faction_id
