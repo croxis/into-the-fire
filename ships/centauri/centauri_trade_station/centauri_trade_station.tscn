@@ -22,16 +22,17 @@
 [ext_resource type="Material" uid="uid://l3nq5hwp0hny" path="res://ships/centauri/centauri_trade_station/glow_107.tres" id="glow_107"]
 [ext_resource type="Material" uid="uid://c3q8p78f0mv5g" path="res://ships/centauri/centauri_trade_station/glow_109.tres" id="glow_109"]
 [ext_resource type="Shape3D" uid="uid://c55rbpxm0jm5a" path="res://ships/centauri/centauri_trade_station/collision/ce_outpost.shape" id="hull"]
+[ext_resource type="Texture2D" path="res://ships/shared_textures/lights_bright.png" id="lights_texture"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hxsn2"]
-size = Vector3(132, 36, 143)
+size = Vector3(132, 31, 143)
 
 [sub_resource type="StandardMaterial3D" id="Material_Yellow"]
 blend_mode = 1
 shading_mode = 0
 billboard_mode = 1
 billboard_keep_scale = true
-albedo_texture = ExtResource("glow_lights")
+albedo_texture = ExtResource("lights_texture")
 uv1_scale = Vector3(0.25, 0.5, 1)
 uv1_offset = Vector3(0, 0, 0)
 
@@ -44,7 +45,7 @@ blend_mode = 1
 shading_mode = 0
 billboard_mode = 1
 billboard_keep_scale = true
-albedo_texture = ExtResource("glow_lights")
+albedo_texture = ExtResource("lights_texture")
 uv1_scale = Vector3(0.25, 0.5, 1)
 uv1_offset = Vector3(0.25, 0, 0)
 

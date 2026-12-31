@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Sensor" format=3 uid="uid://bk1b6ikbwg57l"]
+
+[ext_resource type="Script" uid="uid://dd2r64u2pov0l" path="res://ship_systems/sensors/sensor.gd" id="1_sensor"]
+
+[resource]
+script = ExtResource("1_sensor")
+name = "Centauri shuttle sensor suite"
+em_sensitive = 150.0
+neutrino_sensitive = 150.0
+gravametric_sensitive = 150.0
+tachyon_sensitive = 1.5
+metadata/_custom_type_script = "uid://dd2r64u2pov0l"

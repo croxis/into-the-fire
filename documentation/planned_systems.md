@@ -73,5 +73,6 @@ radius in Earth radii, semimajor axis in AU, orbital period in days and inclinat
 - It has a Centauri agricultural colony of 5,000 people, which should export foodstuffs thanks to its fertile
   land: a "fertile land" tag that multiplies food output by 10 (about 46 an hour made, 5 eaten; owner kept the
   5,000 people and chose the boost, 2026-12-31).
-- A jump gate and, later, a Centauri trade station share one orbit, 100 km apart, about 2,000 km up.
+- A jump gate and, later, a Centauri trade station share one orbit, 100 km apart, about 2,000 km up. The station is built
+  (`b5:centauri_trade_station`); it is in no scenario until the system exists.
 - In the fiction Ragesh III is protected by mines. Mines are a later game feature.

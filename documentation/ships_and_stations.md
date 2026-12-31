@@ -11,6 +11,7 @@ Read first: [content_registry.md](content_registry.md) (content IDs). Copy from 
 | Fighter | `ships/earth alliance/aurora_starfury/` |
 | Capital ship | `ships/earth alliance/hyperion/hyperion.tscn` |
 | Station | `ships/earth alliance/trade_station/ea_trade_station.tscn` (small, complete) |
+| Station with two hangars | `ships/centauri/centauri_trade_station/centauri_trade_station.tscn` |
 | Station with launch arms | `ships/earth alliance/babylon 5/babylon_5.tscn` |
 
 ## 1. The scene
@@ -102,11 +103,12 @@ NPCs launch from a carrier with a ready room or deck control. Guns: `ship_system
 A ship in a bay is taken aboard: its crew join the carrier and the ship is gone.
 
 1. Put `ships/earth alliance/hyperion/spawner.gd` on the `Spawner` node.
-2. Below it add `Area3D`s named `Bay1`, `Bay2`, ... each with a box `CollisionShape3D` inside the hangar.
-   It holds one ship at a time. Make the box no wider or higher than the opening in the hull: a craft bigger than
-   the box is refused ("too big for a bay").
-3. Below each bay add a `Marker3D` whose name starts with `Approach`, some 500 m out along the clear way in.
-   NPC pilots fly to it first.
+2. Below it instance `ship_systems/docks/small_craft_bay.tscn` as `Bay1`, `Bay2`, ... and move each node into its
+   hangar (ships launch from where the node is). It holds one ship at a time.
+3. Turn on **Editable Children**. Give its `CollisionShape3D` a new `BoxShape3D` of this hangar's size (don't edit
+   the shared one), no wider or higher than the opening in the hull: a craft bigger than the box is refused ("too
+   big for a bay"). Move its `ApproachFront` marker out along the clear way in; NPC pilots fly to it first. Add
+   more `Approach*` markers if there is more than one way in.
 4. List the bays in the root's `small_craft_bays`.
 
 Launched ships appear in the bay facing the way the carrier faces. Babylon 5's launch arms are its own
