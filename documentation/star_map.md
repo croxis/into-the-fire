@@ -28,7 +28,7 @@ is thicker, in the same colour. Both vanish while the ship receives no beam and 
 with the signal. The course itself stays until the player arrives, clears it or picks another.
 
 The gate of a beacon that is only passed stays shut for that player, so that nobody is pulled out half way. Changing the
-course to that beacon opens it. Without a course gates open as before.
+course to that beacon opens it. Without a course gates open as before. NPCs follow the same rule (`npc_travel.md`).
 
 ## Rules for changing it
 
@@ -40,5 +40,4 @@ course to that beacon opens it. Without a course gates open as before.
 
 ## Not built
 
-- NPCs still fly straight at the beacon they want, not leg by leg.
 - Asking a gate to open without a course, and "take the first gate" (the table in #109).

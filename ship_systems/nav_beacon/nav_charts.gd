@@ -153,8 +153,8 @@ func course_for_peer(peer: int, to: int) -> void:
 
 
 ## Server: whether the player who flies [param ship] is on the way to another beacon than
-## [param beacon_id], so its gate stays shut for them (owner, 2026-12-28, #109). Nobody's
-## course, an NPC's ship included: false, it opens for any ship as before.
+## [param beacon_id], so its gate stays shut for them (owner, 2026-12-28, #109). False with
+## no course; NPCs' ships are HyperspaceNav.passes_by's to say.
 func passes_by(ship: Ship, beacon_id: int) -> bool:
 	if _courses.is_empty():
 		return false

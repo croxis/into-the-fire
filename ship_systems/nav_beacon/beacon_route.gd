@@ -15,8 +15,8 @@ extends SpaceObjectComponent
 ## wants to go there anyway asks (ask_for_exit: an NPC travelling there, NPC
 ## travel slice 3, owner 2026-12-14) and is then arriving like the others.
 ##
-## A player on a course to another beacon only passes by (NavCharts.passes_by, #109): the gate stays
-## shut for them, and opens if they change their course to this one. Later: ships with no course
+## A ship on its way to another beacon only passes by (HyperspaceNav.passes_by, #109), a player's on a
+## course or an NPC's: the gate stays shut for it, and opens if it changes its mind. Later: players with no course
 ## have to ask, or take the first gate they reach (issue 109's table).
 
 ## Every nav beacon's, on every machine (System.calm_at).
@@ -75,8 +75,6 @@ func server_tick(tick: int) -> void:
 		return
 	var control := g.get_component(JumpGateControl) as JumpGateControl
 	var point := object.global_position
-	var galaxy := Galaxy.find_for(object)
-	var charts := galaxy.charts if galaxy else null
 	var away := {}
 	var arriving: Ship = null
 	var arrivals: Array[Ship] = []
@@ -88,7 +86,7 @@ func server_tick(tick: int) -> void:
 			away[id] = true
 		elif _away.has(id):
 			away[id] = true  # Still arriving until it goes in or turns away.
-			if charts and charts.passes_by(ship, object.ship_id):
+			if HyperspaceNav.passes_by(ship, object, arrival_range):
 				continue
 			arrivals.append(ship)
 			if arriving == null or ship.global_position.distance_to(point) \

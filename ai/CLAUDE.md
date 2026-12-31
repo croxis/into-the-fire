@@ -110,10 +110,11 @@ routes and `halt`. Reactions within a tick or two (a vortex closing) stay in cod
 
 ## Travel, hyperspace patrol, reinforcing
 
-`npc_travel.gd`, `hyperspace_patrol.gd`, `commander_reinforce.gd` and their folders in `tasks/`; detail in
-`documentation/npc_travel.md`. Their trees pick the leg from where the ship is each tick: a jump makes a new
-character (`ZoneTransfer`), so only plain blackboard data survives. Tests: `test_npc_vortex_entry.gd`,
-`test_npc_crossing.gd`.
+`npc_travel.gd`, `hyperspace_patrol.gd`, `commander_reinforce.gd`; detail in `documentation/npc_travel.md`. A jump
+makes a new character: trees pick the leg by place, and only plain blackboard data survives.
+
+Anywhere in hyperspace, for any job: `AiPilot.follow_beam`, never `fly_to` far. It goes
+beacon to beacon (`HyperspaceNav`, owner 2026-12-31). `test_hyperspace_nav.gd`.
 
 ## Raids on the beam
 

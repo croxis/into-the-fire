@@ -48,6 +48,8 @@ const WAY_GAP := 100.0
 ## A trip's time in hyperspace besides the cruise along the beam, s: both gates
 ## opening, the rides, speeding up and braking (measured with a cargo shuttle).
 const CROSSING_TIME := 150.0
+## And for each beacon passed on the way, s: slowing for the turn there, and speeding up again.
+const PASSING_TIME := 60.0
 
 
 ## Whether [param character] can fly a TRAVEL order: at a helm of a ship that
@@ -121,7 +123,7 @@ static func gate_near(system: System, at: Vector3, via_gate_id := 0) -> SpaceObj
 
 
 ## Whether a ship in [param from] (hyperspace too) can get to [param to]: the same
-## system, or by a gate out of the one and the other's beacon and gate. A gate that
+## system, or by a gate out of the one, beams between their beacons, and the other's gate. A gate that
 ## recharges still counts.
 static func can_reach(galaxy: Galaxy, from: System, to: System) -> bool:
 	if from == null or to == null:
@@ -133,7 +135,8 @@ static func can_reach(galaxy: Galaxy, from: System, to: System) -> bool:
 			or (from != hyperspace and gate_near(from, Vector3.ZERO) == null):
 		return false
 	var route := beacon_route(galaxy, String(to.name))
-	return route != null and route.gate() != null and to.hyperspace_point.is_finite()
+	return route != null and route.gate() != null and to.hyperspace_point.is_finite() \
+			and (from == hyperspace or HyperspaceNav.joined(hyperspace, from.hyperspace_point, to.hyperspace_point))
 
 
 ## About how long a small ship takes from [param from] to [param to] (s), at
@@ -151,7 +154,9 @@ static func seconds_between(galaxy: Galaxy, from: SpaceObject, to: SpaceObject) 
 	if out == null or not start.hyperspace_point.is_finite():
 		return INF
 	var cruise := galaxy.zones.hyperspace().speed_limit * BeamFlight.SPEED_SHARE
-	return CROSSING_TIME + start.hyperspace_point.distance_to(end.hyperspace_point) / cruise \
+	var way := HyperspaceNav.way(galaxy.zones.hyperspace(), start.hyperspace_point, end.hyperspace_point)
+	return CROSSING_TIME + (way.size() - 1) * PASSING_TIME \
+			+ HyperspaceNav.length_of(start.hyperspace_point, way) / cruise \
 			+ (from.global_position.distance_to(out.global_position)
 			+ to.global_position.distance_to(back.global_position)) / Steering.CRUISE_SPEED
 

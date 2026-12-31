@@ -202,11 +202,11 @@ func relays_at(at: Vector3) -> PackedInt64Array:
 static func _strength(beam: Array, from: Vector3, sensor: Sensor) -> float:
 	if sensor == null or not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
 		return 0.0
-	return strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive, _reach(beam, from))
+	return strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive, reach_beside(beam, from))
 
 
 ## How far out [param beam] is received beside [param from]: REACH_M, more near its beacons.
-static func _reach(beam: Array, from: Vector3) -> float:
+static func reach_beside(beam: Array, from: Vector3) -> float:
 	var out := REACH_M
 	for end: SpaceObject in beam:
 		var halo := end.tachyon_halo_m
