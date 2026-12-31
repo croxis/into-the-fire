@@ -42,11 +42,15 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# It stays open behind the main menu, where its keys must do nothing.
+	var main_menu := get_tree().get_first_node_in_group(RadialMenu.MENU_GROUP) as Control
+	if main_menu and main_menu.is_visible_in_tree():
+		return
 	# The action ignores modifiers, so Shift+C or Ctrl+C is not comms.
 	if event.is_action_pressed("comms") and not _modified(event):
 		toggle()
 		get_viewport().set_input_as_handled()
-	elif visible and event is InputEventKey and event.pressed and not event.echo:
+	elif visible and event is InputEventKey and event.pressed and not event.echo and _me() != null:
 		var n := (event as InputEventKey).keycode - KEY_1
 		if n >= 0 and n < 9 and n < _options.size():
 			choose(n)
@@ -58,12 +62,16 @@ static func _modified(event: InputEvent) -> bool:
 	return k != null and (k.shift_pressed or k.ctrl_pressed or k.alt_pressed or k.meta_pressed)
 
 
+## The local player's character, or null.
+func _me() -> Character:
+	return _galaxy.zones.player_character(LocalGameManager.player_id) if _galaxy else null
+
+
 func toggle() -> void:
 	if visible:
 		visible = false
 		return
-	var me := _galaxy.zones.player_character(LocalGameManager.player_id) if _galaxy else null
-	show_for(me, selector.target() if selector else null)
+	show_for(_me(), selector.target() if selector else null)
 
 
 ## The target changed: while the menu is open, it now talks to the new one.

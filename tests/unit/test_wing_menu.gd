@@ -201,6 +201,31 @@ func test_an_order_for_a_wingman_who_just_left_goes_to_nobody() -> void:
 	assert_eq(menu.who, 0)
 
 
+func test_the_number_keys_give_no_orders_behind_the_main_menu() -> void:
+	_key(KEY_G)
+	var main := Control.new()
+	main.add_to_group(RadialMenu.MENU_GROUP)
+	add_child_autofree(main)
+	_key(KEY_1)
+	assert_null(galaxy.led_wings.led_by(me.pilot_id), "nobody can see it")
+	main.visible = false
+	_key(KEY_1)
+	assert_not_null(galaxy.led_wings.led_by(me.pilot_id), "back in the game it works on")
+
+
+func test_the_number_keys_ask_for_nothing_with_no_character() -> void:
+	_key(KEY_G)
+	LocalGameManager.player_id = -1
+	_key(KEY_1)
+	assert_null(galaxy.led_wings.led_by(me.pilot_id))
+
+
+func test_leaving_the_world_closes_it() -> void:
+	_key(KEY_G)
+	galaxy._clear_world()
+	assert_false(menu.visible, "or it would be open in the next one")
+
+
 func test_g_and_the_number_keys_do_nothing_else() -> void:
 	for code: Key in [KEY_G, KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]:
 		var key := InputEventKey.new()

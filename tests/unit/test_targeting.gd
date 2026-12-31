@@ -202,6 +202,40 @@ func test_comms_key_with_a_modifier_does_not_open_comms() -> void:
 	assert_false(menu.visible, "Shift+C is not comms")
 
 
+func test_comms_keys_do_nothing_behind_the_main_menu_or_without_a_character() -> void:
+	var was_player := LocalGameManager.player_id
+	var me := _pilot(_ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO))
+	me._player_pilot_id = 5
+	LocalGameManager.player_id = 5
+	var hyperion := _ship(&"b5:hyperion", aircrew, Vector3(500, 0, 0))
+	var menu := galaxy.hud.get_node("CommsMenu") as CommsMenu
+	menu.option_chosen.disconnect(menu._send)
+	var said := []
+	menu.option_chosen.connect(func(action: String, _target: SpaceObject) -> void: said.append(action))
+	var press := func(code: Key) -> void:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = true
+		menu._unhandled_input(key)
+	menu.show_for(me, hyperion)
+	var main_menu := Control.new()
+	main_menu.add_to_group(RadialMenu.MENU_GROUP)
+	add_child_autofree(main_menu)
+	press.call(KEY_1)
+	assert_eq(said, [], "nobody can see it")
+	press.call(KEY_C)
+	assert_true(menu.visible, "nor closes it, or opens it, unseen")
+	main_menu.hide()
+	LocalGameManager.player_id = -1
+	press.call(KEY_1)
+	assert_eq(said, [], "nobody to say it")
+	LocalGameManager.player_id = 5
+	press.call(KEY_1)
+	assert_eq(said, ["request_docking"], "back in the game it works on")
+	LocalGameManager.player_id = was_player
+
+
 func test_open_comms_follows_a_new_target() -> void:
 	var hyperion := _ship(&"b5:hyperion", ea, Vector3(2000, 0, 0))
 	var fighter := _ship(&"b5:aurora_starfury", aircrew, Vector3.ZERO)

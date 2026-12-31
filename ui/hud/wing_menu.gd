@@ -43,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _can_open():
 			press()
 			get_viewport().set_input_as_handled()
-	elif visible and event is InputEventKey and event.pressed and not event.echo:
+	elif visible and event is InputEventKey and event.pressed and not event.echo and _can_open():
 		var n := number_of(event)
 		if n == 0:
 			close()
@@ -61,6 +61,8 @@ static func number_of(key: InputEventKey) -> int:
 	return -1
 
 
+## Whether there is anyone to use it, and no menu over the game: it stays open behind the main
+## menu, where its keys must do nothing.
 func _can_open() -> bool:
 	var menu := get_tree().get_first_node_in_group(RadialMenu.MENU_GROUP) as Control
 	return _galaxy != null and _galaxy.zones.player_character(LocalGameManager.player_id) != null \
@@ -97,7 +99,9 @@ func choose(index: int) -> void:
 func _on_roster_changed() -> void:
 	if not visible:
 		return
-	if WingOrders.kind_of(_galaxy.wing_roster) != _kind:
+	if _galaxy.zones.player_character(LocalGameManager.player_id) == null:
+		close()  # The world is gone.
+	elif WingOrders.kind_of(_galaxy.wing_roster) != _kind:
 		close()  # A 1 for "form up" would summon the next wing.
 	else:
 		_show()
