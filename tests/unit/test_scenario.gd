@@ -514,8 +514,7 @@ func test_sandbox_earth_alliance_players_start_at_any_station_below_it() -> void
 	var b5_names: Array = []
 	for system_name: String in b5_points:
 		b5_names.append_array(b5_points[system_name])
-	assert_has(b5_names, "EASS Hyperion", "Babylon 5's players still start at a ship above them")
-	assert_does_not_have(b5_names, "Io Trade Station", "but not at a station beside them")
+	assert_eq(b5_names, ["Babylon 5"], "Babylon 5's players start there alone (owner, 2026-12-31)")
 
 
 func test_a_crew_member_may_lead_their_faction_once() -> void:

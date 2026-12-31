@@ -88,8 +88,8 @@ Code: `factions/merit.gd` (`Merit`, `Galaxy.merit`), `factions/merit_rules.gd`, 
 Points marked *(chosen)* were settled while building it.
 
 - **Who**: players of a faction with `military` set; `ScenarioFaction.any_craft_rank` names the rank. In the Sandbox that is
-  Earthforce and Babylon 5 (owner, 2026-12-31), both from Ensign. So Babylon 5's players too have a fighter assigned, are
-  offered a random start, and need the rank for a console: `any_console_systems` doesn't count for a military. Its new
+  Earthforce and Babylon 5 (owner, 2026-12-31), both from Ensign. So Babylon 5's players too have a fighter assigned, and
+  need the rank for a console: `any_console_systems` doesn't count for a military. Its new
   players can't fly a cargo shuttle until Ensign, unless they buy one.
 - **Checked by the server** (`AccessRules`) for the ready room's list, at the request, when a waiting launch goes, and when
   trading with a stored shuttle's hold.

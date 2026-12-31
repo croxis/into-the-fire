@@ -140,14 +140,16 @@ func spawn_points(faction: Faction) -> Dictionary:
 
 
 ## Server: where [param faction]'s players start as themselves (System.spawn_points_for),
-## as spawn_points; those that are full instead with [param full]. A trading company's
+## as spawn_points; those that are full instead with [param full]. Babylon 5's start there
+## alone (Faction.starts_with_own; owner, 2026-12-31). A trading company's
 ## base comes first (Faction.base_id), else they are in Zones order.
 func own_starts(faction: Faction, full := false) -> Dictionary:
 	var points := {}
 	for system in _galaxy.zones.systems():
 		var ships: Node = system.get_node("ships")
 		var here: Array = system.spawn_points_for(faction).filter(func(ship_name: String) -> bool:
-				return (ships.get_node(ship_name) as Ship).has_crew_room() != full)
+				var ship: Ship = ships.get_node(ship_name)
+				return ship.has_crew_room() != full and _may_start_at(ship, faction))
 		if here.is_empty():
 			continue
 		var base := here.filter(func(ship_name: String) -> bool:
@@ -160,6 +162,13 @@ func own_starts(faction: Faction, full := false) -> Dictionary:
 			points = {String(system.name): base + here}
 			points.merge(rest)
 	return points
+
+
+## Whether [param ship], on [param faction]'s side, is one its players start at.
+static func _may_start_at(ship: Ship, faction: Faction) -> bool:
+	return not faction.starts_with_own or ship.ship_id in faction.start_ids or ship.faction == faction \
+			or (ship.faction != null and ship.faction.is_a_parent(faction)) \
+			or (faction.is_company() and ship.ship_id == faction.base_id)
 
 
 ## Server: what players picking a start in [param faction] are told of [param points]
@@ -183,7 +192,7 @@ func _why_no_start(faction: Faction, may_hide: bool) -> String:
 	var full := []
 	for here: Array in own_starts(faction, true).values():
 		full.append_array(here)
-	var text := "The %s have no ship or station to start from now." % faction.resource_name
+	var text := "%s: no ship or station to start from now." % faction.resource_name
 	if not full.is_empty():
 		text = "There is no room now aboard %s." % ", ".join(full)
 	var coming := _galaxy.arrivals.next_for(faction) if _galaxy.arrivals else {}

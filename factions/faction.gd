@@ -106,6 +106,9 @@ var fleet_size := 0
 ## Server only: other sides' stations (ship_id) its players may start and come back at besides
 ## their own side's (ScenarioFaction.starts_at, #89). Its NPCs don't. Not saved, as base_id.
 var start_ids: Array[int] = []
+## Server only: its players start only with its own, or those below it, and at start_ids
+## (ScenarioFaction.starts_with_own; SpawnService.own_starts). Not saved, as base_id.
+var starts_with_own := false
 
 var owned_ships: Array[SpaceObject] = []:
 	get:

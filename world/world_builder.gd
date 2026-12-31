@@ -54,12 +54,13 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
 			if theirs:
-				f.description = theirs.description  # Not saved either, nor the next six.
+				f.description = theirs.description  # Not saved either, nor the next seven.
 				f.military = theirs.military
 				f.starting_rank = theirs.starting_rank
 				f.any_craft_rank = theirs.any_craft_rank
 				f.merit_rules = theirs.merit_rules
 				f.track = theirs.track
+				f.starts_with_own = theirs.starts_with_own
 				f.first_steps = theirs.first_steps
 	else:
 		_galaxy.factions = scenario_factions

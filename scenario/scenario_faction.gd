@@ -30,6 +30,9 @@ extends Resource
 ## Other sides' stations (their ship_name) its players may start at too, and come back to when
 ## they lose their ship nearby (Faction.start_ids). Not its NPCs, and nothing else of its moves there.
 @export var starts_at := PackedStringArray()
+## Its players start only aboard its own ships and stations, those of factions below it, and
+## starts_at: not elsewhere on its side (Faction.starts_with_own). Where they come back after a loss is as for anyone.
+@export var starts_with_own := false
 @export var accept_children := false
 ## AI settings for the faction. Copied into the world, so play never changes
 ## the scenario resource.

@@ -313,6 +313,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.any_craft_rank = f.any_craft_rank
 			faction.merit_rules = f.merit.duplicate() if f.merit else null
 			faction.track = f.track
+			faction.starts_with_own = f.starts_with_own
 			faction.first_steps = f.first_steps
 			pending.erase(f)
 	# Relations by name become relations by faction ID, now that every ID exists.

@@ -1,6 +1,7 @@
 extends GutTest
-## The Sandbox's three starts for new players (#89, owner 2026-12-27): Earthforce, the
-## Raiders aboard their carrier, and Interplanetary Expeditions at Io, Babylon 5 or Proxima.
+## The Sandbox's starts for new players (#89, owner 2026-12-27): Earthforce, the
+## Raiders aboard their carrier, and Interplanetary Expeditions at Io, Babylon 5 or Proxima;
+## and Babylon 5, there alone (owner, 2026-12-31).
 ## Nobody is left without a place to start or a reason why. The join screen's two tabs.
 
 const IPX := "Interplanetary Expeditions"
@@ -93,10 +94,10 @@ func _lose_ship_near(who: Character, near: Ship) -> void:
 
 # The tracks -------------------------------------------------------------------------
 
-func test_the_sandbox_has_three_tracks_in_order() -> void:
+func test_the_sandbox_has_four_tracks_in_order() -> void:
 	var tracks := galaxy.factions.all().filter(func(f: Faction) -> bool: return f.track > 0)
 	tracks.sort_custom(func(a: Faction, b: Faction) -> bool: return a.track < b.track)
-	assert_eq(tracks.map(func(f: Faction) -> String: return f.resource_name), ["Earthforce", "Raiders", IPX])
+	assert_eq(tracks.map(func(f: Faction) -> String: return f.resource_name), ["Earthforce", "Raiders", IPX, "Babylon 5"])
 
 
 func test_the_other_scenarios_have_none() -> void:
@@ -126,6 +127,7 @@ func test_a_continued_world_has_the_scenarios_tracks_and_starts() -> void:
 	assert_eq(ipx.track, 3)
 	assert_eq(_offered(ipx), ["Io Trade Station", "Babylon 5", "Proxima Station"])
 	assert_eq(ipx.base_id, _ship("Io Trade Station").ship_id)
+	assert_eq(_offered(galaxy.factions.find_by_name("Babylon 5")), ["Babylon 5"])
 
 
 func test_a_scenario_checks_its_tracks_and_starts() -> void:
@@ -277,25 +279,54 @@ func test_its_npcs_do_not() -> void:
 	assert_null(galaxy.zones.character_by_pilot_id(id), "lost away from home, as before")
 
 
+# Babylon 5 --------------------------------------------------------------------------------
+
+func test_babylon_5s_players_start_at_babylon_5_alone() -> void:
+	var station := galaxy.factions.find_by_name("Babylon 5")
+	assert_eq(_offered(station), ["Babylon 5"], "not the Hyperion, above them")
+	var players: Players = galaxy.get_node("Players")
+	players.check_player("Ann", "pw", multiplayer.get_unique_id())
+	watch_signals(galaxy.spawns)
+	galaxy.spawns.request_spawn("Babylon 5", "", "EASS Hyperion")
+	assert_signal_emitted(galaxy.spawns, "spawn_refused", "a client's own pick")
+	var id := (players.get_node("Ann") as Player).player_id
+	assert_null(galaxy.zones.player_character(id))
+	galaxy.spawns.request_spawn("Babylon 5", "", SpawnService.RANDOM)
+	assert_eq(galaxy.zones.player_character(id).current_ship, _ship("Babylon 5"), "nor at random")
+
+
+func test_with_babylon_5_gone_or_full_they_are_told_why() -> void:
+	var station := galaxy.factions.find_by_name("Babylon 5")
+	_ship("Babylon 5").get_node("Crew").max_crew = 0
+	assert_eq(_offered(station), [])
+	assert_string_contains(galaxy.spawns.start_info(station, {}).note, "no room now aboard Babylon 5")
+	_ship("Babylon 5").free()
+	assert_eq(_offered(station), [])
+	assert_eq(galaxy.spawns.start_info(station, {}).note,
+			"Babylon 5: no ship or station to start from now. Pick another faction.")
+	ipx.starts_with_own = true
+	assert_eq(_offered(ipx), ["Io Trade Station", "Proxima Station"], "a company's base counts as its own")
+
+
 # The join screen --------------------------------------------------------------------------
 
 func test_the_simple_tab_has_the_tracks_with_their_descriptions() -> void:
 	var menu := _menu()
 	assert_true(menu.tabs.tabs_visible)
 	assert_eq(menu.tabs.current_tab, menu.Tab.SIMPLE)
-	assert_eq(_track_buttons(menu).map(func(b: Button) -> String: return b.text), ["Earthforce", "Raiders", IPX])
+	assert_eq(_track_buttons(menu).map(func(b: Button) -> String: return b.text), ["Earthforce", "Raiders", IPX, "Babylon 5"])
 	var texts: Array = menu.tracks.get_children().filter(func(c: Node) -> bool: return c is Label) \
 			.map(func(l: Label) -> String: return l.text)
-	assert_eq(texts, ["Earthforce", "Raiders", IPX].map(func(title: String) -> String:
+	assert_eq(texts, ["Earthforce", "Raiders", IPX, "Babylon 5"].map(func(title: String) -> String:
 			return galaxy.factions.find_by_name(title).description))
 	menu.build_faction_menu(galaxy.factions)
-	assert_eq(_track_buttons(menu).size(), 3, "shown again, not twice")
+	assert_eq(_track_buttons(menu).size(), 4, "shown again, not twice")
 
 
 func test_the_simple_tab_picks_the_first_place() -> void:
 	var menu := _menu()
 	assert_true(menu.get_node("JoinFactionButton").disabled)
-	var wanted := {"Earthforce": "Random", "Raiders": "Raider Carrier", IPX: "Io Trade Station"}
+	var wanted := {"Earthforce": "Random", "Raiders": "Raider Carrier", "Babylon 5": "Babylon 5", IPX: "Io Trade Station"}
 	for title: String in wanted:
 		_pick(menu, galaxy.factions.find_by_name(title))
 		assert_eq(menu.start_tree.get_selected().get_text(0), wanted[title])

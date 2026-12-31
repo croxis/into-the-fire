@@ -30,13 +30,13 @@ Above the controls, a new player's first few steps (`FirstSteps`), one list per 
 
 | List | Steps |
 | --- | --- |
-| `patrol` (Earthforce) | Launch, accept a patrol, reach a waypoint, dock |
+| `patrol` (Earthforce, Babylon 5) | Launch, accept a patrol, reach a waypoint, dock |
 | `trade` (Interplanetary Expeditions) | Buy goods into a stored shuttle at the Trade console, launch it, dock at another station, sell at its Trade console |
 | `raid` (Raiders) | Launch, target a ship, dock |
 
 It ticks itself off, one step at a time, from what the player does. It pays nothing and blocks nothing, goes once
 finished, and is remembered per list on the player's computer; Show Help off and on starts it over. A faction gets a
-list with `first_steps` in the scenario (`ScenarioFaction`), as the Sandbox's three starts do. Being shot down and
+list with `first_steps` in the scenario (`ScenarioFaction`), as the Sandbox's four starts do. Being shot down and
 starting again aboard a station isn't docking: only where deck control had cleared the ship to dock counts.
 
 ## Controllers
