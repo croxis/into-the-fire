@@ -5,7 +5,7 @@ const SOURCE := "res://addons/limbo_mcp/plugin.cfg"
 const HANDLER := "res://addons/limbo_mcp/bt_handler.gd"
 
 func _enter_tree() -> void:
-	var specs: Array = []
+	var specs: Array[McpCustomToolSpec] = []
 	specs.append(_spec("limbo_bt_inspect",
 		"Read a LimboAI behavior tree (.tres): returns the task hierarchy with each task's script, name, and exported values, plus the blackboard plan variables.",
 		{"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
