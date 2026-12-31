@@ -992,11 +992,65 @@ parent = "Narn"
 accept_players = false
 military = true
 
+[sub_resource type="Resource" id="Resource_minbari"]
+script = ExtResource("1_aa56t")
+name = "Minbari"
+accept_players = false
+
+[sub_resource type="Resource" id="Resource_minworker"]
+script = ExtResource("1_aa56t")
+name = "Minbari Worker Caste"
+parent = "Minbari"
+accept_players = false
+
+[sub_resource type="Resource" id="Resource_minreligious"]
+script = ExtResource("1_aa56t")
+name = "Minbari Religious Caste"
+parent = "Minbari"
+accept_players = false
+
+[sub_resource type="Resource" id="Resource_minwarmerit"]
+script = ExtResource("9_merit")
+ranks = Dictionary[String, int]({
+"Kor": 25,
+"Hiai'i": 100,
+"Hiai'sa": 300
+})
+senior_rank = "Hiai'i"
+hyperspace_patrol_rank = "Kor"
+
+[sub_resource type="Resource" id="Resource_minwarrior"]
+script = ExtResource("1_aa56t")
+name = "Minbari Warrior Caste"
+parent = "Minbari"
+accept_players = false
+military = true
+starting_rank = "Galrin"
+any_craft_rank = "Hiai'i"
+merit = SubResource("Resource_minwarmerit")
+ranks = PackedStringArray("Galrin", "Kor", "Hiai'i", "Hiai'sa", "Dur'Alyt", "Alyt", "Shai Alyt", "War Leader")
+rank_titles = PackedStringArray("Gal", "Kor", "Hia", "Hsa", "DAl", "Alt", "Shai", "WL")
+
+[sub_resource type="Resource" id="Resource_shadows"]
+script = ExtResource("1_aa56t")
+name = "Shadows"
+accept_players = false
+
+[sub_resource type="Resource" id="Resource_vorlons"]
+script = ExtResource("1_aa56t")
+name = "Vorlons"
+accept_players = false
+
+[sub_resource type="Resource" id="Resource_firstones"]
+script = ExtResource("1_aa56t")
+name = "Firstones"
+accept_players = false
+
 [resource]
 script = ExtResource("3_sol30")
 title = "Sandbox"
 starting_money = 1000
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction"), SubResource("Resource_centauri"), SubResource("Resource_crn"), SubResource("Resource_narn"), SubResource("Resource_narnmil")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_efrc1"), SubResource("Resource_dv56f"), SubResource("Resource_raid1"), SubResource("Resource_jovianfaction"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction"), SubResource("Resource_centauri"), SubResource("Resource_crn"), SubResource("Resource_narn"), SubResource("Resource_narnmil"), SubResource("Resource_minbari"), SubResource("Resource_minworker"), SubResource("Resource_minreligious"), SubResource("Resource_minwarrior"), SubResource("Resource_shadows"), SubResource("Resource_vorlons"), SubResource("Resource_firstones")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5:proxima"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_7f4by"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_raidercarrier"), SubResource("Resource_gate_proxima"), SubResource("Resource_proximastation")])
 arrivals = Array[ExtResource("7_arrival")]([SubResource("Resource_raiderarrival")])

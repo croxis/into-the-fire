@@ -444,7 +444,10 @@ func test_sandbox_factions_are_earth_alliance_earthforce_and_babylon_5() -> void
 		"Centauri": "",  # No player may join it yet (owner, 2026-12-31).
 		"Centauri Royal Navy": "Centauri",  # Its military, closed too.
 		"Narn": "",  # Not joinable yet (owner, 2026-12-31).
-		"Narn Military": "Narn"})
+		"Narn Military": "Narn",
+		# Not joinable yet (owner, 2026-12-31): the Minbari castes, and the three others.
+		"Minbari": "", "Minbari Worker Caste": "Minbari", "Minbari Warrior Caste": "Minbari",
+		"Minbari Religious Caste": "Minbari", "Shadows": "", "Vorlons": "", "Firstones": ""})
 	var factions := ScenarioLoader.build_factions(sandbox)
 	for faction_name in ["Earth Alliance", "Earthforce", "Babylon 5", "Raiders", "Jovian Colonies", "Proxima Colony",
 			"Interplanetary Expeditions"]:
