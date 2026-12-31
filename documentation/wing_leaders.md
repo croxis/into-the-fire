@@ -285,6 +285,13 @@ the number stands by the arrow: shape and figure, not colour.
 and members, and never where anyone is. Hull and distance come from the ships the client sees anyway *(chosen)*. So a wingman
 beyond the side's sensors, in another system, or more than 30 km off in hyperspace reads "no contact", and one inside a station or
 carrier in sight reads "aboard". It goes by pilot ID, so launches, jumps and joining again don't lose it.
+A listen host's machine has every ship, and outside hyperspace shows them all (`network/CLAUDE.md`), so there its player also
+reads the hull and distance of a wingman beyond the sensors.
+
+**Known gaps**
+
+- After a restart a player who was told to go home reads "Form up" again: orders are saved from slice 6.
+- Joining a wing has no menu entry: it needs the console.
 
 Tests: `test_wing_menu.gd`.
 

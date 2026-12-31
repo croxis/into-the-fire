@@ -149,6 +149,7 @@ discord_admins = "111111111111111111,222222222222222222"
 | Mouse wheel or = / - (RTS camera) | Zoom in / out |
 | Right mouse drag (RTS camera) | Rotate the camera |
 | ` (next to the 1 key) | Open the developer console and toggle performance metrics |
+| G | Wing menu: summon a wing, then 1 to 6 for its orders (Lieutenant and up); G again picks one wingman |
 | Esc | Show or hide the menu |
 
 ### Gamepad
@@ -159,6 +160,7 @@ discord_admins = "111111111111111111,222222222222222222"
 | Right trigger | Roll |
 | D-pad | Slide up, down, left, right |
 | A (bottom face button) | Fire primary weapons |
+| Y held, then LB | Wing orders; RB picks one wingman |
 
 ## Build instructions
 Requires a [custom build of godot](https://gitlab.com/croxis/godot-custom/-/packages/): Doubles, LimboAI, and a patch for better control of the physics engine
