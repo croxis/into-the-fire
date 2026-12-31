@@ -167,6 +167,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 	for character in back:
 		# One who joined after the save has no wallet in it; anyone else keeps theirs.
 		_galaxy.spawns.open_wallet(character.get_player_id())
+	_galaxy.charts.m_per_ly = _scenario.hyperspace_m_per_ly if _scenario.hyperspace_m_per_ly > 0.0 else NavCharts.M_PER_LY
 	NavBeacons.place_all(_galaxy)  # At the systems' points in hyperspace.
 	if _scenario.waves:
 		# A copy: play (and tests) never change the scenario resource. Set up

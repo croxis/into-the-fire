@@ -14,7 +14,7 @@ A panel at the bottom right shows the controls that are useful at the moment, by
 | Then queued for a bay | Wait for a free one |
 | Then cleared to dock | Fly slowly into the marked bay, autobreak; shown every time |
 | A jump gate is targeted | Comms: request jump |
-| In hyperspace | Turn, thrust, and what to watch for there |
+| In hyperspace | The map, turn, thrust, and what to watch for there |
 | In the ready room or flying, for who may summon a wing or leads one | The wing menu, before the rest |
 
 - **Device**: it names keys, or a controller's buttons, for whichever was used last. Moving the mouse or a
@@ -53,6 +53,7 @@ What a gamepad does before the player binds anything (`ui/options/controller_def
 | RB, LB | Next, previous target; with Y held: next wingman, comms or wing page |
 | Y, held | Radial menu |
 | B | Trade: open or close (`trading_screen.md`) |
+| View (Back) | Hyperspace map: open or close (`star_map.md`) |
 
 A flight stick keeps `project.godot`'s bindings: its buttons and axes differ by maker, and its throttle is the axis
 that is a gamepad's right stick sideways. Each gamepad has its set under its own device ID, so both can be plugged in.

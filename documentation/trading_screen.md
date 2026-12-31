@@ -12,7 +12,7 @@ It never opens by itself.
 | Aboard a station with a market, or the Raider carrier | Take the Trade console, in the list or with the trade key | A ship kept in the hangars there that the player may use ("Ship" picks it) |
 | At the helm of a ship docked at a market (a medium freighter, the Hyperion) | The Trade button, or the trade key | That ship's own hold |
 
-- The **trade key** is M, or B on a gamepad, and can be rebound (action `trade`). It also closes the screen. Aboard, it
+- The **trade key** is B, on a gamepad too, and can be rebound (action `trade`). It also closes the screen. Aboard, it
   goes to the console only from the ready room, another console for anybody, or none: never from a helm or a turret.
 - Closing it at the console leads back to the ready room, to launch what was loaded.
 - Small craft that dock are stored and their pilot comes aboard, so they use the console.

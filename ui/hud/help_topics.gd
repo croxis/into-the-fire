@@ -30,6 +30,7 @@ const CONTROLS := {
 	&"jump": {"what": "Comms: request jump", "keys": [&"comms"],
 			"radial": ["up: request jump", "request_jump"]},
 	&"trade": {"what": "Trade: load a ship kept here", "keys": [&"trade"]},
+	&"map": {"what": "Map: set a course", "keys": [&"star_map"]},
 	&"wing": {"what": "Wing: summon, give orders", "keys": [&"wing_menu"],
 			"radial": ["", "wing"], "then": &"target_prev"},
 }
@@ -50,7 +51,7 @@ const TOPICS := {
 			"on your screen."], "controls": [&"autobreak"]},
 	Moment.GATE: {"title": "Jump gate", "controls": [&"jump"]},
 	Moment.HYPERSPACE: {"title": "Hyperspace", "text": &"hyperspace", "words": ["Near a beacon, move until the next one is inside its purple ring: that is the beam.", "Follow the beam to the next beacon. With no beam, beacon or ship in range, your ship is lost in a minute.",
-			"Away from beacons there is no autobreak, and no speed shown.", "Don't touch the sides of a vortex."], "controls": [&"turn", &"forward", &"back", &"autobreak"]},
+			"Away from beacons there is no autobreak, and no speed shown.", "Don't touch the sides of a vortex."], "controls": [&"map", &"turn", &"forward", &"back", &"autobreak"]},
 }
 
 

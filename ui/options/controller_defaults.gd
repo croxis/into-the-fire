@@ -21,6 +21,7 @@ const GAMEPAD := {
 	&"fire_primary": [JOY_BUTTON_A], &"fire_secondary": [JOY_BUTTON_X],
 	&"target_next": [JOY_BUTTON_RIGHT_SHOULDER], &"target_prev": [JOY_BUTTON_LEFT_SHOULDER],
 	&"radial_menu": [JOY_BUTTON_Y], &"trade": [JOY_BUTTON_B],
+	&"star_map": [JOY_BUTTON_BACK],
 }
 
 

@@ -36,6 +36,9 @@ var help := HelpPanel.new()
 ## Controllers: comms and the ship's switches, or the wing's orders, while its button is held.
 var radial := RadialMenu.new()
 
+## The map of hyperspace, on its key.
+var star_map := StarMapScreen.new()
+
 ## The targeting HUD on screen, or null.
 var targeting: Control
 var _targeting_scene: PackedScene  # What it was made from.
@@ -91,6 +94,7 @@ func _init() -> void:
 	trade.traded.connect(help.steps.traded)
 	add_child(trade.opener)
 	add_child(trade)
+	add_child(star_map)
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.
 	add_child(CockpitFlash.new())  # White going into hyperspace, over everything here.
 	add_child(EndScreen.new())  # The game is over (PvE): over everything.
