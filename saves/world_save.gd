@@ -76,8 +76,7 @@ const PLAYER_MERIT_TABLE := "CREATE TABLE IF NOT EXISTS player_merit (player_id 
 		+ " merit BIGINT, since_docking BIGINT, PRIMARY KEY (player_id, faction))"
 
 ## For the wing leader feature (documentation/wing_leaders.md, "Saves"), so that a world started
-## at one slice of it can go on with the next. led_wing_orders is empty: nothing writes or reads
-## it yet (slice 6, which adds it to TABLES).
+## at one slice of it can go on with the next. led_wing_orders was empty until slice 6.
 const WING_TABLES := [
 	PLAYER_MERIT_TABLE,
 	# A wing led on a mission (objective_id) or a summons (0). Not an air group's (air_group_wings):
@@ -88,7 +87,7 @@ const WING_TABLES := [
 	# led_seconds: how long each led it, which splits the leader's merit. 0 until missions (slice 7).
 	"CREATE TABLE IF NOT EXISTS led_wing_members (wing_id BIGINT, place BIGINT, pilot_id BIGINT,"
 			+ " led_seconds DOUBLE PRECISION, PRIMARY KEY (wing_id, place))",
-	# pilot_id 0: the whole wing's. The place (Hold here) is from body, as ShipPost's.
+	# pilot_id 0: the whole wing's. kind: a LedWings.Order by name. The place (Hold here) is from body, as ShipPost's.
 	"CREATE TABLE IF NOT EXISTS led_wing_orders (wing_id BIGINT, pilot_id BIGINT, kind TEXT, target_id BIGINT,"
 			+ " system TEXT, body TEXT, x DOUBLE PRECISION, y DOUBLE PRECISION, z DOUBLE PRECISION,"
 			+ " PRIMARY KEY (wing_id, pilot_id))",
@@ -136,7 +135,7 @@ const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
 		"objective_rewards",
 		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations", "player_ranks",
-		"player_merit", "led_wings", "led_wing_members"]
+		"player_merit", "led_wings", "led_wing_members", "led_wing_orders"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -255,6 +254,15 @@ static func load_from(store: SaveStore) -> Saved:
 			w.leader_away_seconds = float(row.leader_away_seconds)
 			for member in store.query("SELECT pilot_id FROM led_wing_members WHERE wing_id = ? ORDER BY place", [w.id]):
 				w.members.append(int(member.pilot_id))
+			for given in store.query("SELECT * FROM led_wing_orders WHERE wing_id = ? ORDER BY pilot_id", [w.id]):
+				if not LedWings.Order.has(String(given.kind)):
+					continue  # A later version's: they form up.
+				var o := WingOrder.of(LedWings.Order[String(given.kind)])
+				o.target_id = int(given.target_id)
+				o.system = String(given.system)
+				o.body = StringName(String(given.body))
+				o.place = Vector3(given.x, given.y, given.z)
+				w.orders[int(given.pilot_id)] = o
 			saved.led_wings[w.id] = w
 	saved.objects = ObjectSave.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
@@ -310,6 +318,11 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		for i in w.members.size():
 			out.append(["INSERT INTO led_wing_members (wing_id, place, pilot_id, led_seconds) VALUES (?, ?, ?, ?)",
 					[w.id, i, w.members[i], 0.0]])
+		for pilot_id: int in w.orders:
+			var o := w.orders[pilot_id]
+			out.append(["INSERT INTO led_wing_orders (wing_id, pilot_id, kind, target_id, system, body, x, y, z)"
+					+ " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [w.id, pilot_id, String(LedWings.Order.find_key(o.kind)),
+					o.target_id, o.system, String(o.body), o.place.x, o.place.y, o.place.z]])
 	for o in state.objectives.all():
 		_objective_rows(o, out)
 	for carrier: Dictionary in state.air_groups.to_data():

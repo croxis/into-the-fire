@@ -297,8 +297,12 @@ static func _left_alone(galaxy: Galaxy, order: Objective, flying: Ship) -> bool:
 static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
 	var at := docked_at(galaxy, order)
 	var charge := charge_of(galaxy, order)
-	if at or charge == null:
-		return at
+	return at if at or charge == null else station_near(charge, order.type == Objective.Type.LED_WING)
+
+
+## The station [param charge] is near enough to dock at, or null. [param in_wing]: not one whose launch
+## arm it has come clear of.
+static func station_near(charge: Ship, in_wing := false) -> Ship:
 	for station in System.find_for(charge).get_ships():
 		if station == charge or not station.is_station or not station.accepts_docking \
 				or station.is_queued_for_deletion() or Hostility.hostile(charge.faction, station.faction):
@@ -306,7 +310,7 @@ static func waits_at(galaxy: Galaxy, order: Objective) -> Ship:
 		# The cheap test first: finding a bay's way in searches the station's scene.
 		if charge.global_position.distance_to(station.global_position) \
 				<= station.visual_radius() + BayApproach.DOCK_APPROACH + CargoRun.NEAR and CargoRun.is_near(charge, station) \
-				and not (order.type == Objective.Type.LED_WING and _is_clear_of_arm(charge, station)):
+				and not (in_wing and _is_clear_of_arm(charge, station)):
 			return station
 	return null
 

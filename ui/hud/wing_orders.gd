@@ -6,17 +6,19 @@ extends RefCounted
 ##
 ## `who` is the pilot ID an order is for, or 0 for the whole wing.
 
-## In the order of documentation/wing_leaders.md. `order`: LedWings.Order; -1: not built yet (slice 6).
+## In the order of documentation/wing_leaders.md. `order`: LedWings.Order.
 const ORDERS: Array[Dictionary] = [
 	{"text": "Form up on me", "order": LedWings.Order.FORM_UP},
-	{"text": "Attack my target", "order": -1},
-	{"text": "Engage at will", "order": -1},
-	{"text": "Cover my target", "order": -1},
-	{"text": "Hold here", "order": -1},
+	{"text": "Attack my target", "order": LedWings.Order.ATTACK},
+	{"text": "Engage at will", "order": LedWings.Order.ENGAGE_AT_WILL},
+	{"text": "Cover my target", "order": LedWings.Order.COVER},
+	{"text": "Hold here", "order": LedWings.Order.HOLD_HERE},
 	{"text": "Return to base", "order": LedWings.Order.RETURN_TO_BASE},
 ]
 ## An order somebody has, in the list on the HUD.
-const SHORT := {LedWings.Order.FORM_UP: "Form up", LedWings.Order.RETURN_TO_BASE: "Return to base"}
+const SHORT := {LedWings.Order.FORM_UP: "Form up", LedWings.Order.RETURN_TO_BASE: "Return to base",
+		LedWings.Order.ATTACK: "Attack", LedWings.Order.ENGAGE_AT_WILL: "Engage at will",
+		LedWings.Order.COVER: "Cover", LedWings.Order.HOLD_HERE: "Hold"}
 
 ## What the menu is about. One that is open closes when it changes: its places mean something else then.
 enum Kind { NO_WING, MEMBER, LEADER }
@@ -28,8 +30,10 @@ static func kind_of(roster: WingRoster) -> Kind:
 	return Kind.LEADER if roster.leading else Kind.MEMBER
 
 
-## [{text, action, order}], action "" for what can't be done.
-static func options_for(roster: WingRoster, who := 0) -> Array[Dictionary]:
+## [{text, action, order, target}], action "" for what can't be done. [param target]: what [param me], the
+## local player, has selected. Attacking takes something hostile, and "Cover my target" is "Cover me" with
+## nothing selected they could cover: in a fight, that is mostly an enemy.
+static func options_for(roster: WingRoster, who := 0, me: Character = null, target: SpaceObject = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	match kind_of(roster):
 		Kind.NO_WING:
@@ -43,9 +47,31 @@ static func options_for(roster: WingRoster, who := 0) -> Array[Dictionary]:
 			out.append({"text": "Leave the wing", "action": "wing_leave"})
 		Kind.LEADER:
 			for o in ORDERS:
-				var can: bool = o.order >= 0 and not is_gone(roster, who)
-				out.append({"text": o.text, "action": "wing_order" if can else "", "order": o.order})
+				var about := target_for(o.order, me, target)
+				var can: bool = not is_gone(roster, who) and (about != 0 or o.order != LedWings.Order.ATTACK)
+				out.append({"text": "Cover me" if o.order == LedWings.Order.COVER and about == 0 else o.text,
+						"action": "wing_order" if can else "", "order": o.order, "target": about})
 	return out
+
+
+## The ship ID [param order] is about when [param me] has [param target] selected, or 0. Hostility as on
+## their HUD (ContactBrackets).
+static func target_for(order: int, me: Character, target: SpaceObject) -> int:
+	var system := System.find_for(target) if target is Ship else null
+	if me == null or system == null or target == me.current_ship:
+		return 0
+	var hostile := Hostility.hostile_to(me, target, system.arena)
+	return target.ship_id if (order == LedWings.Order.ATTACK and hostile) \
+			or (order == LedWings.Order.COVER and not hostile) else 0
+
+
+## [param member]'s order (WingRoster.members) in the list, for its leader or ([param leading] false) anyone
+## else in the wing.
+static func short(member: Array, leading: bool) -> String:
+	var text: String = SHORT.get(member[2], "")
+	if member[3]:
+		return "%s %s" % [text, member[3]]
+	return text + (" you" if leading else " leader") if member[2] == LedWings.Order.COVER else text
 
 
 ## Whether [param who] was picked and has left the wing since. The orders are off then: one meant for
@@ -83,4 +109,4 @@ static func send(galaxy: Galaxy, option: Dictionary, who: int) -> void:
 		"wing_leave":
 			galaxy.led_wings.request_leave.rpc_id(1)
 		"wing_order":
-			galaxy.led_wings.request_order.rpc_id(1, option.order, who)
+			galaxy.led_wings.request_order.rpc_id(1, option.order, who, option.target)

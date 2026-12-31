@@ -12,6 +12,10 @@ const GAP := 200.0
 const PASS := 100.0
 const SWING := 0.08
 const SLOW := 10.0
+## Places from this on are the first ones again, HIGHER metres up: for those who cover a ship that
+## others may be keeping beside, as its escorts, or that has a place in the same formation itself.
+const UPPER := 100
+const HIGHER := 150.0
 ## Keeping escorts apart (apart): how far ahead it looks (s), the most it pushes (m/s).
 const APART_LOOK := 5.0
 const APART_PUSH := 60.0
@@ -21,6 +25,8 @@ const APART_PUSH := 60.0
 ## (leader's way -Z): 0 to one side and slightly behind, 1 to the other, then a row
 ## further out, and so on. [param radii]: the leader's and the escort's size together, m.
 static func offset(place: int, radii: float) -> Vector3:
+	if place >= UPPER:
+		return offset(place - UPPER, radii) + Vector3.UP * HIGHER
 	var side := 1.0 if place % 2 == 0 else -1.0
 	@warning_ignore("integer_division")
 	var row := 1 + place / 2

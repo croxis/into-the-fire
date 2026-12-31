@@ -43,8 +43,8 @@ static func pick_target(character: Character, current: Ship = null) -> Ship:
 ## The nearest hostile in the pilot's side's picture within doctrine
 ## intercept_range of its ship, in its system; [param current] while it still
 ## qualifies. For an escort, only near its charge (EscortDuty.LEASH); on a raid, what
-## the raid is after (RaidDuty.target_for); in a wing somebody leads, nothing
-## (LedWings.holds_fire). Null with none, or without a doctrine, system or galaxy.
+## the raid is after (RaidDuty.target_for); in a wing somebody leads, what its orders say
+## (WingDuty). Null with none, or without a doctrine, system or galaxy.
 static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var ship := character.current_ship
 	var doctrine := character.faction.get_doctrine() if character.faction else null
@@ -52,13 +52,17 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 	var galaxy := Galaxy.find_for(ship) if ship else null
 	if doctrine == null or system == null or galaxy == null:
 		return null
-	if LedWings.holds_fire(character, galaxy):
-		return null
 	var raid := RaidDuty.held_by(character, galaxy)
 	if raid:
 		return RaidDuty.target_for(character, galaxy, raid, current)
 	var scouting := CommanderRaid.is_scouting(character, galaxy)
-	var guarded := EscortDuty.guards(character, galaxy)
+	var told := WingDuty.given_to(character, galaxy)
+	var ordered := WingDuty.target_for(character, galaxy, told) if told else null
+	if ordered:
+		return ordered
+	var leash := WingDuty.leash(character, galaxy, told) if told else _escort_leash(character, galaxy)
+	if leash and leash.system != system:
+		return null
 	var here := ship.global_position
 	var best: Ship = null
 	var best_distance := INF
@@ -73,14 +77,19 @@ static func nearest_hostile(character: Character, current: Ship = null) -> Ship:
 			continue
 		if scouting and RaidDuty.is_cargo_ship(seen):
 			continue  # It watches them; the raid does the shooting.
-		if guarded and (System.find_for(guarded) != system \
-				or seen.global_position.distance_to(guarded.global_position) > EscortDuty.LEASH):
+		if leash and seen.global_position.distance_to(leash.at) > EscortDuty.LEASH:
 			continue
 		if seen == current:
 			return current
 		best = seen
 		best_distance = d
 	return best
+
+
+## As WingDuty.leash, for a ship's escort; empty for anyone else.
+static func _escort_leash(character: Character, galaxy: Galaxy) -> Dictionary:
+	var guarded := EscortDuty.guards(character, galaxy)
+	return {"system": System.find_for(guarded), "at": guarded.global_position} if guarded else {}
 
 
 ## Whether [param ship]'s hull is below [param doctrine]'s retreat line.
@@ -100,13 +109,13 @@ static func going_home(character: Character, galaxy: Galaxy) -> bool:
 
 
 ## The other ships [param character] knows of now: its player's fog-of-war
-## picture (FogOfWar.view_of), but from any distance in hyperspace too. Untyped:
-## a freed ship can still be listed until the next sensor scan.
-static func seen_by_side(character: Character, galaxy: Galaxy) -> Array[Ship]:
+## picture (FogOfWar.view_of), but with [param any_range] from any distance in hyperspace too, as NPCs do.
+## Untyped: a freed ship can still be listed until the next sensor scan.
+static func seen_by_side(character: Character, galaxy: Galaxy, any_range := true) -> Array[Ship]:
 	var seen: Array[Ship] = []
 	if galaxy.fog == null:
 		return seen
-	for s in galaxy.fog.view_of(character, {}, true)["picture"]:
+	for s in galaxy.fog.view_of(character, {}, any_range)["picture"]:
 		if is_instance_valid(s) and s is Ship and not s.is_queued_for_deletion() \
 				and s.faction != null and s != character.current_ship:
 			seen.append(s)

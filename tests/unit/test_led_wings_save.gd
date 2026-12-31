@@ -101,6 +101,35 @@ func test_the_wing_goes_on_and_nobody_is_paid_twice() -> void:
 	assert_gt(back.ids.next_led_wing(), kept.id, "IDs go on")
 
 
+func test_what_each_was_told_goes_on() -> void:
+	# A player told to go home read "Form up" again after a restart, before slice 6.
+	var galaxy := _world()
+	var w := _summoned(galaxy)
+	var ran := galaxy.zones.system_for_content(&"b5:ran")
+	var out := galaxy.zones.character_by_pilot_id(w.members[0]).current_ship
+	w.members.append(4242)
+	w.tell(0, WingOrder.of(LedWings.Order.ENGAGE_AT_WILL))
+	w.tell(w.members[0], WingOrder.about(LedWings.Order.COVER, out, ran))
+	w.tell(w.members[1], WingOrder.hold_at(out, ran, _base(galaxy)))
+	w.tell(4242, WingOrder.of(LedWings.Order.RETURN_TO_BASE))
+	var spot := w.given_to(w.members[1])
+	var back := _restart(galaxy, 600)
+	var kept: LedWing = back.state.led_wings.values()[0]
+	assert_eq(kept.orders.size(), 4)
+	assert_eq(kept.order_of(4242), LedWings.Order.RETURN_TO_BASE)
+	assert_eq(kept.order_of(w.members[2]), LedWings.Order.ENGAGE_AT_WILL, "the whole wing's")
+	assert_eq(kept.given_to(w.members[0]).kind, LedWings.Order.COVER)
+	assert_eq(kept.given_to(w.members[0]).target_id, w.given_to(w.members[0]).target_id)
+	assert_false(kept.given_to(w.members[0]).seen, "until the server has looked")
+	var held := kept.given_to(w.members[1])
+	assert_eq(held.kind, LedWings.Order.HOLD_HERE)
+	assert_eq([held.system, held.body, held.target_id], [spot.system, spot.body, spot.target_id])
+	assert_almost_eq(held.place, spot.place, Vector3.ONE * 0.001)
+	kept.tell(0, WingOrder.of(LedWings.Order.FORM_UP))
+	var again := _restart(back, 700)
+	assert_eq((again.state.led_wings.values()[0] as LedWing).orders.size(), 1, "the old ones aren't left in the save")
+
+
 func test_a_leader_who_doesnt_come_back_loses_it_and_its_pilots_go_home() -> void:
 	var galaxy := _world()
 	_summoned(galaxy)

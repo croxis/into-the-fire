@@ -109,6 +109,29 @@ func _go_there(ids: Array[int]) -> float:
 	return nearest
 
 
+func test_one_told_to_hold_stays_behind_and_comes_after_when_called() -> void:
+	_man_the_base(1)
+	_leader(1)
+	wings.request_summon()
+	var id: int = (galaxy.state.led_wings.values()[0] as LedWing).members[0]
+	while _tick < 60 * 240 and _who(id).current_ship.is_station:
+		await _fly(1.0)
+	wings.request_order(LedWings.Order.HOLD_HERE, 0)
+	var spot := _who(me_id).current_ship.global_position
+	await _go_there([] as Array[int])
+	assert_eq(_zone(me_id), "There")
+	assert_eq(_zone(id), "Here")
+	assert_lt(_who(id).current_ship.global_position.distance_to(spot), 4000.0, "at the station it holds by")
+	wings.request_order(LedWings.Order.FORM_UP, 0)
+	var until := _tick + 60 * 60 * 25
+	while _tick < until and not (_zone(id) == "There" \
+			and _who(id).current_ship.global_position.distance_to(_who(me_id).current_ship.global_position) < 1000.0):
+		await _fly(1.0)
+	gut.p("beside the leader after %d s" % [_tick / 60])
+	assert_eq(_zone(id), "There")
+	assert_not_null(wings.led_by(me_id))
+
+
 func test_a_wing_goes_through_a_gate_with_its_leader_and_home_again() -> void:
 	_man_the_base(3)
 	_leader(1)

@@ -211,6 +211,19 @@ rotation_degrees = Vector3(0, 90, 0)
 faction = "Earth Alliance"
 rails_body = &"jump_gate"
 
+[sub_resource type="Resource" id="Resource_raiderdoctrine"]
+script = ExtResource("2_4xcc8")
+retreat_when_hull_percent = 0.25
+
+[sub_resource type="Resource" id="Resource_raiders"]
+script = ExtResource("1_aa56t")
+name = "Raiders"
+description = "Nobody at first: the host's npc_raiders command brings them, to fight."
+doctrine = SubResource("Resource_raiderdoctrine")
+relations = Dictionary[String, int]({
+"Earth Alliance": -10
+})
+
 [sub_resource type="Resource" id="Resource_iodoctrine"]
 script = ExtResource("2_4xcc8")
 station_patrols = SubResource("Resource_eapatrol_stations")
@@ -742,7 +755,7 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_s
 script = ExtResource("3_sol30")
 title = "Testbox"
 starting_money = 10000
-factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_jovianfaction"), SubResource("Resource_earthforce"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction")])
+factions = Array[ExtResource("1_aa56t")]([SubResource("Resource_li8ju"), SubResource("Resource_dv56f"), SubResource("Resource_jovianfaction"), SubResource("Resource_earthforce"), SubResource("Resource_proximafaction"), SubResource("Resource_ipxfaction"), SubResource("Resource_raiders")])
 systems = Array[StringName]([&"b5:ran", &"b5:hyperspace", &"b5:sol_system", &"b5:proxima"])
 ships = Array[ExtResource("4_jdg3x")]([SubResource("Resource_4jxjt"), SubResource("Resource_gate1"), SubResource("Resource_gate_sol"), SubResource("Resource_iostation"), SubResource("Resource_freighter"), SubResource("Resource_europastation"), SubResource("Resource_ganymedestation"), SubResource("Resource_callistostation"), SubResource("Resource_gate_proxima"), SubResource("Resource_proximastation")])
 bodies = Array[ExtResource("6_body")]([SubResource("Resource_body_io"), SubResource("Resource_body_europa"), SubResource("Resource_body_ganymede"), SubResource("Resource_body_callisto"), SubResource("Resource_body_babylon_5"), SubResource("Resource_body_proxima_iii")])

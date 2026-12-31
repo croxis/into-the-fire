@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings) and 5 (menu and list) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings), 5 (menu and list) and 6 (combat orders) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -157,7 +157,7 @@ Points marked *(chosen)* were settled while building it. The owner settled those
   and after it on their own if left behind. Near a friendly station (about 3 km from its bay's way in), or with the leader aboard
   any station or carrier, they wait outside it. **Launched from a cobra bay** (owner), the leader has them once 400 m from its
   arm, until they ask to dock or have been 3 km away.
-- **Form up means hold formation, don't fight** (owner), whatever happens, until the combat orders of slice 6. A pilot whose
+- **Form up means hold formation, don't fight** (owner), whatever happens. The other orders: slice 6 below. A pilot whose
   hull is below the doctrine's retreat line goes home and isn't replaced.
 - **Return to base** ends the wing when given to all of it. Given to one wingman, only they go. They dock, their fighter
   is back in the hangar, and they are free again.
@@ -180,8 +180,8 @@ their player logs in.
 **Secrecy**: every answer goes to the one who asked, and nobody outside a wing is told of it. Whoever asks to join a wing of
 another side, by true factions, reads the same as for a wing that doesn't exist, or it would give away a Raider under cover.
 
-**The console** (the ` key) has `wing summon`, `wing form [pilot]`, `wing home [pilot]`, `wing join <leader>` and
-`wing leave`. They send the requests the menu sends (`LedWings.request_*`), so they work for joined players too. Joining has
+**The console** (the ` key) has `wing summon`, `wing form|attack|engage|cover|hold|home [pilot]`, `wing join <leader>`
+and `wing leave`. They send the requests the menu sends (`LedWings.request_*`), so they work for joined players too. Joining has
 no other way yet. The host's `player_rank <player> <rank>` gives a rank, with its merit, for playtests.
 
 **Worlds saved before this** keep the crews they have: no reserve pilots at the Testbox's Babylon 5, and four pilots on a Raider
@@ -272,8 +272,6 @@ for. The orders go clockwise from the top in the order of the numbers, so return
 still the next target. They are whatever the player has on next and previous target, as at the trade screen, so a flight stick with
 those bound has the wing page too.
 
-**Orders not built yet** are grey: 2 to 5, until slice 6 (`WingOrders.ORDERS`).
-
 **No order goes astray** *(chosen)*: when the wingman picked leaves the wing, the orders go grey instead of going to
 everybody, and when the wing ends, the menu closes, or 1 would summon another.
 
@@ -290,10 +288,61 @@ reads the hull and distance of a wingman beyond the sensors.
 
 **Known gaps**
 
-- After a restart a player who was told to go home reads "Form up" again: orders are saved from slice 6.
 - Joining a wing has no menu entry: it needs the console.
 
 Tests: `test_wing_menu.gd`.
+
+### As built (slice 6): combat orders
+
+Points marked *(chosen)* were settled while building it. The owner settled those marked (owner) on 2026-12-31.
+
+| Order | Whom they fight | Where they fly |
+| --- | --- | --- |
+| Form up | Nobody, even when hit: it also means break off (owner) | Beside the leader |
+| Attack | The target, however far off in the system *(chosen)* | After it |
+| Engage at will | Hostiles within the doctrine's `intercept_range` of their own ship, 5 km *(chosen)* | Beside the leader between fights |
+| Cover | Hostiles within 5 km of the ship covered (`EscortDuty.LEASH`) | Beside that ship, 150 m above its escorts' places |
+| Hold here | Hostiles within 5 km of the spot (owner) | The spot, and back to it after a fight |
+
+- They fight only what their side sees, and a pilot whose hull is below the doctrine's retreat line goes home whatever the order.
+- **The whole wing or one wingman**: an order to everybody replaces what each was told before, and whoever joins later
+  gets it too *(chosen)*.
+- **Players in the wing** read the order and do as they like. The ship is named only to those whose side sees it; to others
+  it is "my target", and "a contact" in the list.
+
+**The target is gone** (destroyed, jumped, inside a hangar, or hostile no more): they cover the leader, who is told
+(owner). It counts as gone after 5 seconds unseen (`LedWings.LOST_SECONDS`) *(chosen)*, as sensors lose a ship now and
+then for a moment; they cover the leader meanwhile. A covered ship isn't followed through a vortex *(chosen)*.
+
+**Cover** without a target, or with a hostile one, is "Cover me" *(chosen)*: in a fight the selected ship is mostly an enemy.
+Two wingmen can't cover each other, as each would follow the other.
+
+**Hold here**
+
+- When the leader leaves the system, those holding stay, and any order reaches them in any system (owner). A leader away for
+  2 minutes still ends the wing.
+- The place is kept relative to the body it is near, as a bare point would be left behind on its orbit.
+- Near a station they wait off its bay, as an escort does *(chosen)*. Not in hyperspace, where currents carry everything off, and
+  only from a ship out flying *(chosen)*.
+- One without a way to its place, or to the ship it covers, goes home *(chosen)*.
+
+**What a client may ask** (`LedWings.request_order`): the ship ID is the client's word. The server looks only among the ships
+the leader's side sees in the leader's system. For any other the answer is "No contact with that target", the same for a ship that
+is hidden, elsewhere or made up. Whether it is hostile goes by what it shows (`Hostility.hostile_to`), so a Raider under
+cover "is not hostile", like any friend.
+
+**To adjust**: what each order means is in `ai/wing_duty.gd` (`WingDuty`), and what ends one in `LedWings._look_for_targets`. The
+flying is `ai/trees/led_wing.tres`; `Engagement.nearest_hostile` picks the target.
+
+**Trying it**: the Testbox has a side called Raiders with nobody in it. The host's `npc_raiders [how many] [km ahead]` brings
+some fighters that attack the host's ship.
+
+**Known gaps**
+
+- Pilots who attack the same ship sometimes hit each other: they don't look who is in the line of fire.
+- A listen host's machine shows ships its side doesn't see, so there an attack can be refused with "No contact with that target".
+
+Tests: `test_wing_orders.gd` (rules), `test_wing_orders_flight.gd` (each order flown), `test_wing_commands.gd`.
 
 ## Saves
 
@@ -309,7 +358,7 @@ whole feature: format 23.
 | Orders, to the wing or to one pilot | `led_wing_orders` | Slice 6 |
 | Missions offered, and their goals | `objectives`, as they are | Slice 7 |
 
-`led_wing_orders` is empty until slice 6: form up is what a wing does without any. `led_wing_members.led_seconds` is 0 until
+`led_wing_orders` has a row for each order given, its kind by name; form up is what a wing does without any. `led_wing_members.led_seconds` is 0 until
 slice 7, which splits the leader's merit by it. A wing out flying goes on after a restart. Not settled:
 
 - What a Hunt looks for: the memory of hostiles seen earlier isn't saved, so an offered Hunt ends with a restart unless its

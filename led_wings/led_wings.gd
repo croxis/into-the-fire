@@ -8,8 +8,11 @@ extends Node
 ##   checks rank, place, money and wing, and answers with a line on their HUD, theirs alone.
 ##   Nobody outside a wing hears of it: a leader or member may be a Raider under cover.
 ## - Its NPC pilots hold one LED_WING order, which EscortDuty and the escort tree fly with the
-##   leader as the charge (_follow). They hold formation and don't fight (holds_fire). One too
-##   damaged goes home, as an escort does: the order loses its claim, and check() notices.
+##   leader as the charge (_follow). What they do beside that, and whom they fight, is what they were
+##   told (LedWing.orders, WingDuty). One too damaged goes home whatever that is, as an escort does: the
+##   order loses its claim, and check() notices.
+## - An order about a ship ends when that is gone or out of sight (_look_for_targets): they cover the leader
+##   then, who is told.
 ## - Players who joined hold no order: they are told what the leader wants and do as they like.
 ## - Wages are paid ahead, for PAY_SECONDS at a time, whole or not at all: a pilot's first as they
 ##   launch, so summoning a wing and sending it back from the hangar costs nothing, however often.
@@ -18,7 +21,8 @@ extends Node
 ## Tests drive it with check().
 
 ## What a leader may order. Sent as numbers: new ones go at the end.
-enum Order { FORM_UP, RETURN_TO_BASE }
+## Saved by name (WorldSave), so a name stays as it is.
+enum Order { FORM_UP, RETURN_TO_BASE, ATTACK, ENGAGE_AT_WILL, COVER, HOLD_HERE }
 
 ## How far from their base (m) a leader in flight may summon a wing.
 const RANGE := 50_000.0
@@ -26,6 +30,8 @@ const PAY_SECONDS := 300.0
 ## A leader disconnected or docked this long has the wing no more.
 const AWAY_SECONDS := 120.0
 const CHECK_TICKS := 30
+## A target nobody on the side sees for this long (s) is gone: sensors lose one now and then for a moment.
+const LOST_SECONDS := 5.0
 
 var _galaxy: Galaxy
 var _last_check := -CHECK_TICKS
@@ -56,11 +62,12 @@ func request_summon() -> void:
 
 
 ## A player gives [param order] (Order) to their wing, or with [param pilot_id] to that one.
+## [param target_id]: the ship to attack or cover; 0 to be covered themselves.
 @rpc("any_peer", "call_local", "reliable")
-func request_order(order: int, pilot_id: int) -> void:
+func request_order(order: int, pilot_id: int, target_id := 0) -> void:
 	var c := _sender()
 	if c:
-		_tell(c, give_order(c, order, pilot_id))
+		_tell(c, give_order(c, order, pilot_id, target_id))
 
 
 ## A player asks to fly in the wing of the player called [param leader_name].
@@ -183,8 +190,8 @@ func payer_of(c: Character) -> Account:
 # Orders and members --------------------------------------------------------------
 
 ## Server: [param c] gives [param order] to their wing, or with [param pilot_id] to that one
-## in it. Returns what to tell them.
-func give_order(c: Character, order: int, pilot_id := 0) -> String:
+## in it; [param target_id] as in request_order. Returns what to tell them.
+func give_order(c: Character, order: int, pilot_id := 0, target_id := 0) -> String:
 	var w := led_by(c.pilot_id)
 	if w == null:
 		return "You lead no wing"
@@ -192,22 +199,166 @@ func give_order(c: Character, order: int, pilot_id := 0) -> String:
 		return "No such order"
 	if pilot_id and not pilot_id in w.members:
 		return "Not in your wing"
+	var target: Ship = null
+	if order == Order.ATTACK or (order == Order.COVER and target_id):
+		target = _target_of(c, target_id)
+		var why := _cant_target(c, w, order, pilot_id, target)
+		if why:
+			return why
+		if target == c.current_ship:
+			target = null
+	elif order == Order.HOLD_HERE:
+		var why := _cant_hold(c)
+		if why:
+			return why
+	var wingman := _who(pilot_id) if pilot_id else null
+	var who := wingman.titled_name() if wingman else "Your wing"
 	for id in _players_in(w):
 		if pilot_id == 0 or pilot_id == id:
-			_tell(_who(id), "%s: %s" % [c.titled_name(),
-					"form up on me" if order == Order.FORM_UP else "return to base"])
-			w.orders[id] = order
-	var wingman := _who(pilot_id) if pilot_id else null
-	if order == Order.FORM_UP:  # What its NPCs do anyway, until there are other orders (slice 6).
-		return "%s on you" % (wingman.titled_name() + " forms up" if wingman else "Your wing forms up")
-	if pilot_id == 0:
-		_end(w, "")
-		return "Your wing returns to base"
-	var held := order_of(w)
-	if held and pilot_id in held.claims:
-		w.remove(pilot_id)
-		EscortDuty.drop(_galaxy, held, pilot_id)
-	return "%s returns to base" % wingman.titled_name() if wingman else "Returning to base"
+			_tell(_who(id), "%s: %s" % [c.titled_name(), _said(order, target, _who(id))])
+	if order == Order.RETURN_TO_BASE:
+		if pilot_id == 0:
+			_end(w, "")
+			return "Your wing returns to base"
+		var held := order_of(w)
+		if held and pilot_id in held.claims:
+			w.remove(pilot_id)
+			EscortDuty.drop(_galaxy, held, pilot_id)
+			return "%s returns to base" % who
+	var where := System.find_for(c.current_ship) if c.current_ship else null
+	if target:
+		w.tell(pilot_id, WingOrder.about(order as Order, target, where))
+	elif order == Order.HOLD_HERE:
+		w.tell(pilot_id, WingOrder.hold_at(c.current_ship, where, EscortDuty.station_near(c.current_ship)))
+	else:
+		w.tell(pilot_id, WingOrder.of(order as Order))
+	Log.log([c.name, " orders ", who, ": ", Order.find_key(order), " ", target.name if target else ""], Log.MessageType.INFO)
+	match order:
+		Order.ATTACK:
+			return "%s attacks %s" % [who, target.name]
+		Order.ENGAGE_AT_WILL:
+			return "%s engages at will" % who
+		Order.COVER:
+			return "%s covers %s" % [who, String(target.name) if target else "you"]
+		Order.HOLD_HERE:
+			return "%s holds here" % who
+		Order.RETURN_TO_BASE:
+			return "%s returns to base" % who
+	return "%s forms up on you" % who
+
+
+## [param order] about [param target] in a leader's words, as [param to] may hear it: by name only if they
+## know that ship themselves.
+func _said(order: int, target: Ship, to: Character) -> String:
+	var its_name := String(target.name) if target and knows(to, target) else "my target"
+	match order:
+		Order.ATTACK:
+			return "attack " + its_name
+		Order.ENGAGE_AT_WILL:
+			return "engage at will"
+		Order.COVER:
+			return "cover " + (its_name if target else "me")
+		Order.HOLD_HERE:
+			return "hold here"
+		Order.RETURN_TO_BASE:
+			return "return to base"
+	return "form up on me"
+
+
+## The ship with [param target_id] as [param c] may name it: in their system, and theirs or seen by their
+## side. The ID is a client's word: null for any other, whether there is such a ship or not.
+func _target_of(c: Character, target_id: int) -> Ship:
+	var ship := c.current_ship
+	if ship and ship.ship_id == target_id:
+		return ship
+	for seen in Engagement.seen_by_side(c, _galaxy, false) if ship else ([] as Array[Ship]):
+		if seen.ship_id == target_id and System.find_for(seen) == System.find_for(ship):
+			return seen
+	return null
+
+
+## Why [param c] may not have [param target] attacked or covered, or "". Judged by what they take it for
+## (Hostility.hostile_to), as their HUD shows it: a Raider under cover reads as any friend.
+func _cant_target(c: Character, w: LedWing, order: int, pilot_id: int, target: Ship) -> String:
+	if target == null:
+		return "No contact with that target"
+	var hostile := Hostility.hostile_to(c, target, System.find_for(target).arena)
+	if order == Order.ATTACK:
+		return "" if hostile else "%s is not hostile" % target.name
+	if hostile:
+		return "%s is hostile" % target.name
+	for crew in target.get_crew():
+		if crew.pilot_id == pilot_id:
+			return "That is their own ship"
+		# Two who covered each other would each follow the other, going nowhere or for good.
+		if pilot_id and crew.pilot_id in w.members and not crew.is_player() and WingDuty.covered_by(crew, _galaxy, w.given_to(crew.pilot_id)):
+			return "%s covers somebody already" % crew.titled_name()
+	return ""
+
+
+## Why [param c]'s wing can't hold where they are, or "".
+func _cant_hold(c: Character) -> String:
+	if c.current_ship == null or _is_aboard(c) or c.current_ship.is_docked():
+		return "Hold where? You must be out flying"
+	if System.find_for(c.current_ship) == _galaxy.zones.hyperspace():
+		return "Nobody can hold a place in hyperspace"  # The currents carry everything off.
+	return ""
+
+
+## Whether [param c], a player, knows of [param ship]: aboard it, or in their side's sight.
+func knows(c: Character, ship: Ship) -> bool:
+	return c != null and (c.current_ship == ship or ship in Engagement.seen_by_side(c, _galaxy, false))
+
+
+## Looks again for the ships [param w]'s orders are about. One gone, out of the side's sight for LOST_SECONDS,
+## in another system, or hostile no more (or now), ends its order: those it was for cover [param leader].
+func _look_for_targets(w: LedWing, leader: Character, seconds: float) -> void:
+	var gone: Dictionary[String, Array] = {}
+	for key: int in w.orders.keys():
+		var given := w.orders[key]
+		if not given.has_target():
+			continue
+		var ids := w.told_by(key)
+		var target := _find_target(given, ids.map(_who) + [leader])
+		given.seen = target != null
+		if given.seen:
+			given.lost_seconds = 0.0
+			given.target_name = String(target.name)
+			continue
+		given.lost_seconds += seconds
+		if given.lost_seconds < LOST_SECONDS:
+			continue
+		w.tell_one(key, WingOrder.of(Order.COVER))
+		var its_name := given.target_name if given.target_name else "The target"
+		var who := _who(key) if key else null
+		gone.get_or_add(its_name, []).append(who.titled_name() if who else "your wing")
+		for id in ids:
+			var c := _who(id)
+			if c and c.is_player() and leader:
+				_tell(c, "%s: cover me" % leader.titled_name())
+	var lines := PackedStringArray()
+	for its_name in gone:
+		lines.append("%s is gone: %s cover%s you" % [its_name, ", ".join(gone[its_name]), "s" if gone[its_name].size() == 1 else ""])
+	if lines:
+		_tell(leader, ". ".join(lines))
+
+
+## The ship [param given] is about if any of [param those] sees it in its system, still what the order
+## takes it for; an attack only with one of them there to carry it out, or to be followed there.
+func _find_target(given: WingOrder, those: Array) -> Ship:
+	var ship := CrewOrders.ship_by_id(_galaxy, given.system, given.target_id)
+	if ship == null:
+		return null
+	var where := System.find_for(ship)
+	for c: Character in those:
+		if c == null or c.current_ship == null or c.is_queued_for_deletion():
+			continue
+		if given.kind == Order.ATTACK and System.find_for(c.current_ship) != where:
+			continue
+		if Hostility.hostile_to(c, ship, where.arena) == (given.kind == Order.ATTACK) \
+				and (ship == c.current_ship or ship in Engagement.seen_by_side(c, _galaxy, not c.is_player())):
+			return ship
+	return null
 
 
 ## Server: [param c] joins the wing of the player called [param leader_name], if that is of
@@ -261,13 +412,6 @@ func order_of(w: LedWing) -> Objective:
 	return null
 
 
-## Whether [param character] holds formation in a wing and so fights nobody (owner,
-## 2026-12-31), until the combat orders of slice 6.
-static func holds_fire(character: Character, galaxy: Galaxy) -> bool:
-	var held := CrewOrders.held_claim(character, galaxy)
-	return held != null and held.type == Objective.Type.LED_WING
-
-
 # While it is out -----------------------------------------------------------------
 
 ## Server: looks after every wing, [param seconds] of game time after the last look: who is
@@ -298,6 +442,7 @@ func check(seconds: float) -> void:
 			_end(w, why)
 		else:
 			_follow(order, leader, base)
+			_look_for_targets(w, leader, seconds)
 
 
 ## Server: [param c]'s ship is being destroyed. Call before they respawn. A summoned wing

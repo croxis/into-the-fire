@@ -51,7 +51,7 @@ keeps the rules, the owner's decisions and the traps.
   game over (`WorldStatus`) have no tables.
 - A save from before `WorldSave.OLDEST_FORMAT` is refused, its file untouched (owner 2026-12-30: names had ranks in
   them), so the steps and content migrations for older ones run only in tests. Format 23 has tables for all the wing leader
-  slices (`WING_TABLES`): use those before adding another. Only `led_wing_orders` is still empty.
+  slices (`WING_TABLES`): use those before adding another.
 - A save from a newer format, or whose scenario no mod has, is refused: starting it would overwrite it.
 - A missing content ID (mod removed) is skipped with one warning, its rows kept. Same for a good in a hold.
 - Cargo: a good the hold wants and has none of has a row of 0. No rows at all means a hold no save has known,
