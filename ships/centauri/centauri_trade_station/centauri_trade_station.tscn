@@ -1,0 +1,228 @@
+[gd_scene format=3 uid="uid://dn1yd8ir5ii8c"]
+
+[ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_74b3o"]
+[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="2_hxsn2"]
+[ext_resource type="PackedScene" uid="uid://dcr1msyc1ukuq" path="res://ships/centauri/centauri_trade_station/ce_outpost.glb" id="3_hxsn2"]
+[ext_resource type="PackedScene" uid="uid://eo2m7y5ei4nq" path="res://ship_systems/docks/capital_dock.tscn" id="4_mnuvo"]
+[ext_resource type="Resource" uid="uid://0v5lrvm0a3gk" path="res://ship_systems/sensors/centauri_station_suite.tres" id="sensor"]
+[ext_resource type="PackedScene" uid="uid://u6fdbdyq5ool" path="res://ship_systems/docks/small_craft_bay.tscn" id="bay"]
+[ext_resource type="Script" uid="uid://cxlmehy0n2s54" path="res://ships/earth alliance/hyperion/spawner.gd" id="spawner"]
+[ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="command"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/ready_room.tscn" id="ready"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_deck.tscn" id="deck"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_trade.tscn" id="trade"]
+[ext_resource type="Script" uid="uid://bg7c0hf7sv857" path="res://ships/orbit_rails.gd" id="rails"]
+[ext_resource type="Script" uid="uid://b7ohi2bn5d0lw" path="res://ai/patrol_route.gd" id="route"]
+[ext_resource type="Script" uid="uid://0lb8eoiqvut8" path="res://economy/market.gd" id="market"]
+[ext_resource type="Script" uid="uid://dga8l07b5h3dp" path="res://economy/production.gd" id="production"]
+[ext_resource type="PackedScene" uid="uid://c8qmom8vqkerq" path="res://ship_systems/hangars/ship_storage.tscn" id="storage"]
+[ext_resource type="Script" uid="uid://dk3hkdjcs8y6o" path="res://ai/cargo_desk.gd" id="desk"]
+[ext_resource type="Material" uid="uid://d11k0k5our4cc" path="res://ships/centauri/centauri_trade_station/glow_hangar.tres" id="glow_hangar"]
+[ext_resource type="Material" uid="uid://bscobtnwkvmob" path="res://ships/centauri/centauri_trade_station/glow_lights.tres" id="glow_lights"]
+[ext_resource type="Material" uid="uid://l3nq5hwp0hny" path="res://ships/centauri/centauri_trade_station/glow_107.tres" id="glow_107"]
+[ext_resource type="Material" uid="uid://c3q8p78f0mv5g" path="res://ships/centauri/centauri_trade_station/glow_109.tres" id="glow_109"]
+[ext_resource type="Shape3D" uid="uid://c55rbpxm0jm5a" path="res://ships/centauri/centauri_trade_station/collision/ce_outpost.shape" id="hull"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hxsn2"]
+size = Vector3(132, 36, 143)
+
+[sub_resource type="StandardMaterial3D" id="Material_Yellow"]
+blend_mode = 1
+shading_mode = 0
+billboard_mode = 1
+billboard_keep_scale = true
+albedo_texture = ExtResource("glow_lights")
+uv1_scale = Vector3(0.25, 0.5, 1)
+uv1_offset = Vector3(0, 0, 0)
+
+[sub_resource type="QuadMesh" id="Quad_Yellow"]
+material = SubResource("Material_Yellow")
+size = Vector2(12, 24)
+
+[sub_resource type="StandardMaterial3D" id="Material_Red"]
+blend_mode = 1
+shading_mode = 0
+billboard_mode = 1
+billboard_keep_scale = true
+albedo_texture = ExtResource("glow_lights")
+uv1_scale = Vector3(0.25, 0.5, 1)
+uv1_offset = Vector3(0.25, 0, 0)
+
+[sub_resource type="QuadMesh" id="Quad_Red"]
+material = SubResource("Material_Red")
+size = Vector2(12, 24)
+
+[node name="Centauri Trade Station" unique_id=2038804726 groups=["station"] instance=ExtResource("1_74b3o")]
+camera_path = NodePath("Camera3D")
+ship_class = "Centauri Trade Station"
+is_station = true
+has_spawn_points = true
+sensor = ExtResource("sensor")
+drive = ExtResource("2_hxsn2")
+accepts_docking = true
+max_docking_speed = 30.0
+small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1"), NodePath("Spawner/Bay2")])
+max_health = 10000
+
+[node name="CargoHold" parent="." index="0" unique_id=1061981619]
+capacity_m3 = 5000000.0
+
+[node name="Crew" parent="." index="4" unique_id=1064126352]
+max_crew = 3000
+
+[node name="Spawner" parent="." index="7" unique_id=316759190]
+script = ExtResource("spawner")
+
+[node name="Bay1" parent="Spawner" index="0" unique_id=1735000001 instance=ExtResource("bay")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 28.85, -421)
+
+[node name="CollisionShape3D" parent="Spawner/Bay1" index="0"]
+shape = SubResource("BoxShape3D_hxsn2")
+
+[node name="ApproachFront" parent="Spawner/Bay1" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -479)
+
+[node name="Bay2" parent="Spawner" index="1" unique_id=1735000002 instance=ExtResource("bay")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -28.85, -421)
+
+[node name="CollisionShape3D" parent="Spawner/Bay2" index="0"]
+shape = SubResource("BoxShape3D_hxsn2")
+
+[node name="ApproachFront" parent="Spawner/Bay2" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -479)
+
+[node name="StationCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1735000003 instance=ExtResource("command")]
+min_rank = 5
+priority = 10
+camera_path = NodePath("../../Camera3D")
+
+[node name="CapabilityCommand" parent="Consoles/StationCommand" index="0" node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+
+[node name="ReadyRoom" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=1735000004 instance=ExtResource("ready")]
+
+[node name="DeckControl" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="2" unique_id=1735000005 instance=ExtResource("deck")]
+
+[node name="Trade" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="3" unique_id=1735000006 instance=ExtResource("trade")]
+
+[node name="ce_outpost2" parent="." index="11" unique_id=864977871 instance=ExtResource("3_hxsn2")]
+
+[node name="ce_outpost" parent="ce_outpost2" index="0"]
+surface_material_override/9 = ExtResource("glow_hangar")
+surface_material_override/11 = ExtResource("glow_lights")
+surface_material_override/12 = ExtResource("glow_109")
+surface_material_override/13 = ExtResource("glow_107")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ce_outpost2" index="1" unique_id=1735000900]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ce_outpost2/StaticBody3D" index="0" unique_id=1735000901]
+shape = ExtResource("hull")
+
+[node name="Camera3D" type="Camera3D" parent="." index="12" unique_id=2067392942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -93.265, 88.357, -585.665)
+near = 0.3
+far = 50000.0
+
+[node name="CapitalDockStarboard" parent="." index="13" unique_id=397743604 instance=ExtResource("4_mnuvo")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 690, 0, 0)
+
+[node name="CapitalDockPort" parent="." index="14" unique_id=1735000007 instance=ExtResource("4_mnuvo")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -690, 0, 0)
+
+[node name="OrbitRails" type="Node3D" parent="." index="15" unique_id=1735000008]
+script = ExtResource("rails")
+
+[node name="PatrolRoutes" type="Node3D" parent="." index="16" unique_id=1735000009]
+
+[node name="Inner" type="Node3D" parent="PatrolRoutes" index="0" unique_id=1735000010]
+script = ExtResource("route")
+
+[node name="Waypoint1" type="Marker3D" parent="PatrolRoutes/Inner" index="0" unique_id=1735000011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6000, 0, 0)
+
+[node name="Waypoint2" type="Marker3D" parent="PatrolRoutes/Inner" index="1" unique_id=1735000012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1500, 1500, 5000)
+
+[node name="Waypoint3" type="Marker3D" parent="PatrolRoutes/Inner" index="2" unique_id=1735000013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5000, 0, 3500)
+
+[node name="Waypoint4" type="Marker3D" parent="PatrolRoutes/Inner" index="3" unique_id=1735000014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5000, -1500, -3500)
+
+[node name="Waypoint5" type="Marker3D" parent="PatrolRoutes/Inner" index="4" unique_id=1735000015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1500, 0, -6000)
+
+[node name="Market" type="Node3D" parent="." index="17" unique_id=1735000016]
+script = ExtResource("market")
+docking_fee = 25
+
+[node name="Production" type="Node3D" parent="." index="18" unique_id=1735000017]
+script = ExtResource("production")
+
+[node name="ShipStorage" parent="." index="19" unique_id=1735000018 instance=ExtResource("storage")]
+capacity = 20
+
+[node name="CargoDesk" type="Node3D" parent="." index="20" unique_id=1735000019]
+script = ExtResource("desk")
+
+[node name="GuideLights" type="Node3D" parent="." index="21" unique_id=1735000020]
+
+[node name="Approach1" type="MeshInstance3D" parent="GuideLights" unique_id=1735000021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 0, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach2" type="MeshInstance3D" parent="GuideLights" unique_id=1735000022]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -260, 0, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach3" type="MeshInstance3D" parent="GuideLights" unique_id=1735000023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -260, 100, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach4" type="MeshInstance3D" parent="GuideLights" unique_id=1735000024]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -260, -100, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach5" type="MeshInstance3D" parent="GuideLights" unique_id=1735000025]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, 100, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach6" type="MeshInstance3D" parent="GuideLights" unique_id=1735000026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260, -100, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach7" type="MeshInstance3D" parent="GuideLights" unique_id=1735000027]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -100, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="Approach8" type="MeshInstance3D" parent="GuideLights" unique_id=1735000028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, -1420)
+cast_shadow = 0
+mesh = SubResource("Quad_Yellow")
+
+[node name="MarkerStarboard" type="MeshInstance3D" parent="GuideLights" unique_id=1735000029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1824, 100, -13)
+cast_shadow = 0
+mesh = SubResource("Quad_Red")
+
+[node name="MarkerAft" type="MeshInstance3D" parent="GuideLights" unique_id=1735000030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 1812)
+cast_shadow = 0
+mesh = SubResource("Quad_Red")
+
+[node name="MarkerPort" type="MeshInstance3D" parent="GuideLights" unique_id=1735000031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1824, 100, -13)
+cast_shadow = 0
+mesh = SubResource("Quad_Red")
+
+[editable path="Spawner/Bay1"]
+[editable path="Spawner/Bay2"]
+[editable path="Consoles/StationCommand"]
+[editable path="ce_outpost2"]
