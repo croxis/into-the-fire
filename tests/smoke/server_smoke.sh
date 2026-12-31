@@ -19,8 +19,9 @@ known="$here/known_issues.txt"
 saves="$(mktemp -d)"  # A new world each run, never the user's own save.
 trap 'rm -rf "$saves"' EXIT
 
+write_server_config "$godot" "$project" "$saves/server.cfg" || exit 1
 echo "Smoke: booting dedicated server for $frames frames (log: $log)"
-timeout 600 "$godot" --headless --log-file "$saves/godot.log" --path "$project" --quit-after "$frames" --server --pause-when-empty=off \
+timeout 600 "$godot" --headless --log-file "$saves/godot.log" --path "$project" --quit-after "$frames" --server --config="$saves/server.cfg" --pause-when-empty=off \
 	--save-dir="$saves" >"$log" 2>&1
 status=$?
 if [ "$status" -ne 0 ]; then

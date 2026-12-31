@@ -21,3 +21,19 @@ unexpected_errors() {
 		printf '%s\n' "$errors" | sort | uniq -c | sort -rn
 	fi
 }
+
+# Writes a server.cfg with the default settings to FILE, for --config=FILE. A dedicated server with no
+# server.cfg only writes one and quits (entry.gd), as it always would in CI's fresh checkout. The server writes
+# it itself, as one missing a newer setting stops it too. It also keeps the tests off your own server.cfg.
+# Usage: write_server_config GODOT PROJECT FILE (absolute; one already there is replaced)
+write_server_config() {
+	local godot="$1" project="$2" file="$3" log
+	rm -f "$file"
+	log="$(timeout 120 "$godot" --headless --log-file "$file.log" --path "$project" --quit-after 600 --server --no-save \
+		--config="$file" 2>&1)"
+	if [ ! -s "$file" ] || ! grep -qF "server.cfg created" <<<"$log"; then
+		echo "FAIL: the server's first start did not write server.cfg"
+		tail -n 50 <<<"$log"
+		return 1
+	fi
+}

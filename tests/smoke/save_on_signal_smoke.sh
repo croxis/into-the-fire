@@ -31,7 +31,7 @@ trap 'if [ -n "$server" ]; then kill -KILL "$server" 2>/dev/null; fi; rm -rf "$w
 boot() {
 	local log="$1" sig="$2" ready="$3" waited=0
 	# No --quit-after: only the signal may stop it. Started directly (no timeout wrapper), so $! is godot.
-	"$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --server --pause-when-empty=off \
+	"$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --server --config="$work/server.cfg" --pause-when-empty=off \
 		--save-dir="$work/saves" --world=smoke >"$log" 2>&1 &
 	server=$!
 	until grep -qF "$ready" "$log"; do
@@ -72,7 +72,7 @@ boot() {
 # A second server on the running one's save, on another port: it must stop with an error, saying why.
 second_server_is_refused() {
 	local log="$work/second.log"
-	if timeout 120 "$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --server --port=22599 \
+	if timeout 120 "$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --server --config="$work/server.cfg" --port=22599 \
 			--save-dir="$work/saves" --world=smoke --quit-after 600 >"$log" 2>&1; then
 		echo "FAIL: a second server ran the same save"
 		return 1
@@ -103,6 +103,7 @@ check_log() {
 	fi
 }
 
+write_server_config "$godot" "$project" "$work/server.cfg" || exit 1
 echo "Save on signal: boot 1, new world, stopped with SIGTERM"
 boot "$work/boot1.log" TERM "New world, saved to" second_server_is_refused || { tail -n 50 "$work/boot1.log"; exit 1; }
 check_log "$work/boot1.log"

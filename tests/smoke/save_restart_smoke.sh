@@ -19,10 +19,11 @@ known="$here/known_issues.txt"
 trap 'rm -rf "$work"' EXIT
 
 boot() {
-	timeout 600 "$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --quit-after "$frames" --server --pause-when-empty=off \
+	timeout 600 "$godot" --headless --log-file "$work/engine/godot.log" --path "$project" --quit-after "$frames" --server --config="$work/server.cfg" --pause-when-empty=off \
 		--save-dir="$work/saves" --world=smoke --ledger-days=30 >"$1" 2>&1
 }
 
+write_server_config "$godot" "$project" "$work/server.cfg" || exit 1
 failed=0
 for run in 1 2; do
 	echo "Save restart: boot $run of 2 ($frames frames)"

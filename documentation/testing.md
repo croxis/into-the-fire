@@ -151,6 +151,10 @@ stand still), then fails if:
 Environment variables: `SMOKE_FRAMES` (default 1800) and `SMOKE_LOG` (keep the log at a known path
 instead of a temp file).
 
+All the smoke scripts first have the server write a throwaway `server.cfg` (`write_server_config` in
+`tests/smoke/common.sh`), as a server's first start without one only writes it and quits. They never read
+your own `server.cfg`.
+
 ### Join test
 
 ```bash
