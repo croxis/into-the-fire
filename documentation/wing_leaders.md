@@ -1,0 +1,156 @@
+# Wing leaders, merit and ranks
+
+Design only: nothing here is built yet. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+are Claude's and were not put to the owner one by one.
+
+A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
+
+## Ranks and names
+
+- **Leading goes by rank, not by a post.** Any Lieutenant or higher may lead a wing.
+- **NPC wing commanders** are NPCs with a flag. They claim wing missions after 25 seconds; players come first.
+- **NPC ranks**: one flagged Lieutenant in each wing, the rest Ensigns with some Petty Officers.
+- **Names**: a character's name is only the name. The rank is put in front when shown, in short form: "Lt Rhys Calder",
+  "PO Ines Halloran". Players have it too. Each faction's ladder gives its own short forms; a trading company can leave
+  them out. Someone under cover shows the lowest title of the faction they pose as, never their own.
+- **Lieutenants keep the seats they have today**: the Hyperion's helm, and the Raider carrier's helm and deck control.
+- NPC promotions wait until NPCs can die for good.
+
+## Merit
+
+| Source | Merit |
+| --- | --- |
+| Patrol waypoint | 2, and 1 from Ensign up |
+| Fighter or shuttle destroyed | 10, split by damage |
+| Capital ship destroyed | 100, split by damage |
+| Guarding a cargo ship | 1 a minute |
+| Hyperspace patrol circuit | 10 for a Petty Officer, 5 from Ensign up |
+| Wing mission completed | 20, and 10 more for its leader |
+| Raiders: stolen cargo sold to the carrier | 1 per 100 cr |
+
+| Rank | Merit | Meant to take |
+| --- | --- | --- |
+| Petty Officer | 25 | 15 minutes |
+| Ensign | 100 | 1 hour |
+| Lieutenant | 300 | 3 hours of mixed play, 6 or more on patrols alone |
+| Raider (Raiders) | 50 | |
+| Lieutenant (Raiders) | 300 | |
+
+- The times are estimates. Nobody has timed a patrol: the balance playtest must.
+- Values and ranks are scenario data, by faction. A server setting multiplies all merit.
+- Merit is kept by player and faction. It takes the place of the promotion for 3 waypoints in one patrol.
+- **Promotion** is automatic, on docking, once the total reaches the rank.
+- Raider Captain stays closed to players.
+
+**Shot down**: the merit earned since the last docking is lost, and a further 10% of that amount, rounded up. With 320, of
+which 20 is new: 300, then 298. The total never falls below 0 *(proposed)*.
+
+**Demotion** is immediate, when the total falls below the rank's merit. A demoted leader keeps their wing until it ends.
+
+## Ships
+
+- Crewmen and Petty Officers fly only their assigned fighter.
+- From Ensign up: also any unassigned small craft of any faction on their side, cargo shuttles too, but none reserved for a
+  pilot about to launch.
+- Raiders keep today's rule.
+
+## A wing
+
+- It has a leader, NPCs who obey, and players who may follow an order or ignore it. It exists for one mission or one summons.
+- Players of any rank on that side may join, in extra places on top of the NPCs.
+- NPCs still retreat when badly damaged, whatever the order.
+
+**Orders**, to the whole wing or to one wingman:
+
+1. Form up on me
+2. Attack my target
+3. Engage at will
+4. Cover my target (or me, with none selected)
+5. Hold here
+6. Return to base
+
+**Summoning**: free NPC pilots of the leader's rank or lower, from their home base. From the ready room, or within 50 km
+of the base. The base's own patrol keeps its pilots. A Raider carrier gets 4 more pilots, 8 in all.
+
+| Rank | Pilots |
+| --- | --- |
+| Lieutenant | 3 |
+| Lieutenant Commander | 5 |
+| Commander | 9 |
+
+**The leader is lost** (shot down, or away for 2 minutes):
+
+- On a mission, the highest-ranked member of Lieutenant or above takes over, a player before an NPC.
+- With nobody qualified, a player of the highest rank there leads for now, picked at random among equals; with no players, an NPC.
+- The leader's 10 merit is split by how long each led.
+- A summoned wing goes home.
+
+## Wing missions
+
+| Mission | Offered | Ends |
+| --- | --- | --- |
+| Patrol | While the threat is raised (`CommanderPatrol.is_threatened`) | After 10 minutes |
+| Escort | A cargo ship leaves | It docks |
+| Hunt | Hostiles seen earlier, now lost | Found and destroyed, or after 10 minutes of searching |
+| Intercept | 3 or more hostile craft, or any capital ship | They are destroyed or gone |
+| Raid (Raiders) | As raids today (`raids.md`) | As today |
+
+- NPC wing commanders claim one only while hostiles are remembered. Players may always take what is offered.
+- A mission takes 3 NPCs besides its leader, fewer where the base has no more.
+- Ordinary intercepts, and the players' own patrol, stay as they are.
+- The solo patrol pays as today, from the station's fund.
+
+**NPC leaders** give the same six orders, by simple rules: form up in transit, attack when hostiles are near, cover a badly
+hit wingman, go home when half the wing is lost. LimboAI trees over rule classes, as the station commander; no strategic AI.
+
+## Money
+
+- A pilot of a wing costs 100 cr for every 5 minutes. NPCs' wages are spent; a player on a wing mission is paid
+  the same *(proposed)*. A player who summons a wing isn't paid for leading it *(proposed)*.
+- **Earthforce** pays from its own treasury for its missions and summons. **Babylon 5** pays for its own.
+- Missions from the Jovian Colonies' and Proxima's stations are Earthforce's to pay *(proposed)*: only the military flies them.
+- **Raiders** pay for summons from their own wallet. Unpaid, the wing goes home.
+- When a treasury can't pay, no new wing goes out, and one that is out goes home *(proposed)*.
+
+**Allowances**, from the Earth Alliance's treasury every hour of game time, the first at the first tick. What isn't spent is
+kept. The amounts are to cover the expected cost (owner); the estimate is Claude's:
+
+| An hour of play | Earthforce | Babylon 5 |
+| --- | --- | --- |
+| Summons, 3 pilots for 30 minutes each | 2: 3,600 cr | 1: 1,800 cr |
+| Missions led by players, 4 pilots for 10 minutes | 2: 1,600 cr | 1: 800 cr |
+| Missions led by NPCs, 4 pilots for 40 minutes under threat | 2 bases: 6,400 cr | 3,200 cr |
+| Total | 11,600 cr | 5,800 cr |
+| **Allowance** | **12,000 cr** | **6,000 cr** |
+
+Two things to know when building it:
+
+- `Economy.set_stipend` pays from the direct parent. Babylon 5's is Earthforce, so a stipend needs to name who gives it.
+- In the Sandbox any member of Babylon 5 may spend its treasury (2,000 cr an hour, and 5,000 cr in cargo). Purchases can use up
+  the money meant for wings.
+
+## Controls and HUD
+
+- **Keyboard**: G opens the wing menu, 1 to 6 give an order. G again goes from the whole wing to one wingman, then the next.
+- **Gamepad**: hold Y as now; LB changes between the comms and the wing page, RB picks who the order is for.
+- **Wing list**: each wingman's name, hull, order and distance, and a marker on their ship.
+- **Merit**: "+10 merit" in flight, and how much would be lost. Aboard a base: rank, merit, and what the next rank needs.
+- A tactical map comes later, not in this feature.
+
+## Saves
+
+Worlds from before this are refused, with a message that says why; the file is left as it is. The format changes once for the
+whole feature.
+
+## Slices
+
+1. Names and ranks
+2. Merit
+3. Ship access and allowances
+4. Wings: membership, leader, summons, wages, form up and return to base
+5. Wing menu and HUD list
+6. Combat orders, then a playtest
+7. Wing missions for players
+8. NPC wing leaders
+9. Hunt, wing intercept and Raider raids
+10. Balance playtest, help panel, release notes

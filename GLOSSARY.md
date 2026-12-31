@@ -31,3 +31,14 @@ A side in a world, found through `Galaxy.factions`. ID 0 means "no faction".
 
 **Objective**:
 An order on the ObjectiveBoard that tells NPCs and players what to do (`objectives/`).
+
+**Wing**:
+In a carrier's or station's air group, a named group of its pilots (`AirGroups`). A flying wing is a leader and those who follow them, for one mission or one summons (`documentation/wing_leaders.md`, not built yet).
+
+**Wing leader**:
+Whoever leads a flying wing: a Lieutenant or higher, by rank and not by a post.
+_Avoid_: Wing commander (except for the flag on NPCs who lead wings)
+
+**Merit**:
+What a character has earned toward the next rank in one faction.
+_Avoid_: XP, experience
