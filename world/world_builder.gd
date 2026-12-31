@@ -377,7 +377,7 @@ static func _set_up_entry(galaxy: Galaxy, scenario: Scenario, entry: ScenarioShi
 		var body := _body_economy(scenario, entry.economy_body)
 		if body:
 			body = body.with_people(object.civilian_population)
-			market.planet = PlanetMarket.new(body, market, economy.ledger, market.fund())
+			market.planet = PlanetMarket.new(body, market)
 			market.planet.open()
 	# After the records: a saved cycle of the same recipe carries on.
 	var modules := object.get_components(Production)

@@ -81,9 +81,10 @@ The same with slice 2, runs within one system only:
 | Ganymede | 27 | 42 |
 | Callisto | 32,188 | 1,572 |
 
-38 runs in all, 15 of them in the first 4 hours. Trade slows because the buyers are broke: a moon sells its goods to its
-station for as long as the station can pay (`PlanetMarket`), so Europa and Ganymede are nearly always broke within
-hours, shuttles or not, and seldom able to buy a lost shuttle again. Money piles up at Io.
+38 runs in all, 15 of them in the first 4 hours. Trade slowed because the buyers were broke: a moon sold its goods to its
+station for as long as the station could pay, so Europa and Ganymede were nearly always broke within
+hours, shuttles or not, and seldom able to buy a lost shuttle again. Money piled up at Io. Measured before 2026-12-30:
+since then colonies take no money and bring none (`cargo_design.md`, "Colonies").
 
 ## Trading companies
 

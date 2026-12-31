@@ -90,7 +90,7 @@ func test_the_chain_trades_end_to_end() -> void:
 
 	_dock_at(ganymede)
 	_sell(ganymede, &"b5:water", 200)
-	_minutes(15)
+	_minutes(61)  # Its hourly batch.
 	var food := ganymede.cargo.units(&"b5:foodstuffs")
 	assert_gte(food, 45, "Ganymede's farmers grew foodstuffs")
 	assert_lt(ganymede.cargo.units(&"b5:water"), 200, "and its people drank the water")
@@ -129,6 +129,23 @@ func test_the_chain_trades_end_to_end() -> void:
 	_sell(b5, &"b5:water", water)
 	assert_gt(wallet.balance, before, "Babylon 5 paid")
 	assert_gt(water_price, water_cost, "water is worth more at Babylon 5 than at Europa")
+
+
+func test_the_colonies_move_goods_but_no_money() -> void:
+	# Owner, 2026-12-30: a trade station stands for its colony. Only traders and freight pay.
+	var europa := _station("Europa Trade Station")
+	var ganymede := _station("Ganymede Trade Station")
+	_empty(europa)
+	ganymede.cargo.add(&"b5:water", 1_000)
+	var water := ganymede.cargo.units(&"b5:water")
+	var funds := {}
+	for s: Ship in [europa, ganymede]:
+		funds[s] = _market(s).fund().balance
+	_minutes(61)
+	assert_gt(europa.cargo.units(&"b5:water"), 1_000, "an hour of Europa's water came up")
+	assert_lt(ganymede.cargo.units(&"b5:water"), water - 500, "and Ganymede's people took theirs")
+	for s: Ship in funds:
+		assert_eq(_market(s).fund().balance, funds[s], "%s neither paid nor was paid" % s.name)
 
 
 func test_sols_moons_ride_rails_and_their_stations_trade_for_them() -> void:

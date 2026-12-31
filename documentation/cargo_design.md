@@ -18,6 +18,23 @@ Amounts and prices are placeholders. Babylon 5 makes nothing now, so a trader st
 load is at Io. **Only repairs use parts up**, so once every station has its fill, sales fall to what battles damage, and Proxima's fund
 is what pays for ore. No simulation was made of this.
 
+## Colonies (owner, 2026-12-30)
+
+A trade station stands for the planet or moon below it. Once an hour of game time what the colony makes over its own needs
+appears in the station's stock, up to its target, and what it lacks goes from it: shuttles nobody sees. **No money changes
+hands** (`PlanetMarket`, `BodyEconomy`). Until then a colony sold to and bought from its station every minute, which left
+Europa and Ganymede too poor to buy the goods they needed.
+
+- What didn't fit, or wasn't there, is not made up for later.
+- Exports are all income for the station, and imports all cost. What a station sells its own colony earns it nothing.
+- **Colonies are no longer a money source.** A station lives by traders, freight and grants. Only Io has a grant, so one that
+  makes nothing runs dry: Babylon 5's patrol wages use up its first 100,000 credits in about a day of play. A top-up from the
+  Earth Alliance was proposed and is not built.
+- An hour's batch is a quarter of a colony's target (`BodyEconomy.stock_hours`), so prices step on the hour.
+
+In 72 simulated hours of the Sandbox, with peacetime patrols and without players or NPC shuttles, Ganymede got 60% of the
+water it needed (2% before), Europa 34% of its food (11%), and 44% of Europa's spare water was used (7%).
+
 ## The Raider carrier's market (#77; owner, 2026-12-25)
 
 A Raider player docks at the carrier with a cargo ship (one of its hacked shuttles, say) and trades from the ready room, on
@@ -101,5 +118,6 @@ starts with 1,000 credits (in the Testbox too, where players really get 10,000),
 ## Open
 
 - Nothing makes rare ore or quantium-40 yet, so Io buys them but has none to sell.
-- Nothing makes up for the credits Spoo brought in: only planets bring in lasting money, and no planet buys ore or parts.
+- Nothing makes up for the credits Spoo brought in, and since 2026-12-30 colonies bring in none either: lasting money comes
+  from grants and the Earth Alliance's other pay.
 - Visible freighters on the moon routes need the long-haul travel of #66.

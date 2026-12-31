@@ -117,7 +117,7 @@ func test_production_runs_in_its_zone() -> void:
 	assert_eq(ran.size(), 1, "then the zone's hook (hangars, #48)")
 
 
-func test_a_planets_station_moves_after_production() -> void:
+func test_a_planets_batch_comes_on_the_hour() -> void:
 	var station := SpaceObject.new()
 	station.cargo.capacity_m3 = -1.0
 	var market := Market.new()
@@ -128,16 +128,19 @@ func test_a_planets_station_moves_after_production() -> void:
 	zone.add_child(station)
 	zones = [zone]
 	var body := BodyEconomy.new()
-	body.civilian_population = 60_000  # Water: 120 an hour, 2 a "minute" of 60 game minutes.
-	var ledger := Ledger.new()
-	var fund := ledger.account(Account.Owner.STATION, 1, Account.FUND_OPERATING)
-	market.planet = PlanetMarket.new(body, market, ledger, fund)
+	body.civilian_population = 60_000  # Water: 120 an hour.
+	market.planet = PlanetMarket.new(body, market)
 	market.planet.open()
-	station.cargo.add(&"b5:water", 10)
+	station.cargo.add(&"b5:water", 1000)
 	tick.period_ticks = 60 * 60  # A real minute here: needs per hour.
-	_advance(0, 60 * 60)
-	assert_eq(station.cargo.units(&"b5:water"), 10 - roundi(body.demand_per_hour(
-			Content.registry.good(&"b5:water")) / 60.0), "its people drank a minute's water")
+	var an_hour := roundi(body.demand_per_hour(Content.registry.good(&"b5:water")))
+	assert_gt(an_hour, 0)
+	_advance(0, 59 * 60 * 60)
+	assert_eq(station.cargo.units(&"b5:water"), 1000, "nothing for 59 minutes")
+	_advance(59 * 60 * 60, 60 * 60 * 60)
+	assert_eq(station.cargo.units(&"b5:water"), 1000 - an_hour, "then an hour's water")
+	_advance(60 * 60 * 60, 119 * 60 * 60)
+	assert_eq(station.cargo.units(&"b5:water"), 1000 - an_hour, "and none till the next hour")
 
 
 func test_budget_period_runs_every_hour_of_play() -> void:

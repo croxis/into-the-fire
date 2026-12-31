@@ -38,7 +38,8 @@ restart, because the new world's factions reuse the old faction IDs.
   full crew; not small craft, not arenas. Crews restock by trading. Short of one: production at half speed and a
   HUD warning.
 - **`BodyEconomy`, `PlanetMarket`** (#33): a planet's supply and demand from its population, traded only at its
-  station (`ScenarioShip.economy_body`). Planets are the money source. Owner 2026-12-21: Ganymede's food is the
+  station (`ScenarioShip.economy_body`). Goods come and go in hourly batches with no money (owner 2026-12-30), so
+  colonies bring in none: a station lives by its traders, freight and grants. Owner 2026-12-21: Ganymede's food is the
   formula (farmland tag), Callisto's luxury foods a station recipe, Io's station a depot with people.
 - **`TimedFreight`, `StationGrants`** (#73, owner 2026-12-24): goods between the Sandbox's moons with no ship to see,
   and the Earth Alliance's money for Io, which deals in every good. Why and numbers: `documentation/cargo_design.md`.

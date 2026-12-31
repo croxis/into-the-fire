@@ -2,7 +2,7 @@ class_name Ledger
 extends RefCounted
 ## Every account in one world and every movement of credits between them
 ## (economy). Money only moves by transfer (both sides logged), enters by
-## mint (the world's money source: scenario start, later planets) and leaves
+## mint (the world's money source: scenario start, arriving ships) and leaves
 ## by sink (to 0). Server
 ## only; part of WorldState through Economy, so saves keep it.
 

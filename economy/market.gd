@@ -37,7 +37,7 @@ var hold: CargoHold:
 	set(value):
 		_hold = value
 ## Server: the planet whose orbital trade station this is (economy slice 5),
-## moving its stock each economy tick; null for none. Set by the WorldBuilder.
+## moving its stock once an hour; null for none. Set by the WorldBuilder.
 var planet: PlanetMarket
 ## Server, from the scenario on every boot (ScenarioShip), like its targets: it takes
 ## part in TimedFreight, keeps this much of its fund out of freight, and is given

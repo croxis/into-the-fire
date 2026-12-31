@@ -125,7 +125,7 @@ func test_civilians_count_once() -> void:
 	body.unmodelled = [FOOD]
 	var fed := body.with_people(station.civilian_population)
 	assert_eq([body.civilian_population, fed.civilian_population], [0, 1000], "a copy: the scenario's is shared")
-	market.planet = PlanetMarket.new(fed, market, galaxy.state.economy.ledger, market.fund())
+	market.planet = PlanetMarket.new(fed, market)
 	var needs := LifeSupport.needs_of(station)
 	assert_almost_eq(needs[WATER], 12.5, 0.001, "its planet market feeds them")
 	assert_false(needs.has(FOOD), "it grows its own")

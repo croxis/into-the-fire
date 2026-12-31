@@ -61,7 +61,6 @@ func test_a_planets_station_trades_for_its_people() -> void:
 	_build()
 	assert_not_null(_market().planet, "its stock follows Io's people")
 	assert_eq(_market().planet.body, io)
-	assert_eq(_market().planet.fund, _market().fund())
 	assert_gt(_market().hold.target(&"b5:foodstuffs"), 0, "Io wants food")
 	assert_eq(_market().hold.target(&"b5:water"), 100, "the scenario's water target, larger than Io's")
 
