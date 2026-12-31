@@ -22,6 +22,7 @@ From source, use `godot --headless --path . --server ...` with the same flags.
 | `--password=PW` | empty | Password clients must enter to join. Empty means no password. |
 | `--pause-when-empty=on\|off` | `on` | The world stands still while no player is connected, and goes on when one joins. |
 | `--quiet-ticks=N` | `4` | Star systems with no player in them take one step every N ticks (1 to 6), which saves a lot of CPU. 1 runs every system at the full rate. |
+| `--merit-rate=X` | `1` | Multiplies the merit players earn toward promotion: 0 (none) to 100. 2 is twice as fast. |
 | `--max-rewind=MS` | `250` | How far back, in ms, shots are checked against what the shooter saw (0 to 1000). Lower suits PvP. |
 
 Flags take their value after `=`, so `--port 3000` does not work. Unknown flags are logged at

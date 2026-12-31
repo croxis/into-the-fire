@@ -85,7 +85,8 @@ machines; nothing on the server path may depend on rendering.
 - `ship_systems/`: jump drives, system health, `docks/`, `hangars/`, `netcode/` (its `CLAUDE.md`); with one of their
   own: `flight/`, `workstations/` (`Console` and its capabilities), `weapons/` (guns and shots).
 - `characters/`: `Character` (crew, player or NPC), input, LimboAI state.
-- `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`). ID 0 is "no faction".
+- `factions/`: `Faction`, `FactionRegistry` (one per world, `Galaxy.factions`), `Merit` (`Galaxy.merit`: players' ranks).
+  ID 0 is "no faction".
 - `objectives/`: `ObjectiveBoard` (`Galaxy.state.objectives`), how orders reach NPCs and players (its `CLAUDE.md`).
   `ai/` (NPC AI, its `CLAUDE.md`).
 - `source_art/`: source files the game does not load; Godot skips the folder (`.gdignore`).

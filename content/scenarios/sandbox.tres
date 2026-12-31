@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://c4pf4fe1jjubp" path="res://economy/body_economy.gd" id="6_body"]
 [ext_resource type="Script" uid="uid://bm14iloxxycq0" path="res://scenario/scenario_arrival.gd" id="7_arrival"]
 [ext_resource type="Script" uid="uid://dr5nigggd0odg" path="res://factions/patrol_doctrine.gd" id="8_patrol"]
+[ext_resource type="Script" uid="uid://d3oc4dyf8fnsk" path="res://factions/merit_rules.gd" id="9_merit"]
 
 [sub_resource type="Resource" id="Resource_eapatrol_stations"]
 script = ExtResource("8_patrol")
@@ -47,6 +48,16 @@ capital_ship_patrols = SubResource("Resource_eapatrol_capitals")
 fighters_per_contact = 2
 retreat_when_hull_percent = 0.25
 
+[sub_resource type="Resource" id="Resource_efmerit"]
+script = ExtResource("9_merit")
+ranks = Dictionary[String, int]({
+"Petty Officer": 25,
+"Ensign": 100,
+"Lieutenant": 300
+})
+senior_rank = "Ensign"
+hyperspace_patrol_rank = "Petty Officer"
+
 [sub_resource type="Resource" id="Resource_efrc1"]
 script = ExtResource("1_aa56t")
 name = "Earthforce"
@@ -56,7 +67,7 @@ military = true
 track = 1
 first_steps = &"patrol"
 starting_rank = "Crewman"
-promotion_rank = "Petty Officer"
+merit = SubResource("Resource_efmerit")
 description = "Earth's military. You start as a Crewman with a Starfury of your own: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
 doctrine = SubResource("Resource_efdoctrine")
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain", "General")
@@ -81,6 +92,14 @@ script = ExtResource("2_4xcc8")
 raid_fighters = 3
 retreat_when_hull_percent = 0.25
 
+[sub_resource type="Resource" id="Resource_raidmerit"]
+script = ExtResource("9_merit")
+ranks = Dictionary[String, int]({
+"Raider": 50,
+"Lieutenant": 300
+})
+stolen_per_100_cr = 1
+
 [sub_resource type="Resource" id="Resource_raid1"]
 script = ExtResource("1_aa56t")
 name = "Raiders"
@@ -89,6 +108,7 @@ track = 2
 first_steps = &"raid"
 description = "Pirates. Attack cargo ships and sell what they drop, from your carrier or under cover at someone else's station. The Earth Alliance shoots on sight."
 doctrine = SubResource("Resource_raiderdoctrine")
+merit = SubResource("Resource_raidmerit")
 ranks = PackedStringArray("Recruit", "Raider", "Lieutenant", "Captain")
 rank_titles = PackedStringArray("Recruit", "Raider", "Lt", "Capt")
 relations = Dictionary[String, int]({

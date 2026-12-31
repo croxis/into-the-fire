@@ -99,6 +99,7 @@ func test_default_text_parses_to_the_defaults() -> void:
 	assert_eq(options.max_rewind_ms, plain.max_rewind_ms)
 	assert_eq(options.pause_when_empty, plain.pause_when_empty)
 	assert_eq(options.quiet_ticks, plain.quiet_ticks)
+	assert_eq(options.merit_rate, plain.merit_rate)
 	assert_eq(options.world, plain.world)
 	assert_eq(options.autosave_minutes, plain.autosave_minutes)
 	assert_eq(options.absent_players, plain.absent_players)

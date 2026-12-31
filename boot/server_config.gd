@@ -18,7 +18,7 @@ const SECTION := "server"
 
 ## The keys the file may set. Each one becomes the flag of the same name.
 const KEYS: Array[String] = [
-	"game", "password", "port", "max_rewind", "pause_when_empty", "quiet_ticks",
+	"game", "password", "port", "max_rewind", "pause_when_empty", "quiet_ticks", "merit_rate",
 	"save_dir", "no_save", "world", "scenario", "autosave", "absent_players",
 	"absent_grace", "ledger_days",
 	"discord_token_file", "discord_guild", "discord_admins", "discord_webhook_file",
@@ -90,6 +90,7 @@ const CHUNKS := {
 	"max_rewind": ["; How far back, in milliseconds, shots are checked against what a player saw: 0 to 1000.", "max_rewind = 250"],
 	"pause_when_empty": ["; true: the world stands still while nobody is connected. false: it runs on by itself.", "pause_when_empty = true"],
 	"quiet_ticks": ["; Star systems with no player in them take one step every N ticks: 1 to 6.", "quiet_ticks = 4"],
+	"merit_rate": ["; Multiplies all merit players earn toward promotion: 0 (none) to 100. 2 is twice as fast.", "merit_rate = 1.0"],
 	"save_dir": ["; Folder of world saves. Commented out: user://saves.", "; save_dir = \"user://saves\""],
 	"no_save": ["; Save nothing: every world starts new and is gone at quit. Commented out: saves are kept.", "; no_save = true"],
 	"world": ["; Name of the world's save file, letters, digits, _ and -.", "world = \"default\""],

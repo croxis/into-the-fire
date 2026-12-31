@@ -54,11 +54,10 @@ func start_scenario(scenario: Scenario, load_scenes: Callable, saved: WorldSave.
 			if theirs and theirs.doctrine:
 				f.doctrine = theirs.doctrine
 			if theirs:
-				f.description = theirs.description  # Not saved either, nor the next four.
+				f.description = theirs.description  # Not saved either, nor the next five.
 				f.military = theirs.military
 				f.starting_rank = theirs.starting_rank
-				f.promotion_rank = theirs.promotion_rank
-				f.promotion_waypoints = theirs.promotion_waypoints
+				f.merit_rules = theirs.merit_rules
 				f.track = theirs.track
 				f.first_steps = theirs.first_steps
 	else:
@@ -159,6 +158,7 @@ func _on_scenes_loaded(batch: Variant) -> void:
 		_galaxy.absent.watch(back, NetworkTime.tick)
 	if _saved:
 		_galaxy.ids.raise_to(_saved.ids)
+		_galaxy.merit.world_loaded()
 	_set_up_economy(placed)
 	for character in back:
 		# One who joined after the save has no wallet in it; anyone else keeps theirs.

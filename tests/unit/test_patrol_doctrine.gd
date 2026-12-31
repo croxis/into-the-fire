@@ -186,7 +186,8 @@ func test_a_faction_without_patrols_offers_none() -> void:
 ## A hyperspace with a beam from this system's beacon to another's.
 func _hyperspace() -> void:
 	b5.ranks = PackedStringArray(["Crewman", "Petty Officer"])
-	b5.promotion_rank = "Petty Officer"
+	b5.merit_rules = MeritRules.new()
+	b5.merit_rules.hyperspace_patrol_rank = "Petty Officer"
 	b5.doctrine.hyperspace_patrol = 2
 	system.hyperspace_point = Vector3.ZERO
 	var other: System = preload("res://systems/system_template.tscn").instantiate()

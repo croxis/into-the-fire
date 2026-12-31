@@ -16,8 +16,8 @@ extends RefCounted
 ## travel tree and then the dock take over, and the slot is open for the next
 ## launch.
 ##
-## Players of a faction that promotes (Faction.promotion_rank; owner, 2026-12-28) have their
-## own posting round each base of it, for that rank and up, that NPCs never take
+## Players of a faction that has a rank for it (MeritRules.hyperspace_patrol_rank; owner,
+## 2026-12-28) have their own posting round each base of it, for that rank and up, that NPCs never take
 ## (keep_player_patrol_posted): one circuit, counted and paid by PatrolShifts, flown by hand.
 ## The commander's posting there is then not offered to players.
 
@@ -88,13 +88,13 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 		if wanted <= 0 or galaxy == null or system == null or circuit(galaxy, String(system.name)).is_empty():
 			return null
 		var params := {"anchor_ship_id": anchor.ship_id, "system": String(system.name)}
-		if anchor.faction and anchor.faction.promotion_rank:
+		if _player_rank(anchor):
 			params["npcs_only"] = true
 		posting = board.post(Objective.Type.HYPERSPACE_PATROL, issuer_id, anchor.faction_id, wanted, params,
 				"Patrol hyperspace round %s's beacon" % _title(system))
 		Log.log([anchor.name, " posted ", posting, ": ", posting.description], Log.MessageType.INFO)
 		return posting
-	if anchor.faction and anchor.faction.promotion_rank:
+	if _player_rank(anchor):
 		posting.params["npcs_only"] = true  # One from an older save too.
 	if wanted <= 0:
 		for id: int in posting.claims.duplicate():
@@ -113,13 +113,13 @@ static func keep_posted(board: ObjectiveBoard, issuer_id: int, anchor: Ship, wan
 
 
 ## Keeps the players' hyperspace patrol round [param anchor] posted, where its faction
-## promotes, its system has a circuit and it is [param by_gate] (CommanderPatrol.by_gate);
+## has a rank for it, its system has a circuit and it is [param by_gate] (CommanderPatrol.by_gate);
 ## null otherwise. Issued by the world (0), as the
 ## players' patrol is (CommanderPatrol), and posted anew if the anchor changed sides or systems.
 static func keep_player_patrol_posted(board: ObjectiveBoard, anchor: Ship, by_gate := true) -> Objective:
 	var galaxy := Galaxy.find_for(anchor)
 	var system := System.find_for(anchor)
-	var rank := anchor.faction.promotion_rank if anchor.faction and by_gate else ""  # None: no posting.
+	var rank := _player_rank(anchor) if by_gate else ""  # None: no posting.
 	var posting := player_posting_of(board, anchor)
 	if posting and (rank.is_empty() or posting.faction_id != anchor.faction_id or system == null
 			or posting.params.get("system") != String(system.name)):
@@ -148,6 +148,12 @@ static func player_posting_of(board: ObjectiveBoard, anchor: Ship) -> Objective:
 				and o.params.get("anchor_ship_id") == anchor.ship_id:
 			return o
 	return null
+
+
+## The rank a player needs for the hyperspace patrol of [param anchor]'s faction; "": it has none.
+static func _player_rank(anchor: Ship) -> String:
+	var rules := anchor.faction.merit_rules if anchor.faction else null
+	return rules.hyperspace_patrol_rank if rules else ""
 
 
 static func _title(system: System) -> String:

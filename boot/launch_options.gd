@@ -32,6 +32,9 @@ var pause_when_empty := true
 ## (ZoneStepper); 1: every system runs every tick.
 var quiet_ticks := ZoneStepper.QUIET_TICKS
 const MAX_QUIET_TICKS := 6
+## --merit-rate=X (hosting): multiplies all merit players earn (Merit.rate); 0: none.
+var merit_rate := 1.0
+const MAX_MERIT_RATE := 100.0
 ## --host=ADDRESS: the server a test player joins (IP or hostname). Defaults to
 ## this machine; set it when the test player runs on another device, e.g. a
 ## Steam Deck joining a --testserver on the dev machine.
@@ -299,8 +302,15 @@ static func parse(args: PackedStringArray, headless := false, dedicated_feature 
 		else:
 			options.unknown.append("--quiet-ticks=" + q)
 
+	if flags.has("merit-rate"):
+		var r: String = flags["merit-rate"]
+		if r.is_valid_float() and float(r) >= 0.0 and float(r) <= MAX_MERIT_RATE:
+			options.merit_rate = float(r)
+		else:
+			options.unknown.append("--merit-rate=" + r)
+
 	for key in flags:
-		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config", "discord-token-file", "discord-guild", "discord-admins", "discord-webhook-file", "public-address"]:
+		if key not in ["server", "testserver", "testplayer", "game", "password", "port", "host", "xr_mode", "faction", "wing", "scenario", "spawn-at", "launch", "fire", "fly", "gun", "dock", "jump", "fly-out", "frame-log", "trade", "max-rewind", "name", "pause-when-empty", "quiet-ticks", "merit-rate", "save-dir", "no-save", "world", "autosave", "dump-save", "absent-players", "absent-grace", "ledger-days", "log-detail", "config", "discord-token-file", "discord-guild", "discord-admins", "discord-webhook-file", "public-address"]:
 			options.unknown.append("--" + key)
 	return options
 

@@ -14,7 +14,7 @@ const INTERVAL := 0.25
 ## A player with nothing, before the server has said anything.
 const NOTHING := {"money": 0, "budget": -1, "cargo": {}, "capacity": 0.0, "holds": [], "short_of": [],
 		"patrol": {}, "must_dock": false, "yours": {}, "factions": {}, "cargo_budget": -1, "share": 0, "cut": 0, "leads": {},
-		"lots": {}}
+		"lots": {}, "merit": {}}
 
 ## The server has said what this player has.
 var known := false
@@ -55,6 +55,9 @@ var short_of: Array = []
 var patrol := {}
 ## Their last patrol is over: they must dock before they take another (PatrolShifts.must_dock).
 var must_dock := false
+## Their merit and rank (Merit.status_of); {} where none is earned. The rank is the real one,
+## under cover too: this goes to nobody else.
+var merit := {}
 
 var _galaxy: Galaxy
 var _since := 0.0
@@ -129,6 +132,7 @@ func purse_of(character: Character) -> Dictionary:
 	out.holds.assign(StoredHold.rows_for(character))  # Untyped: compared with what was sent.
 	out.patrol = _galaxy.patrol_shifts.status_of(character)
 	out.must_dock = _galaxy.patrol_shifts.must_dock(character)
+	out.merit = _galaxy.merit.status_of(character)
 	return out
 
 
@@ -182,6 +186,7 @@ func receive(data: Dictionary) -> void:
 	cut = data.get("cut", 0)
 	leads = data.get("leads", {})
 	lots = data.get("lots", {})  # Not from a server before #96.
+	merit = data.get("merit", {})  # Nor this before #111.
 	known = true
 
 

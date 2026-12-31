@@ -8,6 +8,9 @@ extends RefCounted
 ## Damage to a ship not known to be hostile, and hull it still had (it flew into a
 ## vortex), is nobody's: that part stays in the treasury.
 ##
+## Players' merit for it (Merit) is split the same way, in fractions, and doesn't depend on
+## the treasury: Raiders, whose side pays nothing, earn it too.
+##
 ## No limit on how often the same player's ship pays (owner): losing ship after ship is
 ## to cost a Raider their standing with the Raiders one day, instead.
 
@@ -28,8 +31,21 @@ static func on_destroyed(object: SpaceObject) -> void:
 	var sides := {}
 	for part: DamageLog.Part in ship.damage_log.parts.values():
 		sides.get_or_add(part.side, []).append(part)
+		_give_merit(ship, part)
 	for side: Faction in sides:
 		_pay(ship, side, sides[side])
+
+
+static func _give_merit(ship: Ship, part: DamageLog.Part) -> void:
+	var rules := part.faction.merit_rules if part.faction else null
+	if rules:
+		var worth := rules.capital if ship.is_capital or ship.is_station else rules.small_craft
+		ship.galaxy.merit.award(part.player_id, part.faction, worth * part.dealt / _whole(ship))
+
+
+## All the hull the reward is split over: what was shot away, and what it still had.
+static func _whole(ship: Ship) -> float:
+	return ship.damage_log.total + maxf(ship.health, 0.0)
 
 
 static func _pay(ship: Ship, side: Faction, parts: Array) -> void:
@@ -39,7 +55,7 @@ static func _pay(ship: Ship, side: Faction, parts: Array) -> void:
 	if treasury.balance == 0:
 		return  # A side without money offers no pay (SidePay).
 	var reward := reward_for(ship)
-	var whole := ship.damage_log.total + maxf(ship.health, 0.0)
+	var whole := _whole(ship)
 	var due := 0
 	for part: DamageLog.Part in parts:
 		due += _share(reward, part, whole)

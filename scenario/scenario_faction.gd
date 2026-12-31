@@ -14,11 +14,10 @@ extends Resource
 @export var military := false
 ## The rank players join at, by name in its ladder; empty: the lowest.
 @export var starting_rank := ""
-## The rank its players are promoted to after a patrol with `promotion_waypoints` reached,
-## once they dock (PatrolShifts), from their ladder; empty: none. It also gets this faction's
-## bases a hyperspace patrol for players of that rank and up (HyperspacePatrol).
-@export var promotion_rank := ""
-@export var promotion_waypoints := 3
+## What its players earn merit for, the ranks it brings, and who may fly its patrol in
+## hyperspace (Merit); empty: no merit, no promotions, no such patrol. Not passed on to its
+## child factions.
+@export var merit: MeritRules
 ## Its place among the starts a new player is shown first on the join screen, from 1 (Faction.track);
 ## 0: with the other factions. A scenario where none has one shows them all alike.
 @export var track := 0

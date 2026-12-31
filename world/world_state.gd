@@ -34,9 +34,12 @@ var objectives := ObjectiveBoard.new(ids):
 var air_groups := AirGroups.new()
 ## Server: the players this world knows (logins). Empty on clients.
 var players := PlayerRecords.new()
-## Server: the ranks players have earned (PatrolShifts), by player ID, then faction name
-## -> rank name. Kept for good: dying starts a new pilot, at this rank.
+## Server: the ranks players have earned (Merit), by player ID, then faction name
+## -> rank name. Dying starts a new pilot, at this rank.
 var promotions: Dictionary[int, Dictionary] = {}
+## Server: players' merit (Merit, which alone changes it), by player ID, then faction name
+## -> Merit.Record.
+var merit: Dictionary[int, Dictionary] = {}
 ## Server: the content migrations applied to this world, by name, in the
 ## order they ran (ContentMigrations, saves #40). A new world has every known one.
 var migrations: Array[StringName] = []
@@ -53,8 +56,12 @@ var freight: Array[TimedFreight.Load] = []
 var find_pilot: Callable
 
 
+## Sets the rank player [param player_id] has earned in faction [param faction_name]; "": none.
 func promote(player_id: int, faction_name: String, rank_name: String) -> void:
-	promotions.get_or_add(player_id, {})[faction_name] = rank_name
+	if rank_name:
+		promotions.get_or_add(player_id, {})[faction_name] = rank_name
+	elif promotions.has(player_id):
+		promotions[player_id].erase(faction_name)
 
 
 ## The rank player [param player_id] has earned in faction [param faction_name], or "".

@@ -114,6 +114,8 @@ var saver := WorldSaver.new(self)
 var absent := AbsentPlayers.new(self)
 ## Server: patrol shifts, counted and paid (economy slice 7b, #35).
 var patrol_shifts := PatrolShifts.new(self)
+## Server: players' merit and the ranks it brings.
+var merit := Merit.new(self)
 ## Server: minutes spent beside cargo ships, paid when they dock (#76).
 var escort_pay := EscortPay.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
@@ -193,6 +195,7 @@ func _ready():
 	add_child(absent)
 	add_child(patrol_shifts)
 	add_child(escort_pay)
+	add_child(merit)
 	zones.stepper = zone_stepper
 	zone_stepper.quiet_zones = func() -> Array: return zones.quiet_systems(zone_view.zone)
 	_list_system_scenes()
@@ -457,6 +460,7 @@ func _clear_world() -> void:
 	purse.forget_world()
 	patrol_shifts.forget_world()
 	escort_pay.forget_world()
+	merit.forget_world()
 	state.objectives = ObjectiveBoard.new(state.ids)
 	state.air_groups = AirGroups.new()  # Its carriers went with the systems.
 	state.arrivals = {}  # Counted from the new world's start.

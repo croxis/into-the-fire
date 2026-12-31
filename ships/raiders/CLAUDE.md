@@ -86,7 +86,7 @@ Sandbox only (`Scenario.arrivals`, `world/CLAUDE.md`): Raiders always come back,
 
 Sandbox only; PvE's Raiders stay closed to players. `tests/unit/test_raider_joining.gd`.
 
-- Ranks: Recruit (new players), Raider, Lieutenant, Captain. Nothing promotes players yet, so only NPCs command.
+- Ranks: Recruit (new players), Raider, Lieutenant, Captain. Players rise to Lieutenant by merit (`documentation/wing_leaders.md`); Captain is closed to them.
 - Any Raider may take a hacked shuttle; its loss is real.
 - The carrier sells fighters to Raiders (`Ship.sells_ships`, `Consoles/ShipVendor`) and keeps 12 to lend; shuttles are not for sale. The
   money goes to its fund (20,000 cr at first), which pays for replacements and repairs.

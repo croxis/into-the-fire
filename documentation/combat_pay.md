@@ -44,6 +44,10 @@ It may only shelter from a threat there (`npc_cargo_runs.md`): that pays too, an
 - Each guard gets the full pay. Beside two shuttles, a minute counts for the nearest.
 - A Raider under cover earns nothing: their true side counts.
 
+## Merit
+
+Both also earn merit toward promotion, in Earthforce and among the Raiders, even where no money is paid: `wing_leaders.md`.
+
 ## Saves
 
 Nothing new is saved. Credits paid are in the ledger. A restart forgets who damaged a ship still flying, and the minutes of

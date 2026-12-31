@@ -65,8 +65,10 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("faction '%s': %d rank titles for %d ranks" % [f.name, f.rank_titles.size(), f.ranks.size()])
 		if f.starting_rank and f.starting_rank not in _ladder_of(scenario, f.name):
 			errors.append("faction '%s': starting rank '%s' is not in its ladder" % [f.name, f.starting_rank])
-		if f.promotion_rank and f.promotion_rank not in _ladder_of(scenario, f.name):
-			errors.append("faction '%s': promotion rank '%s' is not in its ladder" % [f.name, f.promotion_rank])
+		if f.merit:
+			var ladder := _ladder_of(scenario, f.name)
+			for problem in f.merit.problems(ladder, maxi(0, ladder.find(f.starting_rank))):
+				errors.append("faction '%s': %s" % [f.name, problem])
 		if f.track < 0 or (f.track > 0 and not f.accept_players):
 			errors.append("faction '%s': track %d, but it takes no players or is below 0" % [f.name, f.track])
 		if f.track > 0 and scenario.factions.any(func(o: ScenarioFaction) -> bool: return o != f and o.track == f.track):
@@ -298,8 +300,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 			faction.description = f.description
 			faction.military = f.military
 			faction.starting_rank = f.starting_rank
-			faction.promotion_rank = f.promotion_rank
-			faction.promotion_waypoints = f.promotion_waypoints
+			faction.merit_rules = f.merit.duplicate() if f.merit else null
 			faction.track = f.track
 			faction.first_steps = f.first_steps
 			pending.erase(f)

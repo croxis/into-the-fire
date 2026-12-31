@@ -71,13 +71,15 @@ const FREIGHT_TABLE := "CREATE TABLE IF NOT EXISTS freight (place BIGINT PRIMARY
 const PLAYER_RANKS_TABLE := "CREATE TABLE IF NOT EXISTS player_ranks (player_id BIGINT, faction TEXT,"\
 		+ " title TEXT, PRIMARY KEY (player_id, faction))"
 
-## For the later slices of the wing leader feature (documentation/wing_leaders.md, "Saves"), so
-## that a world started now can go on with them. Empty: nothing writes or reads them yet. The
-## slice that does adds its tables to TABLES.
+## Players' merit (Merit). since_docking: the part of it earned since the last docking.
+const PLAYER_MERIT_TABLE := "CREATE TABLE IF NOT EXISTS player_merit (player_id BIGINT, faction TEXT,"\
+		+ " merit BIGINT, since_docking BIGINT, PRIMARY KEY (player_id, faction))"
+
+## For the wing leader feature (documentation/wing_leaders.md, "Saves"), so that a world started
+## at one slice of it can go on with the next. Those led_* are empty: nothing writes or reads
+## them yet. The slice that does adds its tables to TABLES.
 const WING_TABLES := [
-	# since_docking: the part of merit earned since the last docking, which being shot down loses.
-	"CREATE TABLE IF NOT EXISTS player_merit (player_id BIGINT, faction TEXT, merit BIGINT,"
-			+ " since_docking BIGINT, PRIMARY KEY (player_id, faction))",
+	PLAYER_MERIT_TABLE,
 	# A wing led on a mission (objective_id) or a summons (0). Not an air group's (air_group_wings):
 	# it exists for one flight.
 	"CREATE TABLE IF NOT EXISTS led_wings (id BIGINT PRIMARY KEY, faction_id BIGINT, base_id BIGINT,"
@@ -133,7 +135,8 @@ const SCHEMA := [
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
 		"faction_ranks", "players", "objectives", "objective_claims", "objective_params",
 		"objective_rewards",
-		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations", "player_ranks"]
+		"air_group_wings", "air_group_pilots", "arrivals", "freight", "migrations", "player_ranks",
+		"player_merit"]
 
 
 ## Saves [param galaxy]'s records into [param store] now, at server tick
@@ -233,6 +236,12 @@ static func load_from(store: SaveStore) -> Saved:
 	if store.has_table("player_ranks"):  # Format 21 and later.
 		for row in store.query("SELECT * FROM player_ranks ORDER BY player_id, faction"):
 			saved.promotions.get_or_add(int(row.player_id), {})[String(row.faction)] = String(row.title)
+	if store.has_table("player_merit"):  # Format 23 and later.
+		for row in store.query("SELECT * FROM player_merit ORDER BY player_id, faction"):
+			var r := Merit.Record.new()
+			r.total = int(row.merit)
+			r.since_docking = int(row.since_docking)
+			saved.merit.get_or_add(int(row.player_id), {})[String(row.faction)] = r
 	saved.objects = ObjectSave.load_from(store)
 	saved.economy = EconomySave.load_from(store, counters)
 	if store.has_table("migrations"):  # Format 3 and later.
@@ -277,6 +286,8 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 		out.append(upsert_player(p))
 	for player_id: int in state.promotions:
 		out.append_array(upsert_ranks(player_id, state.promotions[player_id]))
+	for player_id: int in state.merit:
+		out.append_array(upsert_merit(player_id, state.merit[player_id]))
 	for o in state.objectives.all():
 		_objective_rows(o, out)
 	for carrier: Dictionary in state.air_groups.to_data():
@@ -329,6 +340,15 @@ static func upsert_ranks(player_id: int, ranks: Dictionary) -> Array:
 		return ["INSERT INTO player_ranks (player_id, faction, title) VALUES (?, ?, ?) ON CONFLICT"
 				+ " (player_id, faction) DO UPDATE SET title = excluded.title",
 				[player_id, faction, ranks[faction]]])
+
+
+## The same for their merit, [param records] (WorldState.merit).
+static func upsert_merit(player_id: int, records: Dictionary) -> Array:
+	return records.keys().map(func(faction: String) -> Array:
+		return ["INSERT INTO player_merit (player_id, faction, merit, since_docking) VALUES (?, ?, ?, ?)"
+				+ " ON CONFLICT (player_id, faction) DO UPDATE SET merit = excluded.merit,"
+				+ " since_docking = excluded.since_docking",
+				[player_id, faction, records[faction].total, records[faction].since_docking]])
 
 
 ## The statement that writes [param login] (PlayerRecords.login_of) over its
@@ -512,6 +532,7 @@ class Saved:
 	var factions: FactionRegistry
 	var players: PlayerRecords
 	var promotions: Dictionary[int, Dictionary] = {}
+	var merit: Dictionary[int, Dictionary] = {}
 	var objectives: Array[Objective] = []
 	var air_groups: AirGroups
 	## When its recurring ships come next (WorldState.arrivals), in this game's ticks.
@@ -540,6 +561,7 @@ class Saved:
 		galaxy.factions = factions
 		galaxy.state.players = players
 		galaxy.state.promotions = promotions
+		galaxy.state.merit = merit
 		galaxy.ids = ids  # Hands the counter to the objective board too.
 		galaxy.state.migrations = migrations
 		galaxy.state.economy = economy

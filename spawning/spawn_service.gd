@@ -475,7 +475,8 @@ func on_ship_destroyed(ship: Ship) -> void:
 		CargoRun.lost(_galaxy, old_pilot.pilot_id)  # Its shuttle went too, flying or in a hangar here.
 		EscortDuty.lost(_galaxy, old_pilot.pilot_id)
 		RaidDuty.lost(_galaxy, old_pilot.pilot_id)
-		_galaxy.patrol_shifts.lost(old_pilot.pilot_id)
+		_galaxy.escort_pay.guard_lost(old_pilot.get_player_id())
+		_galaxy.merit.lost(old_pilot)  # Before they come back: it may cost their rank.
 		var respawned: Character = null
 		# Gone from here on, as its ship is by the end of the frame: spawn_crew refreshes what
 		# clients know, and must find the player where they come back. Found here first (a zone

@@ -100,6 +100,7 @@ func _ready():
 	$Galaxy.scene_loader = $loading.load_scenes  # One a frame, with a progress bar.
 	$Galaxy.leave_requested.connect(_leave_to_menu)
 	$Galaxy.zone_stepper.quiet_ticks = options.quiet_ticks  # Whoever hosts: a client slows nothing.
+	$Galaxy.merit.rate = options.merit_rate
 	$network.server_lost.connect(_on_server_lost)
 	$network.certificate_changed.connect(_on_certificate_changed)
 	if not options.headless:

@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slice 1 is built (names, ranks, crews, saves); the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves) and 2 (merit) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -46,6 +46,35 @@ A player rises to Lieutenant by earning merit, then leads wings: by accepting a 
 which 20 is new: 300, then 298. The total never falls below 0 *(proposed)*.
 
 **Demotion** is immediate, when the total falls below the rank's merit. A demoted leader keeps their wing until it ends.
+
+### As built (slice 2)
+
+Points marked *(chosen)* were settled while building it.
+
+- **Who**: the Sandbox's Earthforce and Raiders, by `ScenarioFaction.merit` (`MeritRules`). It isn't passed on to child
+  factions, so Babylon 5's own players earn none yet.
+- **Fractions** *(chosen)*: only whole points are kept and saved. A part of a point waits in memory for the next award, so
+  three players who share a kill get 3.33 each, and 10 after three. A restart loses less than one point.
+- **Docked** *(chosen)* means aboard any capital ship or station. Merit earned aboard one, by a turret gunner say, is safe
+  at once. Any way of losing a small craft counts as shot down.
+- **Waypoints** *(chosen)*: the same one twice running earns once, or going to and fro over its edge would be enough. The
+  pay still counts each.
+- **Kills**: a shot that lands after its shooter was lost still earns its part. Hull lost to a vortex, or shot off before a cover was blown, earns nobody anything, as with the pay
+  (`combat_pay.md`). Unlike it, merit needs no money in the treasury.
+- **Guarding** *(chosen)*: given when the cargo ship docks, 20 minutes a trip at most, nothing if it is destroyed. A guard
+  shot down loses the minutes until then.
+- **Stolen cargo** *(chosen)*: what a sale to the Raiders' own carrier fetches, less what was paid for the goods. Loot cost
+  nothing, so all of it counts. Bought goods sell there at a loss, so they earn none. A lot has one average cost: loot
+  mixed with bought goods of the same kind counts for less.
+- **A rank from before merit**: whoever holds an earned rank with less merit than it takes gets that much, each time a world
+  is continued (`Merit.world_loaded`).
+- **Setting**: `--merit-rate=2`, or `merit_rate` in `server.cfg`, 0 to 100.
+- **Crashes**: merit and ranks are written at each docking and each loss, and with every save. Cargo only with the save, so
+  after a crash loot sold since the last one can be sold, and earn, again.
+- Room for slice 7: mission merit is one more `Merit.award` and a value in `MeritRules`.
+
+Code: `factions/merit.gd` (`Merit`, `Galaxy.merit`), `factions/merit_rules.gd`, `ui/hud/merit_label.gd`. Tests: `test_merit.gd`,
+`test_promotion.gd`.
 
 ## Ships
 
@@ -134,7 +163,8 @@ Two things to know when building it:
 - **Keyboard**: G opens the wing menu, 1 to 6 give an order. G again goes from the whole wing to one wingman, then the next.
 - **Gamepad**: hold Y as now; LB changes between the comms and the wing page, RB picks who the order is for.
 - **Wing list**: each wingman's name, hull, order and distance, and a marker on their ship.
-- **Merit**: "+10 merit" in flight, and how much would be lost. Aboard a base: rank, merit, and what the next rank needs.
+- **Merit** (built, `MeritLabel`): "+10 merit" in flight, and how much would be lost. Aboard a base: rank, merit, and what
+  the next rank needs.
 - A tactical map comes later, not in this feature.
 
 ## Saves
@@ -151,9 +181,8 @@ whole feature: format 23.
 | Orders, to the wing or to one pilot | `led_wing_orders` | Slice 4 |
 | Missions offered, and their goals | `objectives`, as they are | Slice 7 |
 
-What slices 2 to 4 use is empty until then. Not settled:
+What slices 3 and 4 use is empty until then. Not settled:
 
-- Fractions of merit: the tables hold whole points, so each split has to be rounded as it is earned.
 - Whether a wing out flying goes on after a restart. The tables allow it.
 - What a Hunt looks for: the memory of hostiles seen earlier isn't saved, so an offered Hunt ends with a restart unless its
   objective holds enough by itself.

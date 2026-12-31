@@ -72,6 +72,7 @@ func _init() -> void:
 	add_child(CommsReplyLabel.new())  # Other comms answers: a jump gate's refusal.
 	add_child(LostLabel.new())  # Lost in hyperspace: how long is left.
 	add_child(BalanceLabel.new())  # The player's own money, always.
+	add_child(MeritLabel.new())  # And their merit: earned, at risk, or toward the next rank.
 	add_child(DamagePanel.new())  # Flying: what of the ship is damaged.
 	add_child(DamageNotice.new())  # And what was just hit or lost.
 	add_child(help)  # New players: the controls useful now (#99).

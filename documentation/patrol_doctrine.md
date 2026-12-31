@@ -27,7 +27,7 @@ Capital ships have their own numbers, the same for now. PvE and PvP keep three e
 ## For players
 
 - **The ordinary patrol** is offered at every base whose faction sets patrols for its kind, even where the number is 0.
-- **The hyperspace patrol** (Petty Officers and up) is offered only by a gate. NPCs' (`hyperspace_patrol`) is too.
+- **The hyperspace patrol** (Petty Officers and up: `MeritRules.hyperspace_patrol_rank`) is offered only by a gate. NPCs' (`hyperspace_patrol`) is too.
 
 ## Settings
 

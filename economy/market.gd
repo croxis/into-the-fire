@@ -300,6 +300,7 @@ func _sell_lots(lots: Array[CargoLot], seller: Character = null, trader := "Carg
 				_reason(sale.good_id, sale.units, true)):
 			push_error("Market %s: could not pay %d for cargo it took" % [object.name, total])
 		hold.add(sale.good_id, sale.units)
+		_give_merit(seller, total - sale.paid)
 		var cover := seller.cover_faction() if seller else null
 		total += _pay_contracts(to, side, cover, String(seller.name) if seller else trader, sale.good_id,
 				sale.units)
@@ -309,6 +310,18 @@ func _sell_lots(lots: Array[CargoLot], seller: Character = null, trader := "Carg
 			_economy().pay_share(to, side, total - sale.paid)
 		elif seller and seller.is_player():
 			_economy().pay_cut(to, side, _economy().wallet_of(seller), total - sale.paid)
+
+
+## [param seller]'s merit for stolen cargo sold to their own side (the Raiders' carrier): by
+## [param gain], what it fetched over what was paid for it. Loot cost nothing, so all of it
+## counts. Goods bought to sell here lose money (pays_share), so they never do, nor hide in a
+## lot with loot: a lot has one cost.
+func _give_merit(seller: Character, gain: int) -> void:
+	var side := seller.faction if seller else null
+	if side == null or side.merit_rules == null or object.faction == null \
+			or side.top_faction != object.faction.top_faction or gain <= 0:
+		return
+	object.galaxy.merit.award(seller.get_player_id(), side, gain * side.merit_rules.stolen_per_100_cr / 100.0)
 
 
 ## Buys what it can of the cargo in [param cargo] that [param whose] says yes to (func(lot) ->

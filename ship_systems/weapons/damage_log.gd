@@ -9,6 +9,7 @@ extends RefCounted
 class Part:
 	var player_id := 0  # 0: an NPC's.
 	var side: Faction
+	var faction: Faction  # Their own, in that side: whose merit it earns (Merit).
 	var dealt := 0.0
 
 ## All the hull it lost, whoever did it.
@@ -37,6 +38,7 @@ func note(shot: Shot, target: Ship, damage: float) -> void:
 		part.player_id = shot.player_id
 		part.side = shot.side.top_faction
 		parts[key] = part
+	parts[key].faction = shot.side
 	parts[key].dealt += dealt
 
 

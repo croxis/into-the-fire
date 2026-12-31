@@ -8,6 +8,9 @@ extends Node
 ##   hyperspace too. No order to accept. Two shuttles at once: the nearest one's.
 ## - Pay: PER_MINUTE a whole minute, MAX_MINUTES a trip at most, when the shuttle docks,
 ##   wherever the player is by then. Destroyed first: nothing. Each guard is paid in full.
+## - Merit (Merit): their faction's for each of those minutes, then too, also when the treasury
+##   can't pay. A guard shot down loses that of the minutes until then, as all merit they
+##   haven't docked with; the pay stays theirs.
 ## - Only NPC shuttles: two friends could fly to and fro for the pay.
 ## - Not saved: a server that stops loses the minutes of trips under way, as with
 ##   patrol shifts.
@@ -20,8 +23,14 @@ const MAX_MINUTES := 20
 const CHECK_TICKS := 60
 
 var _galaxy: Galaxy
-var _guards: Dictionary[int, Dictionary] = {}  # Shuttle's ship ID -> player ID -> ticks beside it.
+var _guards: Dictionary[int, Dictionary] = {}  # Shuttle's ship ID -> player ID -> Guard.
 var _last_check := -CHECK_TICKS
+
+
+class Guard:
+	var ticks := 0  # Beside it.
+	var no_merit := 0  # The minutes of those that earn none: shot down since.
+	var faction: Faction
 
 
 func _init(galaxy: Galaxy) -> void:
@@ -69,7 +78,11 @@ func docked(ship: Ship) -> void:
 	var ledger := _galaxy.state.economy.ledger
 	var treasury := SidePay.treasury(_galaxy, side)
 	for player_id: int in guards:
-		var minutes := _minutes(guards[player_id])
+		var guard: Guard = guards[player_id]
+		var minutes := _minutes(guard.ticks)
+		if guard.faction and guard.faction.merit_rules:
+			_galaxy.merit.award(player_id, guard.faction,
+					(minutes - guard.no_merit) * guard.faction.merit_rules.guard_minute)
 		var pay := minutes * PER_MINUTE
 		if pay == 0:
 			continue
@@ -87,19 +100,31 @@ func lost(object: SpaceObject) -> void:
 	var guards: Dictionary = _guards.get(object.ship_id, {})
 	_guards.erase(object.ship_id)
 	for player_id: int in guards:
-		if _minutes(guards[player_id]) > 0:
+		if _minutes(guards[player_id].ticks) > 0:
 			SidePay.tell(_galaxy, player_id, "%s was destroyed: no pay for guarding it" % object.name)
+
+
+## Player [param player_id]'s ship was destroyed.
+func guard_lost(player_id: int) -> void:
+	for guards: Dictionary in _guards.values():
+		if guards.has(player_id):
+			guards[player_id].no_merit = _minutes(guards[player_id].ticks)
 
 
 ## The world ended: its shuttles went with it.
 func forget_world() -> void:
 	_guards.clear()
+	_last_check = -CHECK_TICKS  # The next world may count from 0 again.
 
 
 func _count(charge: Ship, who: Character) -> void:
 	var guards: Dictionary = _guards.get_or_add(charge.ship_id, {})
-	var before: int = guards.get(who.get_player_id(), 0)
-	guards[who.get_player_id()] = before + CHECK_TICKS
+	if not guards.has(who.get_player_id()):
+		guards[who.get_player_id()] = Guard.new()
+	var guard: Guard = guards[who.get_player_id()]
+	var before := guard.ticks
+	guard.ticks += CHECK_TICKS
+	guard.faction = who.faction
 	if _minutes(before) == 0 and _minutes(before + CHECK_TICKS) == 1:
 		SidePay.tell(_galaxy, who.get_player_id(), "Guarding %s: %d cr a minute once it docks safely" % [
 				charge.name, PER_MINUTE])

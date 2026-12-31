@@ -45,9 +45,9 @@ world's and is the only thing that changes them on the server.
   (an NPC's sunk, its wage); rules in its doc comment. A player's patrol is over after one shift, and they must
   dock before they take another (owner, 2026-12-27; `must_dock`). The client gets its shift in `Purse.patrol`; the next
   waypoint is drawn by `ContactBrackets`. Not saved. Test: `test_patrol_shifts.gd`.
-- **Ranks** (owner, 2026-12-28): a faction with `promotion_rank` (the Sandbox's Earthforce: Crewman to Petty Officer)
-  promotes a player who reaches 3 waypoints in one patrol, once they dock (`PatrolShifts`). Its bases then also
-  hold a players' HYPERSPACE_PATROL for that rank and up (`HyperspacePatrol.keep_player_patrol_posted`): one
+- **Merit** (#111, owner 2026-12-30): patrols earn players merit, which brings and takes ranks (`Galaxy.merit`;
+  `documentation/wing_leaders.md`). Bases of a faction with `MeritRules.hyperspace_patrol_rank` (the Sandbox's Earthforce:
+  Petty Officer) also hold a players' HYPERSPACE_PATROL for that rank and up (`HyperspacePatrol.keep_player_patrol_posted`): one
   circuit, no time limit. A posting's `min_rank` is checked for players only, by name (`Objective.rank_allows`);
   `npcs_only` hides the commander's own from them. The patrol's must-dock rule covers both. Test:
   `test_promotion.gd`.
