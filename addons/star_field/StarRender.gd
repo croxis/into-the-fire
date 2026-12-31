@@ -53,10 +53,12 @@ func _update_labels() -> void:
 	for old in labels.get_children():
 		labels.remove_child(old)
 		old.queue_free()
-	for proper_name: String in catalog.names:
+	for id: String in catalog.ids:
+		if not id.begins_with("proper:"):
+			continue
 		var label := Label3D.new()
-		label.text = proper_name
+		label.text = id.substr(7)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.position = catalog.get_position(catalog.names[proper_name]) + Vector3(0, 0.11, 0)
+		label.position = catalog.get_position(catalog.ids[id]) + Vector3(0, 0.11, 0)
 		labels.add_child(label)
 	_labels_for = catalog

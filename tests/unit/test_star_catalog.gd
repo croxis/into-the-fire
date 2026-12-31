@@ -53,6 +53,93 @@ func test_build_reads_positions_magnitudes_and_names() -> void:
 	assert_null(cat.get_star_position("Nowhere"))
 
 
+## Writes a CSV row by row with explicit IDs: [gaia, hyg, hip, proper, x, y, z]. Empty means absent.
+func _ids_csv(file: String, rows: Array) -> String:
+	var path := DIR.path_join(file)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_line(HEADER)
+	for i in rows.size():
+		var r: Array = rows[i]
+		f.store_line("%d,%s,%s,%s,,,,%s,%s,%s,%s,1,0.5,G2 V" % [i + 1, r[0], r[1], r[2], r[3], r[4], r[5], r[6]])
+	return path
+
+
+func test_any_id_finds_the_star() -> void:
+	var path := _ids_csv("ids.csv", [["111", "5", "7", "", "1", "0", "0"],
+			["", "6", "", "Ran", "2", "0", "0"]])
+	var cat := _build([path])
+	assert_eq(cat.find("gaia:111"), 0, "Gaia")
+	assert_eq(cat.find("hyg:5"), 0, "HYG")
+	assert_eq(cat.find("hip:7"), 0, "Hipparcos")
+	assert_eq(cat.find("hyg:6"), 1, "HYG of a named star")
+	assert_eq(cat.get_star_position("hip:7"), Vector3(1, 0, 0))
+
+
+func test_bare_name_is_a_proper_name() -> void:
+	var path := _ids_csv("ids.csv", [["111", "5", "7", "", "1", "0", "0"],
+			["", "6", "", "Ran", "2", "0", "0"]])
+	var cat := _build([path])
+	assert_eq(cat.find("Ran"), 1)
+	assert_eq(cat.find("proper:Ran"), 1, "the prefix may be written out")
+	assert_eq(cat.find("5"), -1, "a bare number is not an ID")
+	assert_eq(cat.find("gaia:"), -1, "an empty ID matches nothing")
+
+
+func test_prefixed_id_survives_a_replacing_source() -> void:
+	var base := _ids_csv("base.csv", [["", "", "2", "", "1", "0", "0"]])
+	var mod := _ids_csv("mod.csv", [["", "", "2", "Ran", "9", "0", "0"]])
+	var cat := _build([base, mod])
+	assert_eq(cat.get_star_count(), 1)
+	assert_eq(cat.find("hip:2"), 0, "the replacing star keeps the ID it matched on")
+	assert_eq(cat.get_star_position("hip:2"), Vector3(9, 0, 0))
+	assert_eq(cat.find("Ran"), 0)
+
+
+## Writes a CSV with Bayer designations: [gaia, bayer, con, x]. Empty means absent.
+func _bayer_csv(file: String, rows: Array) -> String:
+	var path := DIR.path_join(file)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_line(HEADER)
+	for i in rows.size():
+		var r: Array = rows[i]
+		f.store_line("%d,%s,,,%s,,%s,,%s,0,0,1,0.5,G2 V" % [i + 1, r[0], r[1], r[2], r[3]])
+	return path
+
+
+func test_bayer_designation_finds_the_star() -> void:
+	var path := _bayer_csv("bayer.csv", [["", "Alp", "And", "1"], ["", "Bet", "And", "2"]])
+	var cat := _build([path])
+	assert_eq(cat.find("bayer:Alp And"), 0)
+	assert_eq(cat.find("bayer:Bet And"), 1)
+	assert_eq(cat.get_star_position("bayer:Bet And"), Vector3(2, 0, 0))
+
+
+func test_bayer_key_needs_its_prefix_and_the_constellation() -> void:
+	var path := _bayer_csv("bayer.csv", [["", "Alp", "And", "1"]])
+	var cat := _build([path])
+	assert_eq(cat.find("Alp And"), -1, "a bare name is a proper name")
+	assert_eq(cat.find("bayer:Alp"), -1, "the constellation is part of the designation")
+	assert_eq(cat.find("bayer:Alp Cas"), -1, "another constellation")
+
+
+func test_first_star_keeps_a_repeated_designation() -> void:
+	# Ten designations in the catalogue are shared (e.g. "The-1 Ori" by three stars).
+	var path := _bayer_csv("bayer.csv", [["", "Psi-1", "Dra", "1"], ["", "Psi-1", "Dra", "9"]])
+	var cat := _build([path])
+	assert_eq(cat.get_star_count(), 2, "both stars are kept")
+	assert_eq(cat.find("bayer:Psi-1 Dra"), 0)
+
+
+func test_designation_does_not_match_stars_for_replacement() -> void:
+	# A designation is a label, not an identity: a later row with the same
+	# designation but another Gaia ID is a separate star.
+	var base := _bayer_csv("base.csv", [["111", "Alp", "And", "1"]])
+	var mod := _bayer_csv("mod.csv", [["222", "Alp", "And", "5"]])
+	var cat := _build([base, mod])
+	assert_eq(cat.get_star_count(), 2)
+	assert_eq(cat.find("bayer:Alp And"), 0, "the first one keeps the label")
+
+
 func test_buffer_is_laid_out_for_a_multimesh() -> void:
 	# MultiMesh.buffer with TRANSFORM_3D, colours and custom data: the basis and
 	# origin as three rows of four, then colour, then custom data. (Checked on

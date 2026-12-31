@@ -1,7 +1,7 @@
 class_name StarCatalog
 extends RefCounted
 ## Every star's position, colour and absolute magnitude, already laid out as a
-## MultiMesh buffer, plus a proper-name index. Plain data: no rendering is
+## MultiMesh buffer, plus an index from star IDs to stars. Plain data: no rendering is
 ## needed, so servers can use it for navigation as well.
 ##
 ## Positions are in parsecs. They are stored as 32-bit floats, as precise as
@@ -13,18 +13,20 @@ extends RefCounted
 
 ## Bump when the buffer layout or what the builder computes changes, so cached
 ## and shipped files built by older code are rebuilt.
-const FORMAT_VERSION := 1
+const FORMAT_VERSION := 3
 ## MultiMesh TRANSFORM_3D (12 floats), colour (4) and custom data (4).
 const FLOATS_PER_STAR := 20
 const _MAGIC := "STRC"
 const _COLOR := 12
 const _CUSTOM := 16
+const _ID_PREFIXES: Array[String] = ["gaia:", "hyg:", "hip:", "proper:", "bayer:"]
 
 ## Identifies the sources this catalogue was built from (see StarCatalogCache.key_for).
 var key := ""
 var buffer := PackedFloat32Array()
-## Proper name -> star index.
-var names := {}
+## Star ID -> star index. Keys carry the ID's kind: "gaia:", "hyg:", "hip:",
+## "proper:" or "bayer:" (see [method find]).
+var ids := {}
 
 var _multimeshes := {}  # Mesh -> MultiMesh, shared by every star field showing this catalogue.
 
@@ -47,14 +49,26 @@ func get_absolute_magnitude(index: int) -> float:
 	return buffer[index * FLOATS_PER_STAR + _CUSTOM]
 
 
-## Index of the star with this proper name, or -1.
-func find(proper_name: String) -> int:
-	return names.get(proper_name, -1)
+## Index of the star with this ID, or -1. [param id_key] is "gaia:…", "hyg:…",
+## "hip:…", "proper:…" or "bayer:Alp And" (Bayer letter, then constellation); a
+## key with no such prefix is a proper name. Not every star has every kind of
+## ID. A Bayer designation shared by several stars finds the first one.
+func find(id_key: String) -> int:
+	if not _has_id_prefix(id_key):
+		id_key = "proper:" + id_key
+	return ids.get(id_key, -1)
 
 
-## Position of the star with this proper name, or null if there is none.
-func get_star_position(proper_name: String) -> Variant:
-	var index := find(proper_name)
+func _has_id_prefix(key: String) -> bool:
+	for prefix in _ID_PREFIXES:
+		if key.begins_with(prefix):
+			return true
+	return false
+
+
+## Position of the star with this ID (see [method find]), or null if there is none.
+func get_star_position(id_key: String) -> Variant:
+	var index := find(id_key)
 	return null if index < 0 else get_position(index)
 
 
@@ -88,10 +102,10 @@ func write(path: String) -> Error:
 	f.store_32(data.size())
 	f.store_32(packed.size())
 	f.store_buffer(packed)
-	f.store_32(names.size())
-	for proper_name: String in names:
-		f.store_pascal_string(proper_name)
-		f.store_32(names[proper_name])
+	f.store_32(ids.size())
+	for id: String in ids:
+		f.store_pascal_string(id)
+		f.store_32(ids[id])
 	var err := f.get_error()
 	f.close()
 	if err != OK:
@@ -126,15 +140,15 @@ static func read(path: String, expected_key: String) -> StarCatalog:
 	cat.key = expected_key
 	cat.buffer = data.to_float32_array()
 	var count := cat.get_star_count()
-	var name_count := f.get_32()
-	for i in name_count:
+	var id_count := f.get_32()
+	for i in id_count:
 		if f.eof_reached():
 			return null
-		var proper_name := f.get_pascal_string()
+		var id := f.get_pascal_string()
 		var index := f.get_32()
 		if index >= count:
 			return null
-		cat.names[proper_name] = index
+		cat.ids[id] = index
 	if f.eof_reached() or f.get_error() not in [OK, ERR_FILE_EOF]:
 		return null
 	return cat

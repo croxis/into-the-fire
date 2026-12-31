@@ -19,6 +19,7 @@ var warnings := PackedStringArray()
 var _buffer := PackedFloat32Array()
 var _count := 0
 var _ids := {}  # "column:value" -> star index
+var _designations := {}  # "bayer:Alp And" -> star index; the first star with one keeps it.
 
 
 func build(sources: PackedStringArray) -> StarCatalog:
@@ -26,14 +27,14 @@ func build(sources: PackedStringArray) -> StarCatalog:
 	_buffer = PackedFloat32Array()
 	_count = 0
 	_ids.clear()
+	_designations.clear()
 	for path in sources:
 		_read_source(path)
 	_buffer.resize(_count * StarCatalog.FLOATS_PER_STAR)
 	var cat := StarCatalog.new()
 	cat.buffer = _buffer
-	for id: String in _ids:
-		if id.begins_with("proper:"):
-			cat.names[id.substr(7)] = _ids[id]
+	cat.ids = _ids.duplicate()
+	cat.ids.merge(_designations)  # Their keys have a prefix of their own.
 	return cat
 
 
@@ -56,6 +57,8 @@ func _read_source(path: String) -> void:
 	var z: int = col.z
 	var absmag: int = col.absmag
 	var ci: int = col.ci
+	var bayer: int = col.get("bayer", -1)
+	var con: int = col.get("con", -1)
 	var width := header.size()
 	var line := 1
 	# Ids from this file join the lookup only once it is read: rows only replace
@@ -82,6 +85,12 @@ func _read_source(path: String) -> void:
 				file_ids[c + ":" + value] = index
 		_set_star(index, Vector3(row[x].to_float(), row[y].to_float(), row[z].to_float()),
 				temperature_color(row[ci].to_float()), row[absmag].to_float())
+		# A designation names a star but never identifies one, so it does not
+		# take part in matching rows across sources.
+		if bayer >= 0 and con >= 0 and not row[bayer].is_empty() and not row[con].is_empty():
+			var designation := "bayer:%s %s" % [row[bayer], row[con]]
+			if not _designations.has(designation):
+				_designations[designation] = index
 	_ids.merge(file_ids, true)
 
 
