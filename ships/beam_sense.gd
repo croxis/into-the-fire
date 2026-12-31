@@ -4,10 +4,9 @@ extends RefCounted
 ## beam's middle is (hyperspace slice 2 step 3). Each Ship owns one (Ship.beam).
 ##
 ## The server measures it and tells only the ship's pilot, ten times a second.
-## Their client could work it out itself only if it knew where the beams run,
-## and then a modified client could draw every beam, received or not (fog of
-## war: a client is never told what its sensors don't pick up). A strength and
-## a direction say no more than the pilot's HUD shows (BeamCue).
+## Clients do know where the beams run between the stars their side has explored
+## (NavCharts, #109), but whether this ship receives one, and so may be shown its
+## way, is the server's to say: a strength and a direction, as BeamCue draws them.
 
 ## Ticks between measurements: 10 a second. At the zone's 1.5 km/s a signal
 ## changes over hundreds of metres, and the HUD turns the arrow with the view

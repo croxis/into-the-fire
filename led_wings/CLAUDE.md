@@ -14,4 +14,7 @@ the rules and is the only thing that changes a `LedWing` record (`WorldState.led
 - Wages are taken ahead, a pilot's first as they launch (never at the summons, or summoning over and over would empty a
   treasury). Who had theirs (the order's `paid`) and the time left are saved, so a restart can't take them twice.
 - Choose who may go before keeping the patrol's places (`CommanderReinforce.spare_pilots`, `may_go`), or the patrol loses pilots.
-- To come: the menu (slice 5), combat orders (6: `led_wing_orders`, and `holds_fire` goes), missions (7).
+- Clients know a wing only by `WingRoster` (names and orders, to its leader and members alone). Never add where a wingman is or
+  their hull: the HUD takes those from the ships that client sees, or fog of war leaks.
+- `WingOrders` (`ui/hud/`) has the orders for the menu and the wheel. A new one: an `Order`, its number there, a `SHORT` name.
+- To come: combat orders (6: save `LedWing.orders` in `led_wing_orders`, and `holds_fire` goes), missions (7).

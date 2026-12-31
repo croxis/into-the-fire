@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bscobtnwkvmob"]
+
+[ext_resource type="Texture2D" path="res://ships/shared_textures/lights_bright.png" id="1_tex"]
+
+[resource]
+blend_mode = 1
+shading_mode = 0
+albedo_texture = ExtResource("1_tex")

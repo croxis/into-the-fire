@@ -88,9 +88,31 @@ because gates ride rails.
   - A gate that opens for a ship leaving its system puts the blue exit over the beacon, across the beam. Ships that waited on the
     beam were inside it, and were lost as it closed.
 
+## Finding the way (#109)
+
+Code: `ai/hyperspace_nav.gd` (`HyperspaceNav`), flown by `BeamFlight`. Owner, 2026-12-31: one general way of navigating
+hyperspace, for every NPC.
+
+Whatever an NPC is in hyperspace for (a trip, a cargo run, reinforcing, a patrol, a raid), its task names the goal with
+`AiPilot.follow_beam`, a beacon or a place on a beam. The pilot works out the rest.
+
+- **The route** (`way`): the shortest along the beams, by the same search as a player's course (`BeamRoutes`). It is worked out from
+  where the ship is when it sets off, and again if a beam on it goes. So a fight or a jump on the way needs no memory of it.
+- **Turning at a beacon.** At 1,350 m/s a cargo shuttle would need more than 100 km to turn. It slows on the way in to what
+  its engines can turn within 20 km of the beacon (`corner_speed`), inside the 30 km halo, where it always has a signal. Then it
+  gets back on the new beam before it speeds up again: sooner, it was 20 s without a signal past Sol. Straight on it hardly slows.
+- **Past the beacon** it keeps 4 km off, on the side clear of the vortices that may stand there (`pass_point`), and turns away
+  from any it drifts toward.
+- **Its gate stays shut** for a ship that only passes, and for escorts beside it (`passes_by`).
+- **Planning.** `NpcTravel.can_reach` wants beams all the way; `seconds_between` counts them, and a minute for each beacon passed.
+- **Not on it:** the Raider carrier moves straight across, slowly and off the beams on purpose (`keep_station`, `never_lost`).
+- **Measured** (110 km, a turn, 110 km; from beside the first beacon to the far system): a Starfury 217 s, a cargo shuttle 337 s for
+  70 degrees, 246 for 8, 375 for 150. An escort stayed within 500 m of its shuttle.
+- Tests: `test_hyperspace_nav.gd`.
+
 ## Following a beam
 
-Code: `AiPilot.follow_beam(point, short)`, `BeamFlight` (`wanted_velocity`).
+Code: `AiPilot.follow_beam(goal, short)`, `BeamFlight` (`wanted_velocity`).
 
 - **Speed and braking.** It flies straight for the point at 0.9 of the speed limit and brakes in time to stop
   `short` of it.

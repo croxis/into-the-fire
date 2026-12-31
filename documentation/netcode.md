@@ -223,6 +223,9 @@ How a ship appears and disappears on a client:
     and a trade happens whole or not at all).
   - `Purse.request_terms` (a faction leader's share and cargo limit: `FactionLeaders.set_terms` checks that the sender
     leads their faction, and keeps both numbers in range).
+  - `LedWings.request_summon`, `request_order`, `request_join` and `request_leave` (wings: whose they are comes from the
+    connection; rank, place, money and side are checked, an order only from the wing's leader and for one of its members.
+    Refusals to join never say that a wing of another side exists).
   - `DumpedCargo.request_pickup` (dumped cargo: no arguments; the server must have told the sender's client of that
     container, and the ship is the one the sender flies: near it, slow beside it, with room).
   - `InputsSync`: the pilot's client is its authority, so the server accepts what it syncs into the

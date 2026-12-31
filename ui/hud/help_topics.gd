@@ -6,6 +6,8 @@ extends RefCounted
 enum Moment { NONE, ABOARD, READY_ROOM, FLYING, HOSTILE, DOCKING, GATE, HYPERSPACE, MARKET, PATROL_OVER, WAITING, CLEARED }
 
 const MAX_ROWS := 5
+## When the wing menu is shown first, to a player who may summon a wing or leads one.
+const WING_MOMENTS: Array[Moment] = [Moment.READY_ROOM, Moment.MARKET, Moment.FLYING]
 
 ## Each control: what it does, and the actions a keyboard and a pad do it with.
 ## `radial` is where the radial menu has it, on a pad with a button for that: the direction
@@ -28,6 +30,9 @@ const CONTROLS := {
 	&"jump": {"what": "Comms: request jump", "keys": [&"comms"],
 			"radial": ["up: request jump", "request_jump"]},
 	&"trade": {"what": "Trade: load a ship kept here", "keys": [&"trade"]},
+	&"map": {"what": "Map: set a course", "keys": [&"star_map"]},
+	&"wing": {"what": "Wing: summon, give orders", "keys": [&"wing_menu"],
+			"radial": ["", "wing"], "then": &"target_prev"},
 }
 
 ## Each moment: its title, words (known as the hint `text`) and controls. Words without
@@ -46,7 +51,7 @@ const TOPICS := {
 			"on your screen."], "controls": [&"autobreak"]},
 	Moment.GATE: {"title": "Jump gate", "controls": [&"jump"]},
 	Moment.HYPERSPACE: {"title": "Hyperspace", "text": &"hyperspace", "words": ["Near a beacon, move until the next one is inside its purple ring: that is the beam.", "Follow the beam to the next beacon. With no beam, beacon or ship in range, your ship is lost in a minute.",
-			"Away from beacons there is no autobreak, and no speed shown.", "Don't touch the sides of a vortex."], "controls": [&"turn", &"forward", &"back", &"autobreak"]},
+			"Away from beacons there is no autobreak, and no speed shown.", "Don't touch the sides of a vortex."], "controls": [&"map", &"turn", &"forward", &"back", &"autobreak"]},
 }
 
 
@@ -109,7 +114,8 @@ static func actions_of(control: StringName, device: int) -> Array:
 ## what [param progress] says the player knows; {} for nothing. A control the pad has no
 ## button for is in the radial menu, else shows its key. `actions` are what a press of
 ## those keys is (none for the radial menu: opening it is not yet using it).
-static func content(moment: Moment, progress: HelpProgress, device: int, layout: StringName) -> Dictionary:
+static func content(moment: Moment, progress: HelpProgress, device: int, layout: StringName,
+		wing := false) -> Dictionary:
 	var topic: Dictionary = TOPICS.get(moment, {})
 	if topic.is_empty():
 		return {}
@@ -117,7 +123,10 @@ static func content(moment: Moment, progress: HelpProgress, device: int, layout:
 	if topic.has("text") and progress.knows(topic.text):
 		words = []
 	var rows: Array[Dictionary] = []
-	for control: StringName in topic.controls:
+	var controls: Array = topic.controls
+	if wing and moment in WING_MOMENTS:
+		controls = [&"wing"] + controls
+	for control: StringName in controls:
 		if (progress.knows(control) and not topic.get("always", false)) or rows.size() == MAX_ROWS:
 			continue
 		var entry: Dictionary = CONTROLS[control]
@@ -128,6 +137,11 @@ static func content(moment: Moment, progress: HelpProgress, device: int, layout:
 			actions = []
 			keys = InputHints.texts([&"radial_menu"], device, layout)
 			what = "Hold, point %s" % entry.radial[0]
+			if entry.has("then"):
+				var then := InputHints.texts([entry.then], device, layout)
+				what = "Hold, then %s: wing orders" % then[0] if not then.is_empty() else ""
+			if what == "":
+				keys = []
 		if keys.is_empty():
 			actions = actions_of(control, InputHints.KEYBOARD)
 			keys = InputHints.texts(actions, InputHints.KEYBOARD)

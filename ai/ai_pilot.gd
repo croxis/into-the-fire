@@ -117,15 +117,16 @@ func _start(manoeuvre: Manoeuvre) -> void:
 	_active = true
 
 
-## Follow the tachyon beam to the beacon at [param beacon] (its place in the
-## zone: the star catalogue's, which is public) and stop [param short] metres
-## before it, holding there. It flies straight for the beacon at
+## The one way to go anywhere in hyperspace: along the tachyon beams to [param goal], a beacon (its place in
+## the zone: the star catalogue's, which is public) or a place on a beam, by the beacons between
+## when no one beam leads there (HyperspaceNav.way), and stop [param short] metres
+## before it, holding there. It flies straight for each at
 ## BeamFlight.SPEED_SHARE of the zone's speed limit, pushed sideways back toward the
 ## beam's middle by what the server measures for its own ship (Ship.beam: the
 ## weaker the signal, the harder), so currents that carry it off are undone;
 ## no beam it doesn't receive is read. Braking to stop short starts in time.
-func follow_beam(beacon: Vector3, short: float) -> void:
-	_start(BeamFlight.new(beacon, short))
+func follow_beam(goal: Vector3, short: float) -> void:
+	_start(BeamFlight.new(goal, short))
 
 
 ## Whether it is following a beam (follow_beam).
@@ -135,13 +136,18 @@ func following_beam() -> bool:
 
 ## Following a beam, the way it is told to fly it, from [param ship]; else zero.
 func beam_way(ship: Ship) -> Vector3:
-	return ship.global_position.direction_to((_manoeuvre as BeamFlight).beacon) if following_beam() else Vector3.ZERO
+	return ship.global_position.direction_to((_manoeuvre as BeamFlight).next()) if following_beam() else Vector3.ZERO
+
+
+## Where the beams it follows are to take it in the end (follow_beam), or Vector3.INF.
+func beam_goal() -> Vector3:
+	return (_manoeuvre as BeamFlight).goal if following_beam() else Vector3.INF
 
 
 ## Whether it is following a beam to [param point] (follow_beam), not to
 ## somewhere else: a patrol's last turn leaves it holding on the beam there.
 func following_beam_to(point: Vector3) -> bool:
-	return following_beam() and (_manoeuvre as BeamFlight).beacon.distance_to(point) < 1.0
+	return following_beam() and beam_goal().distance_to(point) < 1.0
 
 
 ## Fly into [param carrier]'s bay [param lane] (the one its clearance names;

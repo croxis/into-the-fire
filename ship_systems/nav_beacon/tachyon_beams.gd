@@ -2,7 +2,7 @@ class_name TachyonBeams
 extends RefCounted
 ## The tachyon beams joining a zone's nav beacons (owner's hyperspace design,
 ## 2026-12-05): each beacon to its LINKS nearest, so it may have more beams
-## (others' nearest); later, content may add or cut beams. Server only: each
+## (others' nearest), or fewer (MIN_ANGLE, connect_nearest); later, content may add or cut beams. Server only: each
 ## System has one (System.beams), empty but in hyperspace; NavBeacons fills it.
 ##
 ## A beam's signal is 1 in its middle and falls off with the square of the
@@ -21,6 +21,8 @@ extends RefCounted
 
 ## How many of its nearest each beacon is joined to.
 const LINKS := 3
+## No two beams leave a beacon closer in angle than this, degrees: the longer goes.
+const MIN_ANGLE := 20.0
 ## How far from its middle a beam's signal is half, metres.
 const HALF_M := 900.0
 ## How far out it can be received at all, metres.
@@ -50,15 +52,56 @@ func joined(a: SpaceObject, b: SpaceObject) -> bool:
 	return false
 
 
-## Joins each of [param beacons] to its [param k] nearest.
+## Joins [param beacons]: each to its [param k] nearest, less the beams that
+## run close to a shorter one. Taken shortest first, a beam is dropped when it
+## leaves either beacon under MIN_ANGLE from a beam already kept there (owner,
+## 2026-12-31), so a dropped beam never cuts another. The shortest beams that
+## join every beacon are candidates too: the picks alone can leave a group cut
+## off, and no shorter beam is ever near enough in angle to drop one of those.
 func connect_nearest(beacons: Array[SpaceObject], k := LINKS) -> void:
+	var pairs: Array[Array] = []
+	for i in beacons.size():
+		for j in range(i + 1, beacons.size()):
+			pairs.append([beacons[i], beacons[j]])
+	pairs.sort_custom(func(x: Array, y: Array) -> bool: return _length(x) < _length(y))
+	var near := {}  # Beacon -> its k nearest.
 	for a in beacons:
 		var others := beacons.filter(func(b: SpaceObject) -> bool: return b != a)
 		others.sort_custom(func(x: SpaceObject, y: SpaceObject) -> bool:
-				return a.global_position.distance_squared_to(x.global_position) \
-						< a.global_position.distance_squared_to(y.global_position))
-		for b: SpaceObject in others.slice(0, k):
+				return _length([a, x]) < _length([a, y]))
+		near[a] = others.slice(0, k)
+	var group := {}  # Beacon -> one it is already joined to, up to a root.
+	for pair in pairs:
+		var a: SpaceObject = pair[0]
+		var b: SpaceObject = pair[1]
+		var root_a := _root(group, a)
+		var root_b := _root(group, b)
+		var bridges := root_a != root_b
+		if bridges:
+			group[root_a] = root_b
+		if (bridges or b in near[a] or a in near[b]) and not _crowded(a, b) and not _crowded(b, a):
 			link(a, b)
+
+
+static func _length(pair: Array) -> float:
+	return (pair[0] as Node3D).global_position.distance_squared_to((pair[1] as Node3D).global_position)
+
+
+static func _root(group: Dictionary, beacon: SpaceObject) -> SpaceObject:
+	while group.has(beacon):
+		beacon = group[beacon]
+	return beacon
+
+
+## Whether a beam already leaves [param from] under MIN_ANGLE from the way to [param to].
+func _crowded(from: SpaceObject, to: SpaceObject) -> bool:
+	var way := to.global_position - from.global_position
+	for beam in _beams:
+		var at := beam.find(from)
+		if at >= 0 and way.angle_to((beam[1 - at] as Node3D).global_position - from.global_position) \
+				< deg_to_rad(MIN_ANGLE):
+			return true
+	return false
 
 
 ## How far [param at] is from the middle of the nearest beam, metres; INF with none.
@@ -94,7 +137,7 @@ func nearest_point_toward(point: Vector3, at: Vector3) -> Vector3:
 func beams_at(at: Vector3) -> Array[Array]:
 	return _beams.filter(func(beam: Array) -> bool:
 			return is_instance_valid(beam[0]) and is_instance_valid(beam[1]) \
-					and at.distance_to(_nearest(beam, at)) <= _reach(beam, at))
+					and at.distance_to(_nearest(beam, at)) <= reach_beside(beam, at))
 
 
 ## The signal, 0 to 1, [param off] metres from a beam's middle for a sensor of
@@ -166,11 +209,11 @@ func relays_at(at: Vector3) -> PackedInt64Array:
 static func _strength(beam: Array, from: Vector3, sensor: Sensor) -> float:
 	if sensor == null or not is_instance_valid(beam[0]) or not is_instance_valid(beam[1]):
 		return 0.0
-	return strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive, _reach(beam, from))
+	return strength_at(from.distance_to(_nearest(beam, from)), sensor.tachyon_sensitive, reach_beside(beam, from))
 
 
 ## How far out [param beam] is received beside [param from]: REACH_M, more near its beacons.
-static func _reach(beam: Array, from: Vector3) -> float:
+static func reach_beside(beam: Array, from: Vector3) -> float:
 	var out := REACH_M
 	for end: SpaceObject in beam:
 		var halo := end.tachyon_halo_m

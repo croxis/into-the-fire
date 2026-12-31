@@ -85,7 +85,7 @@ func test_a_docked_pilot_opens_it_with_the_button_or_the_key() -> void:
 	screen.update()
 	assert_false(screen.visible, "never by itself")
 	assert_true(screen.opener.visible)
-	assert_eq(screen.opener.text, "Trade with Io Trade Station  M")
+	assert_eq(screen.opener.text, "Trade with Io Trade Station  B")
 	screen.opener.pressed.emit()
 	assert_true(screen.visible)
 	assert_false(screen.opener.visible)
@@ -121,7 +121,7 @@ func test_the_target_keys_change_the_amount_only_while_it_is_open() -> void:
 func test_the_keys_are_the_players_own_on_the_device_in_hand() -> void:
 	_dock_freighter()
 	screen.toggle()
-	assert_string_contains(screen._keys.text, "M: close")
+	assert_string_contains(screen._keys.text, "B: close")
 	assert_string_contains(screen._keys.text, "T: 10 more")
 	var was := InputMap.action_get_events(&"trade")
 	InputMap.action_erase_events(&"trade")
@@ -209,7 +209,7 @@ func test_at_a_docked_helm_the_button_is_clear_of_launch_and_the_screen_over_the
 	var shown := hud.get_node("TradeScreen") as TradeScreen
 	assert_gt(shown.get_index(), hud.console_hud.get_index(), "drawn over the helm's gauges")
 	assert_gt(shown.get_index(), hud.passenger.get_index())
-	shown.opener.text = TradeScreen.opener_text(io.get_component(Market)) + "  M"
+	shown.opener.text = TradeScreen.opener_text(io.get_component(Market)) + "  B"
 	shown.opener.visible = true
 	await wait_process_frames(3)  # Laid out.
 	var button := shown.opener.get_global_rect()

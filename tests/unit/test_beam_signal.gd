@@ -209,7 +209,7 @@ func test_a_ring_is_where_the_beam_leaves_the_halo_across_it() -> void:
 	var frame: Transform3D = rings[0].frame
 	assert_almost_eq(frame.origin, SOL + Vector3(30000, 0, 0), Vector3.ONE * 1e-3)
 	assert_almost_eq(-frame.basis.z, Vector3.RIGHT, Vector3.ONE * 1e-6)
-	assert_eq(rings[0].title, "Ran")
+	assert_eq(rings[0].id, hyperspace.get_node("ships/Ran Beacon").ship_id)
 
 
 func test_on_the_beam_the_far_beacon_is_inside_its_ring() -> void:

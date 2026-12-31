@@ -196,6 +196,7 @@ func give_order(c: Character, order: int, pilot_id := 0) -> String:
 		if pilot_id == 0 or pilot_id == id:
 			_tell(_who(id), "%s: %s" % [c.titled_name(),
 					"form up on me" if order == Order.FORM_UP else "return to base"])
+			w.orders[id] = order
 	var wingman := _who(pilot_id) if pilot_id else null
 	if order == Order.FORM_UP:  # What its NPCs do anyway, until there are other orders (slice 6).
 		return "%s on you" % (wingman.titled_name() + " forms up" if wingman else "Your wing forms up")
@@ -204,7 +205,7 @@ func give_order(c: Character, order: int, pilot_id := 0) -> String:
 		return "Your wing returns to base"
 	var held := order_of(w)
 	if held and pilot_id in held.claims:
-		w.members.erase(pilot_id)
+		w.remove(pilot_id)
 		EscortDuty.drop(_galaxy, held, pilot_id)
 	return "%s returns to base" % wingman.titled_name() if wingman else "Returning to base"
 
@@ -231,7 +232,7 @@ func leave(c: Character) -> String:
 	var w := wing_of(c.pilot_id)
 	if w == null:
 		return "You are in nobody's wing"
-	w.members.erase(c.pilot_id)
+	w.remove(c.pilot_id)
 	_tell(_who(w.leader_pilot_id), "%s leaves your wing" % c.titled_name())
 	return "You left the wing"
 
@@ -375,7 +376,7 @@ func _drop_the_gone(w: LedWing, order: Objective, leader: Character) -> void:
 		var c := _who(id)
 		if c and c.is_player() and (leader == null or _same_side(leader, c)):
 			continue
-		w.members.erase(id)
+		w.remove(id)
 		if leader:
 			_tell(leader, "%s is out of your wing" % (c.titled_name() if c else "A pilot"))
 

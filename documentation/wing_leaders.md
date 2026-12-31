@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances) and 4 (summoned wings) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings) and 5 (menu and list) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -180,9 +180,9 @@ their player logs in.
 **Secrecy**: every answer goes to the one who asked, and nobody outside a wing is told of it. Whoever asks to join a wing of
 another side, by true factions, reads the same as for a wing that doesn't exist, or it would give away a Raider under cover.
 
-**Until the menu of slice 5**, the console (the ` key) has `wing summon`, `wing form [pilot]`, `wing home [pilot]`,
-`wing join <leader>` and `wing leave`. They send the requests the menu will send (`LedWings.request_*`), so they work for
-joined players too. The host's `player_rank <player> <rank>` gives a rank, with its merit, for playtests.
+**The console** (the ` key) has `wing summon`, `wing form [pilot]`, `wing home [pilot]`, `wing join <leader>` and
+`wing leave`. They send the requests the menu sends (`LedWings.request_*`), so they work for joined players too. Joining has
+no other way yet. The host's `player_rank <player> <rank>` gives a rank, with its merit, for playtests.
 
 **Worlds saved before this** keep the crews they have: no reserve pilots at the Testbox's Babylon 5, and four pilots on a Raider
 carrier that is there already. Carriers that arrive later have eight.
@@ -257,6 +257,43 @@ Tests: `test_stipends.gd`.
 - **Merit** (built, `MeritLabel`): "+10 merit" in flight, and how much would be lost. Aboard a base: rank, merit, and what
   the next rank needs.
 - A tactical map comes later, not in this feature.
+
+### As built (slice 5)
+
+Points marked *(chosen)* were settled while building it.
+
+**Keyboard** (`WingMenu`, action `wing_menu`): G opens the menu for the whole wing, G again goes to wingman 1, 2 and so on, then
+back to all. An order closes it, and so does 0 *(chosen)*: G is taken for going on. Without a wing, 1 summons one, or the line
+says which rank it takes. In somebody else's wing, 1 leaves it. The keys work with Shift or Ctrl held *(chosen)*: those are
+thrust.
+
+**Controller** (`RadialMenu`): the wheel always opens on comms. LB turns to the wing page and back, RB picks whom the order is
+for. The orders go clockwise from the top in the order of the numbers, so return to base is up left. On the comms page RB is
+still the next target. They are whatever the player has on next and previous target, as at the trade screen, so a flight stick with
+those bound has the wing page too.
+
+**Orders not built yet** are grey: 2 to 5, until slice 6 (`WingOrders.ORDERS`).
+
+**No order goes astray** *(chosen)*: when the wingman picked leaves the wing, the orders go grey instead of going to
+everybody, and when the wing ends, the menu closes, or 1 would summon another.
+
+**The list** (`WingList`, in the left column) has a number, name with title, distance, hull and order for each. In somebody
+else's wing its leader comes first, as "L". Their ships carry a chevron with the same number over the usual mark, and off screen
+the number stands by the arrow: shape and figure, not colour.
+
+**What a client is told** (`WingRoster`, `Galaxy.wing_roster`): who is in the wing and their orders, sent only to its leader
+and members, and never where anyone is. Hull and distance come from the ships the client sees anyway *(chosen)*. So a wingman
+beyond the side's sensors, in another system, or more than 30 km off in hyperspace reads "no contact", and one inside a station or
+carrier in sight reads "aboard". It goes by pilot ID, so launches, jumps and joining again don't lose it.
+A listen host's machine has every ship, and outside hyperspace shows them all (`network/CLAUDE.md`), so there its player also
+reads the hull and distance of a wingman beyond the sensors.
+
+**Known gaps**
+
+- After a restart a player who was told to go home reads "Form up" again: orders are saved from slice 6.
+- Joining a wing has no menu entry: it needs the console.
+
+Tests: `test_wing_menu.gd`.
 
 ## Saves
 

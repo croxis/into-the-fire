@@ -33,8 +33,11 @@ var targets := TargetSelector.new()
 ## Help for new players, bottom right.
 var help := HelpPanel.new()
 
-## Controllers: comms and the ship's switches, while its button is held.
+## Controllers: comms and the ship's switches, or the wing's orders, while its button is held.
 var radial := RadialMenu.new()
+
+## The map of hyperspace, on its key.
+var star_map := StarMapScreen.new()
 
 ## The targeting HUD on screen, or null.
 var targeting: Control
@@ -64,6 +67,16 @@ func _init() -> void:
 	var comms := CommsMenu.new()  # C: talk to the target (request docking).
 	comms.selector = targets
 	add_child(comms)
+	var wing := WingMenu.new()  # G: summon a wing, give it orders.
+	wing.picked.connect(func(_option: Dictionary) -> void: help.note_picked("wing"))
+	add_child(wing)
+	# They open in the same place and use the same number keys: opening one closes the other.
+	comms.visibility_changed.connect(func() -> void:
+			if comms.visible:
+				wing.close())
+	wing.visibility_changed.connect(func() -> void:
+			if wing.visible:
+				comms.visible = false)
 	radial.selector = targets
 	radial.comms = comms
 	radial.picked.connect(help.note_picked)
@@ -81,6 +94,7 @@ func _init() -> void:
 	trade.traded.connect(help.steps.traded)
 	add_child(trade.opener)
 	add_child(trade)
+	add_child(star_map)
 	add_child(WaveCountdownLabel.new())  # PvE: the next enemy wave.
 	add_child(CockpitFlash.new())  # White going into hyperspace, over everything here.
 	add_child(EndScreen.new())  # The game is over (PvE): over everything.
@@ -105,6 +119,7 @@ static func _left_column() -> VBoxContainer:
 	column.add_child(AccessPanel.new())
 	column.add_child(LeaderPanel.new())  # A faction's leader: its share and cargo limit.
 	column.add_child(CargoDeskPanel.new())  # A station's commander: NPC cargo runs on or off.
+	column.add_child(WingList.new())  # The player's wing: who, how far, hull, order.
 	return column
 
 

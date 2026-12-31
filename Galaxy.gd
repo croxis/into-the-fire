@@ -91,6 +91,8 @@ var arrivals: ShipArrivals
 var replicator := WorldReplicator.new(self)
 ## The local player's money and cargo, sent by the server (economy).
 var purse := Purse.new(self)
+## The hyperspace network as each side knows it, and the player's course on it (#109).
+var charts := NavCharts.new(self)
 ## How the game is going, on every machine: waves, game over (PvE).
 var status := WorldStatus.new(self)
 ## Dedicated server: holds the world still while nobody is connected.
@@ -120,6 +122,8 @@ var patrol_shifts := PatrolShifts.new(self)
 var merit := Merit.new(self)
 ## Server: the wings players lead; clients ask it for one.
 var led_wings := LedWings.new(self)
+## What this machine's player knows of the wing they are in.
+var wing_roster := WingRoster.new(self)
 ## Server: minutes spent beside cargo ships, paid when they dock (#76).
 var escort_pay := EscortPay.new(self)
 ## Server: this machine's own player plays here too (a listen host), so it,
@@ -181,6 +185,7 @@ func _ready():
 	add_child(spawns)
 	add_child(replicator)
 	add_child(purse)
+	add_child(charts)
 	add_child(status)
 	add_child(empty_pause)
 	add_child(economy_tick)
@@ -202,6 +207,7 @@ func _ready():
 	add_child(escort_pay)
 	add_child(merit)
 	add_child(led_wings)
+	add_child(wing_roster)
 	zones.stepper = zone_stepper
 	zone_stepper.quiet_zones = func() -> Array: return zones.quiet_systems(zone_view.zone)
 	_list_system_scenes()
@@ -444,6 +450,7 @@ func leave_world() -> void:
 	LocalGameManager.player_id = -1
 	replicator.forget_snapshot()
 	purse.forget_world()
+	charts.forget_world()
 	world_left.emit()
 
 
@@ -465,6 +472,7 @@ func _clear_world() -> void:
 	_pilots.clear()
 	replicator.forget_world()
 	purse.forget_world()
+	charts.forget_world()
 	patrol_shifts.forget_world()
 	escort_pay.forget_world()
 	merit.forget_world()
@@ -499,6 +507,7 @@ func _send_new_world(peers: PackedInt32Array) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _world_restarted() -> void:
 	_forget_world_here()
+	charts.end_course(charts.course)  # Only that: the new world's chart may be here already.
 	ready_to_spawn.emit()
 
 
@@ -508,6 +517,7 @@ func _forget_world_here() -> void:
 	zone_view.clear()
 	contacts = ContactLog.new(1.0 / 60.0)
 	covers.forget_world()
+	wing_roster.forget_world()
 	if not multiplayer.is_server():
 		state.objectives = ObjectiveBoard.new(state.ids)
 

@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://u6fdbdyq5ool"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bay"]
+size = Vector3(40, 20, 80)
+
+[node name="SmallCraftBay" type="Area3D" unique_id=1043558201]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1043558202]
+shape = SubResource("BoxShape3D_bay")
+
+[node name="ApproachFront" type="Marker3D" parent="." unique_id=1043558203]
+position = Vector3(0, 0, -500)

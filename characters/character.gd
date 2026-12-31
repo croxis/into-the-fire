@@ -375,6 +375,7 @@ func _read_input() -> void:
 		var galaxy := Galaxy.find_for(self)
 		if galaxy:
 			galaxy.hud.radial.apply_to(inputs)
+			galaxy.hud.star_map.apply_to(inputs)
 
 
 ## Server, after each tick loop: a real backlog of this player's input is

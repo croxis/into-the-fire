@@ -227,7 +227,7 @@ static func is_ours(side: Faction, system: System) -> bool:
 ## by, a beacon there to come out at, and a gate there to come home through.
 static func can_reach(galaxy: Galaxy, anchor: Ship, system: System) -> bool:
 	return NpcTravel.gate_for(anchor, 0) != null and ThreatMemory.gate_of(system) != null \
-			and NpcTravel.beacon_route(galaxy, String(system.name)) != null
+			and NpcTravel.can_reach(galaxy, System.find_for(anchor), system)
 
 
 ## [param character]'s claimed REINFORCE order, or null.

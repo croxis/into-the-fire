@@ -15,8 +15,9 @@ extends SpaceObjectComponent
 ## wants to go there anyway asks (ask_for_exit: an NPC travelling there, NPC
 ## travel slice 3, owner 2026-12-14) and is then arriving like the others.
 ##
-## Later (hyperspace design): answer only ships that chose this beacon as their
-## destination, since halos overlap at small scales.
+## A ship on its way to another beacon only passes by (HyperspaceNav.passes_by, #109), a player's on a
+## course or an NPC's: the gate stays shut for it, and opens if it changes its mind. Later: players with no course
+## have to ask, or take the first gate they reach (issue 109's table).
 
 ## Every nav beacon's, on every machine (System.calm_at).
 const GROUP := &"nav_beacon_routes"
@@ -85,6 +86,8 @@ func server_tick(tick: int) -> void:
 			away[id] = true
 		elif _away.has(id):
 			away[id] = true  # Still arriving until it goes in or turns away.
+			if HyperspaceNav.passes_by(ship, object, arrival_range):
+				continue
 			arrivals.append(ship)
 			if arriving == null or ship.global_position.distance_to(point) \
 					< arriving.global_position.distance_to(point):
