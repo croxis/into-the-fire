@@ -1,7 +1,7 @@
 # Babylon 5 names and real stars: what the sources say
 
 Reference for adding star systems (see [planned_systems.md](planned_systems.md)). The game does not read this file.
-Gathered 2026-12-31. Nothing is resolved yet: duplicates and contradictions are kept.
+Gathered 2026-12-31. Duplicates and contradictions are kept; what has been settled is under Decisions.
 
 - **Tier:** alpha is the show, films and JMS; beta is licensed books and games; fan is everything else. An alpha or beta row can still be a page's inference: read its note.
 - **Second hand:** no licensed book was read, and many show and JMS claims come through fan pages.
@@ -9,6 +9,14 @@ Gathered 2026-12-31. Nothing is resolved yet: duplicates and contradictions are 
 - **Unchecked wording:** most web pages were read through a summarising fetcher. Check a source before relying on a detail.
 - **Reddit thread:** read from a saved copy. Its Russian site (babylon5.biz) has no date or sources; a commenter suspects its stars come from Babylon 5 Wars.
 - **Not read:** the Babylon 5 and Babylon 5 Wars Atlas Fandom wikis; Orbiter Forum (its rows come from search summaries).
+
+## Decisions
+
+The owner's calls on the conflicts. The claims below stay as the sources made them.
+
+| Date | Decision | Claims ruled out |
+|---|---|---|
+| 2026-12-31 | Vega is not Minbar or a Minbari system. | The Babylon Project RPG map's Minbari Vega; babylon5.biz's Sh'Lekk'Tha at Vega. |
 
 ## Claims
 
