@@ -149,13 +149,13 @@ relations = Dictionary[String, int]({
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
-name = "Eclair"
+name = "Jeffrey Sinclair"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_8lixo"]
 script = ExtResource("5_tgw0d")
-name = "Eekvonova"
+name = "Susan Ivanova"
 rank = "Lieutenant Commander"
 
 [sub_resource type="Resource" id="Resource_pilotA1"]
@@ -199,16 +199,16 @@ wing = "Delta Wing"
 
 [sub_resource type="Resource" id="Resource_u8g8j"]
 script = ExtResource("5_tgw0d")
-name = "Karren Waffer"
-rank = "Lieutenant"
+name = "Warren Keffer"
+rank = "Ensign"
 wing = "Zeta Wing"
-wing_commander = true
 
 [sub_resource type="Resource" id="Resource_c4p5h"]
 script = ExtResource("5_tgw0d")
 name = "Doe John"
-rank = "Ensign"
+rank = "Lieutenant"
 wing = "Zeta Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_ot0vw"]
 script = ExtResource("5_tgw0d")
@@ -216,9 +216,34 @@ name = "Susan B. Anntonny"
 rank = "Petty Officer"
 wing = "Zeta Wing"
 
+[sub_resource type="Resource" id="Resource_garibaldi"]
+script = ExtResource("5_tgw0d")
+name = "Michael Garibaldi"
+rank = "Lieutenant"
+
+[sub_resource type="Resource" id="Resource_franklin"]
+script = ExtResource("5_tgw0d")
+name = "Stephen Franklin"
+rank = "Lieutenant Commander"
+
+[sub_resource type="Resource" id="Resource_delenn"]
+script = ExtResource("5_tgw0d")
+name = "Delenn"
+faction = "Minbari"
+
+[sub_resource type="Resource" id="Resource_londo"]
+script = ExtResource("5_tgw0d")
+name = "Londo Mollari"
+faction = "Centauri"
+
+[sub_resource type="Resource" id="Resource_gkar"]
+script = ExtResource("5_tgw0d")
+name = "G'Kar"
+faction = "Narn"
+
 [sub_resource type="Resource" id="Resource_deckb5"]
 script = ExtResource("5_tgw0d")
-name = "Mara Okafor"
+name = "David Corwin"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
@@ -246,7 +271,7 @@ content_id = &"b5:babylon_5"
 ship_name = "Babylon 5"
 system = &"b5:ran"
 faction = "Babylon 5"
-crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3")])
+crew = Array[ExtResource("5_tgw0d")]([SubResource("Resource_bbgbs"), SubResource("Resource_8lixo"), SubResource("Resource_garibaldi"), SubResource("Resource_franklin"), SubResource("Resource_delenn"), SubResource("Resource_londo"), SubResource("Resource_gkar"), SubResource("Resource_pilotA1"), SubResource("Resource_pilotA2"), SubResource("Resource_pilotB1"), SubResource("Resource_pilotB2"), SubResource("Resource_pilotD1"), SubResource("Resource_pilotD2"), SubResource("Resource_u8g8j"), SubResource("Resource_c4p5h"), SubResource("Resource_ot0vw"), SubResource("Resource_deckb5"), SubResource("Resource_b5shuttle1"), SubResource("Resource_b5shuttle2"), SubResource("Resource_b5shuttle3")])
 rails_body = &"babylon_5"
 market_targets = Dictionary[StringName, int]({&"b5:water": 125000, &"b5:luxury_foods": 1000, &"b5:machined_parts": 1000})
 market_stock = Dictionary[StringName, int]({&"b5:water": 12500, &"b5:luxury_foods": 100, &"b5:machined_parts": 100})
@@ -268,7 +293,7 @@ rank = "Petty Officer"
 
 [sub_resource type="Resource" id="Resource_captainhy"]
 script = ExtResource("5_tgw0d")
-name = "Helena Voss"
+name = "Ellis Pierce"
 rank = "Captain"
 console = NodePath("Consoles/Bridge")
 captain = true
@@ -281,7 +306,7 @@ console = NodePath("Consoles/Helm")
 
 [sub_resource type="Resource" id="Resource_generalef"]
 script = ExtResource("5_tgw0d")
-name = "Marcus Harlan"
+name = "William Hague"
 rank = "General"
 leader = true
 

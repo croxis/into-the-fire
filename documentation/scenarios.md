@@ -135,9 +135,9 @@ jump to", `JumpGateControl.refusal_for`): a ship going in would be lost.
 The Sandbox is `content/scenarios/sandbox.tres`, registered as `b5:sandbox` in
 `content/babylon5.cfg` under `[scenario]`. Its systems are Ran (`b5:ran`, owner 2026-12-06), hyperspace and
 Sol: Babylon 5 and its jump gate on rails, and the Sol gate round Io. The EASS Hyperion (Earthforce, owner
-2026-12-22) waits 5 km from Io Station (`near_body` `io_station`, its post; its helmsman holds it there) to guard the Jovian moons, with a captain on
-its bridge (`ScenarioCrew.captain`), the Hyperion Wing's three pilots for its Starfuries, and General Marcus
-Harlan, Earthforce's leader (`ScenarioCrew.leader`; Earthforce's ladder adds General above Captain). It
+2026-12-22) waits 5 km from Io Station (`near_body` `io_station`, its post; its helmsman holds it there) to guard the Jovian moons, with Captain Ellis Pierce on
+its bridge (`ScenarioCrew.captain`), the Hyperion Wing's three pilots for its Starfuries, and General William
+Hague, Earthforce's leader (`ScenarioCrew.leader`; Earthforce's ladder adds General above Captain). It
 doesn't patrol between the moons itself yet: no AI flies a capital ship on patrol. Ran allows any-console play-testing here
 (`any_console_systems`; with `arena_systems` too, the server sets them on its systems, and the world snapshot
 carries them to clients, whose HUD colours read `System.arena`); Ran itself stays plain. Ran and Sol have
@@ -145,7 +145,10 @@ their places and beacons in hyperspace from the star catalogue (`test_world_buil
 
 Its factions (owner, 2026-12-14): Earth Alliance > Earthforce (its military) > Babylon 5 (a military too, owner 2026-12-31: `wing_leaders.md`), and players may
 join any of the three, the Jovian Colonies, Interplanetary Expeditions (a trading company at Io, whose players may start at Babylon 5 or Proxima too: `npc_cargo_runs.md`) or the Raiders; new players are shown Earthforce, the Raiders, Expeditions and Babylon 5 first (`track`); Babylon 5's players start there alone (`starts_with_own`; owner, 2026-12-31); Earthforce has a patrol doctrine (`patrol_doctrine.md`), for the Hyperion. The Jovian Colonies
-(Io, Europa, Ganymede and Callisto's stations) are as in the Testbox. There are no wing factions: Babylon 5's air group has Alpha, Beta, Delta and Zeta
+(Io, Europa, Ganymede and Callisto's stations) are as in the Testbox. Babylon 5 carries the show's cast (owner, 2026-12-31): Commander Jeffrey Sinclair, Susan Ivanova, Michael Garibaldi,
+Dr. Stephen Franklin and David Corwin at deck control, and, as passengers in their own governments' factions, the
+ambassadors Delenn, Londo Mollari and G'Kar. Ambassador is to be a special rank, with mechanics not yet
+defined; until then they are shown by name only. Kosh comes when Vorlon space does. There are no wing factions: Babylon 5's air group has Alpha, Beta, Delta and Zeta
 Wing (owner, 2026-12-15), nine NPC pilots in Babylon 5's faction (`ScenarioCrew.wing`;
 `documentation/factions.md`, Carrier air groups), and three of them fly its commander's patrol of 3
 (`test_sandbox_launches_babylon_5s_air_group_on_patrol`). Babylon 5 can be destroyed, and losing it doesn't end the

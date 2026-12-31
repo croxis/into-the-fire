@@ -84,13 +84,13 @@ func test_every_list_of_people_shows_the_title() -> void:
 	_aboard(fury, "Rhys Calder", 3)
 	assert_eq(ContactBrackets.label_of(fury), "Lt Rhys Calder", "a fighter's bracket")
 
-	var captain := _aboard(b5, "Eclair", 3)
+	var captain := _aboard(b5, "Jeffrey Sinclair", 3)
 	var hand := _aboard(b5, "Ines Halloran", 1)
 	b5.ownership = ShipOwnership.for_faction(ea.faction_id)
 	b5.ownership.captain_pilot_id = captain.pilot_id
 	b5.ownership.allowed = PackedInt64Array([hand.pilot_id])
 	var view := ShipCaptain.view(b5, captain)
-	assert_eq(view.captain_name, "Lt Eclair")
+	assert_eq(view.captain_name, "Lt Jeffrey Sinclair")
 	assert_eq(view.crew[0].name, "PO Ines Halloran", "the crew list")
 	var people := AccessPanel.people_of(b5, captain, view)
 	assert_eq(people.map(func(p: Dictionary) -> String: return p.name), ["PO Ines Halloran"])
@@ -100,7 +100,7 @@ func test_every_list_of_people_shows_the_title() -> void:
 			"deck control's list")
 
 	ea.leader_id = captain.pilot_id
-	assert_eq(FactionLeaders.leader_name(galaxy, ea), "Lt Eclair (NPC)")
+	assert_eq(FactionLeaders.leader_name(galaxy, ea), "Lt Jeffrey Sinclair (NPC)")
 
 
 # The scenarios ------------------------------------------------------------------

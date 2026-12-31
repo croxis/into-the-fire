@@ -61,7 +61,7 @@ func test_a_pilot_of_the_carriers_air_group_can_patrol_round_it() -> void:
 	# the patrol. Factions stay political.
 	var carrier := _carrier()
 	var patrol := _patrol(carrier)
-	var pilot := _aboard(carrier, "Karren Waffer", b5)
+	var pilot := _aboard(carrier, "Warren Keffer", b5)
 	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)
 	assert_true(CrewOrders.can_do(pilot, patrol))
 	assert_false(CrewOrders.can_do(_aboard(carrier, "Ivanova", b5), patrol), "staff: in no air group")
@@ -78,7 +78,7 @@ func test_another_carriers_air_group_doesnt_patrol_round_this_one() -> void:
 
 func test_a_pilot_of_the_carriers_air_group_follows_its_intercept() -> void:
 	var carrier := _carrier()
-	var pilot := _aboard(carrier, "Karren Waffer", b5)
+	var pilot := _aboard(carrier, "Warren Keffer", b5)
 	var staff := _aboard(carrier, "Ivanova", b5)
 	galaxy.state.air_groups.add(carrier.ship_id, "Zeta Wing", pilot.pilot_id)
 	var params := {"position": Vector3(1000, 0, 0), "contact_ship_id": 77,
@@ -311,9 +311,9 @@ func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 	var b5_ship: Ship = world.zones.systems()[0].get_ships().filter(
 			func(s: Ship) -> bool: return s.name == &"Babylon 5")[0]
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 7, "the commander, Mara Okafor and five wing pilots stay aboard")
+	assert_eq(staff.size(), 7, "the commander, David Corwin and five wing pilots stay aboard")
 	var deck := b5_ship.get_node("Consoles/DeckControl") as Console
-	assert_eq(deck.occupant.name if deck.occupant else &"", &"Mara Okafor", "at deck control")
+	assert_eq(deck.occupant.name if deck.occupant else &"", &"David Corwin", "at deck control")
 
 
 func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
@@ -356,8 +356,8 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
 	var shuttles := _patrol_fighters(world, ran).filter(in_shuttle).size()
 	assert_gt(shuttles, 0, "a cargo shuttle")
-	assert_eq(staff.size() + shuttles, 11,
-			"its other 5 pilots, 3 for the shuttles, the commander, Eekvonova and Mara Okafor")
+	assert_eq(staff.size() + shuttles, 16,
+			"its other 5 pilots, 3 for the shuttles, David Corwin and seven named officers and guests")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:

@@ -63,13 +63,13 @@ cargo_limit = 5000
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
-name = "Eclair"
+name = "Jeffrey Sinclair"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_deckb5"]
 script = ExtResource("5_tgw0d")
-name = "Mara Okafor"
+name = "David Corwin"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
@@ -124,7 +124,7 @@ wing = "B5 Reserve"
 
 [sub_resource type="Resource" id="Resource_b5pilot6"]
 script = ExtResource("5_tgw0d")
-name = "Karren Waffer"
+name = "Warren Keffer"
 rank = "Ensign"
 wing = "B5 Reserve"
 

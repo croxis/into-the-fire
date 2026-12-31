@@ -26,7 +26,7 @@ values. `README.md` has the setup.
 
 - `Faction.leader_player_id` is a player ID, so it survives death, logging out and saves (format 20; written with each
   save, not journalled). Always ask `Faction.led_by(character)`.
-- `Faction.leader_id` is the scenario's NPC leader (General Harlan, for Earthforce in the Sandbox). A player leader
+- `Faction.leader_id` is the scenario's NPC leader (General Hague, for Earthforce in the Sandbox). A player leader
   stands in for them.
 - A leader who starts in another faction leaves the post. It goes to the NPC leader if alive, else to the
   highest-ranked player online there (a tie: the longest service). With nobody online it waits
