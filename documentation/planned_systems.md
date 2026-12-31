@@ -17,6 +17,7 @@ A value that is missing or unknown is left empty. Add columns as new things are 
 |---|---|---|
 | 82 Eridani | Narn | 82 G. Eri |
 | Iota Centauri | Centauri Prime | Kulou |
+| Epsilon Indi | | |
 
 The catalogue name is the star's `proper` value in `addons/star_field/databases/`.
 
@@ -48,3 +49,13 @@ radius in Earth radii, semimajor axis in AU, orbital period in days and inclinat
 | 82 Eridani | | 2.15 | | 0.1257 | 18.3 | 0.064 | |
 | 82 Eridani | | 2.98 | | 0.3625 | 89.68 | 0.077 | |
 | 82 Eridani | | 5.82 | | 1.3541 | 647.6 | 0.45 | |
+| Epsilon Indi | Confirmed | 2065.88 | 11.6 | 15.76 | 25450 | 0.25 | 102.18 |
+
+### Notes
+
+- **Epsilon Indi** (K5 V): one planet, Epsilon Indi Ab, from the NASA Exoplanet Archive's default solution
+  (Sanghi et al. 2026, [arXiv:2603.08787](https://arxiv.org/abs/2603.08787)), read 2026-12-31. The radius is
+  1.038 Jupiter radii from [Wikipedia](https://en.wikipedia.org/wiki/Epsilon_Indi), converted; the planet does
+  not transit as far as these sources say, so treat it as a model value. Other published orbits disagree:
+  semimajor axis 11.55 to 28.4 AU, period about 45 to 171 years, and one (2019) has inclination 64 degrees.
+- Epsilon Indi also has two brown dwarfs, Ba and Bb, orbiting each other about 1,460 AU out (projected).
