@@ -1,6 +1,7 @@
 # Planned star systems
 
-Reference for when these systems are added. The game does not read this file.
+Reference for when these systems are added. The game does not read this file. What other sources call each
+star is in [star_name_sources.md](star_name_sources.md).
 
 A value that is missing or unknown is left empty. Add columns as new things are considered.
 
