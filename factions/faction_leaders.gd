@@ -45,12 +45,13 @@ static func appoint(galaxy: Galaxy, faction_name: String, player_name := "") -> 
 	var player_id: int = galaxy.state.players.record(names[0]).player_id
 	var character := galaxy.zones.player_character(player_id)
 	if character and character.faction_id != faction.faction_id:
-		return "%s is in %s, not %s." % [names[0],
+		return "%s is in %s, not %s." % [character.titled_name(),
 				character.faction.resource_name if character.faction else "no faction", title]
 	var before := leader_name(galaxy, faction)
-	var text := "%s now leads %s" % [names[0], title]
+	var who := character.titled_name() if character else names[0]
+	var text := "%s now leads %s" % [who, title]
 	if faction.leader_player_id == player_id:
-		return "%s already leads %s." % [names[0], title]
+		return "%s already leads %s." % [who, title]
 	_make_leader(galaxy, faction, player_id)
 	_leave_others(galaxy, player_id, faction)
 	text += (", in place of %s." % before) if before else "."
@@ -108,9 +109,12 @@ static func members_online(galaxy: Galaxy, faction: Faction) -> Array[Character]
 ## Who leads [param faction]: a player's name, an NPC's with "(NPC)", or "".
 static func leader_name(galaxy: Galaxy, faction: Faction) -> String:
 	if faction.leader_player_id > 0:
+		var leader := galaxy.zones.player_character(faction.leader_player_id)
+		if leader:
+			return leader.titled_name()
 		return String(galaxy.state.players.login_of(faction.leader_player_id).get("name", "a player"))
 	var npc := _npc_leader(galaxy, faction)
-	return "%s (NPC)" % npc.name if npc else ""
+	return "%s (NPC)" % npc.titled_name() if npc else ""
 
 
 static func _who_leads(galaxy: Galaxy, faction: Faction) -> String:

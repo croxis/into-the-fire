@@ -53,11 +53,11 @@ On the host's console (the ` key, with `--testserver`), once a shuttle is out fl
 
 ```
 npc_cargo Ganymede Callisto foodstuffs 300
-npc_escort "Ens Ravi"
+npc_escort "Ravi"
 ```
 
-Name the ship or its pilot, or the beginning of either. The fighters come from the station its pilot flies for;
-another can be named after it (`npc_escort "Ens Ravi" Europa`). The command takes pilots off patrol when no others are
+Name the ship or its pilot, or the beginning of either, with or without the title ("Ens Ravi" works too). The fighters come from the station its pilot flies for;
+another can be named after it (`npc_escort "Ravi" Europa`). The command takes pilots off patrol when no others are
 free, because the Testbox stations' fighters are all on patrol.
 
 ## The order

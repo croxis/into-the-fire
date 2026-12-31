@@ -125,6 +125,16 @@ static func steps() -> Array:
 		# Ships' posts. Empty: none had one (the Hyperion's comes by content migration).
 		{to = 22, name = "ship posts", statements = func(store: SaveStore) -> Array:
 			return [[ObjectSave.POST_TABLE]] if store.has_table("objects") else []},
+		# Wing leaders (#110). No titles, no wing commanders. The game itself refuses the saves
+		# this and the steps above are for (WorldSave.OLDEST_FORMAT).
+		{to = 23, name = "wing leaders", statements = func(store: SaveStore) -> Array:
+			var out: Array = WorldSave.WING_TABLES.map(func(sql: String) -> Array: return [sql])
+			for column: Array in [["faction_ranks", "short_title", "TEXT DEFAULT ''"],
+					["object_crew", "wing_commander", "BIGINT DEFAULT 0"],
+					["faction_payments", "stipend_from_id", "BIGINT DEFAULT 0"]]:
+				if store.has_table(column[0]) and not store.has_column(column[0], column[1]):
+					out.append(["ALTER TABLE %s ADD COLUMN %s %s" % column])
+			return out},
 	]
 
 

@@ -61,6 +61,8 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 	if scenario.starting_money < 0:
 		errors.append("starting money is below 0")
 	for f in scenario.factions:
+		if not f.rank_titles.is_empty() and f.rank_titles.size() != f.ranks.size():
+			errors.append("faction '%s': %d rank titles for %d ranks" % [f.name, f.rank_titles.size(), f.ranks.size()])
 		if f.starting_rank and f.starting_rank not in _ladder_of(scenario, f.name):
 			errors.append("faction '%s': starting rank '%s' is not in its ladder" % [f.name, f.starting_rank])
 		if f.promotion_rank and f.promotion_rank not in _ladder_of(scenario, f.name):
@@ -194,7 +196,14 @@ static func validate(scenario: Scenario, content: ContentRegistry) -> PackedStri
 			errors.append("ship '%s': unknown faction '%s'" % [label, ship.faction])
 		if ship.crew.filter(func(c: ScenarioCrew) -> bool: return c.captain).size() > 1:
 			errors.append("ship '%s': more than one captain" % label)
+		var commanded := {}  # Wings with a wing commander.
 		for crew in ship.crew:
+			if crew.wing_commander:
+				if crew.wing.is_empty():
+					errors.append("crew '%s' on '%s': a wing commander in no wing" % [crew.name, label])
+				elif commanded.has(crew.wing):
+					errors.append("ship '%s': more than one wing commander in %s" % [label, crew.wing])
+				commanded[crew.wing] = true
 			if crew.leader:
 				var led: String = crew.faction if crew.faction else ship.faction
 				if leaders.has(led):
@@ -285,6 +294,7 @@ static func build_factions(scenario: Scenario) -> FactionRegistry:
 				faction.doctrine = f.doctrine.duplicate(true)  # Its patrols too
 			faction.excluded_from_picture = f.excluded_from_picture
 			faction.ranks = f.ranks.duplicate()
+			faction.rank_titles = f.rank_titles.duplicate()
 			faction.description = f.description
 			faction.military = f.military
 			faction.starting_rank = f.starting_rank
@@ -392,6 +402,7 @@ static func crew_record(crew: ScenarioCrew, ship_faction: Faction, registry: Fac
 	record.faction_id = faction.faction_id if faction else FactionRegistry.NO_FACTION
 	record.rank = maxi(0, faction.get_ranks().find(crew.rank)) if faction and crew.rank else 0
 	record.wing = crew.wing
+	record.wing_commander = crew.wing_commander
 	record.seat = crew.console
 	return record
 

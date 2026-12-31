@@ -30,7 +30,7 @@ func before_each() -> void:
 	galaxy.state.economy.ledger.open_with(Account.Owner.FACTION, ea.faction_id, 100_000)
 	station = Build.station(galaxy, system, "Io", colonies)
 	shuttle = Build.ship(galaxy, system, SHUTTLE, colonies, Vector3(0, 0, 50_000))
-	var npc := Build.npc(galaxy, shuttle, "Ens Fischer")
+	var npc := Build.npc(galaxy, shuttle, "Fischer")
 	run = _run_for(shuttle, npc)
 	ann = Build.player(galaxy, Build.starfury(galaxy, system, ea, Vector3(1000, 0, 50_000)), "Ann")
 	pay = galaxy.escort_pay
@@ -112,7 +112,7 @@ func test_two_guards_are_each_paid_in_full() -> void:
 
 func test_two_shuttles_at_once_are_not_paid_twice() -> void:
 	var second := Build.ship(galaxy, system, SHUTTLE, colonies, Vector3(3000, 0, 50_000))
-	_run_for(second, Build.npc(galaxy, second, "Ens Two"))
+	_run_for(second, Build.npc(galaxy, second, "Two"))
 	_wait(4)
 	DockingPolicy.bring_aboard(station, shuttle)
 	DockingPolicy.bring_aboard(station, second)

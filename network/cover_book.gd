@@ -11,6 +11,8 @@ extends RefCounted
 ##
 ## data: {"ships": {ship ID: [faction ID, cover faction ID, blown]},
 ## "pilots": {pilot ID: [faction ID, cover faction ID, wing carrier ID, wing]}}.
+## A player under cover is sent their own rank with it: "own_rank": [pilot ID, rank].
+## Nobody else's client is, on their side either (owner, 2026-12-30).
 
 ## Server: a cover changed; process sends what it changed.
 var dirty := false
@@ -43,11 +45,20 @@ func refresh() -> void:
 		var character := _galaxy.zones.player_character(player.player_id) if player else null
 		if character == null:
 			continue  # Between ships.
-		var data := data_for(character.faction)
+		var data := data_to(character)
 		if _sent.get(peer, {"ships": {}, "pilots": {}}) == data:
 			continue
 		_sent[peer] = data
 		_galaxy._receive_covers.rpc_id(peer, data)
+
+
+## Server: what [param character]'s player is told: their side's covers, and their own rank
+## when they are under one.
+func data_to(character: Character) -> Dictionary:
+	var out := data_for(character.faction)
+	if character.cover_faction_id != Transponder.NOBODY:
+		out["own_rank"] = [character.pilot_id, character.rank]
+	return out
 
 
 ## Server: what someone of [param faction] may know: their own side's covers.
@@ -100,6 +111,9 @@ func apply_to_pilot(pilot: Character) -> void:
 		pilot.faction_id = truth[0]
 		pilot.wing_carrier_id = truth[2]
 		pilot.wing = truth[3]
+	var rank := own_rank(pilot.pilot_id)
+	if rank >= 0:
+		pilot.rank = rank
 
 
 ## Client: [param ship_id]'s entry, or empty: no more to know than what is shown.
@@ -109,6 +123,12 @@ func ship_truth(ship_id: int) -> Array:
 
 func pilot_truth(pilot_id: int) -> Array:
 	return _known.pilots.get(pilot_id, [])
+
+
+## Client: [param pilot_id]'s real rank when they are this player, under cover; else -1.
+func own_rank(pilot_id: int) -> int:
+	var own: Array = _known.get("own_rank", [])
+	return own[1] if own and own[0] == pilot_id else -1
 
 
 ## This machine's world went (Galaxy._forget_world_here): the next one uses the

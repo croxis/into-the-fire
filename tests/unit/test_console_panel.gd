@@ -13,6 +13,7 @@ func before_each() -> void:
 	add_child_autofree(galaxy)
 	ea = galaxy.factions.create("Earth Alliance")
 	ea.ranks = PackedStringArray(["Crewman", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander"])
+	ea.rank_titles = PackedStringArray(["Crewman", "Ens", "Lt", "Lt Cmdr", "Cmdr"])
 	var system: System = preload("res://systems/system_template.tscn").instantiate()
 	system.name = "epsilon"
 	galaxy.zones.add_system(system)
@@ -64,7 +65,7 @@ func test_each_console_shows_who_sits_there_and_whether_i_may() -> void:
 	var rows := ConsolePanel.entries(ship, me)
 	assert_eq(rows.size(), 2)
 	var h := _entry(rows, "Helm")
-	assert_eq(h.occupants, ["Helmsman (Lieutenant)"])
+	assert_eq(h.occupants, ["Lt Helmsman"])
 	assert_eq(h.why, "", "I may take it from the NPC")
 	assert_eq(h.capabilities, "Helm")
 	assert_eq(_entry(rows, "Command").why, "needs rank Commander")

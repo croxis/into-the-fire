@@ -2,6 +2,7 @@ class_name ScenarioCrew
 extends Resource
 ## One NPC crew member aboard a ScenarioShip.
 
+## Only the name: the rank's title is put in front of it when shown (Character.titled_name).
 @export var name := ""
 ## Faction name. Empty means the ship's faction.
 @export var faction := ""
@@ -10,6 +11,9 @@ extends Resource
 ## The wing of the ship's air group this crew member flies in (a carrier's
 ## fighter pilot: AirGroups). Empty: in none.
 @export var wing := ""
+## The NPC who may lead its wing's pilots out (documentation/wing_leaders.md;
+## Character.wing_commander). At most one in each wing.
+@export var wing_commander := false
 ## Console to sit at, relative to the ship (e.g. Consoles/StationCommand).
 ## Empty leaves the character as a passenger.
 @export var console: NodePath

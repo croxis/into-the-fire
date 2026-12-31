@@ -79,7 +79,8 @@ func test_listing_changes_no_file() -> void:
 	assert_eq(crashed.game_name, "Live", "read from the log")
 	assert_true(crashed.unclean, "in use, or not closed properly")
 	var older: WorldList.Entry = worlds.filter(func(w: WorldList.Entry) -> bool: return w.world == "older")[0]
-	assert_eq(older.problem, "", "an older format loads: it is migrated then")
+	assert_string_contains(older.problem, "before names and ranks")
+	assert_eq(older.game_name, "Older", "still listed by its name")
 
 
 func test_a_world_that_cannot_load_says_why() -> void:

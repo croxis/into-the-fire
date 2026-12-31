@@ -112,7 +112,7 @@ const SCHEMA := [
 	CARGO_TABLE,
 	"CREATE TABLE IF NOT EXISTS object_crew (pilot_id BIGINT PRIMARY KEY, object_id BIGINT, place BIGINT,"
 			+ " name TEXT, faction_id BIGINT, rank BIGINT, on_duty BIGINT, wing TEXT, wing_carrier_id BIGINT,"
-			+ " seat TEXT)",
+			+ " seat TEXT, wing_commander BIGINT DEFAULT 0)",
 	"CREATE INDEX IF NOT EXISTS object_crew_by_object ON object_crew (object_id)",
 ] + HANGAR_TABLES + OWNER_TABLES + [PRODUCTION_TABLE, REPLACING_TABLE, CAPTAIN_TABLE, TRANSPONDER_TABLE,
 		ADRIFT_TABLE, LOTS_TABLE, POST_TABLE] + PLAYER_OWNER_TABLES
@@ -129,7 +129,7 @@ const COLUMNS := {
 	"object_cargo": ["object_id", "good_id", "units"],
 	"object_cargo_lots": ["object_id", "good_id", "payer", "payer_id", "buyer_id", "units", "paid"],
 	"object_crew": ["object_id", "pilot_id", "place", "name", "faction_id", "rank", "on_duty", "wing",
-			"wing_carrier_id", "seat"],
+			"wing_carrier_id", "seat", "wing_commander"],
 	"object_stowed": ["object_id", "carrier_id", "hangar", "place"],
 	"object_hangars": ["object_id", "hangar"],
 	"object_hangar_out": ["object_id", "hangar", "ship_id"],
@@ -382,6 +382,7 @@ static func load_from(store: SaveStore) -> ObjectSave:
 			c.wing = String(row.wing)
 			c.wing_carrier_id = int(row.wing_carrier_id)
 			c.seat = NodePath(String(row.seat))
+			c.wing_commander = bool(row.wing_commander)
 			r.crew.append(c)
 	for row in _rows(store, "object_stowed", "object_id"):
 		var r: ObjectRecord = by_id.get(int(row.object_id))
@@ -534,7 +535,7 @@ static func _rows_of(r: ObjectRecord) -> Dictionary:
 	for i in r.crew.size():
 		var c := r.crew[i]
 		crew.append([id, c.pilot_id, i, c.name, c.faction_id, c.rank, int(c.on_duty), c.wing,
-				c.wing_carrier_id, String(c.seat)])
+				c.wing_carrier_id, String(c.seat), int(c.wing_commander)])
 	if not crew.is_empty():
 		out["object_crew"] = crew
 	if r.stowed:

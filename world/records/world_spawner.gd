@@ -145,6 +145,7 @@ static func spawn_crew(ship: Ship, crew: ObjectRecord.Crew, registry: FactionReg
 		air_groups: AirGroups = null) -> Character:
 	var data := Character.pilot_data(crew.name, crew.faction_id, peer_id, crew.pilot_id, 0, crew.rank)
 	data["on_duty"] = crew.on_duty
+	data["wing_commander"] = crew.wing_commander
 	var pilot := ship.spawn_crew(data)
 	if pilot == null:
 		return null
@@ -312,6 +313,7 @@ static func _crew_record(ship: Ship, c: Character) -> ObjectRecord.Crew:
 	crew.on_duty = c.on_duty
 	crew.wing = c.wing
 	crew.wing_carrier_id = c.wing_carrier_id
+	crew.wing_commander = c.wing_commander
 	var console := c.current_console
 	crew.seat = ship.get_path_to(console) if console and ship.is_ancestor_of(console) else NodePath()
 	return crew

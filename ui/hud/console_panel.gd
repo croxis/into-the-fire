@@ -103,7 +103,7 @@ static func shows_for(ship: Ship) -> bool:
 
 
 ## One entry per console aboard [param ship], as [param me] sees it:
-## {path (from the ship), name, capabilities (names), occupants ("Name (rank)",
+## {path (from the ship), name, capabilities (names), occupants (titled names,
 ## from the characters' seats), mine (I sit here), why (why I may not take it,
 ## "" when I may)}.
 static func entries(ship: Ship, me: Character) -> Array[Dictionary]:
@@ -125,8 +125,7 @@ static func entries(ship: Ship, me: Character) -> Array[Dictionary]:
 			"name": String(console.name),
 			"capabilities": ", ".join(console.capabilities.map(func(c: ConsoleCapability) -> String:
 					return String(c.name))),
-			"occupants": seated.map(func(c: Character) -> String:
-					return "%s (%s)" % [c.name, c.rank_name()] if c.rank_name() else String(c.name)),
+			"occupants": seated.map(func(c: Character) -> String: return c.titled_name()),
 			"mine": mine,
 			"why": why,
 		})

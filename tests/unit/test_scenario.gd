@@ -485,7 +485,7 @@ func test_sandbox_hyperion_guards_the_jovian_moons_for_earthforce() -> void:
 		assert_eq(galaxy.state.air_groups.wing_of(helm.occupant.pilot_id), "")
 	var general: Character = null
 	for c in hyperion.get_crew():
-		if c.name.begins_with("General"):
+		if c.rank_name() == "General":
 			general = c
 	assert_not_null(general, "Earthforce's general is aboard")
 	if general:
@@ -551,9 +551,9 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 				assert_eq(crew.faction, "", "%s is in the ship's faction" % crew.name)
 				wings.get_or_add(crew.wing, []).append(crew.name)
 	assert_eq_deep(wings, {
-		"Alpha Wing": ["Lt Rhys Calder", "Lt Anya Petrova"],
-		"Beta Wing": ["Lt Kwame Osei", "Lt Lena Marsh"],
-		"Delta Wing": ["Lt Tomas Reyes", "Lt Hana Sato"],
+		"Alpha Wing": ["Rhys Calder", "Anya Petrova"],
+		"Beta Wing": ["Kwame Osei", "Lena Marsh"],
+		"Delta Wing": ["Tomas Reyes", "Hana Sato"],
 		"Zeta Wing": ["Karren Waffer", "Doe John", "Susan B. Anntonny"]})
 
 

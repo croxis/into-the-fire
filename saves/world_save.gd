@@ -37,8 +37,14 @@ extends RefCounted
 ## 20: the players who lead factions (factions.leader_player_id, #102).
 ## 21: the ranks players were promoted to (PLAYER_RANKS_TABLE).
 ## 22: where ships are stationed (ObjectSave.POST_TABLE).
-## An older save is brought up to it by FormatMigrations (migrate).
-const FORMAT_VERSION := 22
+## 23: wing leaders, once for the whole feature (documentation/wing_leaders.md): ranks' short
+## titles, wing commanders, who gives a stipend, and WING_TABLES.
+## An older save is brought up to it by FormatMigrations (migrate), from OLDEST_FORMAT.
+const FORMAT_VERSION := 23
+
+## Saves of an older format are refused, and left as they are (owner, 2026-12-30): their NPCs
+## have a rank typed into their names, and are nearly all Lieutenants.
+const OLDEST_FORMAT := 23
 
 ## Content migrations applied to this world, by name, in the order they ran.
 const MIGRATIONS_TABLE := "CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, place BIGINT)"
@@ -65,6 +71,27 @@ const FREIGHT_TABLE := "CREATE TABLE IF NOT EXISTS freight (place BIGINT PRIMARY
 const PLAYER_RANKS_TABLE := "CREATE TABLE IF NOT EXISTS player_ranks (player_id BIGINT, faction TEXT,"\
 		+ " title TEXT, PRIMARY KEY (player_id, faction))"
 
+## For the later slices of the wing leader feature (documentation/wing_leaders.md, "Saves"), so
+## that a world started now can go on with them. Empty: nothing writes or reads them yet. The
+## slice that does adds its tables to TABLES.
+const WING_TABLES := [
+	# since_docking: the part of merit earned since the last docking, which being shot down loses.
+	"CREATE TABLE IF NOT EXISTS player_merit (player_id BIGINT, faction TEXT, merit BIGINT,"
+			+ " since_docking BIGINT, PRIMARY KEY (player_id, faction))",
+	# A wing led on a mission (objective_id) or a summons (0). Not an air group's (air_group_wings):
+	# it exists for one flight.
+	"CREATE TABLE IF NOT EXISTS led_wings (id BIGINT PRIMARY KEY, faction_id BIGINT, base_id BIGINT,"
+			+ " objective_id BIGINT, leader_pilot_id BIGINT, payer_account_id BIGINT,"
+			+ " seconds_to_pay DOUBLE PRECISION, leader_away_seconds DOUBLE PRECISION)",
+	# led_seconds: how long each led it, which splits the leader's merit.
+	"CREATE TABLE IF NOT EXISTS led_wing_members (wing_id BIGINT, place BIGINT, pilot_id BIGINT,"
+			+ " led_seconds DOUBLE PRECISION, PRIMARY KEY (wing_id, place))",
+	# pilot_id 0: the whole wing's. The place (Hold here) is from body, as ShipPost's.
+	"CREATE TABLE IF NOT EXISTS led_wing_orders (wing_id BIGINT, pilot_id BIGINT, kind TEXT, target_id BIGINT,"
+			+ " system TEXT, body TEXT, x DOUBLE PRECISION, y DOUBLE PRECISION, z DOUBLE PRECISION,"
+			+ " PRIMARY KEY (wing_id, pilot_id))",
+]
+
 const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS meta (singleton BIGINT PRIMARY KEY, game_name TEXT, scenario_id TEXT,"
 			+ " world_seed BIGINT, tick BIGINT, tickrate BIGINT, saved_unix BIGINT)",
@@ -78,7 +105,7 @@ const SCHEMA := [
 	"CREATE TABLE IF NOT EXISTS faction_relations (faction_id BIGINT, other_id BIGINT, stance BIGINT,"
 			+ " PRIMARY KEY (faction_id, other_id))",
 	"CREATE TABLE IF NOT EXISTS faction_ranks (faction_id BIGINT, place BIGINT, title TEXT,"
-			+ " PRIMARY KEY (faction_id, place))",
+			+ " short_title TEXT DEFAULT '', PRIMARY KEY (faction_id, place))",
 	PLAYERS_TABLE,
 	PLAYER_RANKS_TABLE,
 	"CREATE TABLE IF NOT EXISTS objectives (id BIGINT PRIMARY KEY, type BIGINT, description TEXT,"
@@ -100,7 +127,7 @@ const SCHEMA := [
 	FREIGHT_TABLE,
 	MIGRATIONS_TABLE,
 	PlayerJournal.TABLE,
-]
+] + WING_TABLES
 
 ## Every table a save rewrites, emptied first.
 const TABLES := ["meta", "mods", "id_counters", "factions", "faction_members", "faction_relations",
@@ -127,9 +154,19 @@ static func queue_save(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 
 
 ## Whether this game can read [param store]: empty, or saved in a format it
-## knows. A newer game's save is neither loaded nor overwritten (entry stops).
+## knows. Any other is neither loaded nor overwritten (entry stops).
 static func readable(store: SaveStore) -> bool:
-	return store.get_version() <= FORMAT_VERSION
+	return refusal(store.get_version()) == ""
+
+
+## Why this game can't go on with a save of format [param version], for the
+## player, or "" (0: an empty one).
+static func refusal(version: int) -> String:
+	if version > FORMAT_VERSION:
+		return "Saved by a newer version of the game"
+	if version > 0 and version < OLDEST_FORMAT:
+		return "Saved before names and ranks were kept apart (format %d): this version can't continue it" % version
+	return ""
 
 
 ## Brings an older save in [param store] up to FORMAT_VERSION
@@ -154,7 +191,7 @@ static func meta(store: SaveStore) -> Dictionary:
 ## read: check readable first, so a newer save isn't taken for none).
 static func load_from(store: SaveStore) -> Saved:
 	if not readable(store):
-		push_error("WorldSave: format %d is newer than this game's %d" % [store.get_version(), FORMAT_VERSION])
+		push_error("WorldSave: %s" % refusal(store.get_version()))
 		return null
 	var m := meta(store)
 	if m.is_empty():
@@ -317,8 +354,8 @@ static func _faction_rows(registry: FactionRegistry, out: Array) -> void:
 			out.append(["INSERT INTO faction_relations (faction_id, other_id, stance) VALUES (?, ?, ?)",
 					[f.faction_id, other, int(f.relations[other])]])
 		for i in f.ranks.size():
-			out.append(["INSERT INTO faction_ranks (faction_id, place, title) VALUES (?, ?, ?)",
-					[f.faction_id, i, f.ranks[i]]])
+			out.append(["INSERT INTO faction_ranks (faction_id, place, title, short_title) VALUES (?, ?, ?, ?)",
+					[f.faction_id, i, f.ranks[i], f.rank_titles[i] if i < f.rank_titles.size() else ""]])
 
 
 static func _load_factions(store: SaveStore, next_id: int) -> FactionRegistry:
@@ -327,7 +364,10 @@ static func _load_factions(store: SaveStore, next_id: int) -> FactionRegistry:
 	for row in store.query("SELECT * FROM factions ORDER BY id"):
 		var id := int(row.id)
 		var members := store.query("SELECT pilot_id FROM faction_members WHERE faction_id = ? ORDER BY place", [id])
-		var ranks := store.query("SELECT title FROM faction_ranks WHERE faction_id = ? ORDER BY place", [id])
+		var ranks := store.query("SELECT title, short_title FROM faction_ranks WHERE faction_id = ? ORDER BY place", [id])
+		var titles: Array = ranks.map(func(r: Dictionary) -> String: return String(r.short_title))
+		if titles.all(func(t: String) -> bool: return t.is_empty()):
+			titles = []  # It has none (Faction.rank_titles).
 		var relations := {}
 		for r in store.query("SELECT other_id, stance FROM faction_relations WHERE faction_id = ? ORDER BY other_id", [id]):
 			relations[int(r.other_id)] = int(r.stance)
@@ -337,7 +377,8 @@ static func _load_factions(store: SaveStore, next_id: int) -> FactionRegistry:
 				"leader_player_id": int(row.leader_player_id),
 				"member_ids": members.map(func(m: Dictionary) -> int: return int(m.pilot_id)),
 				"relations": relations,
-				"ranks": PackedStringArray(ranks.map(func(r: Dictionary) -> String: return String(r.title)))})
+				"ranks": PackedStringArray(ranks.map(func(r: Dictionary) -> String: return String(r.title))),
+				"rank_titles": PackedStringArray(titles)})
 		excluded[id] = bool(row.excluded_from_picture)
 	var registry := FactionRegistry.from_data({"next_id": next_id, "factions": list})
 	for id: int in excluded:

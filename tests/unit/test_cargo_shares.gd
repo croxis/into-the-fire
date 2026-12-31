@@ -286,7 +286,7 @@ func test_an_npc_leaves_the_factions_cargo_too() -> void:
 	# Its station's run could never sell it, and it would fill the hold for good.
 	craft.ownership = ShipOwnership.for_faction(ea.faction_id, b5.ship_id)  # Station stock.
 	_load(_factions(50, 100))
-	var npc := b5.spawn_crew(Character.pilot_data("Lt Calder", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	var npc := b5.spawn_crew(Character.pilot_data("Calder", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	var before := _treasury()
 	CargoPayers.clear_for(b5, craft, npc)
 	assert_eq(craft.cargo.units, {} as Dictionary[StringName, int])

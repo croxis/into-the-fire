@@ -19,7 +19,7 @@ func register() -> void:
 			"Have a ship escorted by its station's fighters: <ship or its pilot> [station] (host only)")
 
 
-## Two fighters escort the small ship out flying whose name, or whose pilot's name,
+## Two fighters escort the small ship out flying whose name, or whose pilot's name (with its title or without),
 ## begins with [param who], from the station or carrier whose name begins with
 ## [param from]; left out: the one its pilot flies for. Pilots on patrol are taken off
 ## it when no others are free: the host asked. False when refused.
@@ -29,7 +29,7 @@ func npc_escort(who: String, from := "") -> bool:
 	var charge: Ship = null
 	for ship in _ships():
 		if not (ship.is_station or ship.is_capital) and (_begins(ship.name, who) \
-				or ship.get_crew().any(func(c: Character) -> bool: return _begins(c.name, who))):
+				or ship.get_crew().any(func(c: Character) -> bool: return _begins(c.name, who) or _begins(c.titled_name(), who))):
 			charge = ship
 			break
 	if charge == null:

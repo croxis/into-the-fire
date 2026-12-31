@@ -82,7 +82,7 @@ the character's `OperatingConsoleState`). Other children (cameras, reticles) are
   `ui/hud/deck_control_hud.tscn`): a player seated here runs the carrier's `DeckControl`
   (`.claude/rules/docking-hangars.md`): approve (nearest free bay), deny (30 s), reorder docking; launches need approval
   only while ships wait to dock. Nobody or an NPC there: automatic; NPCs fill it (owner). Min rank 3,
-  priority 6; on B5 and the Hyperion. Playtest crew there: Lt Mara Okafor (B5), Lt Theo Varga (Hyperion). The server sends the controller
+  priority 6; on B5 and the Hyperion. Playtest crew there: Mara Okafor (B5), Theo Varga (Hyperion). The server sends the controller
   `DeckControl.view()` when it changes; buttons come back as the `command` RPC.
 - System health (slice 2): `ship_systems/CLAUDE.md`. Not yet: hardpoints, repairing
   systems in flight.

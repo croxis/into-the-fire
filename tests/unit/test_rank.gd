@@ -57,8 +57,9 @@ func test_rank_is_replicated_to_clients() -> void:
 	var character: Character = preload("res://characters/character.tscn").instantiate()
 	autofree(character)
 	var sync := character.get_node("CharacterSync") as MultiplayerSynchronizer
-	assert_true(sync.replication_config.has_property(^".:rank"))
-	assert_true(sync.replication_config.property_get_spawn(^".:rank"))
+	assert_true(sync.replication_config.has_property(^".:shown_rank"), "their rank, or their cover's")
+	assert_true(sync.replication_config.property_get_spawn(^".:shown_rank"))
+	assert_false(sync.replication_config.has_property(^".:rank"), "the real one would give a cover away")
 
 
 # Scenarios ----------------------------------------------------------------------

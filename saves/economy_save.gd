@@ -42,8 +42,9 @@ const SCHEMA := [
 			+ " PRIMARY KEY (faction_id, wallet_id))",
 	"CREATE TABLE IF NOT EXISTS faction_spend_requests (id BIGINT PRIMARY KEY, faction_id BIGINT,"
 			+ " wallet_id BIGINT, to_id BIGINT, amount BIGINT, reason TEXT)",
+	# stipend_from_id: the faction that gives the stipend; 0, as every row has yet: its parent.
 	"CREATE TABLE IF NOT EXISTS faction_payments (faction_id BIGINT PRIMARY KEY, stipend BIGINT,"
-			+ " stipend_floor BIGINT, tax BIGINT, severance BIGINT)",
+			+ " stipend_floor BIGINT, tax BIGINT, severance BIGINT, stipend_from_id BIGINT DEFAULT 0)",
 	"CREATE TABLE IF NOT EXISTS faction_service (faction_id BIGINT, wallet_id BIGINT, seconds BIGINT,"
 			+ " PRIMARY KEY (faction_id, wallet_id))",
 	"CREATE TABLE IF NOT EXISTS faction_audit (seq BIGINT PRIMARY KEY, tick BIGINT, unix BIGINT,"

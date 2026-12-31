@@ -336,12 +336,12 @@ static func side_of(ship: SpaceObject, mine: Faction, arena := false, me: Charac
 	return Side.OWN if theirs.top_faction == mine.top_faction else Side.OTHER
 
 
-## A crewed fighter by its pilot's name; anything else by its own.
+## A crewed fighter by its pilot's title and name; anything else by its own.
 static func label_of(ship: SpaceObject) -> String:
 	if ship is Ship and not ship.is_station and not ship.is_capital:
 		for c in (ship as Ship).get_crew():
 			if not c.is_queued_for_deletion():
-				return String(c.name)
+				return c.titled_name()
 	return String(ship.name)
 
 

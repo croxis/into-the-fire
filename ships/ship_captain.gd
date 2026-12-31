@@ -158,14 +158,14 @@ static func view(ship: Ship, to: Character = null) -> Dictionary:
 	var crew := []
 	for pilot_id in o.allowed:
 		var c := zones.character_by_pilot_id(pilot_id) if zones else null
-		crew.append({"pilot_id": pilot_id, "player_id": 0, "name": String(c.name) if c else "pilot %d" % pilot_id})
+		crew.append({"pilot_id": pilot_id, "player_id": 0, "name": c.titled_name() if c else "pilot %d" % pilot_id})
 	for player_id in o.allowed_players:
 		var c := zones.player_character(player_id) if zones else null
 		crew.append({"pilot_id": c.pilot_id if c else 0, "player_id": player_id,
-				"name": String(c.name) if c else _player_name(ship, player_id)})
+				"name": c.titled_name() if c else _player_name(ship, player_id)})
 	return {
 		"captain_pilot_id": captain.pilot_id if captain else 0,
-		"captain_name": String(captain.name) if captain else "",
+		"captain_name": captain.titled_name() if captain else "",
 		"access": o.access,
 		"min_rank": o.access_min_rank,
 		"crew": crew,

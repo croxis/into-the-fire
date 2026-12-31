@@ -123,7 +123,7 @@ func test_no_synchronizer_sends_a_true_faction() -> void:
 			for path in sync.replication_config.get_properties():
 				paths.append(String(path))
 		assert_has(paths, ".:shown_faction_id", node.name)
-		for hidden in [".:faction_id", ".:cover_faction_id", ".:wing", ".:wing_carrier_id"]:
+		for hidden in [".:faction_id", ".:cover_faction_id", ".:wing", ".:wing_carrier_id", ".:rank"]:
 			assert_does_not_have(paths, hidden, node.name)
 
 
@@ -144,6 +144,70 @@ func test_the_pilots_spawn_data_is_disguised() -> void:
 	assert_eq(pilot.shown_wing_carrier_id, 0)
 	assert_eq(pilot.faction_to(ea), ea)
 	assert_eq(pilot.faction_to(raiders), raiders)
+
+
+## An undercover Raider of a rank no other number here has, in the wing of the carrier.
+func _spy() -> Dictionary:
+	ea.ranks = PackedStringArray(["Crewman", "Lieutenant"])
+	ea.rank_titles = PackedStringArray(["Crewman", "Lt"])
+	raiders.ranks = PackedStringArray(["Recruit", "Lieutenant"])
+	raiders.rank_titles = PackedStringArray(["Recruit", "Lt"])
+	var data := Character.pilot_data("Spy", raiders.faction_id, 0, galaxy.ids.next_pilot(), 0, 9797)
+	data.merge({"wing": "Black", "wing_carrier_id": carrier.ship_id})
+	return {"data": data, "pilot": _shuttle().spawn_crew(data)}
+
+
+func test_a_real_rank_under_cover_is_in_nothing_other_clients_are_sent() -> void:
+	var spy := _spy()
+	var pilot: Character = spy.pilot
+	assert_eq(pilot.rank, 9797, "the server's own")
+	assert_does_not_have(spy.data.values(), 9797, "the spawn data")
+	var synced := []
+	for sync: MultiplayerSynchronizer in pilot.find_children("*", "MultiplayerSynchronizer", true, false):
+		var root := sync.get_node(sync.root_path)
+		for path in sync.replication_config.get_properties():
+			synced.append(root.get_node(NodePath(path.get_concatenated_names())).get_indexed(
+					NodePath(":" + path.get_concatenated_subnames())))
+	assert_gt(synced.size(), 8, "found what is synced")
+	assert_does_not_have(synced, 9797, "the synchronizers")
+	var mate := _pilot(carrier)
+	for told: Dictionary in [galaxy.covers.data_for(ea), galaxy.covers.data_to(mate)]:
+		assert_false(var_to_str(told).contains("9797"), "the cover book, to their own side too")
+	assert_eq(galaxy.covers.data_to(pilot).own_rank, [pilot.pilot_id, 9797], "only their own player")
+	assert_false(galaxy.covers.data_to(mate).has("own_rank"), "who has no cover")
+
+
+func test_under_cover_they_show_the_covers_lowest_title() -> void:
+	var pilot: Character = _spy().pilot
+	pilot.rank = 1
+	assert_eq(pilot.titled_name(), "Crewman Spy")
+	assert_eq(ContactBrackets.label_of(pilot.current_ship), "Crewman Spy")
+	pilot.current_ship.transponder.blow("test")
+	assert_eq(pilot.titled_name(), "Lt Spy", "everyone knows now")
+	assert_eq(pilot.shown_rank, 1)
+
+
+func test_a_promotion_under_cover_reaches_only_their_own_player() -> void:
+	var pilot: Character = _spy().pilot
+	galaxy.covers.dirty = false
+	pilot.rank = 1
+	assert_true(galaxy.covers.dirty, "the book is sent again")
+	assert_eq(pilot.shown_rank, 0)
+
+
+func test_their_own_client_keeps_the_real_rank_over_what_is_synced() -> void:
+	# Plays the client: what the synchronizers set, then the book, then a sync after it.
+	var mine := _pilot(_ship(SHUTTLE, ea, Vector3(0, 50_000, 0)), ea)
+	var other := _pilot(b5, ea)
+	galaxy.covers.receive({"ships": {}, "pilots": {}, "own_rank": [mine.pilot_id, 3]})
+	assert_eq(mine.rank, 3)
+	mine.shown_rank = 0
+	assert_eq(mine.rank, 3)
+	other.shown_rank = 2
+	assert_eq(other.rank, 2, "anyone else's is as sent")
+	galaxy.covers.receive({"ships": {}, "pilots": {}})
+	mine.shown_rank = 1
+	assert_eq(mine.rank, 1, "no cover any more")
 
 
 func test_an_honest_pilots_spawn_data_is_untouched_but_for_the_key() -> void:

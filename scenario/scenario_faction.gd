@@ -36,6 +36,9 @@ extends Resource
 @export var excluded_from_picture := false
 ## Its rank ladder, lowest first (Faction.ranks). Empty: its parent's.
 @export var ranks := PackedStringArray()
+## The short form of each of its `ranks`, in the same order, put in front of names
+## ("Lt": Faction.rank_titles). Empty: its members are shown by name only.
+@export var rank_titles := PackedStringArray()
 ## Its standing toward other factions, by their names here: -10..10, below 0
 ## hostile (Hostility). Covers the factions below each; its own child factions
 ## inherit it.

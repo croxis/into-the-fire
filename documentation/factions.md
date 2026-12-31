@@ -121,6 +121,16 @@ pilots (`ai/engagement.gd`), turret gunners (`TurretCapability.pick_target`) and
 
 Nothing changes relations during play yet.
 
+## Ranks and names
+
+A faction's `ranks` are its ladder, lowest first; a faction without one uses its parent's. A character's name is only the
+name (owner, 2026-12-30). What players read is `Character.titled_name()`: the rank's short form in front, "Lt Rhys Calder",
+from `rank_titles`, one for each of `ranks`. A faction with a ladder and no titles, as a trading company, shows names only.
+Logs and records keep the plain name.
+
+Someone under a cover shows the lowest title of the faction they pass for, to everybody. Their real rank is sent to their own
+player alone (`CoverBook.own_rank`), not to the rest of their side.
+
 ## Carrier air groups
 
 `AirGroups` (`air_groups/air_groups.gd`, `Galaxy.state.air_groups`, server) holds each carrier's air
@@ -149,10 +159,13 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   Raiders' faction) to attack Babylon 5, an intercept anchored on the target, not on their carrier.
 - **How pilots join one**: a scenario names a crew member's `wing` (`ScenarioCrew.wing`), and they join
   that wing of the ship they start aboard (`ScenarioLoader.spawn_crew`). The Sandbox's Babylon 5 has
-  four wings (owner, 2026-12-15), all in Babylon 5's faction: Alpha (Lt Rhys Calder, Lt Anya Petrova),
-  Beta (Lt Kwame Osei, Lt Lena Marsh), Delta (Lt Tomas Reyes, Lt Hana Sato), the same pilots as PvE's,
+  four wings (owner, 2026-12-15), all in Babylon 5's faction: Alpha (Rhys Calder, Anya Petrova),
+  Beta (Kwame Osei, Lena Marsh), Delta (Tomas Reyes, Hana Sato), the same pilots as PvE's,
   and Zeta (Karren Waffer, Doe John, Susan B. Anntonny). PvE's Babylon 5 has the same four wings of two
-  (Zeta: Lt Iris Novak, Lt Dev Kapoor), all in Babylon 5's faction.
+  (Zeta: Iris Novak, Dev Kapoor), all in Babylon 5's faction.
+- **Wing commanders** (owner, 2026-12-30): in the Sandbox and Testbox, the first pilot of each fighter wing is a
+  Lieutenant with `ScenarioCrew.wing_commander`, the rest are Ensigns and Petty Officers (the Raiders': rank Raider).
+  The flag stays with the pilot and is saved. Nothing reads it yet (`wing_leaders.md`).
 - **Wings with no pilots yet**: a scenario may name a ship's wings outright (`ScenarioShip.wings`,
   `AirGroups.add_wing`), named before any crew's, so they exist empty for players to join. Testbox's
   Babylon 5 has Alpha, Beta, Delta and Zeta Wing that way, with no NPC pilots (owner, 2026-12-16: it

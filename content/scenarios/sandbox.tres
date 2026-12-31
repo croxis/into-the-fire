@@ -27,6 +27,7 @@ name = "Earth Alliance"
 accept_players = true
 description = "Earth's government, and everyone under it. Start at any of its main bases and do as you like: haul cargo, fly patrols or hunt Raiders."
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain")
+rank_titles = PackedStringArray("Crewman", "PO", "Ens", "Lt", "Lt Cmdr", "Cmdr", "Capt")
 starting_money = 1000000000000
 
 [sub_resource type="Resource" id="Resource_4cmn0"]
@@ -59,6 +60,7 @@ promotion_rank = "Petty Officer"
 description = "Earth's military. You start as a Crewman with a Starfury of your own: patrol around stations, escort cargo shuttles and fight Raiders, for pay."
 doctrine = SubResource("Resource_efdoctrine")
 ranks = PackedStringArray("Crewman", "Petty Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Commander", "Captain", "General")
+rank_titles = PackedStringArray("Crewman", "PO", "Ens", "Lt", "Lt Cmdr", "Cmdr", "Capt", "Gen")
 
 [sub_resource type="Resource" id="Resource_dv56f"]
 script = ExtResource("1_aa56t")
@@ -88,55 +90,59 @@ first_steps = &"raid"
 description = "Pirates. Attack cargo ships and sell what they drop, from your carrier or under cover at someone else's station. The Earth Alliance shoots on sight."
 doctrine = SubResource("Resource_raiderdoctrine")
 ranks = PackedStringArray("Recruit", "Raider", "Lieutenant", "Captain")
+rank_titles = PackedStringArray("Recruit", "Raider", "Lt", "Capt")
 relations = Dictionary[String, int]({
 "Earth Alliance": -10
 })
 
 [sub_resource type="Resource" id="Resource_bbgbs"]
 script = ExtResource("5_tgw0d")
-name = "Commander Eclair"
+name = "Eclair"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_8lixo"]
 script = ExtResource("5_tgw0d")
-name = "Lt Commander Eekvonova"
+name = "Eekvonova"
 rank = "Lieutenant Commander"
 
 [sub_resource type="Resource" id="Resource_pilotA1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Rhys Calder"
+name = "Rhys Calder"
 rank = "Lieutenant"
 wing = "Alpha Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_pilotA2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Anya Petrova"
-rank = "Lieutenant"
+name = "Anya Petrova"
+rank = "Ensign"
 wing = "Alpha Wing"
 
 [sub_resource type="Resource" id="Resource_pilotB1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Kwame Osei"
+name = "Kwame Osei"
 rank = "Lieutenant"
 wing = "Beta Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_pilotB2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Lena Marsh"
-rank = "Lieutenant"
+name = "Lena Marsh"
+rank = "Petty Officer"
 wing = "Beta Wing"
 
 [sub_resource type="Resource" id="Resource_pilotD1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Tomas Reyes"
+name = "Tomas Reyes"
 rank = "Lieutenant"
 wing = "Delta Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_pilotD2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Hana Sato"
-rank = "Lieutenant"
+name = "Hana Sato"
+rank = "Ensign"
 wing = "Delta Wing"
 
 [sub_resource type="Resource" id="Resource_u8g8j"]
@@ -144,40 +150,41 @@ script = ExtResource("5_tgw0d")
 name = "Karren Waffer"
 rank = "Lieutenant"
 wing = "Zeta Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_c4p5h"]
 script = ExtResource("5_tgw0d")
 name = "Doe John"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Zeta Wing"
 
 [sub_resource type="Resource" id="Resource_ot0vw"]
 script = ExtResource("5_tgw0d")
 name = "Susan B. Anntonny"
-rank = "Lieutenant"
+rank = "Petty Officer"
 wing = "Zeta Wing"
 
 [sub_resource type="Resource" id="Resource_deckb5"]
 script = ExtResource("5_tgw0d")
-name = "Lt Mara Okafor"
+name = "Mara Okafor"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_b5shuttle1"]
 script = ExtResource("5_tgw0d")
-name = "Ens Petra Novak"
+name = "Petra Novak"
 rank = "Ensign"
 wing = "B5 Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_b5shuttle2"]
 script = ExtResource("5_tgw0d")
-name = "Ens Hassan Rahimi"
+name = "Hassan Rahimi"
 rank = "Ensign"
 wing = "B5 Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_b5shuttle3"]
 script = ExtResource("5_tgw0d")
-name = "Ens Chloe Bennett"
+name = "Chloe Bennett"
 rank = "Ensign"
 wing = "B5 Cargo Flight"
 
@@ -198,50 +205,51 @@ economy_body = &"babylon_5"
 
 [sub_resource type="Resource" id="Resource_deckhy"]
 script = ExtResource("5_tgw0d")
-name = "Lt Theo Varga"
+name = "Theo Varga"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_crewhy"]
 script = ExtResource("5_tgw0d")
-name = "PO Ines Halloran"
+name = "Ines Halloran"
 rank = "Petty Officer"
 
 [sub_resource type="Resource" id="Resource_captainhy"]
 script = ExtResource("5_tgw0d")
-name = "Capt Helena Voss"
+name = "Helena Voss"
 rank = "Captain"
 console = NodePath("Consoles/Bridge")
 captain = true
 
 [sub_resource type="Resource" id="Resource_helmhy"]
 script = ExtResource("5_tgw0d")
-name = "Lt Cmdr Rosa Ibarra"
+name = "Rosa Ibarra"
 rank = "Lieutenant Commander"
 console = NodePath("Consoles/Helm")
 
 [sub_resource type="Resource" id="Resource_generalef"]
 script = ExtResource("5_tgw0d")
-name = "General Marcus Harlan"
+name = "Marcus Harlan"
 rank = "General"
 leader = true
 
 [sub_resource type="Resource" id="Resource_hypilot1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Caleb Whitford"
+name = "Caleb Whitford"
 rank = "Lieutenant"
 wing = "Hyperion Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_hypilot2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Amara Nwosu"
-rank = "Lieutenant"
+name = "Amara Nwosu"
+rank = "Ensign"
 wing = "Hyperion Wing"
 
 [sub_resource type="Resource" id="Resource_hypilot3"]
 script = ExtResource("5_tgw0d")
-name = "Lt Yusuf Demir"
-rank = "Lieutenant"
+name = "Yusuf Demir"
+rank = "Petty Officer"
 wing = "Hyperion Wing"
 
 [sub_resource type="Resource" id="Resource_7f4by"]
@@ -284,61 +292,62 @@ retreat_when_hull_percent = 0.25
 
 [sub_resource type="Resource" id="Resource_iocmd"]
 script = ExtResource("5_tgw0d")
-name = "Cmdr Ilse Brandt"
+name = "Ilse Brandt"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_iodeck"]
 script = ExtResource("5_tgw0d")
-name = "Lt Samir Haddad"
+name = "Samir Haddad"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_iop1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Nadia Volkov"
+name = "Nadia Volkov"
 rank = "Lieutenant"
 wing = "Io Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_iop2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Marcus Oyelaran"
-rank = "Lieutenant"
+name = "Marcus Oyelaran"
+rank = "Ensign"
 wing = "Io Wing"
 
 [sub_resource type="Resource" id="Resource_iop3"]
 script = ExtResource("5_tgw0d")
-name = "Lt Keiko Tanaka"
-rank = "Lieutenant"
+name = "Keiko Tanaka"
+rank = "Ensign"
 wing = "Io Wing"
 
 [sub_resource type="Resource" id="Resource_iop4"]
 script = ExtResource("5_tgw0d")
-name = "Lt Tomasz Nowak"
-rank = "Lieutenant"
+name = "Tomasz Nowak"
+rank = "Petty Officer"
 wing = "Io Wing"
 
 [sub_resource type="Resource" id="Resource_iop5"]
 script = ExtResource("5_tgw0d")
-name = "Lt Amara Diallo"
-rank = "Lieutenant"
+name = "Amara Diallo"
+rank = "Ensign"
 wing = "Io Wing"
 
 [sub_resource type="Resource" id="Resource_ioshuttle1"]
 script = ExtResource("5_tgw0d")
-name = "Ens Marta Kowalski"
+name = "Marta Kowalski"
 rank = "Ensign"
 wing = "Io Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_ioshuttle2"]
 script = ExtResource("5_tgw0d")
-name = "Ens Idris Okoye"
+name = "Idris Okoye"
 rank = "Ensign"
 wing = "Io Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_ioshuttle3"]
 script = ExtResource("5_tgw0d")
-name = "Ens Sofia Lindqvist"
+name = "Sofia Lindqvist"
 rank = "Ensign"
 wing = "Io Cargo Flight"
 
@@ -440,67 +449,68 @@ unmodelled = Array[StringName]([&"b5:foodstuffs"])
 
 [sub_resource type="Resource" id="Resource_europacmd"]
 script = ExtResource("5_tgw0d")
-name = "Cmdr Elena Marsh"
+name = "Elena Marsh"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_europadeck"]
 script = ExtResource("5_tgw0d")
-name = "Lt Tomas Reyes"
+name = "Tomas Reyes"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_europashuttle1"]
 script = ExtResource("5_tgw0d")
-name = "Ens Lena Fischer"
+name = "Lena Fischer"
 rank = "Ensign"
 wing = "Europa Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_europashuttle2"]
 script = ExtResource("5_tgw0d")
-name = "Ens Kofi Mensah"
+name = "Kofi Mensah"
 rank = "Ensign"
 wing = "Europa Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_europashuttle3"]
 script = ExtResource("5_tgw0d")
-name = "Ens Ana Sousa"
+name = "Ana Sousa"
 rank = "Ensign"
 wing = "Europa Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_europafighter1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Priya Raman"
+name = "Priya Raman"
 faction = "Earthforce"
 rank = "Lieutenant"
 wing = "Europa Patrol"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_europafighter2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Jonas Albrecht"
+name = "Jonas Albrecht"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Europa Patrol"
 
 [sub_resource type="Resource" id="Resource_europafighter3"]
 script = ExtResource("5_tgw0d")
-name = "Lt Mireille Dubois"
+name = "Mireille Dubois"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Europa Patrol"
 
 [sub_resource type="Resource" id="Resource_europafighter4"]
 script = ExtResource("5_tgw0d")
-name = "Lt Hugo Bergstrom"
+name = "Hugo Bergstrom"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Petty Officer"
 wing = "Europa Patrol"
 
 [sub_resource type="Resource" id="Resource_europafighter5"]
 script = ExtResource("5_tgw0d")
-name = "Lt Yara Mansour"
+name = "Yara Mansour"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Europa Patrol"
 
 [sub_resource type="Resource" id="Resource_europastation"]
@@ -522,67 +532,68 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_s
 
 [sub_resource type="Resource" id="Resource_ganymedecmd"]
 script = ExtResource("5_tgw0d")
-name = "Cmdr Ade Okonkwo"
+name = "Ade Okonkwo"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_ganymededeck"]
 script = ExtResource("5_tgw0d")
-name = "Lt Priya Raman"
+name = "Priya Raman"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_ganymedeshuttle1"]
 script = ExtResource("5_tgw0d")
-name = "Ens Ravi Iyer"
+name = "Ravi Iyer"
 rank = "Ensign"
 wing = "Ganymede Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_ganymedeshuttle2"]
 script = ExtResource("5_tgw0d")
-name = "Ens Mei Chen"
+name = "Mei Chen"
 rank = "Ensign"
 wing = "Ganymede Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_ganymedeshuttle3"]
 script = ExtResource("5_tgw0d")
-name = "Ens Lars Berg"
+name = "Lars Berg"
 rank = "Ensign"
 wing = "Ganymede Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_ganymedefighter1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Owen Castellanos"
+name = "Owen Castellanos"
 faction = "Earthforce"
 rank = "Lieutenant"
 wing = "Ganymede Patrol"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_ganymedefighter2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Hana Sorensen"
+name = "Hana Sorensen"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Ganymede Patrol"
 
 [sub_resource type="Resource" id="Resource_ganymedefighter3"]
 script = ExtResource("5_tgw0d")
-name = "Lt Dmitri Petrov"
+name = "Dmitri Petrov"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Ganymede Patrol"
 
 [sub_resource type="Resource" id="Resource_ganymedefighter4"]
 script = ExtResource("5_tgw0d")
-name = "Lt Chiara Conti"
+name = "Chiara Conti"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Petty Officer"
 wing = "Ganymede Patrol"
 
 [sub_resource type="Resource" id="Resource_ganymedefighter5"]
 script = ExtResource("5_tgw0d")
-name = "Lt Samuel Okoro"
+name = "Samuel Okoro"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Ganymede Patrol"
 
 [sub_resource type="Resource" id="Resource_ganymedestation"]
@@ -604,67 +615,68 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_s
 
 [sub_resource type="Resource" id="Resource_callistocmd"]
 script = ExtResource("5_tgw0d")
-name = "Cmdr Johan Lind"
+name = "Johan Lind"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_callistodeck"]
 script = ExtResource("5_tgw0d")
-name = "Lt Rosa Delgado"
+name = "Rosa Delgado"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_callistoshuttle1"]
 script = ExtResource("5_tgw0d")
-name = "Ens Yusuf Demir"
+name = "Yusuf Demir"
 rank = "Ensign"
 wing = "Callisto Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_callistoshuttle2"]
 script = ExtResource("5_tgw0d")
-name = "Ens Clara Moreau"
+name = "Clara Moreau"
 rank = "Ensign"
 wing = "Callisto Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_callistoshuttle3"]
 script = ExtResource("5_tgw0d")
-name = "Ens Dmitri Orlov"
+name = "Dmitri Orlov"
 rank = "Ensign"
 wing = "Callisto Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_callistofighter1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Grace Adeyemi"
+name = "Grace Adeyemi"
 faction = "Earthforce"
 rank = "Lieutenant"
 wing = "Callisto Patrol"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_callistofighter2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Rafael Ortiz"
+name = "Rafael Ortiz"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Callisto Patrol"
 
 [sub_resource type="Resource" id="Resource_callistofighter3"]
 script = ExtResource("5_tgw0d")
-name = "Lt Ingrid Lund"
+name = "Ingrid Lund"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Callisto Patrol"
 
 [sub_resource type="Resource" id="Resource_callistofighter4"]
 script = ExtResource("5_tgw0d")
-name = "Lt Leila Haddadi"
+name = "Leila Haddadi"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Petty Officer"
 wing = "Callisto Patrol"
 
 [sub_resource type="Resource" id="Resource_callistofighter5"]
 script = ExtResource("5_tgw0d")
-name = "Lt Viktor Hale"
+name = "Viktor Hale"
 faction = "Earthforce"
-rank = "Lieutenant"
+rank = "Ensign"
 wing = "Callisto Patrol"
 
 [sub_resource type="Resource" id="Resource_callistostation"]
@@ -688,64 +700,65 @@ keep_in_stock = Dictionary[StringName, int]({&"b5:aurora_starfury": 5, &"b5:ea_s
 
 [sub_resource type="Resource" id="Resource_raidercaptain"]
 script = ExtResource("5_tgw0d")
-name = "Raider Captain"
+name = "Dragan Vane"
 rank = "Captain"
 console = NodePath("Consoles/Bridge")
 captain = true
 
 [sub_resource type="Resource" id="Resource_raiderdeck"]
 script = ExtResource("5_tgw0d")
-name = "Raider Deck Officer"
+name = "Ilya Crane"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_raiderhelm"]
 script = ExtResource("5_tgw0d")
-name = "Raider Helmsman"
+name = "Marta Skell"
 rank = "Lieutenant"
 console = NodePath("Consoles/Helm")
 
 [sub_resource type="Resource" id="Resource_raidergunner1"]
 script = ExtResource("5_tgw0d")
-name = "Raider Gunner 1"
+name = "Joss Fenn"
 console = NodePath("Consoles/Turret1")
 
 [sub_resource type="Resource" id="Resource_raidergunner2"]
 script = ExtResource("5_tgw0d")
-name = "Raider Gunner 2"
+name = "Bram Oduya"
 console = NodePath("Consoles/Turret2")
 
 [sub_resource type="Resource" id="Resource_raidergunner3"]
 script = ExtResource("5_tgw0d")
-name = "Raider Gunner 3"
+name = "Nell Sarkis"
 console = NodePath("Consoles/Turret3")
 
 [sub_resource type="Resource" id="Resource_raidergunner4"]
 script = ExtResource("5_tgw0d")
-name = "Raider Gunner 4"
+name = "Tavi Roque"
 console = NodePath("Consoles/Turret4")
 
 [sub_resource type="Resource" id="Resource_raiderpilot1"]
 script = ExtResource("5_tgw0d")
-name = "Raider Pilot 1"
-rank = "Raider"
+name = "Cass Wyler"
+rank = "Lieutenant"
 wing = "Raider Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_raiderpilot2"]
 script = ExtResource("5_tgw0d")
-name = "Raider Pilot 2"
+name = "Rook Tamsin"
 rank = "Raider"
 wing = "Raider Wing"
 
 [sub_resource type="Resource" id="Resource_raiderpilot3"]
 script = ExtResource("5_tgw0d")
-name = "Raider Pilot 3"
+name = "Deke Marlow"
 rank = "Raider"
 wing = "Raider Wing"
 
 [sub_resource type="Resource" id="Resource_raiderpilot4"]
 script = ExtResource("5_tgw0d")
-name = "Raider Pilot 4"
+name = "Sable Ortega"
 rank = "Raider"
 wing = "Raider Wing"
 
@@ -794,61 +807,62 @@ unmodelled = Array[StringName]([&"b5:water", &"b5:foodstuffs", &"b5:luxury_foods
 
 [sub_resource type="Resource" id="Resource_proximacmd"]
 script = ExtResource("5_tgw0d")
-name = "Cmdr Nathaniel Osgood"
+name = "Nathaniel Osgood"
 rank = "Commander"
 console = NodePath("Consoles/StationCommand")
 
 [sub_resource type="Resource" id="Resource_proximadeck"]
 script = ExtResource("5_tgw0d")
-name = "Lt Ingrid Falk"
+name = "Ingrid Falk"
 rank = "Lieutenant"
 console = NodePath("Consoles/DeckControl")
 
 [sub_resource type="Resource" id="Resource_proximap1"]
 script = ExtResource("5_tgw0d")
-name = "Lt Tessa Marchetti"
+name = "Tessa Marchetti"
 rank = "Lieutenant"
 wing = "Proxima Wing"
+wing_commander = true
 
 [sub_resource type="Resource" id="Resource_proximap2"]
 script = ExtResource("5_tgw0d")
-name = "Lt Obi Nwachukwu"
-rank = "Lieutenant"
+name = "Obi Nwachukwu"
+rank = "Ensign"
 wing = "Proxima Wing"
 
 [sub_resource type="Resource" id="Resource_proximap3"]
 script = ExtResource("5_tgw0d")
-name = "Lt Pavel Dvorak"
-rank = "Lieutenant"
+name = "Pavel Dvorak"
+rank = "Ensign"
 wing = "Proxima Wing"
 
 [sub_resource type="Resource" id="Resource_proximap4"]
 script = ExtResource("5_tgw0d")
-name = "Lt Sunita Rao"
-rank = "Lieutenant"
+name = "Sunita Rao"
+rank = "Petty Officer"
 wing = "Proxima Wing"
 
 [sub_resource type="Resource" id="Resource_proximap5"]
 script = ExtResource("5_tgw0d")
-name = "Lt Cormac Doyle"
-rank = "Lieutenant"
+name = "Cormac Doyle"
+rank = "Ensign"
 wing = "Proxima Wing"
 
 [sub_resource type="Resource" id="Resource_proximashuttle1"]
 script = ExtResource("5_tgw0d")
-name = "Ens Wren Castellan"
+name = "Wren Castellan"
 rank = "Ensign"
 wing = "Proxima Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_proximashuttle2"]
 script = ExtResource("5_tgw0d")
-name = "Ens Bilal Qureshi"
+name = "Bilal Qureshi"
 rank = "Ensign"
 wing = "Proxima Cargo Flight"
 
 [sub_resource type="Resource" id="Resource_proximashuttle3"]
 script = ExtResource("5_tgw0d")
-name = "Ens Maja Novotna"
+name = "Maja Novotna"
 rank = "Ensign"
 wing = "Proxima Cargo Flight"
 

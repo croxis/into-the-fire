@@ -108,8 +108,9 @@ static func _read_save(path: String, entry: Entry) -> void:
 		entry.scenario_id = StringName(meta.scenario_id)
 		entry.game_type = scenario_title(entry.scenario_id)
 		entry.last_played = int(meta.saved_unix)
-	if not WorldSave.readable(store):
-		entry.problem = "Saved by a newer version of the game"
+	var refusal := WorldSave.refusal(store.get_version())
+	if refusal:
+		entry.problem = refusal
 	elif meta.is_empty():
 		entry.problem = "Damaged: its world is missing" if store.get_version() > 0 \
 				else "Empty: it stopped before its first save"

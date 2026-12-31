@@ -596,7 +596,7 @@ func view() -> Dictionary:
 	var launches: Array[Dictionary] = []
 	for w in _launch_queue:
 		var c: Character = w.get_ref()
-		launches.append({"id": c.pilot_id, "name": String(c.name)})
+		launches.append({"id": c.pilot_id, "name": c.titled_name()})
 	return {"lanes": lanes_out, "docks": docks, "launches": launches, "manual": is_manual(),
 			"launch_approval": launch_needs_approval()}
 

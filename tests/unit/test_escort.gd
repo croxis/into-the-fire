@@ -515,3 +515,13 @@ func test_the_host_command_sends_an_escort() -> void:
 	assert_eq(orders[0].params.charge_id, lead.current_ship.ship_id)
 	assert_eq(orders[0].claims.size(), 2)
 	assert_false(commands.npc_escort("Lead"), "it has one")
+
+
+func test_the_host_command_takes_the_name_as_the_hud_shows_it() -> void:
+	_stock(home, FIGHTER, 2)
+	_crew(home, "One")
+	_crew(home, "Two")
+	var lead := _flying(SHUTTLE, Vector3(20000, 0, 0), "Lead")
+	lead.faction.ranks = PackedStringArray(["Ensign"])
+	lead.faction.rank_titles = PackedStringArray(["Ens"])
+	assert_true(EscortCommands.new(galaxy).npc_escort("Ens Lead"))

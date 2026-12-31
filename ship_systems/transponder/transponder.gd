@@ -146,11 +146,13 @@ static func board(crew: Character, ship: Ship, data: Dictionary) -> void:
 		crew.cover_faction_id = ship.transponder.cover() if ship.transponder else NOBODY
 	# Aboard anyone else's ship they keep the cover they came with.
 	data.erase("cover_faction_id")
+	data.erase("wing_commander")
 	if crew.cover_faction_id == NOBODY:
 		return
 	data["faction_id"] = crew.shown_faction_id
 	data["wing_carrier_id"] = crew.shown_wing_carrier_id
 	data["wing"] = crew.shown_wing
+	data["rank"] = crew.shown_rank
 	for key: String in data.keys():
 		if key.begins_with("bb_"):
 			data.erase(key)  # What its AI knows; only the server runs it.

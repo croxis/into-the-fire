@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Design only: nothing here is built yet. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slice 1 is built (names, ranks, crews, saves); the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -140,7 +140,27 @@ Two things to know when building it:
 ## Saves
 
 Worlds from before this are refused, with a message that says why; the file is left as it is. The format changes once for the
-whole feature.
+whole feature: format 23.
+
+| Kept for | Where | Used from |
+| --- | --- | --- |
+| Ranks' short titles, wing commanders | `faction_ranks.short_title`, `object_crew.wing_commander` | Slice 1 |
+| Merit, and what of it is since the last docking | `player_merit`, by player and faction name | Slice 2 |
+| Who gives a stipend | `faction_payments.stipend_from_id` (0: the parent) | Slice 3 |
+| Wings, their members, how long each led | `led_wings`, `led_wing_members` | Slice 4 |
+| Orders, to the wing or to one pilot | `led_wing_orders` | Slice 4 |
+| Missions offered, and their goals | `objectives`, as they are | Slice 7 |
+
+What slices 2 to 4 use is empty until then. Not settled:
+
+- Fractions of merit: the tables hold whole points, so each split has to be rounded as it is earned.
+- Whether a wing out flying goes on after a restart. The tables allow it.
+- What a Hunt looks for: the memory of hostiles seen earlier isn't saved, so an offered Hunt ends with a restart unless its
+  objective holds enough by itself.
+- When an allowance is due: budget periods count from the world's time, so nothing is saved for it. An allowance at the first
+  tick would need to know it was paid.
+
+A table that turns out wrong can still get a format step, which keeps worlds of format 23.
 
 ## Slices
 

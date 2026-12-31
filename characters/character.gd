@@ -54,6 +54,15 @@ var shown_wing: String:
 	set(value):
 		var truth := _told_truth()
 		wing = truth[3] if truth else value
+## Their rank, sent the same way: the lowest while under cover. Only their own player
+## is told the real one (CoverBook.own_rank), not even the rest of their side.
+var shown_rank: int:
+	get:
+		return 0 if cover_faction_id else rank
+	set(value):
+		var galaxy := Galaxy.find_for(self)
+		var own := galaxy.covers.own_rank(pilot_id) if galaxy else -1
+		rank = own if own >= 0 else value
 ## Set this to use a registry directly, for example in a unit test or before the
 ## character is in the tree. Otherwise the Galaxy above this node is used.
 var faction_registry: FactionRegistry
@@ -106,9 +115,21 @@ var ai_flies := false
 @export var wing_carrier_id: int
 @export var wing: String
 ## Its rank: an index into its faction's ladder (Faction.get_ranks), 0 the
-## lowest. Decides which consoles it may take (Console.min_rank). Replicated
-## (CharacterSync), so a player's console list knows what it may use.
-@export var rank := 0
+## lowest. Decides which consoles it may take (Console.min_rank). Clients are sent
+## shown_rank (CharacterSync), so a player's console list knows what it may use; to
+## show somebody's rank, use title or titled_name, which keep a cover.
+@export var rank := 0:
+	set(value):
+		if value == rank:
+			return
+		rank = value
+		var galaxy := Galaxy.find_for(self) if cover_faction_id else null
+		if galaxy:
+			galaxy.covers.dirty = true  # Their own player is told it there.
+## Server: an NPC who may lead its wing's pilots out (documentation/wing_leaders.md;
+## nothing reads it yet). Kept in serialize and saves, never sent to clients
+## (Transponder.board).
+var wing_commander := false
 var personality
 var current_console: Console
 ## The console this character sits at, as a path from the character (empty when
@@ -149,7 +170,7 @@ static func find_for(node: Node) -> Character:
 
 ## Spawn data for a new crew member, in the format of [method serialize].
 ## Pass it to [method Ship.spawn_crew], which creates the character on the
-## server and every client. [param pilot_id] comes from the world
+## server and every client. [param pilot_name]: without a rank. [param pilot_id] comes from the world
 ## ([method WorldIds.next_pilot]).
 static func pilot_data(pilot_name: String, faction: int, peer_id: int, pilot_id: int,
 		player_pilot_id := 0, rank := 0) -> Dictionary:
@@ -184,6 +205,22 @@ func _told_truth() -> Array:
 func rank_name() -> String:
 	var f := faction
 	return f.rank_name(rank) if f else ""
+
+
+## The short form of their rank ("Lt"), or "" when their ladder gives none. Under
+## cover: the lowest of the faction they pass for, whoever asks.
+func title() -> String:
+	var cover := cover_faction()
+	if cover:
+		return cover.rank_title(0)
+	var f := faction
+	return f.rank_title(rank) if f else ""
+
+
+## Their name as players read it, with their title: "Lt Rhys Calder". Show this;
+## the name alone is for logs, records and looking somebody up.
+func titled_name() -> String:
+	return ("%s %s" % [title(), name]).strip_edges()
 
 
 func _ready():
@@ -569,6 +606,7 @@ func serialize() -> Dictionary:
 	payload["player_connected"] = player_connected
 	payload["wing_carrier_id"] = wing_carrier_id
 	payload["wing"] = wing
+	payload["wing_commander"] = wing_commander  # Taken out too.
 	payload["cover_faction_id"] = cover_faction_id  # Taken out before clients are sent it (Transponder.board).
 	# Objectives are not part of a character: the world's ObjectiveBoard knows
 	# what each pilot has claimed (claimed_by), by pilot ID.
@@ -597,6 +635,7 @@ func restore(payload: Dictionary):
 	player_connected = payload.get("player_connected", true)
 	wing_carrier_id = payload.get("wing_carrier_id", 0)
 	wing = payload.get("wing", "")
+	wing_commander = payload.get("wing_commander", false)
 	cover_faction_id = payload.get("cover_faction_id", 0)
 
 	#hsm.initialize(self)

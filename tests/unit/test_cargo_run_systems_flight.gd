@@ -63,7 +63,7 @@ func test_a_shuttle_crosses_to_another_system_docks_and_sells() -> void:
 	(home.get_component(ShipStorage) as ShipStorage).stored().append(r)
 	var id := galaxy.ids.next_pilot()
 	galaxy.state.air_groups.add(home.ship_id, "Cargo Flight", id)
-	var pilot := home.spawn_crew(Character.pilot_data("Ens Fischer", ea.faction_id, 1, id))
+	var pilot := home.spawn_crew(Character.pilot_data("Fischer", ea.faction_id, 1, id))
 	galaxy.state.air_groups.tag(pilot)
 	var run := CargoRun.assign(galaxy, 0, home, pilot, home, other, WATER, 100)
 	assert_not_null(run)

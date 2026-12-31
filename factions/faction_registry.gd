@@ -92,6 +92,7 @@ func to_data() -> Dictionary:
 			"member_ids": f.member_ids.duplicate(),
 			"relations": f.relations.duplicate(),
 			"ranks": f.ranks.duplicate(),
+			"rank_titles": f.rank_titles.duplicate(),
 			"description": f.description,
 			"military": f.military,
 			"track": f.track,
@@ -119,6 +120,7 @@ static func from_data(data: Dictionary) -> FactionRegistry:
 		f.member_ids.assign(entry.get("member_ids", []))
 		f.relations = entry.get("relations", {}).duplicate()
 		f.ranks = PackedStringArray(entry.get("ranks", PackedStringArray()))
+		f.rank_titles = PackedStringArray(entry.get("rank_titles", PackedStringArray()))
 		f.description = entry.get("description", "")
 		f.military = entry.get("military", false)
 		f.track = entry.get("track", 0)

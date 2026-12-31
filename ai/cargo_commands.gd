@@ -37,7 +37,7 @@ func npc_cargo(home_name: String, other_name: String, good: String, units: int, 
 	if why:
 		return _say("No run: " + why, true)
 	var run := CargoRun.assign(_galaxy, 0, home, pilot, from, to, good_id, units)
-	return _say("%s of %s: %s (%s)" % [pilot.name, home.name, run.description, run], false)
+	return _say("%s of %s: %s (%s)" % [pilot.titled_name(), home.name, run.description, run], false)
 
 
 func _station(beginning: String) -> Ship:

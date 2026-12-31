@@ -38,7 +38,7 @@ func before_each() -> void:
 		_hangar(home).stored().append(r)
 	pilot_id = galaxy.ids.next_pilot()
 	galaxy.state.air_groups.add(home.ship_id, "Cargo Flight", pilot_id)
-	galaxy.state.air_groups.tag(home.spawn_crew(Character.pilot_data("Ens Fischer", ea.faction_id, 1, pilot_id)))
+	galaxy.state.air_groups.tag(home.spawn_crew(Character.pilot_data("Fischer", ea.faction_id, 1, pilot_id)))
 
 
 func after_each() -> void:
@@ -429,7 +429,7 @@ func test_an_escort_left_behind_fights_nobody_on_the_way() -> void:
 	fighter.faction_id = ea.faction_id
 	here.add_ship(fighter)
 	fighter.place(Transform3D(Basis(), Vector3(0, 0, 21_000)))
-	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	var escort := fighter.spawn_crew(Character.pilot_data("Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_not_null(EscortDuty.post(galaxy, 0, home, out[1], [escort] as Array[Character]))
 	var raiders := galaxy.factions.create("Raiders")
 	raiders.relations[ea.faction_id] = -5
@@ -454,7 +454,7 @@ func test_a_shuttle_lost_in_the_other_system_sends_its_escort_home_from_there() 
 	fighter.place(Transform3D(Basis(), Vector3(0, 0, 9200)))
 	var id := galaxy.ids.next_pilot()
 	galaxy.state.air_groups.add(home.ship_id, "Wing", id)
-	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, id))
+	var escort := fighter.spawn_crew(Character.pilot_data("Ives", ea.faction_id, 1, id))
 	galaxy.state.air_groups.tag(escort)
 	var order := EscortDuty.post(galaxy, 0, home, out[1], [escort] as Array[Character])
 	var ship := _jump(out[1], there)
@@ -478,7 +478,7 @@ func _escort_in(where: System, charge: Ship) -> Character:
 	fighter.place(Transform3D(Basis(), Vector3(0, 0, 9200)))
 	var id := galaxy.ids.next_pilot()
 	galaxy.state.air_groups.add(home.ship_id, "Wing", id)
-	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, id))
+	var escort := fighter.spawn_crew(Character.pilot_data("Ives", ea.faction_id, 1, id))
 	galaxy.state.air_groups.tag(escort)
 	assert_true(ShipLaunch.helm_console(fighter).occupy(escort))
 	assert_not_null(EscortDuty.post(galaxy, 0, home, charge, [escort] as Array[Character]))
@@ -578,7 +578,7 @@ func test_its_escorts_leave_the_shuttle_the_middle_before_the_gate() -> void:
 	fighter.faction_id = ea.faction_id
 	here.add_ship(fighter)
 	fighter.place(Transform3D(Basis(), middle))
-	var escort := fighter.spawn_crew(Character.pilot_data("Lt Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	var escort := fighter.spawn_crew(Character.pilot_data("Ives", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_ne(NpcTravel.free_spot(ship, middle, axis), middle, "somebody else's: beside it")
 	EscortDuty.post(galaxy, 0, home, ship, [escort] as Array[Character])
 	assert_eq(NpcTravel.free_spot(ship, middle, axis), middle)

@@ -187,5 +187,7 @@ class Crew:
 	## Its wing in a carrier's air group (AirGroups), and that carrier's ID; empty / 0: none.
 	var wing := ""
 	var wing_carrier_id := 0
+	## Character.wing_commander.
+	var wing_commander := false
 	## Console it sits at, from the ship (e.g. Consoles/StationCommand); empty: a passenger.
 	var seat := NodePath()

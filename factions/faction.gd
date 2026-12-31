@@ -51,6 +51,10 @@ var top_faction: Faction:
 ## (Console.min_rank). Empty: it uses the nearest ladder above it (get_ranks),
 ## so child factions share their parent's. Sent to clients.
 @export var ranks := PackedStringArray()
+## The short form of each of `ranks`, put in front of a character's name
+## (Character.titled_name): "Lt" for Lieutenant. Empty, or "" for one rank: no title.
+## Goes with its own ladder: a faction that uses its parent's uses these too. Sent to clients.
+@export var rank_titles := PackedStringArray()
 ## Kept out of its top-level faction's shared picture (fog of war): its ships
 ## and what they detect are seen by this faction and those below it, not by the
 ## rest of the side. One-way: it still sees the shared picture. Server only
@@ -146,12 +150,16 @@ func get_doctrine() -> FactionDoctrine:
 ## This faction's rank ladder, or the nearest one above it, lowest first; empty
 ## when none of them has one.
 func get_ranks() -> PackedStringArray:
+	var f := _ladder_owner()
+	return f.ranks if f else PackedStringArray()
+
+
+## The nearest faction with a rank ladder, from this one up, or null.
+func _ladder_owner() -> Faction:
 	var f := self
-	while f:
-		if not f.ranks.is_empty():
-			return f.ranks
+	while f and f.ranks.is_empty():
 		f = f.parent_faction
-	return PackedStringArray()
+	return f
 
 
 ## The name of rank [param index] in this faction's ladder, or "" (none, or
@@ -159,6 +167,12 @@ func get_ranks() -> PackedStringArray:
 func rank_name(index: int) -> String:
 	var ladder := get_ranks()
 	return ladder[index] if index >= 0 and index < ladder.size() else ""
+
+
+## The short form of rank [param index] in this faction's ladder ("Lt"), or "" (none).
+func rank_title(index: int) -> String:
+	var f := _ladder_owner()
+	return f.rank_titles[index] if f and index >= 0 and index < f.rank_titles.size() else ""
 
 
 ## The rank its players join at, as an index into its ladder.

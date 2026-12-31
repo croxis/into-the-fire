@@ -106,6 +106,20 @@ func get_version() -> int:
 	return int(rows[0].get("user_version", 0)) if rows.size() == 1 else 0
 
 
+## The version the SQLite file at [param path] says it has, without opening it as a database
+## (which could change it: open). 0: not such a file, in use (SaveLock: a file handle here would
+## drop SQLite's locks), or its version is still only in its log.
+static func version_in_file(path: String) -> int:
+	if not FileAccess.file_exists(path) or SaveLock.is_held(path):
+		return 0
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() < 100 or file.get_buffer(15).get_string_from_ascii() != "SQLite format 3":
+		return 0
+	file.big_endian = true
+	file.seek(60)  # user_version, in the 100-byte header every SQLite database starts with.
+	return file.get_32()
+
+
 func has_table(table: String) -> bool:
 	return not query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).is_empty()
 

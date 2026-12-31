@@ -48,7 +48,7 @@ func before_each() -> void:
 		_hangar(home).stored().append(r)
 	pilot_id = galaxy.ids.next_pilot()
 	galaxy.state.air_groups.add(home.ship_id, "Cargo Flight", pilot_id)
-	galaxy.state.air_groups.tag(home.spawn_crew(Character.pilot_data("Ens Fischer", ea.faction_id, 1, pilot_id)))
+	galaxy.state.air_groups.tag(home.spawn_crew(Character.pilot_data("Fischer", ea.faction_id, 1, pilot_id)))
 
 
 func after_each() -> void:
@@ -224,7 +224,7 @@ func test_a_warship_whose_bays_are_too_small_is_no_shelter() -> void:
 func test_it_trusts_an_escort_near_it_and_runs_without() -> void:
 	var ship := _shuttle()
 	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
-	var npc := home.spawn_crew(Character.pilot_data("Lt Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	var npc := home.spawn_crew(Character.pilot_data("Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_not_null(EscortDuty.post(galaxy, 0, home, ship, [npc] as Array[Character]))
 	var fury := _ship(STARFURY, ea, ship, Vector3(0, 6000, 0))
 	fury.spawn_crew(npc.serialize())
@@ -238,7 +238,7 @@ func test_a_patrol_passing_by_is_no_escort() -> void:
 	var ship := _shuttle()
 	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
 	_ship(STARFURY, ea, ship, Vector3(0, 1000, 0)).spawn_crew(
-			Character.pilot_data("Lt Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
+			Character.pilot_data("Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_true(_look())
 
 
@@ -254,7 +254,7 @@ func test_it_trusts_a_players_fighter_of_its_side_but_not_an_unarmed_craft() -> 
 
 func test_running_it_does_not_stop_for_escorts_still_on_their_way() -> void:
 	var ship := _shuttle(null, BayApproach.to(home, Vector3.ZERO)[0] + Vector3(0, 0, -5000))
-	var npc := home.spawn_crew(Character.pilot_data("Lt Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	var npc := home.spawn_crew(Character.pilot_data("Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	assert_not_null(EscortDuty.post(galaxy, 0, home, ship, [npc] as Array[Character]))
 	assert_true(EscortDuty.charge_waits(galaxy, ship))
 	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
@@ -270,7 +270,7 @@ func test_running_it_does_not_stop_for_escorts_still_on_their_way() -> void:
 
 func test_sheltering_at_home_does_not_end_its_escort() -> void:
 	var ship := _shuttle()
-	var npc := home.spawn_crew(Character.pilot_data("Lt Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
+	var npc := home.spawn_crew(Character.pilot_data("Keffer", ea.faction_id, 1, galaxy.ids.next_pilot()))
 	var order := EscortDuty.post(galaxy, 0, home, ship, [npc] as Array[Character])
 	_ship(RAIDER, raiders, ship, Vector3(6000, 0, 0))
 	assert_true(_look())

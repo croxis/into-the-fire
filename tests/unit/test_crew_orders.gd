@@ -310,9 +310,9 @@ func test_pve_launches_three_of_babylon_5s_air_group_on_patrol() -> void:
 	var b5_ship: Ship = world.zones.systems()[0].get_ships().filter(
 			func(s: Ship) -> bool: return s.name == &"Babylon 5")[0]
 	var staff := b5_ship.get_crew().filter(func(c: Character) -> bool: return not c.is_queued_for_deletion())
-	assert_eq(staff.size(), 7, "the commander, Lt Mara Okafor and five wing pilots stay aboard")
+	assert_eq(staff.size(), 7, "the commander, Mara Okafor and five wing pilots stay aboard")
 	var deck := b5_ship.get_node("Consoles/DeckControl") as Console
-	assert_eq(deck.occupant.name if deck.occupant else &"", &"Lt Mara Okafor", "at deck control")
+	assert_eq(deck.occupant.name if deck.occupant else &"", &"Mara Okafor", "at deck control")
 
 
 func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
@@ -355,7 +355,7 @@ func test_sandbox_launches_babylon_5s_air_group_on_patrol() -> void:
 	var shuttles := _patrol_fighters(world, ran).filter(in_shuttle).size()
 	assert_gt(shuttles, 0, "a cargo shuttle")
 	assert_eq(staff.size() + shuttles, 11,
-			"its other 5 pilots, 3 for the shuttles, the commander, Eekvonova and Lt Mara Okafor")
+			"its other 5 pilots, 3 for the shuttles, the commander, Eekvonova and Mara Okafor")
 
 
 func _ship_named(world: Galaxy, ship_name: StringName) -> Ship:

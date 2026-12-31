@@ -42,6 +42,7 @@ func _starfury() -> ObjectRecord:
 	r.crew[0].wing = "Alpha"
 	r.crew[0].wing_carrier_id = 99
 	r.crew[1].on_duty = false
+	r.crew[0].wing_commander = true
 	r.crew[1].rank = 2
 	return r
 
@@ -108,7 +109,8 @@ func test_objects_come_back_from_the_save_with_every_component() -> void:
 	assert_eq(ship.jump_drive.direction, 1)
 	assert_eq(ship.crew.size(), 2, "crew in order")
 	for i in 2:
-		for field in ["pilot_id", "name", "faction_id", "rank", "on_duty", "wing", "wing_carrier_id", "seat"]:
+		for field in ["pilot_id", "name", "faction_id", "rank", "on_duty", "wing", "wing_carrier_id", "seat",
+				"wing_commander"]:
 			assert_eq(ship.crew[i].get(field), want.crew[i].get(field), "crew %d %s" % [i, field])
 	var station: ObjectRecord = got[1]
 	assert_null(station.motion, "on rails: the rails place it")

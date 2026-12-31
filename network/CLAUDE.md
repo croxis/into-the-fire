@@ -67,7 +67,7 @@ hyperspace does their HUD mark just what their side detects, `FogOfWar.marks`).
 - Godot's synchronizers and spawners send every client the same values. What only one side may know goes to its
   clients apart, by targeted RPC keyed by ID: `CoverBook` (`Galaxy.covers`), the true faction of ships and pilots
   under a hacked transponder's cover (#61). All others are sent `shown_faction_id`; `Transponder.board` disguises
-  crew spawn data. Refusal texts must not give a cover away either (`AccessRules`).
+  crew spawn data. Their real rank goes to their own player alone (`own_rank`; owner, 2026-12-30). Refusal texts must not give a cover away either (`AccessRules`).
 - Server log "Interest: peer X now knows N ships (+ more, leaving, gone)".
 - Hyperspace leaves no ghosts. There a side's ships share only within 30 km of each other
   (`System.share_range_m`, owner 2026-12-27), for players only: NPC raids are tuned on scouts' reports from

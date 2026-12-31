@@ -61,7 +61,7 @@ func test_it_hurries_to_shelter_waits_and_goes_on() -> void:
 	(home.get_component(ShipStorage) as ShipStorage).stored().append(r)
 	var id := galaxy.ids.next_pilot()
 	galaxy.state.air_groups.add(home.ship_id, "Cargo Flight", id)
-	var pilot := home.spawn_crew(Character.pilot_data("Ens Fischer", ea.faction_id, 1, id))
+	var pilot := home.spawn_crew(Character.pilot_data("Fischer", ea.faction_id, 1, id))
 	galaxy.state.air_groups.tag(pilot)
 	var run := CargoRun.assign(galaxy, 0, home, pilot, home, other, WATER, 100)
 	while _tick < 60 * 60 and galaxy.zones.character_by_pilot_id(id).current_ship == home:

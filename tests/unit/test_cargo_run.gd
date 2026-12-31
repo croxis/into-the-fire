@@ -28,7 +28,7 @@ func before_each() -> void:
 	home = _station("Home", Vector3.ZERO, 1000)
 	other = _station("Other", Vector3(0, 0, 50000), 200)
 	_stock(home, 2)
-	pilot = _crew(home, "Ens Fischer")
+	pilot = _crew(home, "Fischer")
 
 
 func after_each() -> void:
@@ -146,7 +146,7 @@ func test_an_impossible_run_is_refused() -> void:
 	_run()
 	assert_ne(CargoRun.refusal(galaxy, home, pilot, home, other, WATER, 100), "", "busy")
 	_hangar(home).stored().clear()
-	assert_ne(CargoRun.refusal(galaxy, home, _crew(home, "Ens Mensah"), home, other, WATER, 100), "", "no shuttle")
+	assert_ne(CargoRun.refusal(galaxy, home, _crew(home, "Mensah"), home, other, WATER, 100), "", "no shuttle")
 
 
 func test_a_free_pilot_is_one_of_the_stations_own_with_nothing_to_do() -> void:
@@ -376,7 +376,7 @@ func test_a_shuttle_someone_took_ends_the_run() -> void:
 func test_two_runs_take_two_shuttles() -> void:
 	var first := _run()
 	_think()
-	var second_pilot := _crew(home, "Ens Mensah")
+	var second_pilot := _crew(home, "Mensah")
 	var second := CargoRun.assign(galaxy, 0, home, second_pilot, home, other, WATER, 50)
 	TakeOrders.claim(second_pilot, galaxy)
 	TreeRunner.of(preload("res://ai/trees/work_cargo_run.tres"), second_pilot).tick()

@@ -2,6 +2,11 @@
 
 Loaded when working in `characters/`. Project-wide rules are in the top-level `CLAUDE.md`.
 
+## Names
+
+- `name` is only the name. Anything a player reads shows `titled_name()` ("Lt Rhys Calder"), which keeps a cover;
+  `rank_name()` is the truth, for the player themselves only (owner, 2026-12-30).
+
 ## Pilot input
 
 - Pilots on another machine send tick-stamped input (`InputChannel`, `Galaxy._submit_inputs`: the server

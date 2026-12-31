@@ -30,7 +30,7 @@ func npc_travel(ship_name: String, system_name: String) -> bool:
 	var order := _galaxy.state.objectives.assign(Objective.Type.TRAVEL, 0, pilot.pilot_id,
 			pilot.faction.faction_id if pilot.faction else FactionRegistry.NO_FACTION,
 			{"destination": system_name}, "Travel to " + system_name)
-	_say("%s (%s) ordered to travel to %s (%s)" % [pilot.name, ship_name, system_name, order], false)
+	_say("%s (%s) ordered to travel to %s (%s)" % [pilot.titled_name(), ship_name, system_name, order], false)
 	return true
 
 

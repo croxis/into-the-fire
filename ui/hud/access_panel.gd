@@ -122,7 +122,7 @@ static func people_of(ship: Ship, me: Character, view: Dictionary) -> Array[Dict
 			continue
 		var entry := _entry_of(listed, c)
 		listed.erase(entry)
-		out.append({"pilot_id": c.pilot_id, "player_id": c.get_player_id(), "name": String(c.name),
+		out.append({"pilot_id": c.pilot_id, "player_id": c.get_player_id(), "name": c.titled_name(),
 				"on_list": not entry.is_empty(), "aboard": true})
 	for entry: Dictionary in listed:
 		out.append({"pilot_id": int(entry.pilot_id), "player_id": int(entry.get("player_id", 0)),

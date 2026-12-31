@@ -26,6 +26,7 @@ func _played_world() -> Galaxy:
 	galaxy.state.world_seed = 123456789
 	var ea := galaxy.factions.create("Earth Alliance")
 	ea.ranks = PackedStringArray(["Ensign", "Lieutenant", "Commander"])
+	ea.rank_titles = PackedStringArray(["Ens", "Lt", "Cmdr"])
 	ea.leader_id = 4
 	ea.leader_player_id = 2
 	ea.accept_players = true
