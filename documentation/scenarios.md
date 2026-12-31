@@ -95,7 +95,9 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   hyperspace does to sensors, so fog of war shows it in `ContactBrackets` and it can be targeted like a
   station; out of the halo it is gone (hyperspace leaves no ghosts, `System.leaves_ghosts`, owner
   2026-12-12: nothing that drops out of detection there leaves a mark). Tests in `tests/unit/test_nav_beacons.gd`.
-- **Tachyon beams** join each beacon to (at least) its 3 nearest (`TachyonBeams`, `System.beams`, server only). A
+- **Tachyon beams** join each beacon to its 3 nearest (`TachyonBeams`, `System.beams`, server only), less any that
+  leaves a beacon under 20 degrees from a shorter one (`MIN_ANGLE`, owner 2026-12-31). So Ran and Proxima have no
+  beam between them (19 degrees from Sol at Ran), and routing by way of Sol is not built (croxis/itf#109). A
   beam's signal is 100% in its middle and falls off with the square of the distance from it: 90% at 300 m, 50%
   at 900 m, nothing past 3 km (a tachyon sensitivity of 1, `Sensor.tachyon_sensitive`, every ship's default);
   hyperspace doesn't dull it. Near its beacons a beam is received from further off (owner 2026-12-28): anywhere in the
