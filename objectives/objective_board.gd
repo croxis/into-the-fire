@@ -230,6 +230,7 @@ func release(id: int, pilot_id: int) -> void:
 		return
 	o.claims.erase(pilot_id)
 	_claims_changed()
+	_reopened(o)
 	_update_state(o)
 	Log.log(["Pilot ", pilot_id, " releases ", o], Log.MessageType.INFO)
 	changed.emit(o)
@@ -247,7 +248,10 @@ func set_slots(id: int, slots: int) -> void:
 	var o := get_objective(id)
 	if o == null or o.is_closed():
 		return
+	var before := o.slots
 	o.slots = maxi(maxi(1, slots), o.claims.size())
+	if o.slots > before:
+		_reopened(o)
 	_update_state(o)
 	changed.emit(o)
 
@@ -405,6 +409,12 @@ func _wallet_of(pilot_id: int) -> Account:
 
 func _ledger() -> Ledger:
 	return (world.get_ref() as WorldState).economy.ledger
+
+
+## A slot of [param o] has just come free: the players get the first chance at
+## it again (CrewOrders.PLAYERS_FIRST_SECONDS).
+static func _reopened(o: Objective) -> void:
+	o.posted_tick = NetworkTime.tick
 
 
 static func _update_state(o: Objective) -> void:

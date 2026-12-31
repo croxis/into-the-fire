@@ -18,7 +18,7 @@ extends RefCounted
 
 ## How far away an objective may be before distance counts fully against it.
 const FAR_KM := 50.0
-## How long NPCs leave a new mission to the players (owner's playtest, 2026-12-27;
+## How long NPCs leave a new mission, or a reopened slot, to the players (owner's playtest, 2026-12-27;
 ## #90): they took every patrol about a second after it was posted.
 const PLAYERS_FIRST_SECONDS := 30.0
 ## The missions that wait: routine ones. Intercepts, escorts, reinforcements,

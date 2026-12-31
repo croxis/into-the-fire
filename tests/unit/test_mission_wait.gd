@@ -112,3 +112,41 @@ func test_no_wait_while_the_player_is_away() -> void:
 	me.player_connected = false
 	_patrol()
 	assert_true(CrewOrders.claim_posted(_npc(), galaxy))
+
+
+## Owner, 0.4.0: a patrol flashed up and an NPC had it again. The wait was
+## counted from the posting alone, which a standing patrol is long past.
+func test_a_reopened_slot_is_left_to_players_again() -> void:
+	_player()
+	var patrol := _patrol()
+	_after(30.0)
+	var first := _npc()
+	assert_true(CrewOrders.claim_posted(first, galaxy))
+	assert_true(CrewOrders.claim_posted(_npc(), galaxy), "both slots taken")
+	_after(100.0)
+	board.release(patrol.id, first.pilot_id)
+	var next := _npc()
+	assert_false(CrewOrders.claim_posted(next, galaxy), "just reopened")
+	_after(129.9)
+	assert_false(CrewOrders.claim_posted(next, galaxy), "not yet")
+	_after(130.0)
+	assert_true(CrewOrders.claim_posted(next, galaxy))
+
+
+func test_an_added_slot_is_left_to_players_too() -> void:
+	_player()
+	var patrol := _patrol()
+	_after(100.0)
+	board.set_slots(patrol.id, 3)
+	var pilot := _npc()
+	assert_false(CrewOrders.claim_posted(pilot, galaxy), "just added")
+	_after(130.0)
+	assert_true(CrewOrders.claim_posted(pilot, galaxy))
+
+
+func test_taking_a_slot_away_does_not_restart_the_wait() -> void:
+	_player()
+	var patrol := _patrol()
+	_after(100.0)
+	board.set_slots(patrol.id, 1)
+	assert_true(CrewOrders.claim_posted(_npc(), galaxy))

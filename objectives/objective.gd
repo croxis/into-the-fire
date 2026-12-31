@@ -104,8 +104,8 @@ var claims: Array[int] = []
 ## (its content ID) and "station_id" (where to).
 var params := {}
 var state := State.OPEN
-## Server: the tick it was put on the board (NPCs leave a new posting to players
-## for a while, CrewOrders.claim_posted). Not sent or saved: a world just loaded
+## Server: the tick it was put on the board, or a slot last reopened (NPCs leave
+## that to players for a while, CrewOrders.claim_posted). Not sent or saved: a world just loaded
 ## has nobody in it to wait for.
 var posted_tick := 0
 ## The server tick it expires at; 0 for never.
