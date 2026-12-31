@@ -78,7 +78,8 @@ func _treasury(galaxy: Galaxy) -> int:
 func test_the_wing_goes_on_and_nobody_is_paid_twice() -> void:
 	var galaxy := _world()
 	var w := _summoned(galaxy)
-	galaxy.led_wings.check(100.0)
+	galaxy.led_wings.check(0.5)  # The one out has its first wages.
+	galaxy.led_wings.check(99.5)
 	var members := w.members.duplicate()
 	var had := _treasury(galaxy)
 	var back := _restart(galaxy, 600)
@@ -86,7 +87,7 @@ func test_the_wing_goes_on_and_nobody_is_paid_twice() -> void:
 	assert_eq(back.state.led_wings.size(), 1)
 	var kept: LedWing = back.state.led_wings.values()[0]
 	assert_eq(kept.members, members)
-	assert_eq(kept.seconds_to_pay, 200.0)
+	assert_eq(kept.seconds_to_pay, 200.5)
 	assert_eq(kept.leader_away_seconds, 100.0, "in the ready room, and still not back")
 	var order := back.led_wings.order_of(kept)
 	assert_eq(order.claims, members)
@@ -95,8 +96,8 @@ func test_the_wing_goes_on_and_nobody_is_paid_twice() -> void:
 	back.led_wings.check(10.0)
 	assert_eq(_treasury(back), had, "not due yet")
 	kept.leader_away_seconds = -1000.0  # Somebody who stays: only the wages matter here.
-	back.led_wings.check(190.0)
-	assert_eq(_treasury(back), had - 300)
+	back.led_wings.check(191.0)
+	assert_eq(_treasury(back), had - 100, "the one out; the two aboard not yet")
 	assert_gt(back.ids.next_led_wing(), kept.id, "IDs go on")
 
 

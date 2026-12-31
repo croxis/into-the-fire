@@ -118,6 +118,15 @@ func _put_out(pilot: Character) -> Character:
 	return c
 
 
+## [param pilots] are out, and the server has looked: they have their first wages.
+func _launched(pilots: Array[Character]) -> Array[Character]:
+	var out: Array[Character] = []
+	for pilot in pilots:
+		out.append(_put_out(pilot))
+	wings.check(0.5)
+	return out
+
+
 # Summons ----------------------------------------------------------------------------
 
 func test_a_lieutenant_gets_three_pilots() -> void:
@@ -127,7 +136,7 @@ func test_a_lieutenant_gets_three_pilots() -> void:
 	assert_not_null(_wing())
 	assert_eq(_wing().members.size(), 3)
 	assert_eq(wings.order_of(_wing()).claims, _wing().members)
-	assert_eq(_treasury(), 10_000 - 300, "their first five minutes")
+	assert_eq(_treasury(), 10_000, "nothing until they launch")
 	assert_string_contains(_reply(me), "3 pilots from Base")
 
 
@@ -143,7 +152,7 @@ func test_fewer_than_the_ranks_number_is_fine() -> void:
 	_pilots(2)
 	wings.summon(_leader())
 	assert_eq(_wing().members.size(), 2)
-	assert_eq(_treasury(), 10_000 - 200)
+	assert_eq(_treasury(), 10_000, "paid as they launch")
 
 
 func test_too_low_a_rank_is_refused() -> void:
@@ -229,13 +238,14 @@ func test_a_treasury_that_cant_pay_sends_nobody() -> void:
 func test_a_raider_pays_from_their_own_wallet() -> void:
 	var carrier := Build.station(galaxy, system, "Den", raiders, Vector3(200_000, 0, 0))
 	_stock(carrier, Build.STARFURY, 4)
-	_pilots(3, 1, "Raider Wing", carrier)
+	var pilots := _pilots(3, 1, "Raider Wing", carrier)
 	var me := _leader(5000.0, raiders, carrier)
 	me.current_ship.place(Transform3D(Basis(), Vector3(200_000, 0, 9000)))
 	assert_string_contains(wings.summon(me), "you don't have")
 	_give(galaxy.state.economy.wallet_of(me), 1000)
 	wings.summon(me)
 	assert_not_null(_wing())
+	_launched(pilots)
 	assert_eq(galaxy.state.economy.wallet_of(me).balance, 700)
 	assert_eq(_treasury(), 10_000)
 
@@ -246,7 +256,7 @@ func test_one_wing_at_a_time() -> void:
 	wings.summon(me)
 	assert_string_contains(wings.summon(me), "already")
 	assert_eq(galaxy.state.led_wings.size(), 1)
-	assert_eq(_treasury(), 9_700)
+	assert_eq(_treasury(), 10_000, "nobody has launched")
 
 
 func test_no_base_no_wing_and_no_rules_no_wing() -> void:
@@ -277,9 +287,38 @@ func test_the_ready_room_keeps_their_fighters() -> void:
 
 # Wages ------------------------------------------------------------------------------
 
-func test_wages_every_five_minutes_for_those_still_in_it() -> void:
-	_pilots(3)
+func test_the_first_wages_are_paid_as_each_pilot_launches() -> void:
+	var pilots := _pilots(3)
 	wings.summon(_leader())
+	wings.check(400.0)
+	assert_eq(_treasury(), 10_000, "all aboard: nothing is due, however long")
+	var first := _put_out(pilots[0])
+	wings.check(0.5)
+	assert_eq(_treasury(), 9_900)
+	wings.check(0.5)
+	assert_eq(_treasury(), 9_900, "once")
+	_put_out(pilots[1])
+	_put_out(pilots[2])
+	wings.check(0.5)
+	assert_eq(_treasury(), 9_700)
+	assert_true(first.pilot_id in _wing().members)
+
+
+func test_summoned_and_sent_home_over_and_over_costs_nothing() -> void:
+	_pilots(3)
+	var me := _leader()
+	for i in 10:
+		assert_string_contains(wings.summon(me), "3 pilots")
+		wings.check(0.5)
+		wings.give_order(me, LedWings.Order.RETURN_TO_BASE)
+	assert_null(_wing())
+	assert_eq(_treasury(), 10_000)
+
+
+func test_wages_every_five_minutes_for_those_still_in_it() -> void:
+	var pilots := _pilots(3)
+	wings.summon(_leader())
+	_launched(pilots)
 	wings.check(299.0)
 	assert_eq(_treasury(), 9_700)
 	EscortDuty.lost(galaxy, _wing().members[0])
@@ -290,10 +329,22 @@ func test_wages_every_five_minutes_for_those_still_in_it() -> void:
 	assert_eq(_treasury(), 9_300, "300 s after the last, not after the look")
 
 
-func test_unpaid_it_goes_home() -> void:
-	_pilots(3)
+func test_a_pilot_nobody_can_pay_at_launch_ends_it() -> void:
+	var pilots := _pilots(3)
 	var me := _leader()
 	wings.summon(me)
+	galaxy.state.economy.ledger.sink(galaxy.state.economy.treasury(ef), 9_950, "spent since")
+	_launched([pilots[0]] as Array[Character])
+	assert_null(_wing())
+	assert_eq(_treasury(), 50)
+	assert_string_contains(_reply(me), "nobody pays")
+
+
+func test_unpaid_it_goes_home() -> void:
+	var pilots := _pilots(3)
+	var me := _leader()
+	wings.summon(me)
+	_launched(pilots)
 	var order := wings.order_of(_wing())
 	galaxy.state.economy.ledger.sink(galaxy.state.economy.treasury(ef), 9_401, "test")
 	wings.check(300.0)
@@ -336,7 +387,7 @@ func test_the_wing_is_sent_home() -> void:
 	var pilots := _pilots(3)
 	var me := _leader()
 	wings.summon(me)
-	var out := _put_out(pilots[0])
+	var out := _launched([pilots[0]] as Array[Character])[0]
 	var ids := _wing().members.duplicate()
 	var order := wings.order_of(_wing())
 	wings.request_order(LedWings.Order.RETURN_TO_BASE, 0)
@@ -346,7 +397,7 @@ func test_the_wing_is_sent_home() -> void:
 	assert_eq(_dock_orders(ids), 1, "those still aboard have nowhere to go")
 	assert_string_contains(_reply(me), "returns to base")
 	wings.check(300.0)
-	assert_eq(_treasury(), 9_700, "no more wages")
+	assert_eq(_treasury(), 9_900, "no more wages")
 	assert_string_contains(wings.summon(me), "2 pilots", "those aboard are free again")
 
 
@@ -386,9 +437,10 @@ func test_a_member_cant_order_the_wing() -> void:
 # Members ----------------------------------------------------------------------------
 
 func test_a_player_joins_on_top_costs_nothing_and_leaves() -> void:
-	_pilots(3)
+	var pilots := _pilots(3)
 	var me := _leader()
 	wings.summon(me)
+	_launched(pilots)
 	var friend := _other("Ben", ef)  # The lowest rank.
 	assert_string_contains(wings.join(friend, "anna"), "Anna's wing")
 	assert_string_contains(_reply(me), "Ben joins")

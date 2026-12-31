@@ -104,7 +104,7 @@ var claims: Array[int] = []
 ## its post (ShipPost); completed once there. Nothing gives it yet.
 ## LED_WING (claimed the same way) has "wing_id" (LedWing), "anchor_ship_id" (its pilots' home),
 ## "system" and "places" as ESCORT, and "charge_id" (the leader's ship, or with "aboard" the
-## station or carrier they are aboard); LedWings.
+## station or carrier they are aboard), and "paid" (the pilots who had their first wages); LedWings.
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}

@@ -11,6 +11,7 @@ the rules and is the only thing that changes a `LedWing` record (`WorldState.led
   on the server, whatever the client's menu shows.
 - Never tell anyone outside a wing that it exists, and compare true factions (`Character.faction`): a leader may be a Raider under
   cover. The order has `npcs_only`, so it is never sent to players as a posting.
-- Wages are taken ahead and saved with the time left, so a restart can't take them twice.
+- Wages are taken ahead, a pilot's first as they launch (never at the summons, or summoning over and over would empty a
+  treasury). Who had theirs (the order's `paid`) and the time left are saved, so a restart can't take them twice.
 - Choose who may go before keeping the patrol's places (`CommanderReinforce.spare_pilots`, `may_go`), or the patrol loses pilots.
 - To come: the menu (slice 5), combat orders (6: `led_wing_orders`, and `holds_fire` goes), missions (7).

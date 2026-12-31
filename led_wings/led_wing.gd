@@ -14,7 +14,7 @@ var objective_id := 0
 var leader_pilot_id := 0
 ## The account its NPC pilots' wages come from.
 var payer_account_id := 0
-## Game time until the next wages are due.
+## Game time until the next wages are due, counted from the first launch.
 var seconds_to_pay := 0.0
 ## How long its leader has been away.
 var leader_away_seconds := 0.0

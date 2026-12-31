@@ -165,8 +165,9 @@ Points marked *(chosen)* were settled while building it. The owner settled those
 **Players in a wing** join by the leader's name and leave when they like. They hold no order, cost nothing, and read the
 leader's orders as a line on their HUD.
 
-**Money**: paid ahead, the first 5 minutes at the summons, then every 5 minutes for the NPC pilots still in it, all or
-nothing *(chosen)*. Nothing is given back when it ends early. Wages leave the world (`Ledger.sink`).
+**Money**: paid ahead. Each NPC pilot's first 5 minutes are paid as they launch (owner), so a wing sent back from the hangar
+costs nothing. Then every 5 minutes from the first launch for all still in it, all or nothing *(chosen)*. The payer must be able to
+pay for everyone at the summons. Nothing is given back when it ends early. Wages leave the world (`Ledger.sink`).
 
 **It goes home** when the leader orders it, is shot down, changes sides, or is away for 2 minutes; when nobody can pay; when no
 NPC pilot is left; when its base is gone (its pilots then dock at another). **Away** (owner) is disconnected or docked, or aboard

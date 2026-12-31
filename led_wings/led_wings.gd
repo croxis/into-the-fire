@@ -11,7 +11,8 @@ extends Node
 ##   leader as the charge (_follow). They hold formation and don't fight (holds_fire). One too
 ##   damaged goes home, as an escort does: the order loses its claim, and check() notices.
 ## - Players who joined hold no order: they are told what the leader wants and do as they like.
-## - Wages are paid ahead, for PAY_SECONDS at a time, whole or not at all.
+## - Wages are paid ahead, for PAY_SECONDS at a time, whole or not at all: a pilot's first as they
+##   launch, so summoning a wing and sending it back from the hangar costs nothing, however often.
 ## - Rank is asked only at the summons: a demoted leader keeps the wing.
 ##
 ## Tests drive it with check().
@@ -110,14 +111,10 @@ func summon(c: Character) -> String:
 	w.base_id = base.ship_id
 	w.leader_pilot_id = c.pilot_id
 	w.members = order.claims.duplicate()
-	var payer := payer_of(c)
-	w.payer_account_id = payer.id
-	w.seconds_to_pay = PAY_SECONDS
+	w.payer_account_id = payer_of(c).id
 	_galaxy.state.objectives.set_params(order.id, {"wing_id": w.id})
 	_galaxy.state.led_wings[w.id] = w
 	var cost := w.members.size() * c.faction.wing_rules.wage
-	if cost > 0:
-		_galaxy.state.economy.ledger.sink(payer, cost, "wing pilots")  # refusal: it can.
 	_follow(order, c, base)
 	Log.log([c.name, " summons ", w.members.size(), " pilots from ", base.name], Log.MessageType.INFO)
 	return "%s from %s with you, %d cr every 5 minutes%s" % [_count(w.members.size()), base.name, cost,
@@ -375,17 +372,31 @@ func _away_too_long(w: LedWing, leader: Character, seconds: float) -> bool:
 	return w.leader_away_seconds >= AWAY_SECONDS
 
 
-## Counts to the next wages and pays them for the NPC pilots still in [param w]. False: the
-## payer can't.
+## Pays the first wages of [param w]'s NPC pilots who have launched since the last look, counts to
+## the next for all who had theirs, and pays those. False: the payer can't. Who had theirs is
+## the order's "paid", saved with it.
 func _pay(w: LedWing, order: Objective, seconds: float) -> bool:
-	w.seconds_to_pay -= seconds
-	if w.seconds_to_pay > 0.0:
-		return true
-	w.seconds_to_pay += PAY_SECONDS
+	var paid: Array = order.params.get("paid", []).filter(func(id: int) -> bool: return id in order.claims)
+	var due := 0
+	if not order.params.has("paid"):
+		w.seconds_to_pay = PAY_SECONDS  # Counted from the first launch.
+	else:
+		w.seconds_to_pay -= seconds
+		if w.seconds_to_pay <= 0.0:
+			w.seconds_to_pay += PAY_SECONDS
+			due = paid.size()
+	var launched := order.claims.filter(func(id: int) -> bool: return not id in paid and _is_out(_who(id)))
+	if not launched.is_empty():
+		_galaxy.state.objectives.set_params(order.id, {"paid": paid + launched})
 	var side := _galaxy.factions.get_by_id(w.faction_id)
-	var cost := order.claims.size() * (side.wing_rules.wage if side and side.wing_rules else 0)
+	var cost := (due + launched.size()) * (side.wing_rules.wage if side and side.wing_rules else 0)
 	var payer := _galaxy.state.economy.ledger.get_account(w.payer_account_id)
 	return cost == 0 or (payer != null and _galaxy.state.economy.ledger.sink(payer, cost, "wing pilots"))
+
+
+## Whether NPC [param pilot] has launched: is in a small craft.
+static func _is_out(pilot: Character) -> bool:
+	return pilot != null and pilot.current_ship != null and not Merit.is_aboard(pilot)
 
 
 ## [param w] is over: its NPC pilots go home, and everyone in it is told [param why] ("": its
