@@ -51,8 +51,8 @@ which 20 is new: 300, then 298. The total never falls below 0 *(proposed)*.
 
 Points marked *(chosen)* were settled while building it.
 
-- **Who**: the Sandbox's Earthforce and Raiders, by `ScenarioFaction.merit` (`MeritRules`). It isn't passed on to child
-  factions, so Babylon 5's own players earn none yet.
+- **Who**: the Sandbox's Earthforce, Babylon 5 (Earthforce's numbers; owner, 2026-12-30) and Raiders, by
+  `ScenarioFaction.merit` (`MeritRules`). It isn't passed on to child factions: each needs its own.
 - **Fractions** *(chosen)*: only whole points are kept and saved. A part of a point waits in memory for the next award, so
   three players who share a kill get 3.33 each, and 10 after three. A restart loses less than one point.
 - **Docked** *(chosen)* means aboard any capital ship or station. Merit earned aboard one, by a turret gunner say, is safe

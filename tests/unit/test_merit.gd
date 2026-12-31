@@ -444,6 +444,11 @@ func test_the_sandboxs_numbers() -> void:
 	assert_eq([ef.waypoint, ef.waypoint_senior, ef.circuit, ef.circuit_senior, ef.small_craft, ef.capital,
 			ef.guard_minute, ef.stolen_per_100_cr], [2, 1, 10, 5, 10, 100, 1, 0])
 	assert_eq(ef.hyperspace_patrol_rank, "Petty Officer")
+	var station := factions.find_by_name("Babylon 5").merit_rules  # Its players lead wings too (owner, 2026-12-30).
+	assert_not_null(station)
+	if station:
+		assert_eq([station.ranks, station.senior_rank, station.hyperspace_patrol_rank],
+				[ef.ranks, ef.senior_rank, ef.hyperspace_patrol_rank], "as Earthforce, whose ladder it has")
 	var pirates := factions.find_by_name("Raiders").merit_rules
 	assert_eq(pirates.ranks, {"Raider": 50, "Lieutenant": 300} as Dictionary[String, int], "Captain is closed")
 	assert_eq(pirates.stolen_per_100_cr, 1)

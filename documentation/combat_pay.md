@@ -46,7 +46,7 @@ It may only shelter from a threat there (`npc_cargo_runs.md`): that pays too, an
 
 ## Merit
 
-Both also earn merit toward promotion, in Earthforce and among the Raiders, even where no money is paid: `wing_leaders.md`.
+Both also earn merit toward promotion, in Earthforce, Babylon 5 and among the Raiders, even where no money is paid: `wing_leaders.md`.
 
 ## Saves
 

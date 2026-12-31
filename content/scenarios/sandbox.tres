@@ -80,6 +80,7 @@ parent = "Earthforce"
 accept_players = true
 description = "The station at Epsilon Eridani, neutral ground between the great powers. Fly its Starfuries to guard it, or trade with Sol through the jump gate."
 doctrine = SubResource("Resource_4cmn0")
+merit = SubResource("Resource_efmerit")
 ranks = null
 starting_money = 50000
 spend_min_rank = 0
