@@ -129,3 +129,22 @@ func test_epsilon_iiis_moon_is_a_dry_airless_rocky_procedural_look() -> void:
 	assert_eq(look.sea_level, 0.0, "dry")
 	assert_eq(look.ice_line, 1.0, "no ice")
 	assert_eq(look.atmosphere_strength, 0.0, "airless")
+
+
+## Owner, 2026-12-31: players read "Epsilon Eridani"; "Ran" stays its name in the
+## star catalogue and as a node.
+func test_players_read_epsilon_eridani() -> void:
+	var ran := Content.instantiate(&"b5:ran") as System
+	add_child_autofree(ran)
+	assert_eq(ran.title(), "Epsilon Eridani")
+	assert_eq(ran.star_name, "Ran")
+
+
+func test_a_display_name_overrides_the_catalogues_star_name() -> void:
+	var system := autofree(System.new()) as System
+	system.name = "zone"
+	assert_eq(system.title(), "Zone", "neither: the node's name")
+	system.star_name = "Ran"
+	assert_eq(system.title(), "Ran", "the catalogue's")
+	system.display_name = "Epsilon Eridani"
+	assert_eq(system.title(), "Epsilon Eridani")

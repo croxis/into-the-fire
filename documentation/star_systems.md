@@ -20,6 +20,11 @@ Planets are fixed for now (`time_scale` 0). Moons, stations and gates orbit thei
 Ran is the example: bodies `systems/ran/epsilon_eridani.tres` (`b5:epsilon_eridani`), zone
 `systems/ran/ran.tscn` (`b5:ran`), checked by `tests/unit/test_ran_system.gd`.
 
+## Names
+
+A zone's `star_name` is its star's name in the catalogue and places it in hyperspace; don't change it to
+rename a system. Players read `display_name` over it (`System.title()`): Ran's is "Epsilon Eridani".
+
 ## Making a new system
 
 1. **The bodies.** In the FileSystem dock, New Resource → `CelestialSystem`; save it next to the

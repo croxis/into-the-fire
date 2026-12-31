@@ -48,8 +48,8 @@ var claimed_by_id := FactionRegistry.NO_FACTION
 ## How long a ship here that detects no nav beacon and no other ship lasts, seconds, before
 ## it is destroyed (LostInHyperspace); 0: nobody gets lost. Hyperspace: 60 (owner, 2026-12-28).
 @export var lost_after_seconds := 0.0
-## Its name for players ("Sol"; a nav beacon is "Sol Beacon"). Empty: its node's
-## name, capitalised (title()).
+## Its name for players, over its star's name in the catalogue ("Epsilon Eridani"
+## for Ran; a nav beacon is "Epsilon Eridani Beacon"). Empty: title() goes without.
 @export var display_name := ""
 
 ## hyperspace_point when it has none.
@@ -114,9 +114,12 @@ func _ready():
 		add_child(ship_scan_timer)  # A Timer only runs inside the scene tree.
 
 
-## Its name for players: display_name, or its node's name capitalised.
+## Its name for players: display_name, else its star's (star_name), else its
+## node's name capitalised.
 func title() -> String:
-	return display_name if display_name != "" else String(name).capitalize()
+	if display_name != "":
+		return display_name
+	return star_name if star_name != "" else String(name).capitalize()
 
 
 ## Whether this system's gate leads to a point of its own in hyperspace.

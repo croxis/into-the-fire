@@ -241,7 +241,7 @@ func test_testbox_has_a_beacon_for_each_system() -> void:
 	for b in _beacons_in(box.zones.hyperspace()):
 		names.append(String(b.name))
 	names.sort()
-	assert_eq(names, ["Proxima Beacon", "Ran Beacon", "Sol Beacon"])
+	assert_eq(names, ["Epsilon Eridani Beacon", "Proxima Beacon", "Sol Beacon"])
 
 
 func test_nothing_leaves_a_ghost_in_hyperspace() -> void:
