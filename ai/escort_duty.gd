@@ -117,6 +117,21 @@ static func order_for(galaxy: Galaxy, ship_id: int) -> Objective:
 	return null
 
 
+## The order of those who keep beside the ship with [param ship_id]: its escort, or the wing of an NPC who
+## leads one on a mission to guard it (WingMissions.charge_for). Null for none. A player's wing keeps beside
+## the player.
+static func beside(galaxy: Galaxy, ship_id: int) -> Objective:
+	var order := order_for(galaxy, ship_id)
+	if order:
+		return order
+	for o in galaxy.state.objectives.all():
+		if o.type == Objective.Type.LED_WING and o.params.get("charge_id") == ship_id and not o.params.get("aboard", false):
+			var w: LedWing = galaxy.state.led_wings.get(int(o.params.get("wing_id", 0)))
+			if w and galaxy.led_wings.missions.charge_for(w):
+				return o
+	return null
+
+
 # The charge --------------------------------------------------------------------
 
 ## [param order]'s charge, out in any system, hyperspace too; null when it is in a
@@ -214,7 +229,7 @@ static func guards(character: Character, galaxy: Galaxy) -> Ship:
 ## of the station but still near it, with one of them not with it yet. One that is
 ## fighting is not waited for.
 static func charge_waits(galaxy: Galaxy, charge: Ship) -> bool:
-	var order := order_for(galaxy, charge.ship_id)
+	var order := beside(galaxy, charge.ship_id)
 	var home := _home_of(galaxy, order) if order else null
 	if home == null:
 		return false
@@ -229,7 +244,7 @@ static func charge_waits(galaxy: Galaxy, charge: Ship) -> bool:
 ## Whether [param charge] has an escort that isn't with it: more than GATHERED away, still
 ## aboard its home, or in another system. One that is fighting is not waited for.
 static func is_missing_escorts(galaxy: Galaxy, charge: Ship) -> bool:
-	var order := order_for(galaxy, charge.ship_id)
+	var order := beside(galaxy, charge.ship_id)
 	if order == null:
 		return false
 	for id: int in order.claims:

@@ -17,6 +17,7 @@ shuttles gets an escort when all of this holds:
   after it was last seen, within 400 km of the system's gate), or, for a run between systems, a hostile small ship in
   hyperspace for as long (raids: `raids.md`);
 - the shuttle is out flying in the station's system, not on its way home or in a vortex, and had no escort yet on this run;
+- no wing led by an NPC goes with it instead (owner, 2027-01-01; `wing_leaders.md`, slice 8);
 - a pilot and a fighter are free. Patrols and reinforcements come first, and fighters promised to pilots waiting to
   launch don't count. With none free the shuttle goes alone, unless one comes free while it is outward bound.
 

@@ -119,7 +119,7 @@ static func is_guarded(character: Character, galaxy: Galaxy, run: Objective) -> 
 	if system == null:
 		return false
 	var near := EscortDuty.LEASH * (GUARD_IS_BACK if is_running(run) else 1.0) + GunAim.reach_of(ship)
-	var escort := EscortDuty.order_for(galaxy, int(run.params.craft_id))
+	var escort := EscortDuty.beside(galaxy, int(run.params.craft_id))
 	for other in system.get_ships():
 		if other == ship or other.is_station or other.is_capital or other.is_queued_for_deletion() \
 				or ship.global_position.distance_to(other.global_position) > near \

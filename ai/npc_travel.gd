@@ -196,7 +196,7 @@ static func free_spot(ship: Ship, middle: Vector3, axis: Vector3) -> Vector3:
 	var system := System.find_for(ship)
 	# Its own escorts make room for it: beside the middle it would not be on the axis.
 	var galaxy := Galaxy.find_for(ship)
-	var order := EscortDuty.order_for(galaxy, ship.ship_id) if galaxy else null
+	var order := EscortDuty.beside(galaxy, ship.ship_id) if galaxy else null
 	for other: Ship in system.get_ships() if system else []:
 		if other == ship or other.is_station or other.is_queued_for_deletion():
 			continue

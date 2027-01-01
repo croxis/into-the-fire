@@ -6,8 +6,19 @@
 [ext_resource type="Script" uid="uid://dmcna0yfe2lpy" path="res://ai/tasks/crew/is_going_home.gd" id="4_home"]
 [ext_resource type="Script" uid="uid://50gnif2j83o8" path="res://ai/tasks/crew/engage_nearest_hostile.gd" id="5_engage"]
 [ext_resource type="Script" uid="uid://cav4hu6j6q7tm" path="res://ai/tasks/crew/stand_down.gd" id="6_stand_down"]
+[ext_resource type="BehaviorTree" uid="uid://br7bil782mpve" path="res://ai/trees/lead_wing.tres" id="7_lead"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_fight"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_lead"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_lead"]
+blackboard_plan = SubResource("BlackboardPlan_lead")
+subtree = ExtResource("7_lead")
+
+[sub_resource type="BTAlwaysFail" id="BTAlwaysFail_lead"]
+custom_name = "A wing leader's orders first: fighting, it does nothing after this"
+children = [SubResource("BTSubtree_lead")]
 
 [sub_resource type="BTCondition" id="BTCondition_fighter"]
 script = ExtResource("1_fighter")
@@ -41,7 +52,7 @@ script = ExtResource("6_stand_down")
 
 [sub_resource type="BTSelector" id="BTSelector_fight"]
 custom_name = "Fight, else stand down (and fail, so orders go on)"
-children = [SubResource("BTSequence_fight"), SubResource("BTAction_stand_down")]
+children = [SubResource("BTAlwaysFail_lead"), SubResource("BTSequence_fight"), SubResource("BTAction_stand_down")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_fight")

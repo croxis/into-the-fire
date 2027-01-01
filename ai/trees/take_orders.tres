@@ -5,11 +5,15 @@
 [ext_resource type="Script" uid="uid://ccj35pswrt8sd" path="res://ai/tasks/crew/has_console_order.gd" id="3_console"]
 [ext_resource type="Script" uid="uid://dx54ojyb2pncy" path="res://ai/tasks/crew/claim_assigned.gd" id="4_assigned"]
 [ext_resource type="Script" uid="uid://u5vler6uwepk" path="res://ai/tasks/crew/claim_best_posted.gd" id="5_posted"]
+[ext_resource type="Script" uid="uid://bclo3sdr1yieh" path="res://ai/tasks/wing/take_wing_mission.gd" id="6_mission"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_take"]
 
 [sub_resource type="BTAction" id="BTAction_breakoff"]
 script = ExtResource("1_breakoff")
+
+[sub_resource type="BTAction" id="BTAction_mission"]
+script = ExtResource("6_mission")
 
 [sub_resource type="BTCondition" id="BTCondition_holds"]
 script = ExtResource("2_holds")
@@ -36,8 +40,8 @@ custom_name = "Take a new order"
 children = [SubResource("BTInvert_console"), SubResource("BTSelector_new")]
 
 [sub_resource type="BTSelector" id="BTSelector_take"]
-custom_name = "Take orders: break off a patrol, keep a claim, else take a new one"
-children = [SubResource("BTAction_breakoff"), SubResource("BTCondition_holds"), SubResource("BTSequence_new")]
+custom_name = "Take orders: break off a patrol, lead a wing mission, keep a claim, else take a new one"
+children = [SubResource("BTAction_breakoff"), SubResource("BTAction_mission"), SubResource("BTCondition_holds"), SubResource("BTSequence_new")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_take")

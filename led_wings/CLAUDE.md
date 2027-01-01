@@ -24,4 +24,10 @@ the rules and is the only thing that changes a `LedWing` record (`WorldState.led
 - Missions (`WingMissions`, `LedWings.missions`): a `WING_MISSION` is claimed by players only, its NPCs hold the wing's `LED_WING`. End
   a wing only by `LedWings.end`, which calls its mission off too, and take a player out through `missions.left`, or they keep the claim.
 - A mission's players are paid behind, NPCs ahead. Merit and pay go by when each joined (`params.since`).
-- To come: NPC leaders with judgement (8), hunt, intercept and raid (9).
+- An NPC who leads one holds the `LED_WING` order too, never a claim on the mission: know them by `params.leader` and
+  `LedWing.leader_pilot_id`. It takes one by `take_as_npc`, not `take`, and orders by `WingLeader` (`ai/`) through `give_order`, only
+  when something changes, as each order is a HUD line for the players in it.
+- A cargo ship gets a wing or ordinary escorts, never both (`sends_wing`; owner, 2027-01-01). Ask `EscortDuty.beside` who is with it,
+  not `order_for`, which knows only ordinary escorts.
+- "Cover me" is kept without a target. From an NPC leading an escort the same order means the cargo ship (`charge_for`).
+- To come: hunt, intercept and raid (9).

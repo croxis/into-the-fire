@@ -9,6 +9,8 @@ extends RefCounted
 ## (CommanderReinforce.spare_pilots): with nobody free the shuttle goes alone, and is
 ## looked at again while it is outward bound.
 ##
+## A wing that an NPC can lead goes instead of the pair (WingMissions.sends_wing; owner, 2027-01-01).
+##
 ## A run gets one escort: it is marked "escorted", so those shot down are not replaced
 ## (owner), nor when it is saved and loaded in between.
 
@@ -23,7 +25,8 @@ static func send(galaxy: Galaxy, station: Ship) -> Array[Objective]:
 		return out
 	for run in CommanderCargo.runs_of(galaxy, station):
 		var shuttle := _shuttle_of(galaxy, station, run)
-		if shuttle == null or not _is_threatened(galaxy, station.faction, system, run):
+		if shuttle == null or not is_threatened(galaxy, station.faction, system, run) \
+				or galaxy.led_wings.missions.sends_wing(station, run):
 			continue
 		var pilots := EscortDuty.pilots_for(galaxy, station, doctrine.escort_fighters, false)
 		if pilots.is_empty():
@@ -48,7 +51,7 @@ static func _shuttle_of(galaxy: Galaxy, station: Ship, run: Objective) -> Ship:
 
 ## Whether [param side] remembers hostiles in [param here], or in the system of the station
 ## [param run]'s shuttle goes to next.
-static func _is_threatened(galaxy: Galaxy, side: Faction, here: System, run: Objective) -> bool:
+static func is_threatened(galaxy: Galaxy, side: Faction, here: System, run: Objective) -> bool:
 	var bound_for := CargoRun.next_station(galaxy, run)
 	var there := System.find_for(bound_for) if bound_for else null
 	for system: System in [here, there]:
