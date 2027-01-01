@@ -59,7 +59,7 @@ static func send_one(galaxy: Galaxy, issuer_id: int, station: Ship) -> Objective
 static func fleet_limit(station: Ship) -> int:
 	var out := 0
 	for id: StringName in station.keep_in_stock:
-		if float(Content.registry.scene_property(id, &"capacity_m3", 0.0, ^"CargoHold")) >= StoredHold.MIN_LISTED_M3:
+		if float(Content.registry.scene_property(id, &"capacity_m3", 0.0, ^"CargoHold")) >= StoredHold.CARGO_SHIP_M3:
 			out += station.keep_in_stock[id]
 	return out
 

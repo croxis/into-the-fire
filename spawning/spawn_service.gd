@@ -480,6 +480,7 @@ func on_ship_destroyed(ship: Ship) -> void:
 	var system: System = ship.get_current_system()
 	CommanderProwl.lost(_galaxy, ship)
 	CommanderPatrol.lost(_galaxy, ship)
+	_galaxy.led_wings.missions.lost(ship)
 	for old_pilot: Character in ship.get_crew():
 		CargoRun.lost(_galaxy, old_pilot.pilot_id)  # Its shuttle went too, flying or in a hangar here.
 		EscortDuty.lost(_galaxy, old_pilot.pilot_id)

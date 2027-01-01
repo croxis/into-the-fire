@@ -40,4 +40,7 @@
 3 test_ship_sales.gd
 8 test_vortex_avoidance.gd
 2 test_wave_director.gd
+2 test_wing_missions.gd
+19 test_wing_missions_flight.gd
+4 test_wing_missions_save.gd
 4 test_world_continue.gd

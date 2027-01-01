@@ -84,7 +84,8 @@ const WING_TABLES := [
 	"CREATE TABLE IF NOT EXISTS led_wings (id BIGINT PRIMARY KEY, faction_id BIGINT, base_id BIGINT,"
 			+ " objective_id BIGINT, leader_pilot_id BIGINT, payer_account_id BIGINT,"
 			+ " seconds_to_pay DOUBLE PRECISION, leader_away_seconds DOUBLE PRECISION)",
-	# led_seconds: how long each led it, which splits the leader's merit. 0 until missions (slice 7).
+	# led_seconds: how long each led a mission, which splits the leader's merit. A place below 0: its leader, or
+	# somebody who led it and has left, whose time still counts.
 	"CREATE TABLE IF NOT EXISTS led_wing_members (wing_id BIGINT, place BIGINT, pilot_id BIGINT,"
 			+ " led_seconds DOUBLE PRECISION, PRIMARY KEY (wing_id, place))",
 	# pilot_id 0: the whole wing's. kind: a LedWings.Order by name. The place (Hold here) is from body, as ShipPost's.
@@ -252,8 +253,11 @@ static func load_from(store: SaveStore) -> Saved:
 			w.payer_account_id = int(row.payer_account_id)
 			w.seconds_to_pay = float(row.seconds_to_pay)
 			w.leader_away_seconds = float(row.leader_away_seconds)
-			for member in store.query("SELECT pilot_id FROM led_wing_members WHERE wing_id = ? ORDER BY place", [w.id]):
-				w.members.append(int(member.pilot_id))
+			for member in store.query("SELECT * FROM led_wing_members WHERE wing_id = ? ORDER BY place", [w.id]):
+				if int(member.place) >= 0:
+					w.members.append(int(member.pilot_id))
+				if float(member.led_seconds) > 0.0:
+					w.led[int(member.pilot_id)] = float(member.led_seconds)
 			for given in store.query("SELECT * FROM led_wing_orders WHERE wing_id = ? ORDER BY pilot_id", [w.id]):
 				if not LedWings.Order.has(String(given.kind)):
 					continue  # A later version's: they form up.
@@ -315,9 +319,11 @@ static func statements(galaxy: Galaxy, store: SaveStore, tick: int, objects: Obj
 				+ " seconds_to_pay, leader_away_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 				[w.id, w.faction_id, w.base_id, w.objective_id, w.leader_pilot_id, w.payer_account_id,
 				w.seconds_to_pay, w.leader_away_seconds]])
-		for i in w.members.size():
+		var others := w.led.keys().filter(func(id: int) -> bool: return not id in w.members)
+		for i in range(-others.size(), w.members.size()):
+			var id: int = w.members[i] if i >= 0 else others[i]
 			out.append(["INSERT INTO led_wing_members (wing_id, place, pilot_id, led_seconds) VALUES (?, ?, ?, ?)",
-					[w.id, i, w.members[i], 0.0]])
+					[w.id, i, id, w.led.get(id, 0.0)]])
 		for pilot_id: int in w.orders:
 			var o := w.orders[pilot_id]
 			out.append(["INSERT INTO led_wing_orders (wing_id, pilot_id, kind, target_id, system, body, x, y, z)"

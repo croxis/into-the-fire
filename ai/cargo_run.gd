@@ -533,7 +533,7 @@ static func _pick_craft(galaxy: Galaxy, home: Ship, pilot: Character, good_id: S
 		for record in hangar.stored():
 			var owner := hangar.ownership_of(record)
 			if owner.is_private() or owner.home_id != home.ship_id \
-					or owner.owner_faction_id != home.faction_id or StoredHold.capacity_of(record) < StoredHold.MIN_LISTED_M3 \
+					or owner.owner_faction_id != home.faction_id or StoredHold.capacity_of(record) < StoredHold.CARGO_SHIP_M3 \
 					or (record.object_id != 0 and taken.has(record.object_id)) \
 					or ShipLaunch.craft_refusal(hangar, record, pilot) != "":
 				continue

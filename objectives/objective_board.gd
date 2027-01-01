@@ -18,7 +18,8 @@ extends RefCounted
 ## The postings a carrier's own air group may claim whatever their faction (_in_scope).
 const AIR_GROUP_TYPES: Array[Objective.Type] = [Objective.Type.PATROL, Objective.Type.INTERCEPT,
 		Objective.Type.HYPERSPACE_PATROL, Objective.Type.REINFORCE, Objective.Type.ESCORT,
-		Objective.Type.RAID, Objective.Type.SCOUT, Objective.Type.LED_WING]
+		Objective.Type.RAID, Objective.Type.SCOUT, Objective.Type.LED_WING,
+		Objective.Type.WING_MISSION]
 
 ## Emitted whenever [param objective] is posted, assigned or changes state or
 ## claims. One that is over has already left the board.
@@ -443,14 +444,18 @@ static func _in_scope(o: Objective, faction: Faction, registry: FactionRegistry,
 	if carrier_id != 0 and o.type in AIR_GROUP_TYPES and o.params.get("anchor_ship_id", 0) == carrier_id \
 			and not Hostility.at_war(faction, side):
 		return true
+	if o.is_led():  # Players of the whole side, sides above the base's too, may join (owner, 2026-12-30).
+		return faction.top_faction == side.top_faction
 	return faction == side or faction.is_a_parent(side)
 
 
 ## Whether [param o] is a patrol round another ship or station than [param carrier_id],
 ## a player's home (0: none, so every patrol is). Owner, 2026-12-27: players fly their
-## home station's patrols only, not every one their side posts; NPCs aren't held to it.
+## home station's patrols only, not every one their side posts; NPCs aren't held to it. The same for
+## leading a wing mission: its pilots are the base's.
 static func _is_patrol_elsewhere(o: Objective, carrier_id: int) -> bool:
-	return (o.type == Objective.Type.PATROL or o.type == Objective.Type.HYPERSPACE_PATROL and o.is_for_players()) \
+	return (o.type == Objective.Type.PATROL or o.type == Objective.Type.HYPERSPACE_PATROL and o.is_for_players() \
+			or o.type == Objective.Type.WING_MISSION and not o.is_led()) \
 			and (carrier_id == 0 or o.params.get("anchor_ship_id", 0) != carrier_id)
 
 

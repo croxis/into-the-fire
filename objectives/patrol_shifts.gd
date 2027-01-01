@@ -170,7 +170,13 @@ func _check_circuit(o: Objective, people: Dictionary, working: Dictionary, over:
 
 ## Whether [param o] is a patrol a player takes only once docked after their last.
 static func waits_for_docking(o: Objective) -> bool:
-	return o.type == Objective.Type.PATROL or o.type == Objective.Type.HYPERSPACE_PATROL and o.is_for_players()
+	return o.type == Objective.Type.PATROL or o.type == Objective.Type.HYPERSPACE_PATROL and o.is_for_players() \
+			or WingMissions.is_kind(o, WingMissions.PATROL)
+
+
+## Player [param pilot_id]'s wing patrol is over: they dock too before the next.
+func patrol_flown(pilot_id: int) -> void:
+	_to_dock[pilot_id] = true
 
 
 ## A player's merit for a waypoint, or for a [param whole_circuit]. None while the AI flies for them.

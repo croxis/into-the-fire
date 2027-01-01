@@ -258,6 +258,11 @@ func claim_for_peer(peer: int, id: int) -> String:
 	if not board.claimed_by(character.pilot_id).is_empty():
 		return "already holds an objective"
 	var wanted := board.get_objective(id)
+	if wanted and wanted.type == Objective.Type.WING_MISSION:  # Leading or joining a wing: its own rules.
+		var why := _galaxy.led_wings.missions.take(character, wanted)
+		if why:
+			ShipLaunch.tell(character.current_ship, character, "No mission: " + why)
+		return why
 	if wanted and not wanted.rank_allows(character):
 		return "your rank is too low"
 	if wanted and PatrolShifts.waits_for_docking(wanted) and _galaxy.patrol_shifts.must_dock(character):
@@ -272,7 +277,12 @@ func claim_for_peer(peer: int, id: int) -> String:
 ## Server: the player on [param peer] gives up objective [param id].
 func release_for_peer(peer: int, id: int) -> void:
 	var character := _character_of(peer)
-	if character:
+	if character == null:
+		return
+	var held := _galaxy.state.objectives.get_objective(id)
+	if held and held.type == Objective.Type.WING_MISSION and character.pilot_id in held.claims:
+		_galaxy.led_wings.missions.drop(character, held)
+	else:
 		_galaxy.state.objectives.release(id, character.pilot_id)
 
 

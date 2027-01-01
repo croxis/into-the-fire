@@ -21,6 +21,9 @@ extends RefCounted
 ## it is left off the trade screen's list. A ship with cargo aboard is listed
 ## anyway, so nothing is stranded.
 const MIN_LISTED_M3 := 1.0
+## A smaller hold than this is no cargo ship's: fighters carry a little (the raider fighter 5 m³)
+## and are still launched, assigned and raided with as fighters. The smallest shuttle holds 1,000.
+const CARGO_SHIP_M3 := 10.0
 
 
 ## The stored ship [param craft_id] at [param station] that [param trader] may
@@ -84,10 +87,10 @@ static func capacity_of(record: ObjectRecord) -> float:
 	return float(Content.registry.scene_property(record.content_id, &"capacity_m3", 0.0, ^"CargoHold"))
 
 
-## Whether [param record] is a ship to carry goods in: a hold a trader would use.
+## Whether [param record] is a ship to carry goods in, not a fighter.
 static func is_cargo_ship(record: ObjectRecord) -> bool:
 	var capacity := capacity_of(record)
-	return capacity < 0.0 or capacity >= MIN_LISTED_M3
+	return capacity < 0.0 or capacity >= CARGO_SHIP_M3
 
 
 ## Rows for [param character]'s trade screen (sent to their client alone, by

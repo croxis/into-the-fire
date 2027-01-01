@@ -66,6 +66,7 @@ pilots = Dictionary[String, int]({
 "Lieutenant Commander": 5,
 "Commander": 9
 })
+mission_pilots = 3
 kept_wings = PackedStringArray("B5 Cargo Flight", "Io Cargo Flight", "Europa Cargo Flight", "Ganymede Cargo Flight", "Callisto Cargo Flight", "Proxima Cargo Flight")
 
 [sub_resource type="Resource" id="Resource_efrc1"]

@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings), 5 (menu and list) and 6 (combat orders) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings), 5 (menu and list), 6 (combat orders) and 7 (wing missions for players) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -213,6 +213,68 @@ Code: `led_wings/`. Tests: `test_led_wings.gd`, `test_led_wings_flight.gd`, `tes
 **NPC leaders** give the same six orders, by simple rules: form up in transit, attack when hostiles are near, cover a badly
 hit wingman, go home when half the wing is lost. LimboAI trees over rule classes, as the station commander; no strategic AI.
 
+### As built (slice 7): missions for players
+
+Patrol and escort. Points marked *(chosen)* were settled while building it.
+
+**Offered**: in the objectives panel of players based there, by each base of Earthforce's or Babylon 5's side that has launch bays.
+
+- One patrol per base at a time, and one escort nobody leads yet. Each cargo ship is offered once *(chosen)*; again only if
+  its wing never set out.
+- An offer nobody took goes when its reason does: the threat is over, or the cargo ship has docked, jumped or been lost.
+
+**Taken**
+
+- "Lead" is for a player of Lieutenant or higher who is based there, in the ready room or within 50 km. Then it reads "Join", for
+  players of any rank on that side.
+- It is refused if the treasury can't pay everybody's first 5 minutes *(chosen)*. With no free NPCs it can be flown alone *(chosen)*.
+- The wing is an ordinary one: all six orders work. "Return to base" to the whole wing calls the mission off *(chosen)*.
+
+**Time and pay**
+
+- A patrol's 10 minutes count from its leader's first flight *(chosen)*, in game time.
+- NPCs' wages are as for a summons: ahead. Players get their 100 cr at the end of each 5 minutes, if out flying then and in it for at
+  least half of them *(chosen)*: paid ahead, joining and leaving over and over would empty the treasury.
+- A treasury that runs dry ends the mission.
+- After a wing patrol a player docks before taking another patrol, as after the solo one *(chosen)*.
+
+**Merit**: 20 for each player with it at the end who joined in its first half *(chosen)*. "With it" is flying within 50 km of the base,
+or 20 km of the cargo ship. The leader's 10 is split by the time each led in flight; an NPC's part is nobody's. What guarding a cargo
+ship pays by itself (`combat_pay.md`) comes on top.
+
+**Who leads next**
+
+- The rank counts first; a player comes before an NPC only at the same rank. So an NPC Lieutenant Commander goes before a player who
+  is a Lieutenant.
+- Only those out flying are picked. When the leader is shot down or drops it with nobody out yet, somebody aboard gets it, with 2
+  minutes to launch *(chosen)*.
+- One who leads for now makes way once somebody of the rank is out *(chosen)*. An old leader stays in the wing.
+- An NPC who leads (until slice 8 gives them judgement): on a patrol it flies the route with the wing engaging at will; on an escort
+  all of them cover the cargo ship.
+
+**How it is kept**: a mission is a `WING_MISSION` objective that players claim. Its NPCs hold the wing's `LED_WING` order as in any
+wing, so nothing in their flying had to change. `LedWing.objective_id` ties the two together.
+
+**Trying it** (Testbox, in the host's console):
+
+1. `player_rank <your name> Lieutenant`. Be in Babylon 5's ready room.
+2. `wing_mission patrol 3` offers a patrol of 3 minutes, threat or not. Press Lead in the objectives panel, then launch.
+3. `npc_raiders` brings something to fight; G then 1 to 6 gives the orders.
+4. For an escort: dock first, then `npc_cargo` sends a cargo ship, then `wing_mission escort` once it is out.
+5. To see the lead pass on: press Drop, or stay docked for 2 minutes.
+
+**Known gaps**
+
+- Idling within 50 km of the base for 10 minutes earns a patrol's pay and merit. For the balance playtest (slice 10).
+- An escort has no time limit: a cargo ship that never docks costs wages until the treasury is empty.
+- After a server restart the leader has 2 minutes to come back, but players who had joined are out of it at once. They can join
+  again, as if they had just come.
+- No entry in the wing menu: joining is by the panel, or `wing join <name>`.
+
+Code: `led_wings/wing_missions.gd` (`WingMissions`), `ai/tasks/command/post_wing_missions.gd`, `ai/tasks/wing/fly_wing_patrol.gd`. Numbers:
+`WingRules.mission_pilots`, `MeritRules.mission` and `mission_leader`. Tests: `test_wing_missions.gd`, `test_wing_missions_flight.gd`,
+`test_wing_missions_save.gd`.
+
 ## Money
 
 - A pilot of a wing costs 100 cr for every 5 minutes. NPCs' wages are spent; a player on a wing mission is paid
@@ -361,8 +423,8 @@ whole feature: format 23.
 | Orders, to the wing or to one pilot | `led_wing_orders` | Slice 6 |
 | Missions offered, and their goals | `objectives`, as they are | Slice 7 |
 
-`led_wing_orders` has a row for each order given, its kind by name; form up is what a wing does without any. `led_wing_members.led_seconds` is 0 until
-slice 7, which splits the leader's merit by it. A wing out flying goes on after a restart. Not settled:
+`led_wing_orders` has a row for each order given, its kind by name; form up is what a wing does without any. `led_wing_members.led_seconds`
+splits the leader's merit. A row with a negative `place` is no member: the leader, or one who led and left. A wing out flying goes on after a restart. Not settled:
 
 - What a Hunt looks for: the memory of hostiles seen earlier isn't saved, so an offered Hunt ends with a restart unless its
   objective holds enough by itself.

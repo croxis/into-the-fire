@@ -9,7 +9,7 @@ var id := 0
 var faction_id := FactionRegistry.NO_FACTION
 ## The ship ID of the station or carrier its NPC pilots come from and go home to.
 var base_id := 0
-## The mission it flies (slice 7); 0: summoned.
+## The WING_MISSION it flies (WingMissions); 0: summoned.
 var objective_id := 0
 var leader_pilot_id := 0
 ## The account its NPC pilots' wages come from.
@@ -24,6 +24,9 @@ var members: Array[int] = []
 ## Pilot ID -> what they were told, for those told something else than the rest; 0 -> what the whole
 ## wing was last told, which goes for whoever joins later too. Without either: form up.
 var orders: Dictionary[int, WingOrder] = {}
+## On a mission: pilot ID -> how long (s) they have led it, flying. Whoever has left it since is still here:
+## the leader's merit is split by all of it.
+var led: Dictionary[int, float] = {}
 
 
 ## What [param pilot_id] was last told.

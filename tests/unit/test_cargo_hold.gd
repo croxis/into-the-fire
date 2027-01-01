@@ -215,12 +215,20 @@ const CAPACITIES := {
 	&"b5:ea_freighter_medium": 240000.0,
 	&"b5:ea_trade_station": 5000000.0,
 	&"b5:babylon_5": 10000000.0,
-	&"b5:raider_fighter": 0.0,
+	&"b5:raider_fighter": 5.0,
 	&"b5:jump_gate": 0.0,
 	&"b5:jump_point": 0.0,
 	&"b5:nav_beacon": 0.0,
 	&"b5:cargo_container": -1.0,
 }
+
+
+## A fighter's little hold (owner: the raider fighter's 5 m³) doesn't make it a ship for cargo runs.
+func test_a_fighter_with_a_small_hold_is_no_cargo_ship() -> void:
+	for id: StringName in [&"b5:aurora_starfury", &"b5:raider_fighter", &"b5:ea_shuttle_cargo"]:
+		var record := ObjectRecord.new()
+		record.content_id = id
+		assert_eq(StoredHold.is_cargo_ship(record), id == &"b5:ea_shuttle_cargo", String(id))
 
 
 func test_every_type_has_one_hold_node_sized_in_its_scene() -> void:

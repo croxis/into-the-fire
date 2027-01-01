@@ -181,7 +181,7 @@ static func _free_ships(galaxy: Galaxy, company: Faction, station: Ship) -> Arra
 			var owner := hangar.ownership_of(record)
 			if not owner.is_private() and owner.owner_faction_id == company.faction_id \
 					and owner.assigned_pilot_id == 0 and not taken.has(record.object_id) \
-					and StoredHold.capacity_of(record) >= StoredHold.MIN_LISTED_M3:
+					and StoredHold.capacity_of(record) >= StoredHold.CARGO_SHIP_M3:
 				out.append(record)
 	return out
 

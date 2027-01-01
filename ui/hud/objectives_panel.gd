@@ -67,7 +67,7 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 		contracts = board.open_for(character.faction, registry, character.wing_carrier_id,
 				character.cover_faction(), true).filter(
 				func(o: Objective) -> bool: return o.is_contract())
-	var h := var_to_str([must_dock, mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
+	var h := var_to_str([must_dock, (mine + open).map(_minutes_left), mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			orders.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			open.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			contracts.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
@@ -110,18 +110,19 @@ func _title(text: String) -> void:
 ## [param must_dock].
 func _offer(o: Objective, must_dock: bool) -> void:
 	if not (must_dock and PatrolShifts.waits_for_docking(o)):
-		_row(o, "Accept", accept_requested)
+		_row(o, "Accept", accept_requested, ("Join" if o.is_led() else "Lead") \
+				if o.type == Objective.Type.WING_MISSION else "Accept")
 		return
 	_text(o, self)
 	_title("Dock to take another patrol")
 
 
-func _row(o: Objective, action: String, requested: Signal) -> void:
+func _row(o: Objective, action: String, requested: Signal, text := action) -> void:
 	var row := HBoxContainer.new()
 	_text(o, row)
 	var button := Button.new()
 	button.name = "%s%d" % [action, o.id]
-	button.text = action
+	button.text = text
 	button.pressed.connect(func() -> void: requested.emit(o.id))
 	row.add_child(button)
 	add_child(row)
@@ -134,14 +135,25 @@ func _text(o: Objective, into: Control) -> void:
 	if o.is_contract():
 		label.text = "%s (%d/%d), +%s each" % [o.description, o.delivered, o.units, BalanceLabel.credits(o.reward)]
 	else:
+		var left := _minutes_left(o)
 		# The players' patrol has room for everyone: who is on it, not out of how many.
 		label.text = "%s (%d flying)" % [o.description, o.claims.size()] if o.is_for_players() \
 				else "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
+		if o.type == Objective.Type.WING_MISSION:
+			label.text = "%s (needs a leader)" % o.description if not o.is_led() else "%s, led by %s (%d flying)%s" % [
+					o.description, o.params.leader, o.claims.size(), ", %d min left" % left if left >= 0 else ""]
 		if o.reward > 0:
 			label.text += ", pays %s" % BalanceLabel.credits(o.reward)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(label)
+
+
+## The minutes a wing mission still takes, rounded up, or -1. In whole ones, as the panel is built anew when
+## it changes.
+func _minutes_left(o: Objective) -> int:
+	var seconds := WingMissions.seconds_left(o)
+	return ceili(seconds / 60.0) if seconds >= 0 else -1
 
 
 func _clear() -> void:
