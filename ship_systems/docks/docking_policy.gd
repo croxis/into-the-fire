@@ -111,7 +111,7 @@ static func bring_aboard(carrier: Ship, ship: Ship) -> bool:
 			Log.MessageType.INFO)
 	if carrier.galaxy:
 		carrier.galaxy.escort_pay.docked(ship)
-		carrier.galaxy.led_wings.missions.docked(ship)
+		carrier.galaxy.led_wings.missions.docked(ship, carrier)
 	var pilots: Array[int] = []
 	for c in ship.get_crew():
 		pilots.append(c.pilot_id)

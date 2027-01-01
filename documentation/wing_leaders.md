@@ -221,19 +221,23 @@ Patrol and escort. Points marked *(chosen)* were settled while building it.
 
 - One patrol per base at a time, and one escort nobody leads yet. Each cargo ship is offered once *(chosen)*; again only if
   its wing never set out.
+- A cargo ship that turns back and docks where it set out from ends the escort without merit (owner, 2026-12-31). Running for another
+  station is as good as its own.
 - An offer nobody took goes when its reason does: the threat is over, or the cargo ship has docked, jumped or been lost.
 
 **Taken**
 
 - "Lead" is for a player of Lieutenant or higher who is based there, in the ready room or within 50 km. Then it reads "Join", for
   players of any rank on that side.
+- Another side hears nothing back, as for a mission that isn't there.
 - It is refused if the treasury can't pay everybody's first 5 minutes *(chosen)*. With no free NPCs it can be flown alone *(chosen)*.
 - The wing is an ordinary one: all six orders work. "Return to base" to the whole wing calls the mission off *(chosen)*.
 
 **Time and pay**
 
 - A patrol's 10 minutes count from its leader's first flight *(chosen)*, in game time.
-- NPCs' wages are as for a summons: ahead. Players get their 100 cr at the end of each 5 minutes, if out flying then and in it for at
+- NPCs' wages are as for a summons: ahead. Those out before the leader are paid as they launch, and next 5 minutes after the
+  mission starts, so a patrol costs two wages each however long they waited. Players get their 100 cr at the end of each 5 minutes, if out flying then and in it for at
   least half of them *(chosen)*: paid ahead, joining and leaving over and over would empty the treasury.
 - A treasury that runs dry ends the mission.
 - After a wing patrol a player docks before taking another patrol, as after the solo one *(chosen)*.
@@ -244,8 +248,8 @@ ship pays by itself (`combat_pay.md`) comes on top.
 
 **Who leads next**
 
-- The rank counts first; a player comes before an NPC only at the same rank. So an NPC Lieutenant Commander goes before a player who
-  is a Lieutenant.
+- First a player of Lieutenant or above, then an NPC of Lieutenant or above, then any player, then any NPC; of those, the highest
+  rank. So a player who is a Lieutenant goes before an NPC Lieutenant Commander (owner, 2026-12-31).
 - Only those out flying are picked. When the leader is shot down or drops it with nobody out yet, somebody aboard gets it, with 2
   minutes to launch *(chosen)*.
 - One who leads for now makes way once somebody of the rank is out *(chosen)*. An old leader stays in the wing.

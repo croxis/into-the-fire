@@ -100,8 +100,8 @@ func test_engines_count_it() -> void:
 	var with_drive: float = engines.max_force_along(Vector3.RIGHT)
 	var turning: float = engines.max_torque_about(1, 1.0)
 	drive.health = 0.0
-	assert_almost_eq(with_drive - engines.max_force_along(Vector3.RIGHT), LATERAL_FORCE, 1.0)
-	assert_almost_eq(turning - engines.max_torque_about(1, 1.0), TORQUE.y, 10.0)
+	assert_almost_eq(with_drive - engines.max_force_along(Vector3.RIGHT), LATERAL_FORCE * 0.95, 1.0, "all but its residual")
+	assert_almost_eq(turning - engines.max_torque_about(1, 1.0), TORQUE.y * 0.95, 10.0)
 
 
 func test_it_is_a_system_that_can_be_damaged() -> void:
@@ -134,3 +134,48 @@ func test_the_hud_names_it_in_words() -> void:
 	ship.system_healths = SystemHealth.all_of(ship)
 	var names := ShipPart.all_of(ship).map(func(p): return p.name)
 	assert_has(names, "Gravimetric drive")
+
+
+## Chemical engines off the centre of mass, that don't steer: the drive cancels their turn.
+func test_it_trims_the_chemical_engines_turn() -> void:
+	SystemHealth.equip(ship)
+	var main: Node3D = engines.main_thrusters[0]
+	main.steers = false
+	main.health = 0.0  # Its pair now pushes off centre.
+	main.health = 1.0
+	var other: Node3D = engines.main_thrusters[1]
+	other.steers = false
+	other.max_force = main.max_force * 0.5
+	other.calculate_vectors()
+	drive.torque = Vector3(1e8, 1e8, 1e8)
+	assert_lt(_push(Vector3(0, 0, -1))[1].length(), 1.0, "trimmed (N m)")
+	assert_lt(engines.forward_torque(1.0).length(), 1.0)
+	drive.health = 0.0
+	drive.residual = 0.0
+	assert_gt(_push(Vector3(0, 0, -1))[1].length(), 1000.0, "nothing left to trim with")
+
+
+func test_it_trims_only_as_much_as_it_can_turn() -> void:
+	var left: Vector3 = engines.trimmed(Vector3(5e6, -5e6, 1000.0))
+	assert_eq(left, Vector3(4e6, -3e6, 0.0), "torque (1e6, 2e6, 3e6)")
+
+
+## A destroyed drive never stops altogether (owner, 2026-12-31).
+func test_destroyed_it_still_gives_its_residual() -> void:
+	SystemHealth.equip(ship)
+	drive.health = 0.0
+	_push(Vector3(1, 0, 0), Vector3(0, 1, 0))
+	assert_almost_eq(drive.force_vector, Vector3(LATERAL_FORCE * 0.05, 0, 0), Vector3.ONE)
+	assert_almost_eq(drive.torque_vector, Vector3(0, TORQUE.y * 0.05, 0), Vector3.ONE)
+	assert_almost_eq(engines.max_force_along(Vector3.RIGHT), LATERAL_FORCE * 0.05, 1.0)
+	for t in engines.thrusters:
+		t.health = 0.0
+	assert_almost_eq(engines.max_torque_about(1, 1.0), TORQUE.y * 0.05, 1.0)
+	assert_true(engines.is_operational(), "it can still be flown")
+
+
+## NPC pilots plan with what the ship can do now, not what it could when first measured.
+func test_damage_to_it_has_npcs_measure_the_ship_again() -> void:
+	var before: float = Steering.accelerations(ship).lateral
+	drive.health = 0.0
+	assert_almost_eq(Steering.accelerations(ship).lateral, before * 0.05, before * 0.001)

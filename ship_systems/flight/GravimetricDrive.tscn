@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dwivpko3v43nd"]
+
+[ext_resource type="Script" uid="uid://bt3feut6hssan" path="res://ship_systems/flight/gravimetric_drive.gd" id="1_a2sfd"]
+
+[node name="GravimetricDrive" type="Node3D" unique_id=176787562]
+script = ExtResource("1_a2sfd")

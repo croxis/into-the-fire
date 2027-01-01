@@ -1,0 +1,171 @@
+[gd_scene format=3 uid="uid://clutkarfrejcg"]
+
+[ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_d4mn4"]
+[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="2_dh4y8"]
+[ext_resource type="PackedScene" uid="uid://dawqaw2iprys8" path="res://ships/centauri/sentri/ce_sentri.glb" id="3_modlr"]
+[ext_resource type="PackedScene" uid="uid://bs6kr6ux6kvrv" path="res://ship_systems/weapons/Gun.tscn" id="4_0wv37"]
+[ext_resource type="PackedScene" uid="uid://yw5s3jdg5lfg" path="res://ship_systems/weapons/effects/bolt/Bolt.tscn" id="5_8kotl"]
+[ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="6_0wv37"]
+[ext_resource type="PackedScene" uid="uid://dwivpko3v43nd" path="res://ship_systems/flight/GravimetricDrive.tscn" id="6_8kotl"]
+[ext_resource type="PackedScene" uid="uid://conx3swfmfa04" path="res://ship_systems/workstations/cockpit.tscn" id="8_fed62"]
+[ext_resource type="AudioStream" uid="uid://bk2mc4i3b3wmq" path="res://sfx/starfurybolt.wav" id="9_bolt"]
+[ext_resource type="PackedScene" uid="uid://bhelmhud0cap1" path="res://ui/hud/helm_hud.tscn" id="10_hud"]
+[ext_resource type="Script" uid="uid://ccwrafjqi3ali" path="res://ship_systems/transponder/transponder.gd" id="11_transponder"]
+[ext_resource type="Script" uid="uid://dd2r64u2pov0l" path="res://ship_systems/sensors/sensor.gd" id="12_sensor"]
+
+[sub_resource type="Resource" id="Resource_sensor"]
+script = ExtResource("12_sensor")
+name = "Sentri sensor suite"
+em_sensitive = 100.0
+neutrino_sensitive = 100.0
+gravametric_sensitive = 100.0
+leak_sensitive = 0.25
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_PortTip"]
+points = PackedVector3Array(-17.944, -4.688, -6.494, -13.966, -0.942, 3.572, -14.199, -0.942, 3.572, -13.966, -0.708, -4.388, -13.966, -2.582, -4.153, -18.413, -4.454, -11.412, -13.966, -2.582, 2.167, -16.774, -2.815, -0.645, -17.944, -4.922, -11.412, -16.072, -2.113, -6.494, -14.668, -2.815, -6.729, -17.242, -3.751, -2.048, -15.136, -1.411, 1.463, -15.838, -2.582, 1.228, -17.71, -4.22, -11.177, -17.944, -3.985, -4.856, -17.476, -3.283, -8.366, -16.072, -3.751, -1.58, -14.199, -0.708, -4.388, -16.072, -2.113, 0.76, -18.413, -4.922, -8.602, -17.476, -4.688, -8.602, -15.136, -2.815, 1.463, -14.199, -1.411, 3.572, -14.434, -0.942, 3.336, -13.966, -1.177, -4.856, -14.902, -1.177, -3.92, -17.944, -4.922, -8.602, -14.434, -2.815, -6.261, -18.413, -4.454, -8.366, -17.242, -4.22, -3.453, -17.71, -3.517, -9.304)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_PortWing"]
+points = PackedVector3Array(-8.981, 1.712, 7.35, -9.179, 1.712, 7.35, -11.736, 0.53, -2.884, -8.981, -0.453, -1.9, -8.981, -0.453, 6.759, -13.901, -2.421, -4.261, -14.098, -0.847, 3.61, -8.981, 1.712, -1.308, -14.098, -0.847, -4.459, -13.704, -2.421, 1.052, -11.54, 0.727, 5.971, -13.704, -2.224, -5.247, -14.098, -2.224, 2.822, -13.114, -0.06, -3.475, -12.72, -1.634, 4.395, -10.163, 1.318, -1.703, -9.179, 0.137, 7.152, -12.917, -0.06, 4.987, -14.098, -2.224, -5.247, -13.901, -2.421, 2.429, -8.981, 1.514, -1.507, -9.375, -0.65, -1.308, -13.901, -1.831, -5.247, -11.147, 0.727, 6.365, -13.704, -2.421, -2.491, -11.933, 0.53, -2.884, -9.179, -0.257, -2.097, -9.375, -0.65, 5.381, -9.769, 1.514, 6.759, -9.179, 1.712, -1.308, -10.753, -1.043, 5.775, -13.704, -0.453, -2.491)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_PortRoot"]
+points = PackedVector3Array(-7.414, 0.791, -4.646, -3.27, 2.253, 10.469, -3.27, 2.009, 10.469, -9.122, 1.522, 7.542, -3.27, -0.184, 8.761, -3.589, 3.03, 0.28, -9.122, -0.428, 7.055, -9.122, 1.766, -1.477, -9.122, -0.428, -1.721, -4.246, 3.229, 9.006, -3.77, 0.895, 0.445, -7.382, 2.685, -0.099, -6.928, 1.522, -5.135, -3.27, -0.184, 5.836, -8.634, 2.009, 7.542, -3.27, 3.229, 9.737, -6.928, 0.791, -4.646, -8.634, -0.428, -1.721, -7.414, 1.522, -5.135, -3.758, 2.009, 10.469, -7.171, 2.497, 8.274, -4.246, 3.229, 6.079, -4.246, -0.184, 8.761, -7.84, 2.53, -0.414, -9.122, 1.766, 7.542, -4.246, 2.984, 9.737, -6.928, 1.035, -5.135, -8.39, -0.428, 3.641, -3.758, 2.253, 10.469, -7.414, 1.035, -5.135, -8.634, -0.428, 6.811, -4.002, 3.229, 9.493)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_Body"]
+points = PackedVector3Array(3.255, 2.82, 10.519, -3.388, 1.492, 10.517, 3.409, 0.95, 0.241, -3.611, -0.28, 6.088, 2.673, -0.147, 8.944, -3.388, 3.263, 9.411, -3.289, 0.964, 0.278, 1.04, 4.813, 0.331, 3.699, 3.263, 0.11, -3.611, 3.263, 0.11, 0.819, 3.041, -2.77, -0.288, 3.485, 11.405, 3.699, -0.28, 6.088, -0.288, 4.813, 4.097, -1.174, -0.28, 9.853, 3.699, 3.042, 9.854, 3.255, 1.492, 10.519, -1.396, 4.592, -0.554, -0.731, 3.927, -2.77, -3.611, 2.598, 10.517, 0.819, 3.927, -2.77, -0.953, 3.041, -2.77, 3.255, 3.263, 9.854, 0.154, 3.041, 11.405, -0.288, 3.706, 10.741, 3.699, 2.377, -0.11, 3.699, 3.263, 7.195, -3.611, 3.263, 7.638, -0.067, 4.813, -0.334, -3.162, 0.046, 8.203, 0.154, 4.592, -1.441, -3.167, 3.263, 9.853)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_StarboardRoot"]
+points = PackedVector3Array(3.854, 0.89, 0.423, 9.229, 1.766, 7.297, 3.378, 3.229, 9.736, 3.378, -0.184, 8.76, 8.741, -0.428, -1.72, 9.229, -0.428, 7.054, 3.727, 3.011, 0.307, 7.522, 1.521, -5.133, 9.229, 1.766, -1.476, 3.622, 2.009, 10.467, 3.378, -0.184, 5.835, 7.799, 2.575, -0.538, 6.791, 0.791, -4.402, 6.304, 2.74, 8.515, 4.11, 3.229, 9.247, 6.791, 1.035, -4.889, 4.841, 2.984, 9.491, 4.11, -0.184, 8.76, 7.278, 2.497, 8.028, 8.985, 1.766, 7.541, 7.29, 2.683, -0.096, 8.497, -0.428, 5.347, 6.791, 1.521, -4.889, 7.522, 0.791, -4.645, 7.278, 1.766, -4.402, 8.875, -0.207, -1.19, 9.229, 0.547, 7.297, 3.378, 2.009, 10.467, 3.622, 2.253, 10.467, 8.497, 2.009, 7.786, 7.035, 1.521, -5.133, 8.497, -0.428, 0.23)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_StarboardWing"]
+points = PackedVector3Array(9.296, -0.65, 1.248, 14.019, -1.044, 3.806, 14.019, -2.225, -5.247, 9.099, 1.711, -1.308, 8.902, 1.711, 7.35, 8.902, -0.453, 6.759, 14.019, -0.65, -4.261, 13.821, -2.422, 2.429, 8.902, -0.453, -1.9, 11.46, 0.727, 6.169, 13.625, -2.422, -2.491, 12.05, 0.53, -2.884, 10.476, -0.847, 6.169, 13.625, -0.453, 2.626, 9.689, 1.514, 7.152, 13.821, -1.634, -5.049, 13.428, -2.225, -4.852, 13.428, -0.453, 4.594, 13.821, -2.225, 3.019, 14.019, -2.422, -4.459, 12.444, 0.333, -2.687, 10.673, 1.12, -2.097, 12.247, 0.333, 5.381, 8.902, 0.924, 7.35, 13.821, -0.65, 4.003, 13.428, -0.453, -4.065, 13.821, -2.225, -5.247, 11.657, -1.437, 4.987, 11.067, 0.924, 6.365, 9.099, 1.711, 7.35, 12.247, 0.136, 5.578, 14.019, -0.65, -2.491)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_StarboardTip"]
+points = PackedVector3Array(18.331, -4.454, -7.899, 18.331, -4.688, -7.899, 14.118, -2.347, -5.79, 14.118, -0.708, -4.388, 15.99, -2.113, 0.997, 14.118, -2.582, 2.167, 17.629, -4.688, -11.177, 18.097, -3.985, -10.475, 16.926, -3.985, -2.283, 13.883, -2.582, -2.283, 17.862, -4.922, -8.602, 14.352, -0.942, 3.336, 17.16, -3.049, -1.815, 16.692, -2.582, -7.197, 13.883, -0.708, -4.388, 17.629, -4.22, -11.177, 15.522, -2.582, 1.463, 14.586, -0.942, -4.153, 18.331, -4.922, -11.412, 14.82, -3.049, -6.963, 13.883, -2.582, 0.526, 17.16, -3.751, -2.048, 15.756, -1.879, 0.997, 15.288, -3.283, 0.058, 13.883, -2.347, 2.633, 14.118, -0.942, 3.572, 14.586, -1.645, 3.101, 13.883, -1.177, -4.856, 17.862, -4.922, -10.238, 17.862, -4.454, -5.324, 17.395, -3.283, -2.518, 14.586, -2.582, 2.167)
+
+[node name="Sentri" unique_id=2038804726 instance=ExtResource("1_d4mn4")]
+mass = 21600.0
+center_of_mass_mode = 1
+camera_path = NodePath("")
+ship_class = ""
+is_station = false
+is_capital = false
+has_spawn_points = false
+launch_ship_id = &"b5:aurora_starfury"
+min_pilot_rank = 0
+sells_ships = false
+hull_price = 4000
+sensor = SubResource("Resource_sensor")
+never_lost = false
+drive = ExtResource("2_dh4y8")
+local_angular_velocity = Vector3(0, 0, 0)
+accepts_docking = true
+max_docking_speed = 30.0
+small_craft_bays = Array[NodePath]([])
+max_health = 120
+
+[node name="ce_sentri2" parent="." index="0" unique_id=2132689532 instance=ExtResource("3_modlr")]
+
+[node name="CargoHold" parent="." index="1" unique_id=1061981619]
+capacity_m3 = 2.0
+
+[node name="Gun" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="0" unique_id=1377631780 instance=ExtResource("4_0wv37")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 7.184248801891342, 1.2358336091566728, -5.082002206606093)
+damage = 15.0
+cooldown = 0.3
+speed = 800.0
+bolt_resource = ExtResource("5_8kotl")
+bolt_radius = 0.5
+growth = 0.5
+
+[node name="AudioStreamPlayer3D" parent="Guns/Gun" index="0" unique_id=268162404]
+stream = ExtResource("9_bolt")
+volume_db = -10.0
+
+[node name="Gun2" parent="Guns" parent_id_path=PackedInt32Array(1852529481) index="1" unique_id=252764603 instance=ExtResource("4_0wv37")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.18399999999383, 1.2360000000044238, -5.081999999994878)
+damage = 15.0
+cooldown = 0.3
+speed = 800.0
+bolt_resource = ExtResource("5_8kotl")
+bolt_radius = 0.5
+growth = 0.5
+
+[node name="AudioStreamPlayer3D" parent="Guns/Gun2" index="0" unique_id=268162404]
+stream = ExtResource("9_bolt")
+volume_db = -10.0
+
+[node name="GravimetricDrive" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=176787562 instance=ExtResource("6_8kotl")]
+forward_force = 500000.0
+reverse_force = 200000.0
+lateral_force = 200000.0
+vertical_force = 200000.0
+torque = Vector3(2031000, 6103000, 2019000)
+chemical_from = 0.9
+
+[node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=408937110 instance=ExtResource("6_0wv37")]
+transform = Transform3D(-0.3, 0, -3.673940397442059e-17, 0, 0.3, 0, 3.673940397442059e-17, 0, -0.3, 2.994682917510887, 2.1420937067611607, 10.125094174186676)
+max_force = 566666.6667
+steers = false
+
+[node name="Thruster2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=1004021164 instance=ExtResource("6_0wv37")]
+transform = Transform3D(-0.3, 0, -3.673940397442059e-17, 0, 0.3, 0, 3.673940397442059e-17, 0, -0.3, -2.9949999999953434, 2.1420000000071013, 10.125)
+max_force = 566666.6667
+steers = false
+
+[node name="Thruster3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=726439898 instance=ExtResource("6_0wv37")]
+transform = Transform3D(-0.3, 0, -3.673940397442059e-17, 0, 0.3, 0, 3.673940397442059e-17, 0, -0.3, -1.067065165909972, 2.1420000000071013, 10.125)
+max_force = 566666.6667
+steers = false
+
+[node name="Thruster4" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="4" unique_id=1661938209 instance=ExtResource("6_0wv37")]
+transform = Transform3D(-0.3, 0, -3.673940397442059e-17, 0, 0.3, 0, 3.673940397442059e-17, 0, -0.3, 1.0669999999954598, 2.1420000000071013, 10.125)
+max_force = 566666.6667
+steers = false
+
+[node name="Cockpit" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1480597128 instance=ExtResource("8_fed62")]
+camera_path = NodePath("../../Camera3DCockpit")
+hud_scene = ExtResource("10_hud")
+other_cameras = Array[NodePath]([NodePath("Camera3DChase")])
+
+[node name="Weapons" parent="Consoles/Cockpit" index="0" unique_id=417279561]
+system_node_path = NodePath("../../../Guns")
+
+[node name="Helm" parent="Consoles/Cockpit" index="1" unique_id=1453107379 node_paths=PackedStringArray("ship")]
+ship = NodePath("../../..")
+system_node_path = NodePath("../../../Engines")
+
+[node name="Camera3DChase" type="Camera3D" parent="Consoles/Cockpit" index="2" unique_id=143882058]
+transform = Transform3D(1, 0, 0, 0, 0.9902680687415704, 0.13917310096006544, 0, -0.13917310096006544, 0.9902680687415704, 0, 8, 34)
+near = 0.5
+far = 30000.0
+
+[node name="Camera3DCockpit" type="Camera3D" parent="." index="13" unique_id=1219550092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.243819453134466, -2.1361992150819873)
+
+[node name="HullPortTip" type="CollisionShape3D" parent="." index="14" unique_id=1900001001]
+shape = SubResource("Hull_PortTip")
+
+[node name="HullPortWing" type="CollisionShape3D" parent="." index="15" unique_id=1900001002]
+shape = SubResource("Hull_PortWing")
+
+[node name="HullPortRoot" type="CollisionShape3D" parent="." index="16" unique_id=1900001003]
+shape = SubResource("Hull_PortRoot")
+
+[node name="HullBody" type="CollisionShape3D" parent="." index="17" unique_id=1900001004]
+shape = SubResource("Hull_Body")
+
+[node name="HullStarboardRoot" type="CollisionShape3D" parent="." index="18" unique_id=1900001005]
+shape = SubResource("Hull_StarboardRoot")
+
+[node name="HullStarboardWing" type="CollisionShape3D" parent="." index="19" unique_id=1900001006]
+shape = SubResource("Hull_StarboardWing")
+
+[node name="HullStarboardTip" type="CollisionShape3D" parent="." index="20" unique_id=1900001007]
+shape = SubResource("Hull_StarboardTip")
+
+[node name="Transponder" type="Node3D" parent="." index="21" unique_id=1900001010]
+script = ExtResource("11_transponder")
+
+[editable path="Guns/Gun"]
+[editable path="Guns/Gun2"]
+[editable path="Consoles/Cockpit"]

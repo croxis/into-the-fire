@@ -22,7 +22,10 @@ parameter of `sfx/Thruster.tres`). Raider fighter's balance: `ships/raiders/CLAU
 Gravimetric drives (`GravimetricDrive`, Centauri and Minbari; owner, 2026-12-31): a node under `Engines` beside any
 thrusters; no visuals, pushes at the centre of mass, turns as a pure couple. Only `Engines.thrusters` are thrusters.
 Where chemical engines push the same way, the drive is at full by `chemical_from` of the throttle and they light above
-it (lower as it is damaged). The threshold is for pushing only: chemical jets that turn fire at any input. Planned, not built: a gravimetric sensor signature (today only chemical thrust counts, `ShipSensors.thrust_now`),
+it (lower as it is damaged). The threshold is for pushing only: chemical jets that turn fire at any input.
+The drive trims the turn of chemical engines with `steers` off (owner, 2026-12-31), up to its own torque
+(`Engines.trimmed`); set `steers` off on a drive ship's main engines. Destroyed, it still gives `residual` (5%) of its push and turn (owner, 2026-12-31): no backup jets.
+Sentri: `test_sentri.gd`; Centauri military only, so no station stocks or sells it (owner, 2026-12-31). Planned, not built: a gravimetric sensor signature (today only chemical thrust counts, `ShipSensors.thrust_now`),
 fins as damage targets, and inertial damping on the cockpit G readout.
 
 Ships have no CCD (owner, 2026-12-09; `docs/adr/0006-no-ship-ccd.md`): Jolt sweeps a CCD body against others where they are after the step,

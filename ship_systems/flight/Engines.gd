@@ -35,10 +35,14 @@ var linear_force: Vector3:
 		return force
 var torque_force: Vector3:
 	get:
-		var force := gravimetric.torque_vector if gravimetric else Vector3.ZERO
+		var turning := gravimetric.torque_vector if gravimetric else Vector3.ZERO
+		var pushing := Vector3.ZERO  # From engines that don't steer: the drive trims it.
 		for thruster in thrusters:
-			force += thruster.torque_vector
-		return force
+			if thruster.steers:
+				turning += thruster.torque_vector
+			else:
+				pushing += thruster.torque_vector
+		return turning + trimmed(pushing)
 
 
 # Called when the node enters the scene tree for the first time.
@@ -53,8 +57,8 @@ func calculate_thrusters():
 	for child in get_children():
 		if child is GravimetricDrive:
 			gravimetric = child
-			if not gravimetric.health_changed.is_connected(_forget_asked):
-				gravimetric.health_changed.connect(_forget_asked)
+			if not gravimetric.health_changed.is_connected(_on_drive_health_changed):
+				gravimetric.health_changed.connect(_on_drive_health_changed)
 		else:
 			thrusters.append(child)
 	# Lateral Calculation
@@ -139,6 +143,16 @@ func _forget_asked() -> void:
 	_asked_linear = Vector3.INF
 
 
+## A drive damaged or repaired changes what the whole ship can do: NPC pilots measure it once
+## and keep it (Steering), so have them measure again.
+func _on_drive_health_changed() -> void:
+	_forget_asked()
+	var ship := get_parent()
+	for measure: StringName in [&"ai_accelerations", &"ai_turn_gains"]:
+		if ship.has_meta(measure):
+			ship.remove_meta(measure)
+
+
 ## [member _turning], worked out if need be: a thruster that steers counts for each
 ## way over 0.4 of its torque goes.
 func _turning_thrusters() -> Array[Array]:
@@ -158,6 +172,8 @@ func _turning_thrusters() -> Array[Array]:
 
 ## Whether any of its thrusters still works (ConsoleCapability.is_available).
 func is_operational() -> bool:
+	if gravimetric and gravimetric.residual > 0.0:
+		return true
 	for thruster in get_children():
 		if SystemHealth.efficiency_of(thruster) > 0.0:
 			return true
@@ -187,7 +203,17 @@ func forward_torque(throttle: float) -> Vector3:
 	var chemical := _chemical_throttle(throttle, main_thrusters, 2, -1.0)
 	for thruster in main_thrusters:
 		total += thruster.max_torque_vector * _forward_power(thruster, chemical) * thruster.health
-	return total
+	return trimmed(total)
+
+
+## What is left of [param torque] (N m, the ship's frame), the turn of chemical engines that
+## don't steer, once the gravimetric drive has trimmed it: it cancels up to what it can turn
+## with about each axis, over and above the turn asked of it. Without a working drive, all.
+func trimmed(torque: Vector3) -> Vector3:
+	if gravimetric == null:
+		return torque
+	var most := gravimetric.torque.abs() * gravimetric.output
+	return torque - torque.clamp(-most, most)
 
 
 ## Like max_torque_about, but for the jets alone: a forward burn holds the main engines at
@@ -298,7 +324,7 @@ func _set_gravimetric(linear_throttle: Vector3, rotation_throttle: Vector3) -> v
 	var power := Vector3.ZERO
 	for axis in 3:
 		var throttle := clampf(linear_throttle[axis], -1.0, 1.0)
-		if not groups[axis][0 if throttle < 0.0 else 1].is_empty():
+		if gravimetric.health > 0.0 and not groups[axis][0 if throttle < 0.0 else 1].is_empty():
 			throttle = clampf(throttle / maxf(_chemical_from(), 0.01), -1.0, 1.0)
 		power[axis] = throttle
 	gravimetric.linear_power = power
@@ -323,7 +349,7 @@ func _chemical_from() -> float:
 
 
 func _gravimetric_torque(i: int) -> float:
-	return gravimetric.torque[i] * gravimetric.health if gravimetric else 0.0
+	return gravimetric.torque[i] * gravimetric.output if gravimetric else 0.0
 
 
 # One of these days I'll properly simulate the thrusters

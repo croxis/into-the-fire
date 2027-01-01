@@ -9,17 +9,17 @@ The owner's model and rig (2026-12-08), balanced the same day; `tests/unit/test_
 - 32 t; centre of mass set at the origin (`center_of_mass_mode` custom), near the delta's centroid.
   Jolt's automatic one, the collision box's centre, sits 0.14 m above the engines and pitched it on
   every burn.
-- Hot engines (`Thruster.tscn`, red, `steers` off): two aft engines give 0.95 g (149,061 N each at
+- Hot engines (`Thruster.tscn`, red, `steers` off): two aft engines give 1.75 g (274,586 N each at
   scale 1); the two forward engines share that `max_force`, so at scale 0.15 they push 0.15 of it.
   A main engine sits off the centre line, so any turn it made would push the ship along too.
-- Cold jets (`Thruster_Cold.tscn`, scale 0.1, `max_force` 392,266 N: 39 kN each, half a main
+- Cold jets (`Thruster_Cold.tscn`, scale 0.1, `max_force` 392,266 N: 39 kN each, a seventh of a main
   engine; owner's choice): every turn fires two jets whose pushes cancel, so turns don't drift it.
   Roll: the wingtip up/down jets (x = ±11.815, z = 1.35). Yaw: wingtip fore/aft jets on the leading
   (z = 1.03) and trailing (z = 4.6) edges. Pitch: up/down jets on the centre line at the nose
   (z = -6.2) and tail (z = 3.5); nose and tail sit 6.2 and 3.5 m from the centre of mass so that
   climbing or diving with the wingtip jets (1.35 m aft) doesn't pitch it.
 - About 15 deg/s² yaw (180 degrees from rest in about 7 s), 23 pitch, 19 roll (the test prints them). Fore/aft jets join straight burns,
-  so a full forward burn is 1.2 g (owner, 2026-12-24, to catch cargo ships; players' and PvE's too). No sideways jets: it can't strafe.
+  so a full forward burn is 2 g (owner, 2026-12-31, for raids through the gate, 1.5 g to be tried in game; 1.2 until then; players' and PvE's too). No sideways jets: it can't strafe.
 - Partners are mirror images to the millimetre: an asymmetry turns it on straight burns.
 - The pilot looks out from the ship's `Camera3D` in the nose and switches to `Consoles/Cockpit/Camera3DChase`. There
   is no cockpit model, so the cockpit's `hud_scene` is the capital helm HUD, `helm_hud.tscn` (owner, 2026-12-23). The cockpit's `Helm` and `Weapons` are bound to

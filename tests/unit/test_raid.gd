@@ -491,11 +491,11 @@ func test_a_runner_burns_only_when_it_must_to_be_as_fast_in_time() -> void:
 	var ship := _pilot(raid.claims[0]).current_ship
 	var here := ship.global_position
 	var prey_goes := -way * 800.0
-	assert_true(RaidDuty.must_run(ship, here + way * 24_000, prey_goes), "600 m/s to gain, and the turn")
-	assert_false(RaidDuty.must_run(ship, here + way * 40_000, prey_goes))
+	assert_true(RaidDuty.must_run(ship, here + way * 14_000, prey_goes), "600 m/s to gain at 2 g, and the turn")
+	assert_false(RaidDuty.must_run(ship, here + way * 24_000, prey_goes), "too early")
 	ship.linear_velocity = -way * 300.0
-	assert_true(RaidDuty.must_burn(ship, here + way * 7000, prey_goes))
-	assert_false(RaidDuty.must_burn(ship, here + way * 12_000, prey_goes), "too early: it coasts")
+	assert_true(RaidDuty.must_burn(ship, here + way * 6000, prey_goes))
+	assert_false(RaidDuty.must_burn(ship, here + way * 9000, prey_goes), "too early: it coasts")
 	ship.linear_velocity = -way * 700.0
 	assert_false(RaidDuty.must_burn(ship, here + way * 7000, prey_goes), "fast enough")
 	assert_false(RaidDuty.comes_up(ship, here + way * 7000, prey_goes), "the fight takes over")
@@ -507,14 +507,14 @@ func test_each_turns_back_while_it_can_still_stop_before_the_gate() -> void:
 	for who: Character in pilots:
 		who.current_ship.linear_velocity = -way * 300.0
 		assert_not_null(Engagement.pick_target(who), "300 m/s, 26 km from it: time enough")
-	pilots[0].current_ship.linear_velocity = -way * 700.0
+	pilots[0].current_ship.linear_velocity = -way * 900.0
 	assert_null(Engagement.pick_target(pilots[0]), "three once ran on through it into Sol")
 	pilots[0].current_ship.linear_velocity = Vector3.ZERO
 	assert_null(Engagement.pick_target(pilots[0]), "for good")
 	assert_eq(RaidDuty.first_of(galaxy, raid), pilots[1].pilot_id)
 	assert_eq(RaidDuty.why_over(galaxy, raid), "", "the others go on")
 	for who: Character in pilots.slice(1):
-		who.current_ship.linear_velocity = -way * 700.0
+		who.current_ship.linear_velocity = -way * 900.0
 		assert_null(Engagement.pick_target(who))
 	assert_eq(RaidDuty.why_over(galaxy, raid), "gate is too near")
 
@@ -522,7 +522,7 @@ func test_each_turns_back_while_it_can_still_stop_before_the_gate() -> void:
 func test_those_who_turned_back_and_docked_are_no_losses() -> void:
 	var raid: Objective = _raid_out()[0]
 	for id: int in raid.claims.slice(0, 2):
-		_pilot(id).current_ship.linear_velocity = -way * 700.0
+		_pilot(id).current_ship.linear_velocity = -way * 900.0
 		Engagement.pick_target(_pilot(id))
 		RaidDuty.leave(galaxy, raid, id)
 	assert_eq(raid.claims.size(), 1)

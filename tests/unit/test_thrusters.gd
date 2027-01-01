@@ -258,7 +258,9 @@ func test_every_ship_gets_the_same_thrust_to_the_last_bit() -> void:
 	var flown := 0
 	for id in Content.registry.ids(&"ship"):
 		var ship: Ship = Content.instantiate(id)
-		if not ship.has_node("Engines") or ship.is_station:
+		# A gravimetric drive ship's sums are its own (test_gravimetric_drive.gd, test_sentri.gd).
+		if not ship.has_node("Engines") or ship.is_station or ship.get_node("Engines").get_children().any(
+				func(n: Node) -> bool: return n is GravimetricDrive):
 			ship.free()
 			continue
 		ship.transform = Transform3D(Basis.from_euler(Vector3(0.7, -2.1, 0.4)), Vector3(0, 0, 5000.0 * flown))

@@ -15,7 +15,7 @@ between two thoughts: progress is in the orders, the clocks and the faction (see
 ## Why it works the way it does
 
 A cargo shuttle cruises at 1,350 m/s and nothing catches it (one that only passes a beacon slows less: `npc_travel.md`).
-Only while it brakes for a beacon can a fighter, at 1.2 g,
+Only while it brakes for a beacon can a fighter, at 2 g (1.2 until 2026-12-31),
 run up to its speed, and only one already waiting ahead of it. It must be done before the gate: from about 14 km in,
 pilots keep off its vortex. So:
 

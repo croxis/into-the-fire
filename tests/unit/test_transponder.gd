@@ -304,6 +304,51 @@ func test_it_leaves_babylon_5_in_the_shuttle_still_under_cover() -> void:
 	assert_eq(flown.shown_faction_id, ea.faction_id)
 
 
+## A container with water in it, 200 m from [param ship].
+func _container_by(ship: Ship) -> DumpedCargo:
+	var container: SpaceObject = Content.instantiate(&"b5:cargo_container")
+	container.position = ship.global_position + Vector3(200, 0, 0)
+	system.add_object(container)
+	container.cargo.add(WATER, 10)
+	return container.get_component(DumpedCargo)
+
+
+func test_seen_collecting_dumped_cargo_it_is_blown() -> void:
+	# Owner, 2026-12-31: for raids through the gate; anyone's, a player's too.
+	b5.global_position = Vector3(0, 9_000_000, 0)
+	var shuttle := _shuttle()
+	var victim := _ship(SHUTTLE, ea, shuttle.global_position + Vector3(0, 2000, 0))
+	victim.name = "Victim"
+	var pilot := _pilot(shuttle)
+	pilot._player_pilot_id = 5
+	pilot.multiplayer_id = 1  # The host's own, so it is told here.
+	_container_by(shuttle).request_from(shuttle)
+	assert_eq(shuttle.cargo.units(WATER), 10, "it has the cargo all the same")
+	assert_true(shuttle.transponder.blown)
+	assert_eq(pilot.shown_faction_id, raiders.faction_id)
+	assert_string_contains(shuttle.comms.reply, "Victim saw you")
+	assert_string_contains(shuttle.comms.reply, "Picked up 10 Water")
+
+
+func test_unseen_or_seen_by_its_own_side_it_collects_under_cover() -> void:
+	b5.global_position = Vector3(0, 9_000_000, 0)
+	var shuttle := _shuttle()
+	_ship(&"b5:raider_fighter", raiders, shuttle.global_position + Vector3(0, 2000, 0))
+	_container_by(shuttle).pick_up(shuttle)
+	assert_eq(shuttle.cargo.units(WATER), 10)
+	assert_false(shuttle.transponder.blown)
+
+
+func test_a_refused_pick_up_gives_nothing_away() -> void:
+	b5.global_position = Vector3(0, 9_000_000, 0)
+	var shuttle := _shuttle()
+	_ship(SHUTTLE, ea, shuttle.global_position + Vector3(0, 2000, 0))
+	shuttle.linear_velocity = Vector3(0, 0, 100)
+	_container_by(shuttle).pick_up(shuttle)
+	assert_eq(shuttle.cargo.units(WATER), 0, "too fast")
+	assert_false(shuttle.transponder.blown)
+
+
 func test_a_blown_shuttle_is_turned_away() -> void:
 	var shuttle := _shuttle()
 	var pilot := _pilot(shuttle)

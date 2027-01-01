@@ -632,6 +632,8 @@ func thrust(center_of_mass: Vector3, basis: Basis) -> Array[Vector3]:
 	var torque := Vector3.ZERO
 	var engines: Node3D = $Engines
 	var engines_in_ship := engines.transform
+	var drive: GravimetricDrive = engines.gravimetric
+	var pushed := Vector3.ZERO  # Turn from engines that don't steer, for a drive to trim.
 	for thruster in engines.thrusters:
 		if thruster.power == 0.0:
 			continue  # Most are off, most of the time: no force to add.
@@ -643,9 +645,13 @@ func thrust(center_of_mass: Vector3, basis: Basis) -> Array[Vector3]:
 		# the Hyperion's is turned half a turn, and its position alone mirrored
 		# every lever arm, so each turn came out reversed (2026-11-29).
 		var at: Vector3 = engines_in_ship * thruster.position
-		torque += (basis * at - center_of_mass).cross(f)
-	var drive: GravimetricDrive = engines.gravimetric
+		var turn := (basis * at - center_of_mass).cross(f)
+		if drive and not thruster.steers:
+			pushed += turn
+		else:
+			torque += turn
 	if drive:  # At the centre of mass: its push turns nothing, its turn pushes nothing.
+		torque += basis * engines.trimmed(basis.inverse() * pushed)
 		force += basis * drive.force_vector
 		torque += basis * drive.torque_vector
 	return [force, torque]
