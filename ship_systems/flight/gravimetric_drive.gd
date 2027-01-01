@@ -20,6 +20,10 @@ signal health_changed
 ## light above it (Engines). Ways without them use the whole throttle. Damage lowers it.
 @export_range(0.1, 0.99) var chemical_from := 0.7
 
+## The share of its strength it never drops below, even destroyed (owner, 2026-12-31): the ship
+## can still turn and limp.
+@export_range(0.0, 0.5) var residual := 0.05
+
 ## How well it works, 0-1 (SystemHealth).
 var health := 1.0:
 	set(new_health):
@@ -27,6 +31,11 @@ var health := 1.0:
 		health = clampf(new_health, 0.0, 1.0)
 		if health != before:
 			health_changed.emit()
+
+## The share of its strength it gives now: its health, but never under its residual.
+var output: float:
+	get:
+		return maxf(health, residual)
 
 ## The share of each strength it is set to, -1 to 1 per axis, signed the way it pushes or turns.
 var linear_power := Vector3.ZERO
@@ -38,10 +47,10 @@ var force_vector: Vector3:
 		var out := Vector3.ZERO
 		for axis in 3:
 			out[axis] = linear_power[axis] * max_force(axis, linear_power[axis])
-		return out * health
+		return out * output
 var torque_vector: Vector3:
 	get:
-		return torque * rotation_power * health
+		return torque * rotation_power * output
 
 
 ## Its strength (N, undamaged) along the ship's own axis [param axis] (0 x, 1 y, 2 z), the
@@ -57,9 +66,9 @@ func max_force(axis: int, way: float) -> float:
 
 
 ## The force (N) it can give along [param direction] (a unit vector, ship frame), as damaged as
-## it is.
+## it is (output).
 func max_force_along(direction: Vector3) -> float:
 	var total := 0.0
 	for axis in 3:
 		total += absf(direction[axis]) * max_force(axis, direction[axis])
-	return total * health
+	return total * output

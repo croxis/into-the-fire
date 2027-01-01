@@ -216,6 +216,7 @@ const CAPACITIES := {
 	&"b5:ea_trade_station": 5000000.0,
 	&"b5:babylon_5": 10000000.0,
 	&"b5:raider_fighter": 5.0,
+	&"b5:sentri": 2.0,
 	&"b5:jump_gate": 0.0,
 	&"b5:jump_point": 0.0,
 	&"b5:nav_beacon": 0.0,
