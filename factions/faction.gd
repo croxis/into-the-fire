@@ -86,7 +86,7 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 ## scores can differ within a side.
 var contact_memory := {}
 ## Server only: the hostiles this faction remembers in each system, long after
-## contact_memory lets them go: system name -> ship ID -> {"seen", "local"}
+## contact_memory lets them go: system name -> ship ID -> {"seen", "local", "warship"}
 ## (ThreatMemory, which alone changes it).
 var system_threats := {}
 ## Server only: the hostile small craft this faction remembers in hyperspace: ship ID ->

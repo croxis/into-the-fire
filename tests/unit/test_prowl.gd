@@ -184,6 +184,47 @@ func test_two_carriers_wait_at_different_places() -> void:
 	assert_ne(theirs.params.spot, order.params.spot)
 
 
+## A hostile station by the gate of [param system] (CommanderRaid.gate_is_guarded).
+func _guard(system: String) -> void:
+	var station: Ship = Content.instantiate(&"b5:ea_trade_station")
+	station.ship_id = galaxy.ids.next_ship()
+	galaxy.zones.get_system(system).add_station(station)
+	station.place(Transform3D(Basis(), Vector3(0, 50_000, 0)))
+	station.faction_id = ea.faction_id
+
+
+func test_it_never_goes_to_a_guarded_gate() -> void:
+	_guard("Ran")
+	var visited := {}
+	for i in 6:
+		var order := _think()
+		visited[order.params.spot] = true
+		carrier.place(Transform3D(Basis(), order.params.position))
+		_think()
+		_wait(46)
+	assert_eq(visited.size(), 3, "of four places, all but Ran's")
+	assert_false(visited.has("Ran Beacon from Sol Beacon"))
+
+
+func test_it_leaves_a_guarded_gate_though_cargo_ships_come() -> void:
+	# As one in a save from before did: at Sol, where there are always some.
+	var first := _think()
+	_guard("Proxima")
+	_seen(SHUTTLE, PROXIMA + to_sol * 90_000, -to_sol * 900)
+	_think()
+	var next := _think()
+	assert_ne(next, first)
+	assert_ne(next.params.spot, first.params.spot)
+
+
+func test_with_every_gate_guarded_it_waits_where_it_is() -> void:
+	for system in ["Sol", "Ran", "Proxima"]:
+		_guard(system)
+	var order := _think()
+	assert_eq(order.params.position, carrier.global_position)
+	assert_eq(_think(), order, "and isn't told so again each second")
+
+
 func test_it_does_not_leave_a_raid_behind() -> void:
 	var order := _think()
 	galaxy.state.objectives.post(Objective.Type.RAID, 0, raiders.faction_id, 1, {"anchor_ship_id": carrier.ship_id,

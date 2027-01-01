@@ -98,8 +98,8 @@ static func scout_of(galaxy: Galaxy, ship: Ship) -> Objective:
 
 
 ## [param ship]'s commander calls home the scouts of its side's carriers that can't raid any more (a
-## player commands them, or took them elsewhere), or they would stay out for good. Its own, once
-## called home, is done with if its pilot never left.
+## player commands them, or took them elsewhere, or the gate there is guarded now), or they would
+## stay out for good. Its own, once called home, is done with if its pilot never left.
 static func call_scouts_home(galaxy: Galaxy, ship: Ship) -> void:
 	for o in galaxy.state.objectives.all():
 		if o.type != Objective.Type.SCOUT or o.faction_id != ship.faction_id:
@@ -107,6 +107,8 @@ static func call_scouts_home(galaxy: Galaxy, ship: Ship) -> void:
 		if o.params.anchor_ship_id == ship.ship_id:
 			if o.params.has("ended"):
 				RaidDuty.finish(galaxy, o)
+			elif route_for(galaxy, ship).is_empty():
+				RaidDuty.finish(galaxy, o, "carrier can't raid")
 			continue
 		var home := RaidDuty.home_of(galaxy, o)
 		if home == null or not _npc_commands(home) or route_for(galaxy, home).is_empty():
@@ -157,7 +159,7 @@ static func is_scouting(character: Character, galaxy: Galaxy) -> bool:
 # Where -------------------------------------------------------------------------
 
 ## Every place a raid could wait, two a beam but for beams too short: {"key", "name": the
-## beacon's, "beacon": where cargo ships brake for, "far": the beam's other end, "out": the
+## beacon's, "mark": the beacon itself, "beacon": where cargo ships brake for, "far": the beam's other end, "out": the
 ## way along the beam from the beacon, "on_beam", "scout_on_beam": the points on the beam
 ## beside which the raid (and its carrier) and the scout wait}.
 static func routes(galaxy: Galaxy) -> Array[Dictionary]:
@@ -174,20 +176,44 @@ static func routes(galaxy: Galaxy) -> Array[Dictionary]:
 			if scout_out <= STRIKE:
 				continue
 			var way := (far - beacon) / length
-			out.append({"key": "%s from %s" % [beam[end].name, beam[1 - end].name], "name": String(beam[end].name),
+			out.append({"key": "%s from %s" % [beam[end].name, beam[1 - end].name], "name": String(beam[end].name), "mark": beam[end],
 					"beacon": beacon, "far": far, "out": way, "on_beam": beacon + way * STRIKE,
 					"scout_on_beam": beacon + way * scout_out})
 	return out
 
 
-## Where [param carrier]'s raids go: the nearest of routes, with "strike" and "scout", where
+## The routes where [param side] raids: whose gate nobody guards (gate_is_guarded).
+static func routes_for(galaxy: Galaxy, side: Faction) -> Array[Dictionary]:
+	return routes(galaxy).filter(func(r: Dictionary) -> bool: return not gate_is_guarded(side, r.mark))
+
+
+## Whether, as far as [param side] knows, the gate of [param beacon] has a hostile station or warship
+## as near as doctrine calls near (near_gate_distance, 200 km, as for patrols): a raid is to follow its
+## prey out of there (owner, 2026-12-31). Stations are on everyone's charts; a warship counts only if
+## the side's own sensors saw it there, until it is forgotten (ThreatMemory, 20 minutes; owner,
+## 2027-01-01: "Raiders know only what they can see, just like everyone else").
+static func gate_is_guarded(side: Faction, beacon: SpaceObject) -> bool:
+	var route := beacon.get_component(BeaconRoute) as BeaconRoute
+	var gate := route.gate() if route else null
+	var doctrine := side.get_doctrine() if side else null
+	if gate == null or doctrine == null:
+		return false
+	for s in route.system.get_ships():
+		if s.is_station and not s.is_queued_for_deletion() \
+				and s.global_position.distance_to(gate.global_position) <= doctrine.near_gate_distance \
+				and Hostility.hostile(side, s.faction_to(side), s):
+			return true
+	return ThreatMemory.warship_by_gate(side, String(route.system.name), doctrine.near_gate_distance)
+
+
+## Where [param carrier]'s raids go: the nearest of routes_for, with "strike" and "scout", where
 ## the raid and the scout wait, on its side of the beam. Empty with no beam, or too far off to raid from.
 static func route_for(galaxy: Galaxy, carrier: Ship) -> Dictionary:
 	var at := carrier.global_position
 	var best := {}
 	var nearest := CARRIER_WITHIN
 	for route in routes(galaxy):
-		if at.distance_to(route.on_beam) < nearest:
+		if at.distance_to(route.on_beam) < nearest and not gate_is_guarded(carrier.faction, route.mark):
 			best = route
 			nearest = at.distance_to(route.on_beam)
 	if best:

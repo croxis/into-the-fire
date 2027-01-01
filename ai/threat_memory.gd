@@ -35,7 +35,8 @@ static func remember(side: Faction, contact: Ship, where: System, now: float) ->
 		return
 	var local := PatrolRoute.anchor_frame(gate).affine_inverse() * contact.global_position
 	if local.length() <= REACH:
-		side.system_threats.get_or_add(String(where.name), {})[contact.ship_id] = {"seen": now, "local": local}
+		side.system_threats.get_or_add(String(where.name), {})[contact.ship_id] = {"seen": now, "local": local,
+				"warship": contact.is_capital and not contact.is_station and CargoAlarm.is_armed(contact)}
 
 
 ## Forgets what no longer matters at [param now]. [param alive]: the IDs of the
@@ -64,9 +65,17 @@ static func in_hyperspace(side: Faction) -> bool:
 
 
 ## The hostiles [param side] remembers in the system named [param system], by
-## ship ID: {"seen": seconds, "local": place relative to its gate}. Read only.
+## ship ID: {"seen": seconds, "local": place relative to its gate, "warship": an armed
+## capital ship}. Read only.
 static func threats_in(side: Faction, system: String) -> Dictionary:
 	return side.system_threats.get(system, {})
+
+
+## Whether [param side] remembers a hostile warship within [param radius] m of the gate of the
+## system named [param system].
+static func warship_by_gate(side: Faction, system: String, radius: float) -> bool:
+	return threats_in(side, system).values().any(func(seen: Dictionary) -> bool:
+			return seen["warship"] and (seen["local"] as Vector3).length() <= radius)
 
 
 ## [param side] has looked within [param radius] of [param local] in
