@@ -98,7 +98,9 @@ func test_too_far_too_fast_or_no_hold_it_refuses() -> void:
 	assert_ne(dumped.refusal_for(ship), "", "too fast")
 	ship.linear_velocity = Vector3(0, 0, 40)
 	assert_eq(dumped.refusal_for(ship), "")
-	assert_ne(dumped.refusal_for(_ship(&"b5:raider_fighter", Vector3(0, 200, 0))), "", "no hold")
+	var holdless := _ship(&"b5:raider_fighter", Vector3(0, 200, 0))
+	holdless.cargo.capacity_m3 = 0.0
+	assert_ne(dumped.refusal_for(holdless), "", "no hold")
 	assert_ne(dumped.refusal_for(null), "")
 	assert_eq(container.cargo.units(WATER), 100, "asking moves nothing")
 

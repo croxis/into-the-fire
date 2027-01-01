@@ -1,8 +1,8 @@
 # Raids on the hyperspace beam
 
 Raider carriers waiting beside the tachyon beam send fighters at the cargo ships that pass, players' included (#74;
-owner, 2026-12-24). They shoot until about half the cargo is out, then go home. Raider fighters have no hold, so the
-cargo stays in space (`dumped_cargo.md`).
+owner, 2026-12-24). They shoot until about half the cargo is out, then go home. A raid's NPC fighters don't collect, so
+the cargo stays in space (`dumped_cargo.md`); the Raider fighter's own 5 m³ hold is for players.
 
 The commander decides once a second in two trees, run one after the other by its command tree: `ai/trees/prowl.tres` (where
 the carrier waits, and when it hides) and `ai/trees/send_raids.tres` (when to raid, and whom). Their tasks are in
