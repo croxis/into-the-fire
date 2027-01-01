@@ -2,8 +2,8 @@ class_name WingCommands
 extends RefCounted
 ## Console commands (LimboConsole, the ` key) for wings (LedWings). "wing" sends the
 ## server the same requests as the wing menu (WingMenu), so a joined player may use it too, and the answers
-## come on the HUD. It is still the only way to join one. "player_rank" and "npc_raiders" are the host's, for
-## playtests.
+## come on the HUD. It is the only way to join a summoned one. "player_rank", "npc_raiders" and "wing_mission"
+## are the host's, for playtests.
 
 const ORDERS := {"form": LedWings.Order.FORM_UP, "attack": LedWings.Order.ATTACK,
 		"engage": LedWings.Order.ENGAGE_AT_WILL, "cover": LedWings.Order.COVER, "hold": LedWings.Order.HOLD_HERE,
@@ -25,6 +25,8 @@ func register() -> void:
 			"Give a player a rank, for playtests: player_rank Anna Lieutenant (host only)")
 	LimboConsole.register_command(npc_raiders, "npc_raiders",
 			"Bring Raider fighters that attack your ship, for playtests: npc_raiders [how many] [km ahead] (host only)")
+	LimboConsole.register_command(wing_mission, "wing_mission",
+			"Have your home base offer a wing mission now: wing_mission patrol [minutes] | escort (host only)")
 
 
 func wing(action: String, who := "") -> void:
@@ -63,6 +65,39 @@ func player_rank(player: String, rank: String) -> bool:
 			return false
 	LimboConsole.warn("No player called %s in the world" % player)
 	return false
+
+
+## The host's home base offers a mission at once: a patrol, threatened or not, over after [param minutes], or an
+## escort for one of its cargo ships out in its system. False when refused.
+func wing_mission(kind: String, minutes := WingMissions.PATROL_MINUTES) -> bool:
+	if not _galaxy.multiplayer.is_server():
+		LimboConsole.warn("Only the host can have missions offered")
+		return false
+	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
+	var base := _galaxy.led_wings.base_of(me) if me else null
+	if base == null:
+		LimboConsole.warn("You have no home base")
+		return false
+	var mission: Objective = null
+	match kind:
+		"patrol":
+			mission = WingMissions.offer_patrol(_galaxy, base, clampi(minutes, 1, 60), true)
+		"escort":
+			for run in CommanderCargo.runs_of(_galaxy, base):
+				mission = WingMissions.offer_escort(_galaxy, base, run)
+				if mission:
+					break
+			if mission == null:
+				LimboConsole.warn("No cargo ship of %s is on its way out here: send one with npc_cargo" % base.name)
+				return false
+		_:
+			LimboConsole.warn("wing_mission patrol [minutes] | escort")
+			return false
+	if mission == null:
+		LimboConsole.warn("%s flies no wing missions" % base.name)
+		return false
+	LimboConsole.info("Offered: %s. A Lieutenant or higher can lead it" % mission.description)
+	return true
 
 
 ## [param count] Raider fighters [param km] ahead of the host's own ship, each ordered at it as the waves'

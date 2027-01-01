@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://c4pf4fe1jjubp" path="res://economy/body_economy.gd" id="6_body"]
 [ext_resource type="Script" uid="uid://dr5nigggd0odg" path="res://factions/patrol_doctrine.gd" id="8_patrol"]
 [ext_resource type="Script" uid="uid://bj38pr4syec2m" path="res://led_wings/wing_rules.gd" id="9_wings"]
+[ext_resource type="Script" uid="uid://d3oc4dyf8fnsk" path="res://factions/merit_rules.gd" id="10_merit"]
 
 [sub_resource type="Resource" id="Resource_eapatrol_stations"]
 script = ExtResource("8_patrol")
@@ -44,7 +45,17 @@ pilots = Dictionary[String, int]({
 "Lieutenant Commander": 5,
 "Commander": 9
 })
+mission_pilots = 3
 kept_wings = PackedStringArray("B5 Cargo Flight")
+
+[sub_resource type="Resource" id="Resource_efmerit"]
+script = ExtResource("10_merit")
+ranks = Dictionary[String, int]({
+"Petty Officer": 25,
+"Ensign": 100,
+"Lieutenant": 300
+})
+senior_rank = "Ensign"
 
 [sub_resource type="Resource" id="Resource_dv56f"]
 script = ExtResource("1_aa56t")
@@ -53,6 +64,7 @@ parent = "Earth Alliance"
 accept_players = true
 description = "The station at Epsilon Eridani, neutral ground between the great powers. Fly its Starfuries to guard it, or trade with Sol through the jump gate."
 doctrine = SubResource("Resource_4cmn0")
+merit = SubResource("Resource_efmerit")
 wing_rules = SubResource("Resource_efwings")
 ranks = PackedStringArray()
 starting_money = 50000

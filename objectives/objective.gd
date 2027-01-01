@@ -40,6 +40,7 @@ enum Type {
 	HOLD_STATION,
 	RETURN_TO_POST,
 	LED_WING,
+	WING_MISSION,
 }
 
 ## Who it is for: any eligible character (POSTED) or one character (ASSIGNED).
@@ -105,6 +106,11 @@ var claims: Array[int] = []
 ## LED_WING (claimed the same way) has "wing_id" (LedWing), "anchor_ship_id" (its pilots' home),
 ## "system" and "places" as ESCORT, and "charge_id" (the leader's ship, or with "aboard" the
 ## station or carrier they are aboard), and "paid" (the pilots who had their first wages); LedWings.
+## WING_MISSION (claimed by players; WingMissions) has "kind" ("patrol" or "escort"), "anchor_ship_id" (the
+## base) and "system", a patrol "route" and "minutes" and an escort "charge_id" (the cargo ship); "min_rank"
+## until somebody leads it, then "leader" (their name with title, is_led), "players" and "since" (who is in
+## it, and the tick each joined), and once under way "started" and "ends" (ticks) and "paid_for" (how often
+## its players were paid).
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
 ## (its content ID) and "station_id" (where to).
 var params := {}
@@ -188,6 +194,11 @@ func rank_allows(c: Character) -> bool:
 ## clients get whole.
 func is_for_players() -> bool:
 	return params.get("players_only", false)
+
+
+## Whether it is a wing mission somebody leads, which anyone of the side may join.
+func is_led() -> bool:
+	return params.get("leader", "") != ""
 
 
 func open_slots() -> int:

@@ -24,6 +24,9 @@ extends Resource
 @export var capital := 100
 ## A minute beside a cargo ship of their side, once it docks (EscortPay).
 @export var guard_minute := 1
+## A wing mission completed (WingMissions), and on top what its leaders share.
+@export var mission := 20
+@export var mission_leader := 10
 ## For every 100 credits stolen cargo fetches at their own side's carrier or station
 ## (Market); 0: none.
 @export var stolen_per_100_cr := 0
@@ -70,8 +73,8 @@ func problems(ladder: PackedStringArray, start: int) -> PackedStringArray:
 		if ranks[ladder[i]] <= before:
 			out.append("merit rank '%s' takes no more than the one before it" % ladder[i])
 		before = ranks[ladder[i]]
-	for value: int in [waypoint, waypoint_senior, circuit, circuit_senior, small_craft, capital, guard_minute,
-			stolen_per_100_cr]:
+	for value: int in [waypoint, waypoint_senior, circuit, circuit_senior, small_craft, capital, guard_minute, mission,
+			mission_leader, stolen_per_100_cr]:
 		if value < 0:
 			out.append("a merit value is below 0")
 			break

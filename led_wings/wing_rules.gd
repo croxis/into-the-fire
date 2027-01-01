@@ -14,6 +14,9 @@ extends Resource
 @export var wage := 100
 ## The leader pays, from their own wallet; else the faction's treasury.
 @export var leader_pays := false
+## The most NPC pilots who fly a wing mission beside its leader, whatever the leader's rank
+## (WingMissions); 0: the faction's players lead none.
+@export var mission_pilots := 0
 ## Wings of the bases' air groups that are never lent: the cargo shuttles' pilots.
 @export var kept_wings := PackedStringArray()
 
@@ -45,6 +48,8 @@ func problems(ladder: PackedStringArray, wings: PackedStringArray) -> PackedStri
 			out.append("wing leaders' rank '%s' is not in its ladder" % title)
 		if pilots[title] < 1:
 			out.append("wing leaders' rank '%s' gets no pilots" % title)
+	if mission_pilots < 0:
+		out.append("a wing mission's pilots are below 0")
 	if wage < 0:
 		out.append("wing pilots' wage is below 0")
 	for wing in kept_wings:
