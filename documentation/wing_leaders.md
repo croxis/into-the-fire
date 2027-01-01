@@ -339,7 +339,10 @@ some fighters that attack the host's ship.
 
 **Known gaps**
 
-- Pilots who attack the same ship sometimes hit each other: they don't look who is in the line of fire.
+- Pilots who attack the same ship can still hit each other, rarely, as the owner wants. They hold fire while any working gun has
+  a friend on its line (`GunAim.guns_clear`), and keep about 120 m between hulls across their line to the enemy
+  (`GunFight.SPACING`). Simulated attacks with five pilots: friendly hits in 11 of 30 fights before, none of 50 after; with eight,
+  1 of 20. True of all NPC fighters, not only wings.
 - A listen host's machine shows ships its side doesn't see, so there an attack can be refused with "No contact with that target".
 
 Tests: `test_wing_orders.gd` (rules), `test_wing_orders_flight.gd` (each order flown), `test_wing_commands.gd`.

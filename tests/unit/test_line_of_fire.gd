@@ -88,3 +88,53 @@ func test_two_friends_on_the_line_the_nearer_one_blocks_each_tick() -> void:
 		assert_false(GunAim.line_clear(l.shooter, l.enemy, l.axis, 700.0), "tick %d" % i)
 		assert_true(GunAim.line_clear(l.shooter, l.enemy, l.axis, 250.0), "short of both")
 		await Ticks.run(1, 3 + i)
+
+
+# Every working gun's own line (GunAim.guns_clear) -----------------------------
+
+## Starfury guns sit 1 to 2 m off its centre: a friend up here is in the way of the
+## upper two (Gun3, Gun4) only. Found from its hull, which the test must not guess.
+func _friend_over_the_centre_line(origin: Vector3) -> Dictionary:
+	var shooter := _starfury(origin)
+	var enemy := _starfury(origin + Vector3(0, 0, -600))
+	var friend := _starfury(origin + Vector3(0, 0, -40))
+	await Ticks.run(1)
+	var up := 0.0
+	while up < 20.0:
+		friend.place(Transform3D(Basis(), origin + Vector3(0, up, -40)))
+		await Ticks.run(1)
+		if GunAim.line_clear(shooter, enemy, Vector3.FORWARD, 600.0) \
+				and not GunAim.line_clear(shooter, enemy, Vector3.FORWARD, 600.0, _gun(shooter, "Gun3").global_position):
+			return {shooter = shooter, enemy = enemy}
+		up += 0.1
+	fail_test("no place where only the upper guns are blocked")
+	return {}
+
+
+func _gun(ship: Ship, called: String) -> Gun:
+	return ship.guns.get_node(called) as Gun
+
+
+func test_a_friend_before_one_gun_only_blocks() -> void:
+	for origin: Vector3 in [Vector3.ZERO, FAR]:
+		var l: Dictionary = await _friend_over_the_centre_line(origin)
+		if l.is_empty():
+			return
+		assert_false(GunAim.guns_clear(l.shooter, l.enemy, 600.0), "a friend before the upper guns, at %s" % origin)
+
+
+func test_a_destroyed_gun_is_not_asked() -> void:
+	var l: Dictionary = await _friend_over_the_centre_line(Vector3.ZERO)
+	if l.is_empty():
+		return
+	for upper: String in ["Gun3", "Gun4"]:
+		SystemHealth.of(_gun(l.shooter, upper)).points = 0.0
+	assert_true(GunAim.guns_clear(l.shooter, l.enemy, 600.0), "only the lower guns fire")
+
+
+func test_guns_with_nobody_in_the_way_are_clear() -> void:
+	var shooter := _starfury(Vector3.ZERO)
+	var enemy := _starfury(Vector3(0, 0, -600))
+	_starfury(Vector3(60, 0, -300))
+	await Ticks.run(1)
+	assert_true(GunAim.guns_clear(shooter, enemy, 600.0))

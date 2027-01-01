@@ -82,10 +82,11 @@ They fight only within 5 km of it. Nobody replaces one that drops out (owner, 20
   ships, so range, not sensors, decides there. Players see the same hostility rule: `ContactBrackets` red.
 - The trigger rides in the pilot's input record (`Character._apply_input`), so NPC shots are the players' fire
   events and the server decides hits.
-- It aims its guns, not its nose, and holds fire unless the first hull along them is the target's (`GunAim.line_clear`).
-  Use `ShotField.first_hull_along` for such tests: world rays missed hulls in Ran, and a bounding sphere was too
-  coarse near Babylon 5 and slowed the server to a third of real time.
-- `GunFight.STANDOFF`, `FIRE_RANGE` and the 15 m miss distance are placeholders; tuning is the owner's.
+- It aims its guns, not its nose, and holds fire while a working gun has a friend on its line (`GunAim.guns_clear`). Friendly
+  fire stays possible, rarely (owner).
+  Use `ShotField.first_hull_along` for such tests: world rays missed hulls in Ran, and bounding
+  spheres slowed the server to a third of real time.
+- `GunFight`'s distances are placeholders; tuning is the owner's.
 
 ## AI pilot
 
@@ -102,7 +103,7 @@ routes and `halt`. Reactions within a tick or two (a vortex closing) stay in cod
 - Spin and aim gains come from the ship's own turning acceleration (`Steering.turn_gains`), damped toward the line of
   sight's turn, not to zero. With fixed Starfury gains a Raider swung across its target and never fired. Never
   measure while frozen: the inertia reads as 1. Tests: `test_npc_aim.gd`.
-- Stations and capitals are flown round (`HullAvoidance`, `System.hull_avoidance`); small ships are not avoided.
+- Stations and capitals are flown round (`HullAvoidance`, `System.hull_avoidance`); small ships only in a fight (`GunFight.SPACING`).
   Open vortices too (`VortexAvoidance`, `test_vortex_avoidance.gd`), unless threading one or on a beam; a Hyperion turns
   too slowly to be sure of it (issue 19).
   All the space a `RotatingSection` sweeps is in the way of a flight, not of a shot.

@@ -370,16 +370,16 @@ func _hull_hit(shot: Shot, tick: int, from: Vector3, to: Vector3) -> Ship:
 
 
 ## Server: the ships but [param skip] whose bounding spheres (visual_radius)
-## the line from [param from] to [param to] passes through, nearest first by
+## the line from [param from] to [param to] passes through, or within [param aside] m of, nearest first by
 ## where it could first meet each: [ship, fraction (0 to 1)] pairs.
-func ships_near_line(from: Vector3, to: Vector3, skip: Ship) -> Array:
+func ships_near_line(from: Vector3, to: Vector3, skip: Ship, aside := 0.0) -> Array:
 	var length := maxf(from.distance_to(to), 1e-9)
 	var out := []
 	for ship in _system.get_ships():
 		if ship == skip:
 			continue
 		var at := ship.global_position
-		var radius := ship.visual_radius()
+		var radius := ship.visual_radius() + aside
 		if Geometry3D.get_closest_point_to_segment(at, from, to).distance_to(at) > radius:
 			continue
 		out.append([ship, maxf((at - from).dot(to - from) / length - radius, 0.0) / length])
