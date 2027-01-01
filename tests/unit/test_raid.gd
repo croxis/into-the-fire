@@ -675,6 +675,93 @@ func test_a_carrier_that_only_waits_there_is_not() -> void:
 
 # Set up -------------------------------------------------------------------------
 
+# Guarded gates -------------------------------------------------------------------
+
+## A ship or station of [param faction] in Sol, [param away] metres from its gate.
+func _at_sols_gate(id: StringName, faction: Faction, away: float) -> Ship:
+	var sol: System = galaxy.zones.get_system("Sol")
+	var s: Ship = Content.instantiate(id)
+	s.ship_id = galaxy.ids.next_ship()
+	if s.is_station:
+		sol.add_station(s)
+	else:
+		sol.add_ship(s)
+	s.place(Transform3D(Basis(), Vector3(0, away, 0)))
+	s.faction_id = faction.faction_id
+	return s
+
+
+func test_no_raid_where_a_hostile_station_is_by_the_gate() -> void:
+	# Owner, 2026-12-31: the attack is to follow the prey out of its gate.
+	assert_eq(CommanderRaid.route_for(galaxy, carrier).name, "Sol Beacon")
+	var station := _at_sols_gate(&"b5:ea_trade_station", ea, 199_000.0)
+	assert_true(CommanderRaid.route_for(galaxy, carrier).is_empty())
+	_shuttle()
+	assert_null(_think(), "nobody goes out there")
+	station.place(Transform3D(Basis(), Vector3(0, 201_000, 0)))
+	assert_eq(CommanderRaid.route_for(galaxy, carrier).name, "Sol Beacon", "as at Proxima, 300 km off")
+
+
+func test_with_the_nearer_gate_guarded_the_other_end_of_a_short_beam_will_do() -> void:
+	_system("Near", SOL + Vector3(0, 0, -80_000))  # Its raiding place is 30 km from Sol's, 20 km apart.
+	for o in hyperspace.get_objects():
+		if o.get_component(BeaconRoute):
+			o.free()
+	NavBeacons.place_all(galaxy)  # Again, with Near's.
+	carrier.place(Transform3D(Basis(), SOL + Vector3(0, 3300, -48_000)))
+	assert_eq(CommanderRaid.route_for(galaxy, carrier).key, "Sol Beacon from Near Beacon")
+	_at_sols_gate(&"b5:ea_trade_station", ea, 50_000.0)
+	assert_eq(CommanderRaid.route_for(galaxy, carrier).key, "Near Beacon from Sol Beacon")
+
+
+## A Raider fighter in Sol whose sensors see [param ships], and a second of their commander's watch.
+func _raider_sees(ships: Array[Ship]) -> Ship:
+	var eyes := _at_sols_gate(FIGHTER, raiders, 60_000.0)
+	eyes.detected_ships.append_array(ships)
+	ThreatAssessment.observe(carrier, ThreatAssessment.now())
+	return eyes
+
+
+func test_only_a_warship_they_have_seen_stops_a_raid() -> void:
+	# Owner, 2027-01-01: "Raiders know only what they can see, just like everyone else."
+	var warship := _at_sols_gate(&"b5:hyperion", ea, 50_000.0)
+	ThreatAssessment.observe(carrier, ThreatAssessment.now())
+	assert_false(CommanderRaid.route_for(galaxy, carrier).is_empty(), "nobody saw it")
+	_shuttle()
+	assert_eq(_think().type, Objective.Type.RAID, "so they go")
+	_raider_sees([warship])
+	assert_true(CommanderRaid.route_for(galaxy, carrier).is_empty(), "seen")
+
+
+func test_a_warship_seen_at_a_gate_is_forgotten_after_20_minutes() -> void:
+	var eyes := _raider_sees([_at_sols_gate(&"b5:hyperion", ea, 50_000.0)])
+	eyes.detected_ships.clear()
+	for minutes: float in [19.0, 2.0]:
+		assert_true(CommanderRaid.route_for(galaxy, carrier).is_empty(), "remembered")
+		NetworkTime._tick += roundi(minutes * 3600.0)
+		ThreatAssessment.observe(carrier, ThreatAssessment.now())
+	assert_false(CommanderRaid.route_for(galaxy, carrier).is_empty(), "21 minutes on")
+
+
+func test_a_warship_seen_far_from_the_gate_does_not_guard_it() -> void:
+	_raider_sees([_at_sols_gate(&"b5:hyperion", ea, 201_000.0)])
+	assert_false(CommanderRaid.route_for(galaxy, carrier).is_empty())
+
+
+func test_freighters_fighters_and_friends_guard_no_gate() -> void:
+	_raider_sees([_at_sols_gate(&"b5:ea_freighter_medium", ea, 50_000.0), _at_sols_gate(STARFURY, ea, 50_000.0),
+			_at_sols_gate(&"b5:raider_carrier", raiders, 50_000.0)])
+	assert_false(CommanderRaid.route_for(galaxy, carrier).is_empty())
+
+
+func test_the_scout_comes_home_when_a_warship_is_seen_at_the_gate() -> void:
+	var scout := _think()
+	assert_eq(scout.type, Objective.Type.SCOUT)
+	_raider_sees([_at_sols_gate(&"b5:hyperion", ea, 50_000.0)])
+	_think()
+	assert_true(scout.is_closed() or scout.params.has("ended"))
+
+
 func test_the_sandboxs_raiders_raid() -> void:
 	var scenario := load(Content.path_of(&"b5:sandbox")) as Scenario
 	for f in scenario.factions:
@@ -699,6 +786,9 @@ func test_the_sandboxs_carrier_waits_where_the_ore_arrives() -> void:
 			theirs = ship
 	var route := CommanderRaid.route_for(world, theirs)
 	assert_eq(route.key, "Proxima Beacon from Sol Beacon")
+	# Owner, 2026-12-31: Proxima alone for now, its station being 300 km from its gate.
+	assert_eq(CommanderRaid.routes_for(world, theirs.faction).map(func(r: Dictionary) -> String: return r.key),
+			["Proxima Beacon from Sol Beacon"])
 	var prey := CommanderRaid.seconds_left(route.far - route.out * 6000, -route.out * 800, route)
 	assert_gt(prey, CommanderRaid.seconds_to_wait(theirs, route, 3), "in time once a scout sees it come out of Sol's gate")
 

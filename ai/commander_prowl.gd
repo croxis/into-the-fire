@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## It waits beside a beam at a raiding place (CommanderRaid.routes: STRIKE from a beacon,
 ## where raids wait too), with a scout out. With no cargo ship seen coming to that beacon for
-## QUIET_TICKS it goes to another: where its side last saw one, else the one it has not been
+## QUIET_TICKS, or with a hostile station or, as far as it knows, warship by the gate there (CommanderRaid.gate_is_guarded),
+## it goes to another: where its side last saw one, else the one it has not been
 ## to for longest. From a stronger force it hides: everyone called home, it slides out to the
 ## edge of the beam's signal, where its own sensor still reads the beam (Sensor.tachyon_sensitive)
 ## and nobody else's does, until nothing strong has been seen for HIDE_TICKS.
@@ -48,7 +49,7 @@ static func give_order(galaxy: Galaxy, commander: Character, carrier: Ship) -> O
 		return null
 	var order := order_of(galaxy, carrier)
 	if order == null:
-		return _go_to(galaxy, commander, carrier, _nearest(galaxy, carrier, routes))
+		return _go_to(galaxy, commander, carrier, _nearest(galaxy, carrier, CommanderRaid.routes_for(galaxy, carrier.faction)))
 	if order.assignee_id != helm.pilot_id:
 		var params := order.params
 		var text := order.description
@@ -147,7 +148,9 @@ static func danger_is_recent(order: Objective) -> bool:
 ## [param carrier] comes out of hiding: back to its place, or with none to the nearest free one.
 static func come_out(galaxy: Galaxy, commander: Character, carrier: Ship) -> void:
 	var here := place_of(galaxy, order_of(galaxy, carrier))
-	_go_to(galaxy, commander, carrier, here if here else _nearest(galaxy, carrier, CommanderRaid.routes(galaxy)))
+	if here and CommanderRaid.gate_is_guarded(carrier.faction, here.mark):
+		here = {}
+	_go_to(galaxy, commander, carrier, here if here else _nearest(galaxy, carrier, CommanderRaid.routes_for(galaxy, carrier.faction)))
 
 
 # Where -------------------------------------------------------------------------
@@ -175,9 +178,13 @@ static func note_quiet_time(galaxy: Galaxy, carrier: Ship) -> void:
 		galaxy.state.objectives.set_params(order.id, {"quiet_since": seen})
 
 
-## Whether [param carrier] has waited long enough where it is: QUIET_TICKS without a cargo ship, and no raid out.
+## Whether [param carrier] has waited long enough where it is: QUIET_TICKS without a cargo ship, or the gate
+## there is guarded now (or was all along, in a save from before 2027), and no raid out.
 static func trade_is_quiet(galaxy: Galaxy, carrier: Ship) -> bool:
-	return NetworkTime.tick - int(order_of(galaxy, carrier).params.quiet_since) > QUIET_TICKS \
+	var order := order_of(galaxy, carrier)
+	var here := place_of(galaxy, order)
+	return (NetworkTime.tick - int(order.params.quiet_since) > QUIET_TICKS
+			or (not here.is_empty() and CommanderRaid.gate_is_guarded(carrier.faction, here.mark))) \
 			and not _raid_is_out(galaxy, carrier)
 
 
@@ -185,7 +192,7 @@ static func trade_is_quiet(galaxy: Galaxy, carrier: Ship) -> bool:
 static func move_on(galaxy: Galaxy, commander: Character, carrier: Ship) -> bool:
 	var spot: String = order_of(galaxy, carrier).params.spot
 	carrier.faction.top_faction.prowled[spot] = NetworkTime.tick  # Left last, so tried again last.
-	var next := _next(galaxy, carrier, CommanderRaid.routes(galaxy), spot)
+	var next := _next(galaxy, carrier, CommanderRaid.routes_for(galaxy, carrier.faction), spot)
 	if next:
 		_go_to(galaxy, commander, carrier, next)
 	return not next.is_empty()
@@ -248,7 +255,9 @@ static func _next(galaxy: Galaxy, carrier: Ship, routes: Array[Dictionary], from
 	var free := routes.filter(func(r: Dictionary) -> bool: return r.key != from and not taken.has(r.key))
 	var best := {}
 	for route: Dictionary in free:
-		var seen: int = side.cargo_seen.get(route.key, -QUIET_TICKS)
+		if not side.cargo_seen.has(route.key):
+			continue
+		var seen: int = side.cargo_seen[route.key]
 		if NetworkTime.tick - seen < 2 * QUIET_TICKS and (best.is_empty() or seen > side.cargo_seen[best.key]):
 			best = route
 	if best:
