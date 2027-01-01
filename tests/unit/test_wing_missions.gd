@@ -345,6 +345,22 @@ func test_another_side_neither_sees_nor_joins_it() -> void:
 	assert_does_not_have(_wing().members, spy.pilot_id)
 
 
+func test_another_side_hears_the_same_as_for_one_that_isnt_there() -> void:
+	# This machine's player, to go the whole way a client's request does.
+	var spy := Build.player(galaxy, Build.starfury(galaxy, system, raiders, Vector3(0, 0, 5000)), "Spy", LIEUTENANT)
+	var mission := WingMissions.offer_patrol(galaxy, base)
+	var made_up := galaxy.replicator.claim_for_peer(1, mission.id + 1000)
+	assert_eq(galaxy.replicator.claim_for_peer(1, mission.id).replace(str(mission.id), ""),
+			made_up.replace(str(mission.id + 1000), ""), "nobody leads it")
+	var unled := missions.take(spy, mission)
+	missions.take(_other("Ben", LIEUTENANT), mission)
+	assert_true(mission.is_led())
+	assert_eq(galaxy.replicator.claim_for_peer(1, mission.id).replace(str(mission.id), ""),
+			made_up.replace(str(mission.id + 1000), ""), "somebody does")
+	assert_eq(missions.take(spy, mission), missions.take(spy, null))
+	assert_eq(unled, missions.take(spy, null))
+
+
 func test_joining_by_name_is_the_same() -> void:
 	var friend := _other("Ben")
 	var mission := WingMissions.offer_patrol(galaxy, base)
@@ -392,6 +408,28 @@ func test_a_patrol_is_over_after_ten_minutes_in_flight() -> void:
 	assert_eq(_treasury(), 10_000 - 600 - 400, "three pilots and two players, 5 minutes twice")
 	assert_true(galaxy.patrol_shifts.must_dock(me), "as after any patrol")
 	assert_ne(missions.take(me, WingMissions.offer_patrol(galaxy, base)), "")
+
+
+func test_npcs_out_before_their_leader_cost_no_more() -> void:
+	# Their 5 minutes ran from their own launch, so a third wage fell due just before the end.
+	for wait: float in [0.0, 30.0, 110.0]:
+		_pilots(3)
+		var me := _dock(_me())
+		base.ready_room().occupy(me)
+		var mission := WingMissions.offer_patrol(galaxy, base)
+		assert_eq(missions.take(me, mission), "")
+		var before := _treasury()
+		for id: int in _wing().members.duplicate():
+			_put_out(_who(id))
+		_go_by(wait)
+		me = _put_out(me)
+		_go_by(602.0)
+		assert_eq(mission.state, Objective.State.COMPLETED)
+		assert_eq(before - _treasury(), 800, "three pilots and a player, 5 minutes twice, %d s ahead" % wait)
+		galaxy.patrol_shifts._to_dock.clear()
+		for ship in system.get_ships():
+			if ship != base:
+				ship.free()
 
 
 func test_the_time_counts_from_the_leaders_launch() -> void:
@@ -454,11 +492,25 @@ func test_an_escort_is_over_when_its_cargo_ship_docks() -> void:
 	assert_eq(missions.take(me, mission), "")
 	_go_by(700.0)
 	assert_false(mission.is_closed(), "however long")
-	missions.docked(_ship(run.params.craft_id))
+	missions.docked(_ship(run.params.craft_id), _ship(run.params.to_id))
 	assert_eq(mission.state, Objective.State.COMPLETED)
 	assert_eq(_merit(me), 30)
 	assert_null(_wing())
 	assert_false(galaxy.patrol_shifts.must_dock(me))
+
+
+func test_an_escort_whose_cargo_ship_turns_back_earns_nothing() -> void:
+	# Out of the gate and home again within seconds, it paid 30 merit.
+	var me := _me()
+	var run := _cargo_ship()
+	WingMissions.keep_offered(galaxy, base)
+	var mission := _offered(WingMissions.ESCORT)[0]
+	missions.take(me, mission)
+	_go_by(5.0)
+	missions.docked(_ship(run.params.craft_id), base)
+	assert_eq(mission.state, Objective.State.CANCELLED)
+	assert_null(_wing())
+	assert_eq(_merit(me), 0)
 
 
 func test_far_from_the_cargo_ship_an_escort_earns_nothing() -> void:
@@ -468,7 +520,7 @@ func test_far_from_the_cargo_ship_an_escort_earns_nothing() -> void:
 	missions.take(me, _offered(WingMissions.ESCORT)[0])
 	_go_by(10.0)
 	me.current_ship.place(Transform3D(Basis(), Vector3(0, 0, 45_000)))
-	missions.docked(_ship(run.params.craft_id))
+	missions.docked(_ship(run.params.craft_id), _ship(run.params.to_id))
 	assert_eq(_merit(me), 0)
 
 
@@ -555,6 +607,22 @@ func test_a_player_comes_before_an_npc_of_the_same_rank() -> void:
 
 func _dock_npc(c: Character) -> void:
 	_dock(c)
+
+
+func test_a_player_who_may_lead_comes_before_an_npc_of_any_rank() -> void:
+	# The NPC of the higher rank led first, for half a second.
+	_pilots(1, LIEUTENANT + 1)
+	var mission := WingMissions.offer_patrol(galaxy, base)
+	var anna := _me(LIEUTENANT + 1)
+	missions.take(anna, mission)
+	_put_out(_who(_wing().members[0]))
+	var ben := _other("Ben", LIEUTENANT)
+	missions.take(ben, mission)
+	_go_by(1.0)
+	anna.current_ship.health = 0
+	assert_eq(_wing().leader_pilot_id, ben.pilot_id)
+	_go_by(5.0)
+	assert_eq(_wing().leader_pilot_id, ben.pilot_id)
 
 
 func test_an_npc_lieutenant_comes_before_a_player_of_lower_rank() -> void:

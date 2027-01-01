@@ -259,6 +259,8 @@ func claim_for_peer(peer: int, id: int) -> String:
 		return "already holds an objective"
 	var wanted := board.get_objective(id)
 	if wanted and wanted.type == Objective.Type.WING_MISSION:  # Leading or joining a wing: its own rules.
+		if not _galaxy.led_wings.missions.is_for(character, wanted):
+			return "no objective %d" % id  # As for one that isn't there, and as silent: another side's.
 		var why := _galaxy.led_wings.missions.take(character, wanted)
 		if why:
 			ShipLaunch.tell(character.current_ship, character, "No mission: " + why)

@@ -153,8 +153,15 @@ func take(c: Character, mission: Objective) -> String:
 	return why
 
 
+## Whether [param c] is of the side [param mission] is for, by their true faction. Anybody else must hear what
+## they would for one that isn't there, or the answer tells them it is.
+func is_for(c: Character, mission: Objective) -> bool:
+	var side := _galaxy.factions.get_by_id(mission.faction_id)
+	return side != null and c.faction != null and c.faction.top_faction == side.top_faction
+
+
 func _cant_take(c: Character, mission: Objective) -> String:
-	if mission == null or mission.is_closed():
+	if mission == null or mission.is_closed() or not is_for(c, mission):
 		return "that mission is over"
 	if not _galaxy.state.objectives.claimed_by(c.pilot_id).is_empty():
 		return "you already have an objective"
@@ -285,7 +292,7 @@ func check(w: LedWing, seconds: float) -> String:
 	var leader := _wings._who(w.leader_pilot_id)
 	if not LedWings.is_away(leader):
 		if not mission.params.has("started"):
-			_start(mission)
+			_start(w, mission, seconds)
 		w.led[w.leader_pilot_id] = w.led.get(w.leader_pilot_id, 0.0) + seconds
 	if is_kind(mission, ESCORT) and _run_of(mission) == null:
 		return "its cargo ship is gone"
@@ -296,7 +303,11 @@ func check(w: LedWing, seconds: float) -> String:
 	return "" if paid else "nobody pays its pilots"
 
 
-func _start(mission: Objective) -> void:
+## [param mission]'s time begins: its NPCs' 5 minutes too, those out already having had their first wage. From
+## their own launch a third one fell due just before the end of a patrol. [param seconds]: what LedWings takes
+## off for this look, which is before the start.
+func _start(w: LedWing, mission: Objective, seconds: float) -> void:
+	w.seconds_to_pay = LedWings.PAY_SECONDS + seconds
 	var now := {"started": NetworkTime.tick}
 	if is_kind(mission, PATROL):
 		now["ends"] = NetworkTime.tick + int(mission.params.get("minutes", PATROL_MINUTES)) * 60 * NetworkTime.tickrate
@@ -359,15 +370,18 @@ func call_off(mission: Objective) -> void:
 	_galaxy.state.objectives.cancel(mission.id)
 
 
-## [param ship] docked, still with its ID (DockingPolicy.bring_aboard): an escort of it is over.
-func docked(ship: Ship) -> void:
+## [param ship] docked at [param station], still with its ID (DockingPolicy.bring_aboard): an escort of it is
+## over. Back where it set out from it got nowhere, so that earns no merit; any other station will do.
+func docked(ship: Ship, station: Ship) -> void:
 	for w: LedWing in _galaxy.state.led_wings.values():
 		var mission := of(w)
 		if mission and is_kind(mission, ESCORT) and int(mission.params.charge_id) == ship.ship_id:
-			if mission.params.has("started"):
-				_complete(w, mission, ship)
-			else:
+			if not mission.params.has("started"):
 				_wings.end(w, "its cargo ship docked before you set out")
+			elif station.ship_id == int(mission.params.anchor_ship_id):
+				_wings.end(w, "its cargo ship turned back")
+			else:
+				_complete(w, mission, ship)
 
 
 ## [param ship] is being destroyed (SpawnService): an escort of it has failed.
@@ -482,9 +496,8 @@ func hand_over(w: LedWing, old: Character, stays := true, or_aboard := false) ->
 	return true
 
 
-## Who of [param w] should lead it if its leader doesn't: of those out flying, the highest rank that may
-## lead, a player before an NPC of the same; with none, a player of the highest rank; with no players, an
-## NPC. At random among equals. [param aboard]: of those aboard a station too.
+## Who of [param w] should lead it if its leader doesn't: of those out flying, whoever has the best claim
+## (_standing), and of them the highest rank. At random among equals. [param aboard]: of those aboard a station too.
 func _next_leader(w: LedWing, aboard := false) -> Character:
 	var best: Array[Character] = []
 	var best_score := -1
@@ -493,8 +506,7 @@ func _next_leader(w: LedWing, aboard := false) -> Character:
 		var c := _wings._who(id)
 		if c == null or not c.player_connected or c.ai_flies or (LedWings.is_away(c) and not aboard):
 			continue
-		var rank := Console.rank_on(c, ladder) + 1  # 0: of another ladder.
-		var score := 10_000 + rank * 10 + int(c.is_player()) if _may_lead(w, c) else int(c.is_player()) * 1000 + rank
+		var score := _standing(w, c) * 1000 + Console.rank_on(c, ladder) + 1  # A rank of another ladder: 0.
 		if score > best_score:
 			best.clear()
 			best_score = score
