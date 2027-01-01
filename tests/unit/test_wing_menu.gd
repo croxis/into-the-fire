@@ -179,6 +179,26 @@ func test_attacking_takes_a_hostile_target() -> void:
 	assert_eq(w.given_to(w.members[0]).target_id, enemy.ship_id)
 
 
+## A neutral that shot the leader (#121), on a host. What a client hears of it: test_war_steps.gd.
+func test_attacking_takes_a_neutral_that_shot_first() -> void:
+	var w := _summon()
+	var neutral := _enemy()
+	galaxy.factions.clear_scores()
+	galaxy.hud.targets.select(neutral)
+	var texts := func() -> String: return WingOrders.options_for(roster, 0, me, neutral)[3].text
+	assert_eq(WingOrders.options_for(roster, 0, me, neutral)[1].action, "")
+	assert_eq(texts.call(), "Cover my target")
+	var shot := Shot.new(Vector3.ZERO, Vector3.FORWARD, 0, 1.0, neutral)
+	shot.side = neutral.faction
+	me.current_ship.take_shot(1.0, shot)
+	assert_eq(texts.call(), "Cover me")
+	_key(KEY_G)
+	menu._process(0.1)
+	_key(KEY_2)
+	assert_eq(w.given_to(w.members[0]).kind, LedWings.Order.ATTACK)
+	assert_eq(w.given_to(w.members[0]).target_id, neutral.ship_id)
+
+
 func test_cover_is_for_a_friend_selected_or_else_oneself() -> void:
 	var w := _summon()
 	var texts := func() -> String: return WingOrders.options_for(roster, 0, me, galaxy.hud.targets.target())[3].text

@@ -133,6 +133,25 @@ func test_attack_goes_for_the_target_past_nearer_ones_and_beyond_their_own_range
 		assert_eq(Engagement.pick_target(pilot, near), far, "it leaves the fight it is in")
 
 
+## Shot at, a leader has the wing attack a neutral (#121), which never touched the wingmen: they go for it,
+## for as long as the leader could.
+func test_attack_goes_for_a_neutral_that_shot_the_leader() -> void:
+	var neutral := _other("Cal", _faction("Narn"), Vector3(0, 0, -9000)).current_ship
+	me.current_ship.detected_ships.append(neutral)
+	assert_string_contains(_order(LedWings.Order.ATTACK, 0, neutral), "is not hostile")
+	var shot := Shot.new(Vector3.ZERO, Vector3.FORWARD, 0, 1.0, neutral)
+	shot.side = neutral.faction
+	me.current_ship.take_shot(1.0, shot)
+	assert_string_contains(_order(LedWings.Order.ATTACK, 0, neutral), "attacks " + neutral.name)
+	wings.check(LedWings.LOST_SECONDS + 1.0)
+	for pilot in pilots:
+		assert_eq(Engagement.pick_target(pilot), neutral)
+	NetworkTime._tick += DamageLog.FIGHTS_BACK_TICKS + 1
+	assert_null(Engagement.pick_target(pilots[0]), "forgotten")
+	wings.check(LedWings.LOST_SECONDS + 1.0)
+	assert_eq(w.order_of(pilots[0].pilot_id), LedWings.Order.COVER)
+
+
 func test_engage_at_will_has_their_own_range_and_no_leash() -> void:
 	var enemy := _enemy(Vector3(8000, 0, 0))
 	assert_string_contains(_order(LedWings.Order.ENGAGE_AT_WILL), "engages at will")

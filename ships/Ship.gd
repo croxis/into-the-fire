@@ -704,7 +704,8 @@ func take_shot(damage: float, shot: Shot, at := Vector3.INF) -> void:
 	if shot and galaxy and not is_lost_or_left():  # Not a wreck, hit again the same tick.
 		galaxy.happenings.ship_attacked.emit(ship_id, shot.shooter_id,
 				shot.side.faction_id if shot.side else FactionRegistry.NO_FACTION, shot.player_id)
-		damage_log.struck(shot, self)
+		if damage_log.struck(shot, self):
+			guns.announce_attacker(shot)
 	if shot and not invulnerable:
 		damage_log.note(shot, self, damage)
 	super(damage, shot, at)

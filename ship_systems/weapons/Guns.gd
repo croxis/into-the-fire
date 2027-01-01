@@ -14,6 +14,11 @@ var _list: Array[Gun] = []
 var _turrets: Array[Turret] = []
 var _turrets_found := false
 var _ship: Ship
+## Server: ship ID -> the tick the players aboard were last told it hit them (is_news).
+var _told_of: Dictionary[int, int] = {}
+
+## How often players are told of the same attacker again, at most (a second).
+const TELL_TICKS := 60
 
 
 func _enter_tree() -> void:
@@ -146,6 +151,46 @@ func announce_hit(shot: Shot, at: Vector3) -> Array[int]:
 func announce_struck(at: Vector3, told: Array[int]) -> void:
 	for peer in ShotField.struck_only(_knowing(), told):
 		_struck.rpc_id(peer, ShotField.encode_struck(at))
+
+
+## Server: [param shot], of another side, hit this ship: its players are told whose it was, as they may
+## fight back (Hostility.hit_first) and their HUD and wing menu must show it.
+func announce_attacker(shot: Shot) -> void:
+	var shooter: Ship = shot.shooter if is_instance_valid(shot.shooter) else null
+	var players := players_to_tell(shooter)
+	if players and is_news(shot.shooter_id):
+		for c in players:
+			_ship.tell_player(c, _hit_by, shot.shooter_id)
+
+
+## Server: the players aboard who may hear that [param shooter] hit them: those whose client has that
+## ship. To the others it doesn't exist (fog of war).
+func players_to_tell(shooter: Ship) -> Array[Character]:
+	var out: Array[Character] = []
+	if shooter:
+		for c in _ship.get_crew():
+			if c.is_player() and shooter.interest.is_held_by(c.multiplayer_id):
+				out.append(c)
+	return out
+
+
+## Server: whether the players aboard weren't told of [param shooter_id] in the last TELL_TICKS. Notes that
+## they are now.
+func is_news(shooter_id: int) -> bool:
+	for id: int in _told_of.keys():
+		if NetworkTime.tick - _told_of[id] >= TELL_TICKS:
+			_told_of.erase(id)
+	if _told_of.has(shooter_id):
+		return false
+	_told_of[shooter_id] = NetworkTime.tick
+	return true
+
+
+## Client: the ship with [param shooter_id] hit this one, which a player here is aboard (announce_attacker).
+@rpc("authority", "call_remote", "reliable")
+func _hit_by(shooter_id: int) -> void:
+	if not multiplayer.is_server():  # A host's has it already.
+		_ship.damage_log.hit_by(shooter_id)
 
 
 ## Client: this ship was hit at the place [param packet] says, by a ship this

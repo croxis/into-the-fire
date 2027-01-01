@@ -391,7 +391,9 @@ Two wingmen can't cover each other, as each would follow the other.
 **What a client may ask** (`LedWings.request_order`): the ship ID is the client's word. The server looks only among the ships
 the leader's side sees in the leader's system. For any other the answer is "No contact with that target", the same for a ship that
 is hidden, elsewhere or made up. Whether it is hostile goes by what it shows (`Hostility.hostile_to`), so a Raider under
-cover "is not hostile", like any friend.
+cover "is not hostile", like any friend. A neutral that shot the leader's ship is hostile for a minute
+(`documentation/factions.md`, Fighting back): the wing may be told to attack it, and goes for it that long, or longer if it
+hits them too.
 
 **To adjust**: what each order means is in `ai/wing_duty.gd` (`WingDuty`), and what ends one in `LedWings._look_for_targets`. The
 flying is `ai/trees/led_wing.tres`; `Engagement.nearest_hostile` picks the target.

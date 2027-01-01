@@ -124,8 +124,9 @@ So the question always has a place, a ship or station there, and at the first st
 More rules:
 
 - **Fighting back.** Whoever hits a ship may be shot at from it for a minute, whatever the score, and by its escort
-  (`DamageLog.was_hit_by`). A stray shot of its own side starts no fight. Only the server knows: a player's HUD doesn't mark
-  a neutral ship red for it.
+  (`DamageLog.was_hit_by`). A stray shot of its own side starts no fight. A player's client is told who
+  hit the ship they are aboard (`Guns.announce_attacker`; only of a ship it has, fog of war), so the HUD marks them red and the
+  wing menu offers to attack them; not who hit a ship they escort, and it forgets when they jump.
 - **Arena.** In a system marked `arena` (by a scenario, as Ran in PvP), the wings of one carrier's air
   group are hostile to each other (`Hostility.is_rival`, by pilot, since wings are no factions; below);
   the carrier and its staff stay neutral to them. A wing pilot at a turret fights the other wings too.

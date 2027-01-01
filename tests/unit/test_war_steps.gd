@@ -177,6 +177,74 @@ func test_a_ship_that_is_hit_may_fight_back() -> void:
 	assert_false(Hostility.hostile_to(_pilot(theirs), mine, false), "nor the one who shot")
 
 
+## A client hears who hit its ship from the server (Guns.announce_attacker), so its HUD and wing menu say
+## what the server will.
+func test_a_client_told_who_hit_its_ship_sees_them_as_hostile() -> void:
+	var mine := _ship(b5, ran)
+	var me := _pilot(mine)
+	var theirs := _ship(narn, ran, Vector3(0, 0, -1000))
+	assert_eq(ContactBrackets.side_of(theirs, b5, false, me), ContactBrackets.Side.OTHER)
+	var client := SceneMultiplayer.new()
+	var peer := ENetMultiplayerPeer.new()
+	peer.create_client("127.0.0.1", 9)  # Never connects: a client all the same.
+	client.multiplayer_peer = peer
+	get_tree().set_multiplayer(client, mine.get_path())
+	mine.guns._hit_by(theirs.ship_id)
+	get_tree().set_multiplayer(null, mine.get_path())
+	peer.close()
+	assert_eq(ContactBrackets.side_of(theirs, b5, false, me), ContactBrackets.Side.HOSTILE)
+
+
+## Told once a second however fast they fire, and only of a ship that client has (fog of war).
+func test_whom_the_server_tells_who_hit_a_ship() -> void:
+	var saved := NetworkTime._tick
+	var mine := _ship(b5, ran)
+	var theirs := _ship(narn, ran, Vector3(0, 0, -1000))
+	var player := mine.spawn_crew(Character.pilot_data("Anna", b5.faction_id, 5, galaxy.ids.next_pilot(), 7, 0))
+	_pilot(mine)  # An NPC aboard: nobody to tell.
+	assert_eq(mine.guns.players_to_tell(theirs), [] as Array[Character], "never seen by them")
+	galaxy.interest._known[5] = {theirs: true}
+	assert_eq(mine.guns.players_to_tell(theirs), [player] as Array[Character])
+	assert_eq(mine.guns.players_to_tell(null), [] as Array[Character], "gone since it fired")
+	assert_true(mine.guns.is_news(theirs.ship_id))
+	assert_false(mine.guns.is_news(theirs.ship_id), "the next bolt")
+	NetworkTime._tick += Guns.TELL_TICKS
+	assert_true(mine.guns.is_news(theirs.ship_id))
+	NetworkTime._tick = saved
+
+
+## The whole way, over a real connection: a shot hits on the server, and the other machine's copy of the
+## ship knows who fired it.
+func test_a_hit_on_the_server_reaches_the_players_client() -> void:
+	var ends: Array[ENetMultiplayerPeer] = [ENetMultiplayerPeer.new(), ENetMultiplayerPeer.new()]
+	assert_eq(ends[0].create_server(2297), OK)
+	ends[1].create_client("127.0.0.1", 2297)
+	var mine := _ship(b5, ran)
+	var theirs := _ship(narn, ran, Vector3(0, 0, -1000))
+	# The client's copy: in a place of its own, out of this world.
+	var copy: Ship = Content.instantiate(&"b5:aurora_starfury")
+	add_child_autofree(copy)
+	var ships: Array[Ship] = [mine, copy]
+	var apis: Array[SceneMultiplayer] = [SceneMultiplayer.new(), SceneMultiplayer.new()]
+	for i in 2:
+		apis[i].multiplayer_peer = ends[i]
+		get_tree().set_multiplayer(apis[i], ships[i].get_path())
+	var give_up := Time.get_ticks_msec() + 5000
+	while apis[0].get_peers().is_empty() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	var peer := ends[1].get_unique_id()
+	assert_has(apis[0].get_peers(), peer, "connected")
+	mine.spawn_crew(Character.pilot_data("Anna", b5.faction_id, peer, galaxy.ids.next_pilot(), 7, 0))
+	galaxy.interest._known[peer] = {mine: true, theirs: true}
+	_hit(mine, theirs)
+	while not copy.damage_log.was_hit_by(theirs.ship_id) and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	assert_true(copy.damage_log.was_hit_by(theirs.ship_id))
+	for i in 2:
+		get_tree().set_multiplayer(null, ships[i].get_path())
+		ends[i].close()
+
+
 func test_it_forgets_an_attack_after_a_while() -> void:
 	var saved := NetworkTime._tick
 	var mine := _ship(b5, ran)

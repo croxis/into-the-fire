@@ -11,7 +11,7 @@ extends RefCounted
 ##   depends on who asks: attacks(a, b) isn't attacks(b, a).
 ##   A score covers the factions below both, and one of their own beats it (score).
 ## - Fighting back: whoever hits a ship may be shot at from it for a while, whatever the score
-##   (DamageLog.was_hit_by). Server only.
+##   (DamageLog.was_hit_by). A client knows it of its own player's ship.
 ## - Arena (System.arena: Ran in PvP; owner, 2026-12-16): the wings of one
 ##   carrier's air group are hostile to each other, NPC or player alike
 ##   (hostile_to: by pilot, as wings are no factions). The carrier and its staff
@@ -116,7 +116,7 @@ static func wing_pilot(ship: SpaceObject) -> Character:
 	return null
 
 
-## Server: whether [param ship] hit [param mine], the ship [param pilot] is aboard or guards, a
+## Whether [param ship] hit [param mine], the ship [param pilot] is aboard or guards, a
 ## while ago at most (DamageLog). Never one of the pilot's own side, as far as they know.
 static func hit_first(pilot: Character, mine: Ship, ship: SpaceObject) -> bool:
 	if mine == null or not mine.damage_log.was_hit_by(ship.ship_id):
