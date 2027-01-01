@@ -67,7 +67,8 @@ world's and is the only thing that changes them on the server.
   its `step` and results; NPCs only; `ai/cargo_run.gd`). ESCORT (posting its
   picked pilots claim at once: `charge_id`, `anchor_ship_id`, `system`, `places`; `ai/escort_duty.gd`). HOLD_STATION (assigned, standing, to a carrier's helm: `position`, `anchor_ship_id`;
   `ai/commander_prowl.gd`). RETURN_TO_POST (assigned to a helm: `anchor_ship_id`; `ships/ship_post.gd`; nothing gives
-  it yet). New types go at the end of the enum (sent as numbers). An
+  it yet). WING_MISSION (posting, players only: `kind`, `anchor_ship_id`, `leader`, its times;
+  `led_wings/wing_missions.gd`, which alone claims and releases it). New types go at the end of the enum (sent as numbers). An
   order assigned to a character comes before any posting (the take-orders tree, `ai/trees/take_orders.tres`). A character holds no copy
   of its objectives: ask `claimed_by(pilot_id)` / `assigned_to(pilot_id)`.
 - Replaces the old `orders/` resources (removed 2026-11-27); its typed array of itself kept a script alive
