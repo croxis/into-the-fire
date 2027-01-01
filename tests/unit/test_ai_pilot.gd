@@ -307,7 +307,7 @@ func test_a_ship_without_side_jets_comes_to_rest_and_faces_the_way_it_is_told() 
 	# and burned, and missed the vortex. With a stronger main engine it swung round its
 	# point for good, 60 to 100 m out: faster in than it could turn to stop (2026-12-24).
 	var pilots: Array[Character] = []
-	for push: float in [78453.2, 149061.08]:
+	for push: float in [78453.2, 149061.08, 274586.2]:
 		var system: System = SystemScene.instantiate()
 		add_child_autofree(system)
 		stepper.add_zone(system)

@@ -92,25 +92,25 @@ max_force = 392266.0
 
 [node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="4" unique_id=151416383 instance=ExtResource("3_jb54c")]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, -2.275, 0, 2.016)
-max_force = 149061.08
+max_force = 274586.2
 steers = false
 color = Color(1, 0.15, 0.05, 1)
 
 [node name="Thruster2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="5" unique_id=924564889 instance=ExtResource("3_jb54c")]
 transform = Transform3D(-1, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1, 2.275, 0, 2.016)
-max_force = 149061.08
+max_force = 274586.2
 steers = false
 color = Color(1, 0.15, 0.05, 1)
 
 [node name="Thruster3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="6" unique_id=268315020 instance=ExtResource("3_jb54c")]
 transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.15, 6.147, 0, -4.496)
-max_force = 149061.08
+max_force = 274586.2
 steers = false
 color = Color(1, 0.15, 0.05, 1)
 
 [node name="Thruster4" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="7" unique_id=1730390339 instance=ExtResource("3_jb54c")]
 transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.15, -6.147, 0, -4.496)
-max_force = 149061.08
+max_force = 274586.2
 steers = false
 color = Color(1, 0.15, 0.05, 1)
 
