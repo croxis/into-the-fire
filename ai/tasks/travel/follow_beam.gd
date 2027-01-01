@@ -2,7 +2,7 @@
 extends CharacterAction
 ## Travel, hyperspace leg: follows the tachyon beam to the destination's beacon
 ## (AiPilot.follow_beam), aiming to stop NpcTravel.EXIT_HOLD_DISTANCE short of
-## it. RUNNING until within the beacon's arrival range (15 km, the calm zone),
+## it. RUNNING until within the beacon's arrival range (10 km),
 ## then SUCCESS; the pilot keeps braking toward its hold point meanwhile.
 ## FAILURE when the destination has no beacon to fly to. Left any way but
 ## SUCCESS (the order cancelled, a fight, the beacon gone), the pilot comes to

@@ -22,7 +22,7 @@ extends RefCounted
 const STRIKE := 50_000.0
 const STRIKE_ASIDE := 300.0
 ## Where the scout watches from: this far out from the beacon, or this far short of the
-## other end of a short beam (within 15 km its gate would open for it); aside of it, out of sight of the ships on it (they see a
+## other end of a short beam (within 10 km its gate would open for it); aside of it, out of sight of the ships on it (they see a
 ## fighter from 5 km), while a braking shuttle is seen from 12.
 const SCOUT_OUT := 240_000.0
 const SCOUT_SHORT := 16_000.0

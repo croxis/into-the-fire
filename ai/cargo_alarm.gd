@@ -188,7 +188,7 @@ static func _start(character: Character, galaxy: Galaxy, run: Objective, threat:
 			Log.MessageType.INFO)
 
 
-## Whether [param ship] is in the calm zone of the beacon it is bound for: its gate opens
+## Whether [param ship] is within the arrival range of the beacon it is bound for: its gate opens
 ## for it there, and Raiders keep off that vortex, so it goes on in.
 static func _is_at_exit(galaxy: Galaxy, run: Objective, ship: Ship) -> bool:
 	var there := CargoRun.system_to_reach(galaxy, run, ship)

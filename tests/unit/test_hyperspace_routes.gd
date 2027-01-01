@@ -98,9 +98,12 @@ func test_a_ship_flying_up_to_the_point_opens_the_gate_for_it() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000), Vector3(0, 0, -300))
 	_tick(1)
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "20 km out: not yet")
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 11000)))
 	_tick(2)
-	assert_eq(drive.target, TimedEffect.Target.OPEN, "within 15 km")
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "11 km out: not yet (owner, 2026-12-31; it was 15)")
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
+	_tick(3)
+	assert_eq(drive.target, TimedEffect.Target.OPEN, "within 10 km")
 	assert_eq(drive.direction(), JumpVortex.Direction.EXIT, "a blue exit at the gate")
 	drive.server_tick(drive.vortex_tick())
 	var exits := _points_in(system)
@@ -114,13 +117,13 @@ func test_a_ship_flying_up_to_the_point_opens_the_gate_for_it() -> void:
 	assert_true((entry.get_component(JumpVortex) as JumpVortex).is_entry(), "yellow in hyperspace")
 	assert_almost_eq(entry.global_position, POINT, Vector3.ONE * 1e-3, "at the gate's point")
 	var local := entry.global_transform.affine_inverse() * ship.global_position
-	assert_almost_eq(local, Vector3(0, 0, 14000), Vector3.ONE * 1.0, "its mouth faces the ship")
+	assert_almost_eq(local, Vector3(0, 0, 9000), Vector3.ONE * 1.0, "its mouth faces the ship")
 	assert_eq((entry.get_component(JumpEntrance) as JumpEntrance).exit_point(), exits[0], "paired")
 
 
 func test_the_beacon_watches_for_ships_for_its_gate() -> void:
 	assert_not_null(route)
-	assert_almost_eq(route.arrival_range, 15000.0, 1e-6, "owner, 2026-12-05: 15 km")
+	assert_almost_eq(route.arrival_range, 10000.0, 1e-6, "owner, 2026-12-31: 10 km")
 	assert_eq(route.gate(), gate)
 
 
@@ -128,7 +131,7 @@ func test_the_gate_opens_where_its_beacon_is() -> void:
 	beacon.place(Transform3D(Basis(), POINT + Vector3(5000, 0, 0)))
 	var ship := _starfury(hyperspace, beacon.global_position + Vector3(0, 0, 20000))
 	_tick(1)
-	ship.place(Transform3D(Basis(), beacon.global_position + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), beacon.global_position + Vector3(0, 0, 9000)))
 	_tick(2)
 	drive.server_tick(drive.vortex_tick())
 	var entries := _points_in(hyperspace)
@@ -141,7 +144,7 @@ func test_without_its_beacon_the_gate_does_not_open_from_hyperspace() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	_tick(1)
 	beacon.leave()
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(2)  # Its route runs once more as it goes: it must not open the gate.
 	assert_eq(drive.target, TimedEffect.Target.CLOSED)
 
@@ -152,7 +155,7 @@ func test_the_entry_in_hyperspace_stands_as_an_upright_gate_does() -> void:
 	# level oval; the entry in hyperspace does the same.
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(2)
 	drive.server_tick(drive.vortex_tick())
 	var entries := _points_in(hyperspace)
@@ -163,7 +166,7 @@ func test_the_entry_in_hyperspace_stands_as_an_upright_gate_does() -> void:
 	assert_almost_eq(b.x.dot(Vector3.UP), 1.0, 1e-6, "narrow axis up")
 	assert_almost_eq(absf(b.y.dot(Vector3.UP)), 0.0, 1e-6, "wide axis level")
 	var local := entries[0].global_transform.affine_inverse() * ship.global_position
-	assert_almost_eq(local, Vector3(0, 0, 14000), Vector3.ONE * 1.0, "still facing the ship")
+	assert_almost_eq(local, Vector3(0, 0, 9000), Vector3.ONE * 1.0, "still facing the ship")
 
 
 func test_a_ship_that_came_out_at_the_point_does_not_reopen_the_gate() -> void:
@@ -197,9 +200,9 @@ func test_a_ship_that_asks_while_the_gate_recharges_gets_it_once_ready() -> void
 func test_coming_back_to_the_point_opens_it() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 2000))
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 16000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 11000)))
 	_tick(2)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(3)
 	assert_eq(drive.target, TimedEffect.Target.OPEN)
 
@@ -213,7 +216,7 @@ func test_a_hostile_ship_opens_it_too() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	ship.faction_id = theirs.faction_id
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(2)
 	assert_eq(drive.target, TimedEffect.Target.OPEN)
 
@@ -221,7 +224,7 @@ func test_a_hostile_ship_opens_it_too() -> void:
 func test_it_waits_open_for_a_ship_still_flying_up() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(2)
 	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
 	_run(3, drive.vortex_tick() + 600 + idle)
@@ -236,7 +239,7 @@ func test_flying_through_the_entry_rides_out_of_the_gate() -> void:
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	var id := ship.ship_id
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(2)
 	drive.server_tick(drive.vortex_tick())
 	var entry := _points_in(hyperspace)[0]
@@ -283,7 +286,7 @@ func test_a_ship_near_the_point_does_not_hold_an_opening_made_for_something_else
 	drive.open(0, JumpVortex.Direction.EXIT)  # Not for it: no entry in hyperspace.
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	var idle := roundi(control.idle_close_seconds / NetworkTime.ticktime)
 	_run(2, drive.vortex_tick() + 600 + idle)
 	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed when unused, as ever")
@@ -294,7 +297,7 @@ func test_a_ship_keeps_its_roll_against_the_vortex_through_a_jump() -> void:
 	# (the mouth is an ellipse: wide along Y, narrow along X).
 	var ship := _starfury(hyperspace, POINT + Vector3(0, 0, 20000))
 	_tick(1)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(2)
 	drive.server_tick(drive.vortex_tick())
 	var entry := _points_in(hyperspace)[0]
@@ -329,7 +332,7 @@ func _crewed(at := POINT + Vector3(0, 0, 20000)) -> Ship:
 
 
 ## Watches [param ship] 20 km out at [param tick], then within range at tick + 1.
-func _arrive(ship: Ship, tick: int, offset := Vector3(0, 0, 14000)) -> void:
+func _arrive(ship: Ship, tick: int, offset := Vector3(0, 0, 9000)) -> void:
 	_tick(tick)
 	ship.place(Transform3D(Basis(), POINT + offset))
 	_tick(tick + 1)
@@ -394,7 +397,7 @@ func test_every_ship_waiting_hears_not_only_the_nearest() -> void:
 	var far := _crewed(POINT + Vector3(0, 20000, 0))
 	_tick(2)
 	near.place(Transform3D(Basis(), POINT + Vector3(0, 0, 5000)))
-	far.place(Transform3D(Basis(), POINT + Vector3(0, 14000, 0)))
+	far.place(Transform3D(Basis(), POINT + Vector3(0, 9000, 0)))
 	_tick(3)
 	assert_string_contains(near.comms.reply, "recharging")
 	assert_string_contains(far.comms.reply, "recharging")
@@ -419,6 +422,6 @@ func test_a_ship_that_turned_away_and_came_back_is_told_at_once() -> void:
 	ship.comms.reply = ""
 	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 20000)))
 	_tick(4)
-	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 14000)))
+	ship.place(Transform3D(Basis(), POINT + Vector3(0, 0, 9000)))
 	_tick(5)
 	assert_string_contains(ship.comms.reply, "recharging")

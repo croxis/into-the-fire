@@ -23,8 +23,8 @@ extends SpaceObjectComponent
 const GROUP := &"nav_beacon_routes"
 
 ## How close to the beacon a ship comes to have the gate open, metres (owner,
-## 2026-12-05: 15 km).
-@export var arrival_range := 15000.0
+## 2026-12-31: 10 km; 15 until then).
+@export var arrival_range := 10000.0
 
 ## Server: the system this beacon marks (NavBeacons.place_all); its gate opens.
 var system: System

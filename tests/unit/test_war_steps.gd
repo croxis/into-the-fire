@@ -271,7 +271,7 @@ func test_patrols_fly_the_whole_beam_of_a_disputed_border() -> void:
 	_score(-19)
 	assert_eq(far.call(b5), [50000.0, 50000.0], "as ever")
 	_score(-20)
-	assert_eq(far.call(b5), [50000.0, 180000.0], "to Narn: 15 km + 5 km short of its beacon; not to Ran")
+	assert_eq(far.call(b5), [50000.0, 185000.0], "to Narn: 10 km + 5 km short of its beacon; not to Ran")
 
 
 # Locked pairs --------------------------------------------------------------------

@@ -13,9 +13,10 @@ extends CharacterAction
 ## Nothing else is saved: after a restart it stays where the save put the ship.
 ## Fails for any other ship, so the rest of the pilot's tree runs.
 
-## 18 km from a beacon whose gate opens at 15 km: a third of the current there
-## (HyperspaceCurrents), and still in the picture of its fighters' route home.
-const CLEARANCE := 3000.0
+## 18 km from a beacon whose gate opens at 10 km: clear of the gate's vortex, which
+## reaches 13 km from the beacon, in the beacon's halo (no current), and still in the
+## picture of its fighters' route home.
+const CLEARANCE := 8000.0
 ## How much nearer than that it may be before it moves its station: the
 ## currents push it about while it corrects.
 const SLACK := 500.0

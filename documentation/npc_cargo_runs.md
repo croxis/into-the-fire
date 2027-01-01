@@ -179,7 +179,7 @@ what they then do is in those (`OutrunThreat`, the way to its shelter, `WaitUnti
 - **Guards' pay**: docking at a shelter ends a trip for `combat_pay.md`, so the minutes until then are paid.
 - **An escort** whose charge shelters at home isn't over: it waits outside.
 - **Saves**: the order holds it all, so a shuttle goes on running, or waiting, after a restart.
-- It doesn't run while it goes into a vortex, nor within 15 km of the beacon it is bound for: the gate opens for it.
+- It doesn't run while it goes into a vortex, nor within 10 km of the beacon it is bound for: the gate opens for it.
 
 **Why only once hit in hyperspace**: Raiders catch a shuttle there because it brakes for the beacon. In a test raid one that
 stopped braking on sight, 5.8 km off, or at 2.5 km, kept all its cargo four times out of four; turning back up the beam cost

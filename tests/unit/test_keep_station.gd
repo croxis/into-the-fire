@@ -1,7 +1,7 @@
 extends GutTest
 ## The Raider carrier's helmsman keeps it in place in hyperspace, against the
-## current and out of the beacon's 15 km (owner, 2026-12-22; KeepOffBeacons,
-## AiPilot.keep_station). A ship that launches inside them can't open the gate.
+## current and 18 km from the beacon, clear of its vortices (owner, 2026-12-22; KeepOffBeacons,
+## AiPilot.keep_station). A ship that launches within the beacon's 10 km can't open the gate.
 
 const Ticks := preload("res://tests/unit/ticks.gd")
 const KeepOff := preload("res://ai/tasks/crew/keep_off_beacons.gd")

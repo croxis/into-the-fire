@@ -11,7 +11,7 @@ extends SpaceObjectComponent
 ##
 ## From hyperspace (placeholder routes, owner 2026-12-12): its system's point
 ## there has a nav beacon, whose BeaconRoute hands it ships arriving within
-## 15 km (arrival): the gate opens for one (auto-open, no request), a blue exit
+## 10 km (arrival): the gate opens for one (auto-open, no request), a blue exit
 ## here and a yellow entry at the beacon, its mouth facing the ship (a wide,
 ## level oval, as an upright gate's), and stays
 ## open while a ship it opened for is still arriving. Ships that arrive while

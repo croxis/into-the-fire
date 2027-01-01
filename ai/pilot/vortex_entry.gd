@@ -269,7 +269,7 @@ static func seconds_to_mouth(distance: float, closing: float, forward: float, br
 
 
 ## In at ENTRY_SPEED from STAGE; further out (a hyperspace exit opens as a
-## ship comes within 15 km of its beacon) as fast as it can still slow to
+## ship comes within 10 km of its beacon) as fast as it can still slow to
 ## that by STAGE, rather than crawl the whole way (above CRUISE_SPEED there:
 ## the zone's speed limit still holds).
 static func _entry_speed(distance: float, brake: float) -> float:

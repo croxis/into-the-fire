@@ -193,7 +193,7 @@ func test_the_scout_stays_out_after_the_raid() -> void:
 
 
 func test_a_scout_on_a_short_beam_opens_no_gate() -> void:
-	# A ship within 15 km of a beacon has its gate open (BeaconRoute).
+	# A ship within 10 km of a beacon has its gate open (BeaconRoute).
 	for route in CommanderRaid.routes(galaxy):
 		assert_gt((route.scout_on_beam as Vector3).distance_to(route.far), 16_000.0 - 1.0)
 

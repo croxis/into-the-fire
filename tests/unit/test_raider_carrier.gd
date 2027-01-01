@@ -307,7 +307,7 @@ func test_the_sandbox_has_one_with_its_ships_aboard() -> void:
 	var beam := (sol - proxima).normalized()
 	var from_proxima := ship.global_position - proxima
 	assert_between((from_proxima - beam * from_proxima.dot(beam)).length(), 3000.0, 3674.0, "out of sight of the beam, but it feels it")
-	# Out of the 15 km the gate opens at, or its own ships could never open it (owner, 2026-12-22; test_keep_station.gd).
+	# Out of the 10 km the gate opens at, or its own ships could never open it (owner, 2026-12-22; test_keep_station.gd).
 	assert_almost_eq(from_proxima.dot(beam), CommanderRaid.STRIKE, 50.0)
 	assert_not_null((ship.get_node("Consoles/Helm") as Console).occupant, "a helmsman holds it there")
 	var picked := ShipLaunch.pick_craft(ship, ship.spawn_crew(Character.pilot_data("Raider 2", ship.faction_id, 0, galaxy.ids.next_pilot())))

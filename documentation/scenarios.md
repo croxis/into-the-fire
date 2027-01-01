@@ -65,16 +65,16 @@ tests in `test_star_distances.gd` and `test_hyperspace_routes.gd`):
   1 km/s at most (`JumpEntrance.leaving_speed`, owner 2026-12-13), so it can stop short of what its gate points at.
 - **Going in**: a gate's blue pair in hyperspace opens at its system's point, as far from it as the gate's
   mouth is from the gate (`JumpDrive.hyperspace_frame`), facing the nearest other beacon. With no point, at the gate's own coordinates.
-- **Coming out**: a ship in hyperspace within 15 km of a system's nav beacon (below; `BeaconRoute.arrival_range`,
-  a component of the beacon, owner 2026-12-12), having been further out since it arrived (or one inside that
+- **Coming out**: a ship in hyperspace within 10 km of a system's nav beacon (below; `BeaconRoute.arrival_range`,
+  a component of the beacon, owner 2026-12-12; 10 km since 2026-12-31, 15 before), having been further out since it arrived (or one inside that
   asks, server-side: `BeaconRoute.ask_for_exit`, an NPC travelling there), opens that
   system's gate on its own (`JumpGateControl.arrival`; auto-open, no request; for any ship, hostile
   ones too, as for a jump asked of a gate, owner 2026-12-13; the gate's recharge applies). No beacon, no way out. The gate opens a blue exit at
   its mouth and a yellow entry at the point in hyperspace, its mouth facing the ship (a wide, level oval,
   as an upright gate's)
-  (`JumpDrive.open_from_hyperspace`), and stays open while that ship is within 15 km. Through the entry,
+  (`JumpDrive.open_from_hyperspace`), and stays open while that ship is within 10 km. Through the entry,
   the ship rides out of the gate's blue exit in its system (`JumpEntrance.enter`).
-- A ship just out at a gate's point doesn't reopen that gate until it has gone 15 km away and come back.
+- A ship just out at a gate's point doesn't reopen that gate until it has gone 10 km away and come back.
   One that waits near the point while the gate is busy (open for something else, or its last vortex still
   collapsing) or recharging has it open as soon as it can. Meanwhile its players hear why by comms, on the
   HUD line a refused request uses (`CommsReplyLabel`), e.g. "Sol gate can't open yet: recharging, ready

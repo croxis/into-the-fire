@@ -73,7 +73,7 @@ because gates ride rails.
     fro across the axis for 98 s and held the exit open for 130 (#93).
   - From 1.5 km in, at 200 m/s.
   - Further out, as fast as it can still slow to 200 m/s by 1.5 km. A hyperspace exit opens when the ship is
-    15 km off, already lined up.
+    10 km off, already lined up.
 - **Safety:** it doesn't go in if `VortexApproach.predict` sees a wall, or a crossing outside the safe window.
   Then it brakes back.
 - **Waiting:** it waits while the vortex is not fully open. If the vortex goes, it holds at its stage point,
@@ -151,9 +151,9 @@ Code: `ai/hyperspace_patrol.gd` (`HyperspacePatrol`), `ai/trees/hyperspace_patro
   - The gate leg is travel.tres's own: both use `ai/trees/leave_by_gate.tres` as a subtree (issue 26).
 - **The circuit** (`HyperspacePatrol.circuit`), for each beam from the home beacon:
   - out to the turn, 20 km along the beam;
-  - out to 50 km along it (on a short beam, 5 km outside the far beacon's 15 km);
+  - out to 50 km along it (on a short beam, 5 km outside the far beacon's 10 km);
   - back to the turn.
-- **Why it turns 20 km out.** A ship coming back within 15 km of a beacon after being further out opens that
+- **Why it turns 20 km out.** A ship coming back within 10 km of a beacon after being further out opens that
   beacon's gate (`BeaconRoute`). Turning at the beacon itself would cycle the home gate on every beam.
 - **Flying it.** A dynamic selector asks `CircuitFinished` every tick: the circuit done (or gone), then
   `SendPatrolHome`; else `FlyLeg` follows the beam to the leg it picked. The leg number is kept on the

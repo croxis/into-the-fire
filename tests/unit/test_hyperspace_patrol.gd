@@ -3,7 +3,7 @@ extends GutTest
 ## commander keeps a hyperspace patrol posted, doctrine's hyperspace_patrol
 ## fighters (Babylon 5: a pair). Its pilots launch, leave by their system's
 ## gate, fly out along each tachyon beam from their own beacon (50 km, or short
-## of the far beacon's 15 km) and back, turning 20 km out (not at the beacon,
+## of the far beacon's 10 km) and back, turning 20 km out (not at the beacon,
 ## where coming back would open the home gate each time), then go home by the
 ## exit (TRAVEL) and land on their carrier (DOCK); the posting stays open, so
 ## they launch again. Beam braking is planned on the main engines (#22).
@@ -102,8 +102,8 @@ func test_the_circuit_goes_out_along_each_beam_and_turns_20_km_out() -> void:
 		assert_almost_eq(along.dot((turn - HOME_POINT).normalized()), 1.0, 1e-6, "out along the same beam")
 		outs.append(snappedf(out.distance_to(HOME_POINT), 1.0))
 	outs.sort()
-	# North is 60 km off: out to 15 km (its exit's range) + 5 km short of it. East: the full 50 km.
-	assert_eq(outs, [40000.0, 50000.0])
+	# North is 60 km off: out to 10 km (its exit's range) + 5 km short of it. East: the full 50 km.
+	assert_eq(outs, [45000.0, 50000.0])
 
 
 func test_no_circuit_without_a_beacon() -> void:

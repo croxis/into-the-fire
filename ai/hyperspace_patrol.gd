@@ -10,7 +10,7 @@ extends RefCounted
 ## claim it and launch as for a patrol; at the helm they leave by their
 ## system's gate (the travel tree's tasks), then fly the circuit: out along each
 ## tachyon beam from their beacon and back. They turn TURN out from the beacon,
-## not at it: a ship coming back within 15 km of it (BeaconRoute) would open the
+## not at it: a ship coming back within 10 km of it (BeaconRoute) would open the
 ## home gate each time. Done, they are sent home (send_home): the claim let go,
 ## a TRAVEL order home (out by the exit) and a DOCK order on the carrier, so the
 ## travel tree and then the dock take over, and the slot is open for the next
@@ -23,7 +23,7 @@ extends RefCounted
 
 ## How far out along each beam a patrol flies from its beacon, m.
 const OUT := 50000.0
-## Where it turns between beams, m from its beacon: outside BeaconRoute's 15 km.
+## Where it turns between beams, m from its beacon: outside BeaconRoute's 10 km.
 const TURN := 20000.0
 ## How far short of the far beacon's arrival range it stops on a short beam, m.
 const SPARE := 5000.0

@@ -263,7 +263,7 @@ func test_waiting_at_the_beacon_it_is_clear_of_ships_coming_the_other_way() -> v
 	assert_not_null(_ship_in(destination, id), "through once it opened for it")
 
 
-## Never beyond 15 km of the beacon, it counts as arriving only once it asks. An exit
+## Never beyond 10 km of the beacon, it counts as arriving only once it asks. An exit
 ## already open for another ship would close on it, that other one gone in.
 func test_an_exit_open_for_another_ship_is_asked_for_too() -> void:
 	var route := NpcTravel.beacon_route(galaxy, "Destination")
@@ -307,7 +307,7 @@ func test_an_order_cancelled_mid_crossing_stops_it_in_hyperspace() -> void:
 
 
 func test_a_ship_flying_up_without_asking_still_gets_the_exit() -> void:
-	# A player's ship, as before this slice: coming in from beyond 15 km is
+	# A player's ship, as before this slice: coming in from beyond 10 km is
 	# enough. No one aboard: nothing flies it but its own momentum.
 	var ship: Ship = Content.instantiate(&"b5:aurora_starfury")
 	ship.ship_id = galaxy.ids.next_ship()
