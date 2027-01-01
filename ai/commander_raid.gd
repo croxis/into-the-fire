@@ -115,6 +115,25 @@ static func call_scouts_home(galaxy: Galaxy, ship: Ship) -> void:
 			RaidDuty.finish(galaxy, o, "carrier can't raid")
 
 
+## [param ship]'s commander calls home the NPC pilots of its air group who are out in a star system
+## with no orders at all (a raid that lost track of them): out by the gate, then to dock.
+static func call_strays_home(galaxy: Galaxy, ship: Ship) -> void:
+	var board := galaxy.state.objectives
+	var hyperspace := System.find_for(ship)
+	for pilot in galaxy.zones.characters():
+		if pilot.wing_carrier_id != ship.ship_id or pilot.is_player() or pilot.is_queued_for_deletion() \
+				or not NpcTravel.can_travel(pilot) or pilot.current_ship.is_capital \
+				or pilot.current_ship.is_queued_for_deletion() \
+				or not RaidDuty.is_in_a_system(pilot, galaxy) or NpcTravel.gate_for(pilot.current_ship, 0) == null \
+				or not board.claimed_by(pilot.pilot_id).is_empty() or not board.assigned_to(pilot.pilot_id).is_empty():
+			continue
+		board.assign(Objective.Type.TRAVEL, ship.ship_id, pilot.pilot_id, ship.faction_id,
+				{"destination": String(hyperspace.name)}, "Return to hyperspace")
+		board.assign(Objective.Type.DOCK, ship.ship_id, pilot.pilot_id, ship.faction_id,
+				{"carrier_id": ship.ship_id, "system": String(hyperspace.name)}, "Return to your carrier")
+		Log.log([ship.name, " calls ", pilot.name, " home"], Log.MessageType.INFO)
+
+
 ## When [param side]'s next scout may go: next_tick, set when one is shot down.
 static func _scouts_clock(galaxy: Galaxy, side: Faction) -> ArrivalClock:
 	var clocks := galaxy.state.arrivals

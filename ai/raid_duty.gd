@@ -4,7 +4,8 @@ extends RefCounted
 ## own (the raid tree's tasks and Engagement call this). CommanderRaid decides when and
 ## on whom. Raider fighters wait beside the beam where cargo ships brake for a beacon,
 ## run with the prey as it comes, shoot until it has dumped about half its cargo, then
-## go home to their carrier.
+## go home to their carrier. Any of them left in a star system goes out by its gate first, over or
+## not: there is nothing for them to do there yet.
 ##
 ## They know only what their side's sensors see: the prey's place and hull count only
 ## while it is in the picture (Engagement.seen_by_side).
@@ -67,6 +68,14 @@ const NEAR_HOME := 9000.0
 const SLOW := 100.0
 ## The prey seen this short a while ago (20 s) and no longer there is gone, not hidden.
 const GONE_TICKS := 1200
+## Left in a star system, they wait for its gate this far from it, m: an armed ship nearer than 10 km
+## makes cargo ships run (CargoAlarm), and their sensors see it about as far.
+const KEEP_AWAY := 12_000.0
+## Between the places two of them wait at there, m.
+const AWAY_APART := 400.0
+## One near the gate goes off to wait only if the gate takes this much longer than the way to it, s:
+## for less it would only turn round.
+const WORTH_LEAVING := 60.0
 
 
 ## The RAID order [param character] holds, or null.
@@ -307,6 +316,53 @@ static func damage_coming(target: Ship, side: Faction) -> float:
 	return total
 
 
+# The way home from a star system ------------------------------------------------
+
+## Whether [param character]'s ship is in a star system, where a raid's way home begins at the gate.
+static func is_in_a_system(character: Character, galaxy: Galaxy) -> bool:
+	var here := System.find_for(character.current_ship) if character.current_ship else null
+	return here != null and here != galaxy.zones.hyperspace()
+
+
+## Whether [param character], in a star system, has no way or no reason to go home to [param order]'s
+## carrier by the gate: there is no gate, or that carrier is gone and another that takes them is here.
+static func is_cut_off(character: Character, galaxy: Galaxy, order: Objective) -> bool:
+	if not is_in_a_system(character, galaxy):
+		return false
+	var ship := character.current_ship
+	return NpcTravel.gate_for(ship, 0) == null or (home_of(galaxy, order) == null \
+			and System.find_for(ship).nearest_carrier_for(character, ship, true) != null)
+
+
+## Whether [param ship], on its way home by [param gate], keeps away from it for now: it recharges, or
+## lets a ship out, for longer than the way there takes. [param waiting]: it is away already; it sets
+## out in time to be there as the gate is ready, and not for an opening it would miss. How long the
+## gate recharges it tells anyone who asks within its range; further off they fly there to find out.
+static func keeps_away(ship: Ship, gate: SpaceObject, waiting: bool) -> bool:
+	var drive := gate.get_component(JumpDrive) as JumpDrive
+	var control := gate.get_component(JumpGateControl) as JumpGateControl
+	if drive == null or control == null or ship.global_position.distance_to(gate.global_position) > control.request_range:
+		return false
+	var there := CommanderRaid.START_AND_STOP_SECONDS \
+			+ ship.global_position.distance_to(NpcTravel.approach_point(gate)) / Steering.CRUISE_SPEED
+	if drive.target == TimedEffect.Target.OPEN:
+		# For a ship coming out: at once, however far off, or it meets them on its way.
+		return drive.direction() == JumpVortex.Direction.EXIT or (waiting and there > control.idle_close_seconds)
+	return drive.recharge_left() * NetworkTime.ticktime > there + (0.0 if waiting else WORTH_LEAVING)
+
+
+## Where [param ship], the [param place]th of its raid, waits for [param gate]: KEEP_AWAY from it, on
+## the side it is on, square to the way ships come out. System space, now.
+static func place_away(ship: Ship, gate: SpaceObject, place: int) -> Vector3:
+	var axis := (gate.get_node("VortexMouth") as Node3D).global_basis.z.normalized()
+	var aside := ship.global_position - gate.global_position
+	aside -= axis * aside.dot(axis)
+	if aside.length() < 1.0:
+		aside = axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT)
+	aside = aside.normalized()
+	return gate.global_position + aside * KEEP_AWAY + aside.cross(axis) * AWAY_APART * place
+
+
 # Its end -----------------------------------------------------------------------
 
 ## Whether [param order] is over. Once found so (finish), it stays so. A SCOUT order is when
@@ -419,7 +475,8 @@ static func finish(galaxy: Galaxy, order: Objective, how := "") -> void:
 
 
 ## Pilot [param pilot_id] leaves [param order] (a RAID or SCOUT) and docks at its carrier,
-## or with that gone at another (EscortDuty.dock_anywhere). The last one out closes it.
+## or with that gone, or in another system without a way there, at another (EscortDuty.dock_anywhere).
+## The last one out closes it.
 static func leave(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 	var board := galaxy.state.objectives
 	board.release(order.id, pilot_id)
@@ -432,7 +489,7 @@ static func leave(galaxy: Galaxy, order: Objective, pilot_id: int) -> void:
 		ship.deck.cancel_launch(pilot)
 		return
 	var carrier := home_of(galaxy, order)
-	if carrier:
+	if carrier and System.find_for(carrier) == System.find_for(ship):
 		board.assign(Objective.Type.DOCK, order.issuer_id, pilot_id, order.faction_id,
 				{"carrier_id": carrier.ship_id, "system": String(System.find_for(ship).name)}, "Dock at " + carrier.name)
 	else:

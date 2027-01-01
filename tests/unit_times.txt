@@ -33,6 +33,7 @@
 28 test_npc_vortex_entry.gd
 10 test_prowl.gd
 88 test_raid_flight.gd
+45 test_raid_way_home.gd
 3 test_raider_attack.gd
 4 test_raider_joining.gd
 5 test_save_lock.gd

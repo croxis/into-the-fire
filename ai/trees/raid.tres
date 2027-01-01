@@ -5,8 +5,51 @@
 [ext_resource type="Script" uid="uid://dtnvfxjon64hv" path="res://ai/tasks/crew/is_retreating.gd" id="3_retreat"]
 [ext_resource type="Script" uid="uid://duvluvrr2kyjh" path="res://ai/tasks/raid/wait_for_prey.gd" id="4_wait"]
 [ext_resource type="Script" uid="uid://cpa2yxw1ic0fg" path="res://ai/tasks/raid/head_home.gd" id="5_home"]
+[ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="6_ride"]
+[ext_resource type="Script" uid="uid://cra1dcut0ff51" path="res://ai/tasks/raid/is_cut_off.gd" id="7_cut_off"]
+[ext_resource type="Script" uid="uid://cra1dleft5sys" path="res://ai/tasks/raid/left_in_system.gd" id="8_left"]
+[ext_resource type="Script" uid="uid://cra1dwa1taway" path="res://ai/tasks/raid/wait_away_from_gate.gd" id="9_away"]
+[ext_resource type="BehaviorTree" uid="uid://bgjvyk0ig8sj" path="res://ai/trees/leave_by_gate.tres" id="10_gate"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_raid"]
+
+[sub_resource type="BTAction" id="BTAction_ride"]
+script = ExtResource("6_ride")
+
+[sub_resource type="BTCondition" id="BTCondition_cut_off"]
+script = ExtResource("7_cut_off")
+
+[sub_resource type="BTAction" id="BTAction_cut_off_leave"]
+script = ExtResource("2_leave")
+
+[sub_resource type="BTSequence" id="BTSequence_cut_off"]
+custom_name = "In a star system, no way home: leave the raid"
+children = [SubResource("BTCondition_cut_off"), SubResource("BTAction_cut_off_leave")]
+
+[sub_resource type="BTCondition" id="BTCondition_left"]
+script = ExtResource("8_left")
+
+[sub_resource type="BTAction" id="BTAction_away"]
+script = ExtResource("9_away")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_gate"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_gate"]
+custom_name = "Leave by the gate"
+blackboard_plan = SubResource("BlackboardPlan_gate")
+subtree = ExtResource("10_gate")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_gate"]
+custom_name = "Wait away from the gate while it is not ready, else go out by it"
+children = [SubResource("BTAction_away"), SubResource("BTSubtree_gate")]
+
+[sub_resource type="BTAlwaysSucceed" id="BTAlwaysSucceed_gate"]
+custom_name = "A leg that fails starts again"
+children = [SubResource("BTDynamicSelector_gate")]
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_system"]
+custom_name = "In a star system: home by its gate"
+children = [SubResource("BTCondition_left"), SubResource("BTAlwaysSucceed_gate")]
 
 [sub_resource type="BTCondition" id="BTCondition_over"]
 script = ExtResource("1_over")
@@ -42,8 +85,8 @@ children = [SubResource("BTCondition_retreat"), SubResource("BTAction_limp"), Su
 script = ExtResource("4_wait")
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_raid"]
-custom_name = "Home when it is over, else wait beside the beam and run with the prey (the fight tree shoots)"
-children = [SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_wait")]
+custom_name = "Out of a star system by its gate, home when it is over, else wait beside the beam and run with the prey (the fight tree shoots)"
+children = [SubResource("BTAction_ride"), SubResource("BTSequence_cut_off"), SubResource("BTDynamicSequence_system"), SubResource("BTSequence_over"), SubResource("BTSequence_retreat"), SubResource("BTAction_wait")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_raid")

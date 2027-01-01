@@ -10,7 +10,7 @@ the carrier waits, and when it hides) and `ai/trees/send_raids.tres` (when to ra
 `test_prowl.gd`) and `ai/commander_raid.gd` (`CommanderRaid`, `test_raid.gd`). The tasks remember nothing
 between two thoughts: progress is in the orders, the clocks and the faction (see Saves for what is kept). The two together:
 `test_raid_commander.gd`. What a raid does once sent: `ai/raid_duty.gd` (`RaidDuty`) and the trees `ai/trees/raid.tres` and
-`scout.tres`, for the objective types RAID and SCOUT. Tests: `test_raid_flight.gd` (a whole raid flown), `test_raid_save.gd`.
+`scout.tres`, for the objective types RAID and SCOUT. Tests: `test_raid_flight.gd` (a whole raid flown), `test_raid_way_home.gd`, `test_raid_save.gd`.
 
 ## Why it works the way it does
 
@@ -44,6 +44,29 @@ Sandbox's one corner, it is 73). On a straighter way it keeps its speed (1,054 m
 no fighter catches it. So one going 1.2 times what a stopping one could is not chosen, and a raid already out on it
 goes home (`RaidDuty.is_too_fast`); the next may go as soon as they are back, not after 30 minutes. One already hit may
 be running: that raid goes on.
+
+## Home from a star system
+
+Raids are to follow their prey out of the gate (owner, 2026-12-31). They don't yet: they still attack on the beam. But the
+way back works (2027-01-01, `test_raid_way_home.gd`), so that nobody will be stranded at Proxima once they do.
+
+- **Whatever the state of the raid**, a Raider in a star system goes out by the gate, the raid over or still on, the pilot
+  damaged or not: nothing holds it there until raids attack there. In hyperspace it then flies to its carrier as in step 5, or,
+  not damaged and the raid still on, goes on with that until it ends. The order stays open until
+  the last is near home, as ever. A jump makes a new character, so the tree goes by where the ship is and by the order.
+- **A gate that isn't ready**, because it recharges or lets a ship out, they wait for 12 km to the side of it: cargo ships
+  run from an armed ship within 10 km and see it about as far, and ships come out straight ahead of the gate. They set out
+  again in time to be there when it is ready (`RaidDuty.keeps_away`), and for less than a minute's gain they don't
+  leave. The gate tells anyone within 50 km how long it recharges; from further off they fly there first.
+- **Trade goes first.** A ship waiting in hyperspace gets the gate the moment it is ready, and the Raiders wait another two minutes.
+- **No gate left**, or their carrier gone and another of their side in that system: they leave the raid, and dock there if they
+  can. Otherwise the next raid would wait for them for good.
+- **A pilot with no orders at all** in a star system is called home by its carrier's commander (`CommanderRaid.call_strays_home`).
+  It travels as other NPCs do, and so waits for a recharging gate right in front of it.
+- They don't shoot back there yet.
+
+Flown in tests: 1.5 to 2.5 minutes to get out from some 10 km off with the gate ready, then four to six to the carrier, 50 km
+along the beam, one after another into its one bay. At the Sandbox's own Proxima gate, two minutes of recharge included: out after 2.5 minutes, aboard after 6 to 8.
 
 ## Where the carrier waits
 

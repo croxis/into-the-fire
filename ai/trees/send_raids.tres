@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://bxsmxnnvmrllc" path="res://ai/tasks/send_raids/send_raid.gd" id="9_sendraid"]
 [ext_resource type="Script" uid="uid://dh1sf38amhe76" path="res://ai/tasks/send_raids/scout_is_needed.gd" id="10_scoutisneede"]
 [ext_resource type="Script" uid="uid://b7uo4ro7gs34e" path="res://ai/tasks/send_raids/send_scout.gd" id="11_sendscout"]
+[ext_resource type="Script" uid="uid://cra1dstray5hm" path="res://ai/tasks/send_raids/call_strays_home.gd" id="12_callstrays"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_raids"]
 
@@ -75,9 +76,12 @@ children = [SubResource("BTCondition_may_send_fighters"), SubResource("BTSelecto
 custom_name = "A raid out, a scout coming home, or send fighters"
 children = [SubResource("BTSequence_out"), SubResource("BTSequence_scouts"), SubResource("BTSequence_send")]
 
+[sub_resource type="BTAction" id="BTAction_call_strays_home"]
+script = ExtResource("12_callstrays")
+
 [sub_resource type="BTSequence" id="BTSequence_raids"]
 custom_name = "Raids on cargo ships"
-children = [SubResource("BTCondition_raids_cargo_ships"), SubResource("BTAction_keep_raid_clock"), SubResource("BTSelector_one")]
+children = [SubResource("BTCondition_raids_cargo_ships"), SubResource("BTAction_keep_raid_clock"), SubResource("BTAction_call_strays_home"), SubResource("BTSelector_one")]
 
 [resource]
 blackboard_plan = SubResource("BlackboardPlan_raids")
