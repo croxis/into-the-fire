@@ -144,10 +144,12 @@ func test_the_take_orders_tree_tries_break_off_then_keep_then_a_new_order() -> v
 	var tree: BehaviorTree = load(TakeOrders.TREE)
 	var root: BTTask = tree.root_task
 	assert_true(root is BTSelector)
-	assert_eq(root.get_child_count(), 3)
+	assert_eq(root.get_child_count(), 4)
 	assert_eq(root.get_child(0).get_script(), preload("res://ai/tasks/crew/break_off_for_intercept.gd"))
-	assert_eq(root.get_child(1).get_script(), preload("res://ai/tasks/crew/holds_claim.gd"))
-	var fresh: BTTask = root.get_child(2)
+	assert_eq(root.get_child(1).get_script(), preload("res://ai/tasks/wing/take_wing_mission.gd"),
+			"before keeping a claim: a wing commander leaves its patrol for one")
+	assert_eq(root.get_child(2).get_script(), preload("res://ai/tasks/crew/holds_claim.gd"))
+	var fresh: BTTask = root.get_child(3)
 	assert_true(fresh is BTSequence)
 	assert_true(fresh.get_child(0) is BTInvert, "a console order blocks taking a posting")
 	assert_eq(fresh.get_child(0).get_child(0).get_script(), preload("res://ai/tasks/crew/has_console_order.gd"))

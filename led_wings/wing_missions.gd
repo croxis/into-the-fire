@@ -11,6 +11,9 @@ extends RefCounted
 ##   cargo ship of its own that leaves. Nobody has taken it: withdrawn when its reason is gone.
 ## - Whoever takes it first leads: a player based there, of a rank that may lead (WingRules). From then on
 ##   it is open to every player of the side, of any rank, to join.
+## - An NPC wing commander (Character.wing_commander) leads one no player took within NPCS_AFTER seconds, while
+##   hostiles are remembered (take_as_npc; #117). It claims only the LED_WING order, as its pilots do: the
+##   mission's claims stay the players'. How it leads: WingLeader.
 ## - Its time counts from when its leader is first out flying, in the order's params as ticks, which a save keeps.
 ## - Players are paid as an NPC pilot is, but behind, for each PAY_SECONDS they are still out at the end
 ##   of, and were in for at least half of: paid ahead, joining and leaving over and over would empty a treasury.
@@ -27,6 +30,9 @@ const SLOTS := CommanderPatrol.PLAYER_SLOTS
 ## How near the cargo ship (m) somebody is with it as it docks. Wider than an escort's leash: they wait
 ## off the station, or chase off the last of a raid.
 const WITH_CHARGE := 20_000.0
+## How long an offer is left to the players (s; owner, 2026-12-30): sooner than other missions
+## (CrewOrders.PLAYERS_FIRST_SECONDS), or the wing commanders would be out on those.
+const NPCS_AFTER := 25.0
 
 var _galaxy: Galaxy
 var _wings: LedWings
@@ -196,6 +202,91 @@ func _lead(c: Character, mission: Objective) -> String:
 	_wings._tell(c, "You lead it, with %s from %s%s" % [LedWings._count(w.members.size()), base.name,
 			". Launch within 2 minutes" if LedWings.is_away(c) else ""])
 	return ""
+
+
+## The NPC wing commander [param c] takes a mission its base has offered for NPCS_AFTER and leads it: one of
+## the cargo ships first, which won't wait. True when it does. Off the base's patrol too, whose place somebody
+## else takes: it may be the only one of the rank.
+func take_as_npc(c: Character) -> bool:
+	if not c.wing_commander or c.is_player():
+		return false
+	var board := _galaxy.state.objectives
+	for kind: String in [ESCORT, PATROL]:
+		for mission in board.all():
+			if not is_kind(mission, kind) or mission.is_led() \
+					or mission.params.get("anchor_ship_id") != c.wing_carrier_id \
+					or NetworkTime.tick - mission.posted_tick < NPCS_AFTER * NetworkTime.tickrate:
+				continue
+			var base := _base_of(mission)
+			if base == null or not _is_for_npcs(mission, base):
+				continue
+			var pilots := _pilots_for_npc(c, base)
+			if pilots.is_empty():
+				return false
+			board.release_all(c.pilot_id)
+			var w := _wings.raise(c, base, pilots, mission.id)
+			_give_first_order(w, mission)
+			_set_leader(mission, c)
+			Log.log([c.name, " took ", mission], Log.MessageType.INFO)
+			return true
+	return false
+
+
+## Whether NPCs fly [param mission] from [param base] now: only while hostiles are remembered, there or on the
+## cargo ship's way, and not beside ordinary escorts.
+func _is_for_npcs(mission: Objective, base: Ship) -> bool:
+	if is_kind(mission, PATROL):
+		return CommanderPatrol.is_threatened(base)
+	var run := _run_of(mission)
+	return run != null and _leaving(_galaxy, base, run) != null \
+			and EscortDuty.order_for(_galaxy, int(mission.params.charge_id)) == null \
+			and (CommanderPatrol.is_threatened(base)
+			or CommanderEscort.is_threatened(_galaxy, base.faction, System.find_for(base), run))
+
+
+## Who would fly with the NPC [param c] from [param base] if it led a mission now; nobody if it can't: it is busy, fighting,
+## hurt or too low in rank, nobody is free, or the treasury can't pay everyone's first 5 minutes.
+func _pilots_for_npc(c: Character, base: Ship) -> Array[Character]:
+	var nobody: Array[Character] = []
+	var rules := c.faction.wing_rules if c.faction else null
+	var board := _galaxy.state.objectives
+	if rules == null or rules.mission_pilots < 1 or not c.on_duty or not board.assigned_to(c.pilot_id).is_empty() \
+			or board.claimed_by(c.pilot_id).any(func(o: Objective) -> bool: return o.type != Objective.Type.PATROL) \
+			or _wings.cant_lead(c) or _wings.base_of(c) != base or WingLeader._is_badly_hit(c.current_ship) \
+			or c.ai_pilot.is_engaging():  # Its tree gets to no missions meanwhile, and a cargo ship won't wait.
+		return nobody
+	# One more than go: either the commander is one of those free, or the patrol it leaves needs one. Of those
+	# free only the number counts, so it may be one of them without being in the list.
+	var pilots := _wings.free_pilots(c, base, rules.mission_pilots + 1)
+	if c in pilots:
+		pilots.erase(c)
+	elif pilots:
+		pilots.pop_back()
+	if _wings.payer_of(c).balance < (pilots.size() + 1) * rules.wage:
+		return nobody
+	return pilots
+
+
+## Whether a wing led by an NPC goes with the cargo ship on [param run] out of [param base], and not two ordinary
+## fighters (owner, 2027-01-01): it has one, or a wing commander could lead one now, whom its offer, made here
+## if need be, waits for. Not once its wing was called off: then the pair goes.
+func sends_wing(base: Ship, run: Objective) -> bool:
+	var mission: Objective = null
+	for o in _galaxy.state.objectives.all():
+		if is_kind(o, ESCORT) and int(o.params.charge_id) == int(run.params.craft_id):
+			mission = o
+	if mission and mission.is_led():
+		return true
+	if not _galaxy.zones.characters().any(func(c: Character) -> bool:
+			return c.wing_commander and c.wing_carrier_id == base.ship_id and not c.is_player() \
+					and not c.is_queued_for_deletion() and not _pilots_for_npc(c, base).is_empty()):
+		return false
+	if mission:
+		return true
+	if run.params.get("wing_offered", false) \
+			or _of_base(_galaxy, base, ESCORT).any(func(o: Objective) -> bool: return not o.is_led()):
+		return false  # One offer at a time (keep_offered).
+	return offer_escort(_galaxy, base, run) != null
 
 
 func _join(c: Character, mission: Objective) -> String:
@@ -459,7 +550,10 @@ func _keep_led(w: LedWing, seconds: float) -> String:
 	elif leader and not leader.is_player():
 		gone = order == null or not leader.pilot_id in order.claims  # Gone home, damaged.
 	if gone or _wings._away_too_long(w, leader, seconds):
-		return "" if hand_over(w, leader) else "nobody is left to lead it"
+		if not hand_over(w, leader):
+			# An NPC waiting its turn at the bay, with nobody out before it, isn't lost.
+			return "" if leader and not gone and not leader.is_player() else "nobody is left to lead it"
+		return ""
 	# Somebody who only leads for now makes way.
 	var best := _next_leader(w)
 	if best and leader and _standing(w, best) > _standing(w, leader):
@@ -487,13 +581,18 @@ func hand_over(w: LedWing, old: Character, stays := true, or_aboard := false) ->
 	w.leader_pilot_id = next.pilot_id
 	w.leader_away_seconds = 0.0
 	if not next.is_player():
-		# It gives no orders of its own yet (slice 8): beside it, or the cargo ship, and fight what comes near.
-		w.tell(0, WingOrder.of(LedWings.Order.COVER if is_kind(of(w), ESCORT) else LedWings.Order.ENGAGE_AT_WILL))
+		_give_first_order(w, of(w))
 	_set_leader(of(w), next)
 	Log.log([next.name, " leads wing ", w.id, " now"], Log.MessageType.INFO)
 	for c in _players_in(w):
 		_wings._tell(c, "You lead the wing now" if c == next else "%s leads the wing now" % next.titled_name())
 	return true
+
+
+## What an NPC's wing does until its leader gives orders (WingLeader), which takes the leader out flying:
+## keep beside it, or the cargo ship, and fight what comes near.
+func _give_first_order(w: LedWing, mission: Objective) -> void:
+	w.tell(0, WingOrder.of(LedWings.Order.COVER if is_kind(mission, ESCORT) else LedWings.Order.ENGAGE_AT_WILL))
 
 
 ## Who of [param w] should lead it if its leader doesn't: of those out flying, whoever has the best claim

@@ -207,10 +207,11 @@ func test_the_pilot_tree_fights_before_flying_orders() -> void:
 func test_the_fight_tree_asks_why_not_before_it_engages() -> void:
 	var tree: BehaviorTree = load(FightTree.TREE)
 	var root: BTTask = tree.root_task
-	assert_true(root is BTSelector, "fight, else stand down")
-	assert_eq(root.get_child_count(), 2)
-	assert_eq(root.get_child(1).get_script(), preload("res://ai/tasks/crew/stand_down.gd"))
-	var fight: BTTask = root.get_child(0)
+	assert_true(root is BTSelector, "a leader's orders, then fight, else stand down")
+	assert_eq(root.get_child_count(), 3)
+	assert_is(root.get_child(0), BTAlwaysFail, "a wing's leader gives its orders, and fights too (test_npc_wing_leaders.gd)")
+	assert_eq(root.get_child(2).get_script(), preload("res://ai/tasks/crew/stand_down.gd"))
+	var fight: BTTask = root.get_child(1)
 	assert_true(fight is BTSequence)
 	assert_eq(fight.get_child_count(), 5)
 	assert_eq(fight.get_child(0).get_script(), preload("res://ai/tasks/crew/is_fighter.gd"))

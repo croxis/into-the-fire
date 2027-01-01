@@ -1,7 +1,7 @@
 # ai/
 
-Loaded when working in `ai/`. Project-wide rules are in the top-level `CLAUDE.md`. Design and the slice plan:
-the design doc's "NPC AI: first pass" section (owner's decisions are recorded there). How each class works
+Loaded when working in `ai/`. Project-wide rules are in the top-level `CLAUDE.md`. Design, owner's decisions and slice plan:
+the design doc's "NPC AI: first pass" section. How each class works
 is in its doc comment; this file keeps how they fit together, the owner's decisions and the traps.
 
 NPC AI runs on the server only, for NPC characters (`Character._update_brain_active`). Layers: a commander
@@ -65,18 +65,20 @@ decisions, slices, failures and traps: `documentation/npc_cargo_runs.md`.
 pays everywhere, any two stations, ending where the hold is empty. Its base's commander must never count or use its runs, ships or pilots.
 
 A threatened one runs (`CargoAlarm`, #75; whether it does stays in code, as both trees ask it): `CargoRun.destination` is its shelter then, `next_station` where the run goes on.
-In hyperspace only once hit (owner, 2026-12-25): running on sight, every raid came away with nothing.
+In hyperspace only once hit (owner, 2026-12-25).
 
 ## Escorts
 
-Fighters beside a ship until it is home, through gates too (#67 to #69): `EscortDuty` holds the rules, `trees/escort.tres` flies. Commanders
-send them with cargo shuttles while hostiles are remembered (`CommanderEscort`, #70), or a player asks by comms (`EscortRequest`, #71); host command `npc_escort`.
-They fight only within 5 km of it. Nobody replaces one that drops out (owner, 2026-12-23). Steps and traps:
+Fighters beside a ship until it is home, through gates too: `EscortDuty` holds the rules, `trees/escort.tres` flies. Commanders
+send them with cargo shuttles while hostiles are remembered (`CommanderEscort`, #70), or a player asks by comms (`EscortRequest`, #71).
+Nobody replaces one that drops out (owner, 2026-12-23). Steps and traps:
 `documentation/npc_escorts.md`.
 
 ## Fighting
 
 `Engagement` picks the target, `trees/fight.tres` says why a pilot isn't fighting, `GunFight` (`AiPilot.engage`) aims.
+An NPC leading a wing on a mission gives its orders first in that tree (`lead_wing.tres`, `WingLeader`), as its flying tree
+doesn't tick while it fights. Keep that branch first, in its `BTAlwaysFail`: `documentation/wing_leaders.md`.
 
 - Targets come only from its side's fog-of-war picture. Arena wings are one side, which knows all its own
   ships, so range, not sensors, decides there. Players see the same hostility rule: `ContactBrackets` red.
@@ -96,13 +98,13 @@ Each manoeuvre is a class in `pilot/` with its own state (#86); `AiPilot` keeps 
 routes and `halt`. Reactions within a tick or two (a vortex closing) stay in code, not in trees.
 
 - It steers every second tick, NPCs in turn (`input_at`, 2026-12-27); between, its helm keeps the input and the ship flies on. What
-  counts time in a manoeuvre uses the ticks `steer` is given, not one a call. 1,600 flights and fights, old against new: no difference.
+  counts time in a manoeuvre uses the ticks `steer` is given, not one a call.
 - `_read_input` skips NPCs, which carry the server's peer ID.
 - Measure a ship's accelerations from its engines (`Steering.accelerations`): rated thruster forces don't add up, as many
   are angled.
 - Spin and aim gains come from the ship's own turning acceleration (`Steering.turn_gains`), damped toward the line of
   sight's turn, not to zero. With fixed Starfury gains a Raider swung across its target and never fired. Never
-  measure while frozen: the inertia reads as 1. Tests: `test_npc_aim.gd`.
+  measure while frozen: the inertia reads as 1.
 - Stations and capitals are flown round (`HullAvoidance`, `System.hull_avoidance`); small ships only in a fight (`GunFight.SPACING`).
   Open vortices too (`VortexAvoidance`, `test_vortex_avoidance.gd`), unless threading one or on a beam; a Hyperion turns
   too slowly to be sure of it (issue 19).

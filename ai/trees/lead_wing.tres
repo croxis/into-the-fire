@@ -1,0 +1,64 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://br7bil782mpve"]
+
+[ext_resource type="Script" uid="uid://d3vcj66l6hc6q" path="res://ai/tasks/wing/leads_wing.gd" id="1_leads"]
+[ext_resource type="Script" uid="uid://b880hnt0dph0e" path="res://ai/tasks/wing/half_wing_lost.gd" id="2_half"]
+[ext_resource type="Script" uid="uid://bi54tuj3en16v" path="res://ai/tasks/wing/order_wing.gd" id="3_order"]
+[ext_resource type="Script" uid="uid://baiuxxr0y50c7" path="res://ai/tasks/wing/leads_escort.gd" id="4_escort"]
+[ext_resource type="Script" uid="uid://dgkfss1fwjanm" path="res://ai/tasks/wing/attack_near_hostiles.gd" id="5_attack"]
+[ext_resource type="Script" uid="uid://cxcr52yb8ih2s" path="res://ai/tasks/wing/cover_badly_hit.gd" id="6_cover"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_lead"]
+
+[sub_resource type="BTCondition" id="BTCondition_leads"]
+script = ExtResource("1_leads")
+
+[sub_resource type="BTCondition" id="BTCondition_half"]
+script = ExtResource("2_half")
+
+[sub_resource type="BTAction" id="BTAction_home"]
+script = ExtResource("3_order")
+order = 1
+
+[sub_resource type="BTSequence" id="BTSequence_home"]
+custom_name = "Half the wing lost: home"
+children = [SubResource("BTCondition_half"), SubResource("BTAction_home")]
+
+[sub_resource type="BTCondition" id="BTCondition_escort"]
+script = ExtResource("4_escort")
+
+[sub_resource type="BTAction" id="BTAction_escort"]
+script = ExtResource("3_order")
+order = 4
+
+[sub_resource type="BTSequence" id="BTSequence_escort"]
+custom_name = "An escort: cover the cargo ship"
+children = [SubResource("BTCondition_escort"), SubResource("BTAction_escort")]
+
+[sub_resource type="BTAction" id="BTAction_attack"]
+script = ExtResource("5_attack")
+
+[sub_resource type="BTAction" id="BTAction_form"]
+script = ExtResource("3_order")
+order = 0
+
+[sub_resource type="BTSelector" id="BTSelector_all"]
+custom_name = "The whole wing: on a patrol, attack what comes near, else form up"
+children = [SubResource("BTSequence_escort"), SubResource("BTAction_attack"), SubResource("BTAction_form")]
+
+[sub_resource type="BTAction" id="BTAction_cover"]
+script = ExtResource("6_cover")
+
+[sub_resource type="BTSequence" id="BTSequence_orders"]
+custom_name = "Orders to all, then somebody to cover each who is badly hit"
+children = [SubResource("BTSelector_all"), SubResource("BTAction_cover")]
+
+[sub_resource type="BTSelector" id="BTSelector_orders"]
+children = [SubResource("BTSequence_home"), SubResource("BTSequence_orders")]
+
+[sub_resource type="BTSequence" id="BTSequence_lead"]
+custom_name = "An NPC who leads a wing on a mission gives its orders"
+children = [SubResource("BTCondition_leads"), SubResource("BTSelector_orders")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_lead")
+root_task = SubResource("BTSequence_lead")

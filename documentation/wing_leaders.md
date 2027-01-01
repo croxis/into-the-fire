@@ -1,6 +1,6 @@
 # Wing leaders, merit and ranks
 
-Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings), 5 (menu and list), 6 (combat orders) and 7 (wing missions for players) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
+Slices 1 (names, ranks, crews, saves), 2 (merit), 3 (ship access, allowances), 4 (summoned wings), 5 (menu and list), 6 (combat orders), 7 (wing missions for players) and 8 (NPC wing leaders) are built; the rest is design. Decided by the owner on 2026-12-30, for release 0.5.0. Points marked *(proposed)*
 are Claude's and were not put to the owner one by one.
 
 A player rises to Lieutenant by earning merit, then leads wings: by accepting a wing mission, or by summoning one.
@@ -253,8 +253,7 @@ ship pays by itself (`combat_pay.md`) comes on top.
 - Only those out flying are picked. When the leader is shot down or drops it with nobody out yet, somebody aboard gets it, with 2
   minutes to launch *(chosen)*.
 - One who leads for now makes way once somebody of the rank is out *(chosen)*. An old leader stays in the wing.
-- An NPC who leads (until slice 8 gives them judgement): on a patrol it flies the route with the wing engaging at will; on an escort
-  all of them cover the cargo ship.
+- An NPC who leads flies a patrol's route itself; on an escort all of them keep beside the cargo ship. What it orders: slice 8, below.
 
 **How it is kept**: a mission is a `WING_MISSION` objective that players claim. Its NPCs hold the wing's `LED_WING` order as in any
 wing, so nothing in their flying had to change. `LedWing.objective_id` ties the two together.
@@ -278,6 +277,74 @@ wing, so nothing in their flying had to change. `LedWing.objective_id` ties the 
 Code: `led_wings/wing_missions.gd` (`WingMissions`), `ai/tasks/command/post_wing_missions.gd`, `ai/tasks/wing/fly_wing_patrol.gd`. Numbers:
 `WingRules.mission_pilots`, `MeritRules.mission` and `mission_leader`. Tests: `test_wing_missions.gd`, `test_wing_missions_flight.gd`,
 `test_wing_missions_save.gd`.
+
+### As built (slice 8): NPC wing leaders
+
+An NPC wing commander takes a mission no player took, and leads it by simple rules. Points marked *(chosen)* were settled while
+building it.
+
+**Who takes one**
+
+- 25 seconds after it is offered, also with no player about *(chosen)*, and only while hostiles are remembered: in the base's system,
+  or where the cargo ship goes. A patrol the host offers without a threat (`wing_mission patrol`) waits for a player.
+- An escort before a patrol *(chosen)*, as the cargo ship won't wait.
+- With at least one other pilot and at most 3 (`WingRules.mission_pilots`), if the treasury can pay everybody's first 5 minutes.
+- The base's ordinary patrol keeps its places. A commander flying on it leaves it if somebody else can take the place *(chosen)*.
+- Not one with other orders, in a fight, or with less than half its hull.
+
+**Instead of ordinary escorts** (owner, 2027-01-01): a cargo ship gets a wing or the ordinary pair (`npc_escorts.md`), never both.
+
+- The wing, if a commander could lead one now. The cargo ship sets out alone meanwhile, as players have first pick, then waits near
+  home and at the gate for its wing. Seen in the Testbox: 6 km behind as it launched, in its place a minute later.
+- The pair, at once, if no commander is free or the treasury can't pay. Also for a second cargo ship while one offer is open, and
+  once a wing was called off.
+
+**What the leader orders**, looking twice a second. It obeys its own orders to the whole wing.
+
+| When | Order |
+| --- | --- |
+| Half the wing is lost: shot down, or gone home damaged | Return to base, which calls the mission off |
+| On an escort, throughout | Cover (the cargo ship): attacking would draw them off it |
+| On a patrol, one hostile near | Attack it |
+| On a patrol, several near | Engage at will, until none is left *(chosen)* |
+| On a patrol, none near | Form up, and fly the route |
+| Somebody under half hull, a hostile near them | The nearest sound wingman covers them until it is over |
+
+- "Near" is within the doctrine's `intercept_range` (5 km) of any ship of the wing, and for one they are after already 7.5 km
+  *(chosen)*. On a patrol never further than 50 km from the base *(chosen)*.
+- They form up once nothing has been near for 3 seconds *(chosen)*: sensors lose a ship now and then for a moment.
+- A player flying with them makes up for one pilot lost *(chosen)*.
+- On an escort nobody covers the leader in particular *(chosen)*, and no player is told to cover anybody.
+- Hold here is never given: nothing in these rules needs it.
+- An order is given only when it changes, as players in the wing read each one.
+
+**Players** of any rank join by the panel or `wing join <name>`. One of Lieutenant or above gets the lead once out flying, as in
+slice 7, and the NPC then follows.
+
+**Cost**: a patrol with 4 pilots takes 800 cr in its 10 minutes, and another is offered while the threat lasts. A leader still waiting
+for the launch bay isn't counted as lost; a pilot who is out leads until then.
+
+**Trying it** (Testbox, in the host's console):
+
+1. As a Crewman, who can't take the lead, launch from Babylon 5. `npc_raiders 2 12` brings Raiders 12 km ahead.
+2. The commander offers a patrol. Leave it for 25 seconds: "Lead" turns to "Join", with Lt Rhys Calder's name.
+3. Join, and read the orders on the HUD as the wing meets the Raiders.
+4. `player_rank <your name> Lieutenant`, then join: the lead is yours.
+5. An escort: with Raiders about, `npc_cargo Babylon Io machined_parts 20`. Cargo ships that leave by themselves may get the wing first.
+6. Half the wing lost: `npc_raiders 8`.
+
+**Server time per tick**, Testbox, mean of three runs of 9,600 ticks each: 5.03 ms before (31 ships out), 5.65 ms with an NPC's wing
+on patrol (34 ships), 5.70 ms with the same wing sent out by hand on the old code. So the three more ships cost it, not the leader, whose
+rules take 0.3 to 0.4 ms twice a second.
+
+**Known gaps**
+
+- Each Testbox base has one wing commander. An escort through the gates keeps them for a quarter of an hour, and what comes up
+  meanwhile gets no NPC's wing.
+- The threat is over once the last attacker is destroyed, so a patrol nobody took yet is withdrawn.
+
+Code: `ai/wing_leader.gd` (`WingLeader`, the orders), `ai/trees/lead_wing.tres` and `ai/tasks/wing/`; `WingMissions.take_as_npc` and
+`sends_wing`. Tests: `test_npc_wing_leaders.gd`, `test_npc_wing_leaders_flight.gd`.
 
 ## Money
 

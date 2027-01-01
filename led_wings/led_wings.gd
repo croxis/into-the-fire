@@ -118,7 +118,9 @@ func summon(c: Character) -> String:
 ## [param c] leads [param pilots] from [param base] now, on mission [param objective_id] or summoned (0). Null
 ## for a summons nobody came to; a mission may be flown alone.
 func raise(c: Character, base: Ship, pilots: Array[Character], objective_id := 0) -> LedWing:
-	var order := _order_for(c, base, pilots) if pilots else null
+	# An NPC who leads holds the order with its wing, as one who takes over does: last, so the others' places are
+	# even on both sides.
+	var order := _order_for(c, base, pilots if c.is_player() else pilots + ([c] as Array[Character])) if pilots else null
 	if order == null and objective_id == 0:
 		return null
 	var w := LedWing.new()
@@ -131,6 +133,7 @@ func raise(c: Character, base: Ship, pilots: Array[Character], objective_id := 0
 	_galaxy.state.led_wings[w.id] = w
 	if order:
 		w.members = order.claims.duplicate()
+		w.members.erase(c.pilot_id)
 		_galaxy.state.objectives.set_params(order.id, {"wing_id": w.id})
 		_follow(w, order, c, base)
 	Log.log([c.name, " leads ", w.members.size(), " pilots from ", base.name], Log.MessageType.INFO)
@@ -182,7 +185,7 @@ func cant_lead(c: Character) -> String:
 	if base == null:
 		return "you have no home base"
 	if c.current_ship == base:
-		if base.ready_room() and c.current_console != base.ready_room():
+		if c.is_player() and base.ready_room() and c.current_console != base.ready_room():
 			return "ask from the ready room"
 	elif is_away(c):
 		return "ask from the ready room of %s, or in flight near it" % base.name
@@ -242,11 +245,12 @@ func give_order(c: Character, order: int, pilot_id := 0, target_id := 0) -> Stri
 		var why := _cant_hold(c)
 		if why:
 			return why
+	var covered := missions.charge_for(w) if order == Order.COVER else null  # What an NPC leading an escort means by it.
 	var wingman := _who(pilot_id) if pilot_id else null
 	var who := wingman.titled_name() if wingman else "Your wing"
 	for id in _players_in(w):
 		if pilot_id == 0 or pilot_id == id:
-			_tell(_who(id), "%s: %s" % [c.titled_name(), _said(order, target, _who(id))])
+			_tell(_who(id), "%s: %s" % [c.titled_name(), _said(order, target if target else covered, _who(id))])
 	if order == Order.RETURN_TO_BASE:
 		if pilot_id == 0:
 			end(w, "")  # A mission is called off with it.
@@ -294,6 +298,11 @@ func _said(order: int, target: Ship, to: Character) -> String:
 		Order.RETURN_TO_BASE:
 			return "return to base"
 	return "form up on me"
+
+
+## [param pilot_id] of [param w] does as everybody was told again: an order of their own is over.
+func rejoin(w: LedWing, pilot_id: int) -> void:
+	w.orders.erase(pilot_id)
 
 
 ## The ship with [param target_id] as [param c] may name it: in their system, and theirs or seen by their
