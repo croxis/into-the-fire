@@ -62,4 +62,5 @@ by whoever fired it (`Shot.sign`), so a gunner who dies first is still paid. Tes
 ## Trying it
 
 With `--testserver --no-save`, `npc_cargo Ganymede Callisto foodstuffs 300` on the host's console (the ` key) sends a shuttle
-to guard. The Testbox has no Raiders: for a fight, host the Sandbox with a second player as a Raider.
+to guard. The Testbox's Raiders have nobody until `npc_raiders 3 8` brings three fighters at your own ship, 8 km
+ahead. For a raid, host the Sandbox with a second player as a Raider.

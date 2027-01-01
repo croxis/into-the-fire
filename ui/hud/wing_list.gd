@@ -71,9 +71,9 @@ static func rows_for(roster: WingRoster, me: Character) -> Array[Dictionary]:
 		var m: Array = roster.members[i]
 		if m[0] == me.pilot_id:
 			out.append({"mark": str(i + 1), "name": m[1], "place": "you", "hull": -1.0,
-					"order": WingOrders.SHORT.get(m[2], "")})
+					"order": WingOrders.short(m, roster.leading)})
 		else:
-			out.append(_row(str(i + 1), m[1], WingOrders.SHORT.get(m[2], ""), roster.ship_of(m[0], me), me))
+			out.append(_row(str(i + 1), m[1], WingOrders.short(m, roster.leading), roster.ship_of(m[0], me), me))
 	return out
 
 
@@ -87,6 +87,15 @@ static func _row(mark: String, who: String, order: String, ship: Ship, me: Chara
 	row.place = ContactBrackets.distance_text(ship.global_position.distance_to(me.current_ship.global_position))
 	row.hull = clampf(float(ship.health) / maxi(ship.max_health, 1), 0.0, 1.0)
 	return row
+
+
+## [param text], cut short with dots if it is wider than [param width]: a target's name can be long.
+static func fitted(text: String, font: Font, width: float) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL).x <= width:
+		return text
+	while text and font.get_string_size(text + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL).x > width:
+		text = text.left(-1)
+	return text + "..."
 
 
 ## A hull of [param share] in words: never "100%" when damaged, nor "0%" while it flies.
@@ -115,6 +124,7 @@ func _draw() -> void:
 			draw_rect(Rect2(bar.position, Vector2(BAR.x * row.hull, BAR.y)), TEXT_COLOR)
 			draw_string(font, Vector2(left + BAR.x + 6.0, top + 34.0), hull_text(row.hull), HORIZONTAL_ALIGNMENT_LEFT, -1,
 					SMALL, TEXT_COLOR)
-		draw_string(font, Vector2(left, top + 34.0), row.order, HORIZONTAL_ALIGNMENT_RIGHT, size.x - left - PADDING,
-				SMALL, DIM_COLOR)
+		var order_left := left + (BAR.x + 48.0 if row.hull >= 0.0 else 0.0)  # Past "100%".
+		draw_string(font, Vector2(order_left, top + 34.0), fitted(row.order, font, size.x - order_left - PADDING),
+				HORIZONTAL_ALIGNMENT_RIGHT, size.x - order_left - PADDING, SMALL, DIM_COLOR)
 		top += ROW

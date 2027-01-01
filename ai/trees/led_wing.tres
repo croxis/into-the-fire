@@ -1,0 +1,74 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://fwjfmxc6iyjv"]
+
+[ext_resource type="Script" uid="uid://bc6y8rmi0dbdl" path="res://ai/tasks/travel/ride_in.gd" id="1_ride"]
+[ext_resource type="Script" uid="uid://dtnvfxjon64hv" path="res://ai/tasks/crew/is_retreating.gd" id="2_retreat"]
+[ext_resource type="Script" uid="uid://b1b838g1y6ocq" path="res://ai/tasks/escort/send_escort_home.gd" id="3_home"]
+[ext_resource type="Script" uid="uid://bmvgjgi1p8y6l" path="res://ai/tasks/wing/has_wing_post.gd" id="4_post"]
+[ext_resource type="Script" uid="uid://x1dhp0oqrvjs" path="res://ai/tasks/wing/wing_post_elsewhere.gd" id="5_elsewhere"]
+[ext_resource type="BehaviorTree" uid="uid://b5ft1kskyk6c6" path="res://ai/trees/travel.tres" id="6_travel"]
+[ext_resource type="Script" uid="uid://e1g5amj8118" path="res://ai/tasks/wing/hold_here.gd" id="7_hold"]
+[ext_resource type="Script" uid="uid://cesrmih0nku" path="res://ai/tasks/wing/cover_ship.gd" id="8_cover"]
+[ext_resource type="BehaviorTree" uid="uid://c7esc0rtduty1" path="res://ai/trees/escort.tres" id="9_escort"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_wing"]
+
+[sub_resource type="BTAction" id="BTAction_ride"]
+script = ExtResource("1_ride")
+
+[sub_resource type="BTCondition" id="BTCondition_retreat"]
+script = ExtResource("2_retreat")
+
+[sub_resource type="BTAction" id="BTAction_leave"]
+script = ExtResource("3_home")
+
+[sub_resource type="BTSequence" id="BTSequence_retreat"]
+custom_name = "Too damaged: home alone, whatever the order"
+children = [SubResource("BTCondition_retreat"), SubResource("BTAction_leave")]
+
+[sub_resource type="BTCondition" id="BTCondition_post"]
+script = ExtResource("4_post")
+
+[sub_resource type="BTCondition" id="BTCondition_elsewhere"]
+script = ExtResource("5_elsewhere")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_travel"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_travel"]
+blackboard_plan = SubResource("BlackboardPlan_travel")
+subtree = ExtResource("6_travel")
+
+[sub_resource type="BTAlwaysSucceed" id="BTAlwaysSucceed_travel"]
+custom_name = "A leg that fails starts again"
+children = [SubResource("BTSubtree_travel")]
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_travel"]
+custom_name = "In another system: there first"
+children = [SubResource("BTCondition_elsewhere"), SubResource("BTAlwaysSucceed_travel")]
+
+[sub_resource type="BTAction" id="BTAction_hold"]
+script = ExtResource("7_hold")
+
+[sub_resource type="BTAction" id="BTAction_cover"]
+script = ExtResource("8_cover")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_post"]
+custom_name = "There, hold the place, or keep beside the ship"
+children = [SubResource("BTDynamicSequence_travel"), SubResource("BTAction_hold"), SubResource("BTAction_cover")]
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_post"]
+custom_name = "Told to hold somewhere, or to cover another ship"
+children = [SubResource("BTCondition_post"), SubResource("BTDynamicSelector_post")]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_escort"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_escort"]
+blackboard_plan = SubResource("BlackboardPlan_escort")
+subtree = ExtResource("9_escort")
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_wing"]
+custom_name = "Home when too damaged, at its post if it has one, else beside the leader as an escort (the fight tree comes before all this)"
+children = [SubResource("BTAction_ride"), SubResource("BTSequence_retreat"), SubResource("BTDynamicSequence_post"), SubResource("BTSubtree_escort")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_wing")
+root_task = SubResource("BTDynamicSelector_wing")

@@ -7,7 +7,7 @@ const ENEMIES: Array[String] = ["Earth Alliance", "Centauri", "Narn", "Minbari"]
 
 
 func _init() -> void:
-	scenarios = [&"b5:sandbox"]
+	scenarios = [&"b5:sandbox", &"b5:testbox"]
 
 
 func migrate(world: WorldSave.Saved) -> void:

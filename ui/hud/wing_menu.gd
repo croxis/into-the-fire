@@ -15,6 +15,8 @@ const BACKGROUND := Color(0.0, 0.0, 0.0, 0.7)
 
 ## Whom an order is for: a pilot ID, or 0 for all.
 var who := 0
+## What the player has selected, to attack or cover (HudLayer sets it).
+var selector: TargetSelector
 
 var _galaxy: Galaxy
 var _options: Array[Dictionary] = []
@@ -107,11 +109,22 @@ func _on_roster_changed() -> void:
 		_show()
 
 
+## The target can change while it is open. What is asked for is always what stood there.
+func _process(_delta: float) -> void:
+	if visible and _can_open() and _options != _options_now():
+		_show()
+
+
+func _options_now() -> Array[Dictionary]:
+	return WingOrders.options_for(_galaxy.wing_roster, who, _galaxy.zones.player_character(LocalGameManager.player_id),
+			selector.target() if selector else null)
+
+
 func _show() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	_options = WingOrders.options_for(_galaxy.wing_roster, who)
+	_options = _options_now()
 	_line(WingOrders.title_of(_galaxy.wing_roster, who))
 	for i in _options.size():
 		var button := Button.new()

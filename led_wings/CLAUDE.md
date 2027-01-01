@@ -17,4 +17,8 @@ the rules and is the only thing that changes a `LedWing` record (`WorldState.led
 - Clients know a wing only by `WingRoster` (names and orders, to its leader and members alone). Never add where a wingman is or
   their hull: the HUD takes those from the ships that client sees, or fog of war leaks.
 - `WingOrders` (`ui/hud/`) has the orders for the menu and the wheel. A new one: an `Order`, its number there, a `SHORT` name.
-- To come: combat orders (6: save `LedWing.orders` in `led_wing_orders`, and `holds_fire` goes), missions (7).
+- An order is a `WingOrder` (IDs, saved in `led_wing_orders`). What it means in flight is `WingDuty` (`ai/`), flown by
+  `ai/trees/led_wing.tres`. `Order` is sent by number and saved by name: add at the end, never rename.
+- A target's ID is a client's word: look it up with `_target_of`, and answer the same for hidden, elsewhere and made up. Judge
+  hostility by what the leader takes it for, never by its true faction, or a refusal gives away a Raider under cover.
+- To come: missions (7).

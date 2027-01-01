@@ -218,7 +218,7 @@ func _me() -> Character:
 func _items_now() -> Dictionary:
 	var out := {}
 	if page == Page.WING:
-		var options := WingOrders.options_for(_galaxy.wing_roster, who)
+		var options := WingOrders.options_for(_galaxy.wing_roster, who, _me(), selector.target())
 		for i in options.size():
 			out[i] = options[i]
 		return out

@@ -2,7 +2,12 @@ class_name WingCommands
 extends RefCounted
 ## Console commands (LimboConsole, the ` key) for wings (LedWings). "wing" sends the
 ## server the same requests as the wing menu (WingMenu), so a joined player may use it too, and the answers
-## come on the HUD. It is still the only way to join one. "player_rank" is the host's, for playtests.
+## come on the HUD. It is still the only way to join one. "player_rank" and "npc_raiders" are the host's, for
+## playtests.
+
+const ORDERS := {"form": LedWings.Order.FORM_UP, "attack": LedWings.Order.ATTACK,
+		"engage": LedWings.Order.ENGAGE_AT_WILL, "cover": LedWings.Order.COVER, "hold": LedWings.Order.HOLD_HERE,
+		"home": LedWings.Order.RETURN_TO_BASE}
 
 var _galaxy: Galaxy
 
@@ -14,9 +19,12 @@ func _init(galaxy: Galaxy) -> void:
 ## Adds the commands to the console (once per run: entry.gd).
 func register() -> void:
 	LimboConsole.register_command(wing, "wing",
-			"Lead a wing: wing summon | form [pilot] | home [pilot]. Fly in one: wing join <leader> | leave")
+			"Lead a wing: wing summon | form, attack, engage, cover, hold or home [pilot]; attack and cover are about"
+			+ " your target. Fly in one: wing join <leader> | leave")
 	LimboConsole.register_command(player_rank, "player_rank",
 			"Give a player a rank, for playtests: player_rank Anna Lieutenant (host only)")
+	LimboConsole.register_command(npc_raiders, "npc_raiders",
+			"Bring Raider fighters that attack your ship, for playtests: npc_raiders [how many] [km ahead] (host only)")
 
 
 func wing(action: String, who := "") -> void:
@@ -24,19 +32,21 @@ func wing(action: String, who := "") -> void:
 	match action:
 		"summon":
 			asks.request_summon.rpc_id(1)
-		"form", "home":
+		"form", "attack", "engage", "cover", "hold", "home":
 			var pilot := _pilot_called(who) if who else null
 			if who and pilot == null:
 				LimboConsole.warn("No pilot called %s in sight" % who)
 				return
-			asks.request_order.rpc_id(1, LedWings.Order.FORM_UP if action == "form" else LedWings.Order.RETURN_TO_BASE,
-					pilot.pilot_id if pilot else 0)
+			var order: LedWings.Order = ORDERS[action]
+			var me := _galaxy.zones.player_character(LocalGameManager.player_id)
+			asks.request_order.rpc_id(1, order, pilot.pilot_id if pilot else 0,
+					WingOrders.target_for(order, me, _galaxy.hud.targets.target()))
 		"join":
 			asks.request_join.rpc_id(1, who)
 		"leave":
 			asks.request_leave.rpc_id(1)
 		_:
-			LimboConsole.warn("wing summon | form [pilot] | home [pilot] | join <leader> | leave")
+			LimboConsole.warn("wing summon | form, attack, engage, cover, hold or home [pilot] | join <leader> | leave")
 
 
 ## False when refused.
@@ -53,6 +63,48 @@ func player_rank(player: String, rank: String) -> bool:
 			return false
 	LimboConsole.warn("No player called %s in the world" % player)
 	return false
+
+
+## [param count] Raider fighters [param km] ahead of the host's own ship, each ordered at it as the waves'
+## pilots are at Babylon 5 (WaveDirector.order_attack). Needs a side called Raiders. False when refused.
+func npc_raiders(count := 3, km := 8.0) -> bool:
+	if not _galaxy.multiplayer.is_server():
+		LimboConsole.warn("Only the host can bring Raiders")
+		return false
+	var side := _galaxy.factions.find_by_name("Raiders") if _galaxy.factions else null
+	var me := _galaxy.zones.player_character(LocalGameManager.player_id)
+	var own := me.current_ship if me else null
+	if side == null or own == null or own.is_station:
+		LimboConsole.warn("This world has no Raiders" if side == null else "You must be out flying")
+		return false
+	count = clampi(count, 1, 12)
+	var system := System.find_for(own)
+	var facing := own.global_basis.orthonormalized()
+	for i in count:
+		var at := own.global_position - facing.z * clampf(km, 1.0, 50.0) * 1000.0 \
+				+ facing.x * 300.0 * (i - (count - 1) / 2.0)
+		var ship := Content.instantiate(&"b5:raider_fighter") as Ship
+		ship.ship_id = _galaxy.ids.next_ship()
+		ship.name = "Raider %d" % ship.ship_id
+		system.add_ship(ship)
+		ship.faction_id = side.faction_id
+		ship.place(Transform3D(facing.rotated(facing.y, PI), at))
+		ship.linear_velocity = own.reference_velocity()
+		var crew := ScenarioCrew.new()
+		crew.name = "Raider Pilot %d" % ship.ship_id
+		crew.faction = "Raiders"
+		crew.console = ^"Consoles/Cockpit"
+		var pilot := ScenarioLoader.spawn_crew(ship, crew, side, _galaxy.factions, _galaxy.ids, 1)
+		var body := system.body_at(own.global_position)
+		_galaxy.state.objectives.assign(Objective.Type.INTERCEPT, 0, pilot.pilot_id, side.faction_id, {
+				"position": own.global_position - system.body_position(body),
+				"body": body,
+				"contact_ship_id": own.ship_id,
+				"anchor_ship_id": own.ship_id,
+				"system": String(system.name),
+			}, "Attack " + String(own.name))
+	LimboConsole.info("%d Raider fighters, %.0f km ahead" % [count, clampf(km, 1.0, 50.0)])
+	return true
 
 
 ## An NPC or player this machine knows of whose name, or a word of it, begins with [param who]:

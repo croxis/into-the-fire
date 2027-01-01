@@ -68,6 +68,7 @@ func _init() -> void:
 	comms.selector = targets
 	add_child(comms)
 	var wing := WingMenu.new()  # G: summon a wing, give it orders.
+	wing.selector = targets
 	wing.picked.connect(func(_option: Dictionary) -> void: help.note_picked("wing"))
 	add_child(wing)
 	# They open in the same place and use the same number keys: opening one closes the other.

@@ -284,7 +284,7 @@ func test_a_lock_covers_the_factions_below() -> void:
 
 
 func test_the_sandbox_raiders_are_locked_at_war() -> void:
-	for id: StringName in [&"b5:sandbox", &"b5:pve"]:
+	for id: StringName in [&"b5:sandbox", &"b5:pve", &"b5:testbox"]:
 		var scenario := load(Content.path_of(id)) as Scenario
 		assert_eq(ScenarioLoader.validate(scenario, Content.registry), PackedStringArray())
 		var sides := ScenarioLoader.build_factions(scenario)
@@ -306,6 +306,7 @@ func test_an_old_sandbox_save_goes_to_war_everywhere() -> void:
 	saved.factions.set_score(raiders, alliance, -10)
 	var migration: ContentMigration = load("res://content/migrations/raiders_at_war.gd").new()
 	assert_has(migration.scenarios, &"b5:sandbox")
+	assert_has(migration.scenarios, &"b5:testbox")
 	migration.migrate(saved)
 	assert_eq(Hostility.score(raiders, alliance), -30)
 	saved.factions.set_score(raiders, alliance, -50)

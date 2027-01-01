@@ -105,7 +105,7 @@ Whatever an NPC is in hyperspace for (a trip, a cargo run, reinforcing, a patrol
   from any it drifts toward.
 - **Its gate stays shut** for a ship that only passes, and for escorts beside it (`passes_by`).
 - **Planning.** `NpcTravel.can_reach` wants beams all the way; `seconds_between` counts them, and a minute for each beacon passed.
-- **Not on it:** the Raider carrier moves straight across, slowly and off the beams on purpose (`keep_station`, `never_lost`).
+- **Raider carriers** take the same route beside the beams, at 10% of the signal (`way_beside`, `BeamSlide`; `raids.md`).
 - **Measured** (110 km, a turn, 110 km; from beside the first beacon to the far system): a Starfury 217 s, a cargo shuttle 337 s for
   70 degrees, 246 for 8, 375 for 150. An escort stayed within 500 m of its shuttle.
 - Tests: `test_hyperspace_nav.gd`.

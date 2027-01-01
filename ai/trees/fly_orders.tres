@@ -8,6 +8,7 @@
 [ext_resource type="BehaviorTree" uid="uid://c7esc0rtduty1" path="res://ai/trees/escort.tres" id="10_escort_tree"]
 [ext_resource type="BehaviorTree" uid="uid://bvg2g0u1udrsb" path="res://ai/trees/raid.tres" id="11_raid_tree"]
 [ext_resource type="BehaviorTree" uid="uid://c8pwelhn7gv5o" path="res://ai/trees/scout.tres" id="12_scout_tree"]
+[ext_resource type="BehaviorTree" uid="uid://fwjfmxc6iyjv" path="res://ai/trees/led_wing.tres" id="13_wing_tree"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_fly"]
 
@@ -110,10 +111,10 @@ type = 26
 
 [sub_resource type="BTSubtree" id="BTSubtree_ledwing"]
 blackboard_plan = SubResource("BlackboardPlan_ledwing")
-subtree = ExtResource("10_escort_tree")
+subtree = ExtResource("13_wing_tree")
 
 [sub_resource type="BTDynamicSequence" id="BTDynamicSequence_ledwing"]
-custom_name = "In a wing somebody leads: beside its leader, as an escort"
+custom_name = "In a wing somebody leads: as its leader ordered"
 children = [SubResource("BTCondition_ledwing"), SubResource("BTSubtree_ledwing")]
 
 [sub_resource type="BTDynamicSelector" id="BTDynamicSelector_fly"]

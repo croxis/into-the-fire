@@ -37,6 +37,11 @@ const NEAR := 3000.0
 const PREY_SPEEDS_UP := 9.0
 const PREY_CRUISES := 1350.0
 const PREY_BRAKES := 5.9
+## Going this many times as fast as one that brakes for the beacon could, it isn't stopping
+## there, nor turning by much (#109): it flies on, and no fighter gets up to its speed in time.
+const TOO_FAST := 1.2
+## Why a raid on such a one ends (why_over).
+const TOO_FAST_ENDS := "prey flies on, too fast to catch"
 ## How much too early they start to run, m: late, it is gone; early, they coast a while (must_burn).
 const EARLY := 3000.0
 ## Nearly as fast as the prey (within this, m/s) and this near it, m, they keep their speed
@@ -104,6 +109,21 @@ static func prey_of(order: Objective, side: Faction) -> Ship:
 		if ship.ship_id == order.params.get("prey_id", 0):
 			return ship
 	return null
+
+
+## Whether a cargo ship [param along] metres from its beacon at [param speed] is going too fast there to be
+## caught: one that only passes on its way to another, almost straight on. (One that turns by more
+## than some 50 degrees brakes like one that stops, until 20 km from it.)
+static func is_too_fast(along: float, speed: float) -> bool:
+	return speed > TOO_FAST * sqrt(2.0 * PREY_BRAKES * maxf(along, 0.0))
+
+
+## Whether [param prey], not hit yet, turns out to fly on past [param order]'s beacon too fast
+## (is_too_fast). Once hit it may run (OutrunThreat), with the raid beside it.
+static func _flies_past(order: Objective, prey: Ship) -> bool:
+	var out: Vector3 = order.params.out
+	return prey.health >= prey.max_health \
+			and is_too_fast((prey.global_position - order.params.beacon).dot(out), -prey.linear_velocity.dot(out))
 
 
 ## Whether [param prey] has given up enough of its cargo.
@@ -310,6 +330,8 @@ static func why_over(galaxy: Galaxy, order: Objective) -> String:
 	var prey := prey_of(order, side)
 	if not (prey and is_spared(prey)) and _all_turned_back(order):
 		return "gate is too near"
+	if prey and _flies_past(order, prey):
+		return TOO_FAST_ENDS
 	if prey:
 		return "prey has given up its cargo" if is_spared(prey) else ""
 	var unseen := NetworkTime.tick - int(order.params.seen)
@@ -389,6 +411,8 @@ static func finish(galaxy: Galaxy, order: Objective, how := "") -> void:
 		how = how if how else why_over(galaxy, order)
 		galaxy.state.objectives.set_params(order.id, {"ended": how})
 		Log.log([order, " is over: its ", how], Log.MessageType.INFO)
+		if how == TOO_FAST_ENDS:
+			CommanderRaid.raid_again(galaxy, order)
 	for id: int in order.claims.duplicate():
 		if not _flying(galaxy, id):
 			leave(galaxy, order, id)

@@ -38,6 +38,13 @@ pilots keep off its vortex. So:
 
 They act only on what their side's sensors see (`FogOfWar`).
 
+**Cargo ships that only pass the beacon** (#109). They can't know where one is bound, and mostly needn't: one that turns
+by more than some 50 degrees there brakes like one that stops, to within 4 s until 25 km out (measured; at Sol, the
+Sandbox's one corner, it is 73). On a straighter way it keeps its speed (1,054 m/s at 50 km for 25 degrees, against 768) and
+no fighter catches it. So one going 1.2 times what a stopping one could is not chosen, and a raid already out on it
+goes home (`RaidDuty.is_too_fast`); the next may go as soon as they are back, not after 30 minutes. One already hit may
+be running: that raid goes on.
+
 ## Where the carrier waits
 
 The owner's design, 2026-12-25: the carrier prowls the beams with scouts out, hides from a larger force, raids when its
@@ -49,8 +56,13 @@ standing HOLD_STATION order, which a player there sees too and an NPC flies (`Ke
   at full burn from 48 (`SensorMedium.fades_from_m`; until 2026-12-28 90 and 151 km: seen from Sol's gate). It must: on the 127 km beam from Sol to Proxima a shuttle passes 75 s after the
   scout sees it.
 - **Follows the trade**: 45 minutes with no cargo ship seen coming to that beacon, and it goes where its side last saw one,
-  else to the place it left longest ago. It is slow (about 100 m/s), so between beams that takes 10 to 30 minutes. Nobody
-  launches meanwhile. Two carriers never pick the same place; with all taken, one stays where it is.
+  else to the place it left longest ago. Nobody launches meanwhile. Two carriers never pick the same place; with all taken, one stays where it is.
+- **Goes by the beams** (owner, 2026-12-31), from beacon to beacon like every NPC (`npc_travel.md`), but further out: at 10%
+  of the signal (`KeepOffBeacons.TRAVEL_SIGNAL`), 3.3 km off on its sensor, as where it waits. Ships on the beam see it from 3 km, and
+  its own sensor loses the beam at 3.7. It goes round a beacon in its halo, 18 km from it, so no gate opens for it. It goes on its
+  jets (`BeamSlide`), its nose along the beam: the currents swing harder than its reverse jets push, and so its side jets hold it by
+  the beam. Six currents flown: 3.1 to 3.35 km off in five, 2.8 to 3.5 in the strongest. At its place it turns no more, so its
+  bay holds still. From one side of Sol to the other: some 24 minutes, up to 125 m/s.
 - **Hides** from an armed capital ship, or more armed small craft than it has fighters with pilots, seen within 50 km; from a
   capital anywhere along its own beam, as the scout sees it come. The
   scout and raid are called home, and it slides out to the far edge of the beam's signal (owner): 3.57 km off, where its own

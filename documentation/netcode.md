@@ -225,6 +225,7 @@ How a ship appears and disappears on a client:
     leads their faction, and keeps both numbers in range).
   - `LedWings.request_summon`, `request_order`, `request_join` and `request_leave` (wings: whose they are comes from the
     connection; rank, place, money and side are checked, an order only from the wing's leader and for one of its members.
+    A target's ID is looked up only among the ships the leader's side sees: any other gets the same answer as a made-up one.
     Refusals to join never say that a wing of another side exists).
   - `DumpedCargo.request_pickup` (dumped cargo: no arguments; the server must have told the sender's client of that
     container, and the ship is the one the sender flies: near it, slow beside it, with room).

@@ -21,14 +21,40 @@ var leader_away_seconds := 0.0
 ## The pilot IDs of everyone else in it: first the NPCs, who hold its LED_WING order, then
 ## the players who joined.
 var members: Array[int] = []
-## Pilot ID -> LedWings.Order, for those told anything but to form up. Not saved until slice 6
-## (led_wing_orders): only a player can hold one, told to go home and still there.
-var orders: Dictionary[int, int] = {}
+## Pilot ID -> what they were told, for those told something else than the rest; 0 -> what the whole
+## wing was last told, which goes for whoever joins later too. Without either: form up.
+var orders: Dictionary[int, WingOrder] = {}
 
 
-## What [param pilot_id] was last ordered.
-func order_of(pilot_id: int) -> int:
-	return orders.get(pilot_id, LedWings.Order.FORM_UP)
+## What [param pilot_id] was last told.
+func given_to(pilot_id: int) -> WingOrder:
+	var given: WingOrder = orders.get(pilot_id, orders.get(0))
+	return given if given else WingOrder.new()
+
+
+## The same as a LedWings.Order.
+func order_of(pilot_id: int) -> LedWings.Order:
+	return given_to(pilot_id).kind
+
+
+## Tells [param pilot_id] (0: everybody, whatever each was told before).
+func tell(pilot_id: int, order: WingOrder) -> void:
+	if pilot_id == 0:
+		orders.clear()
+	orders[pilot_id] = order
+
+
+## Puts [param order] in place of the one kept for [param key], 0 being the whole wing's: those told
+## something else keep theirs.
+func tell_one(key: int, order: WingOrder) -> void:
+	orders[key] = order
+
+
+## Those whom the order kept for [param pilot_id] is for (0: all with none of their own).
+func told_by(pilot_id: int) -> Array[int]:
+	if pilot_id:
+		return [pilot_id]
+	return members.filter(func(id: int) -> bool: return not orders.has(id))
 
 
 func remove(pilot_id: int) -> void:

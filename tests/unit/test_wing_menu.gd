@@ -62,6 +62,16 @@ func _in_group(c: Character) -> Character:
 	return c
 
 
+## A hostile fighter 2 km ahead of the player, whose ship sees it.
+func _enemy() -> Ship:
+	var raiders := galaxy.factions.create("Raiders", true)
+	galaxy.factions.set_score(side, raiders, -30)
+	var ship := Build.starfury(galaxy, system, raiders, Vector3(0, 0, 3000))
+	ship.name = "Raider 1"
+	me.current_ship.detected_ships.append(ship)
+	return ship
+
+
 func _summon() -> LedWing:
 	galaxy.led_wings.summon(me)
 	roster.update()
@@ -151,12 +161,54 @@ func test_g_again_goes_to_one_wingman_then_the_next_then_round() -> void:
 	assert_eq(w.members.size(), 2)
 
 
-func test_orders_not_built_yet_are_off() -> void:
-	_summon()
-	assert_eq(_actions(WingOrders.options_for(roster)), ["wing_order", "", "", "", "", "wing_order"])
+func test_attacking_takes_a_hostile_target() -> void:
+	var w := _summon()
 	_key(KEY_G)
 	_key(KEY_2)
 	assert_true(menu.visible, "nothing was picked")
+	galaxy.hud.targets.select(base)
+	menu._process(0.1)
+	_key(KEY_2)
+	assert_true(menu.visible, "nor for a friend")
+	var enemy := _enemy()
+	galaxy.hud.targets.select(enemy)
+	menu._process(0.1)
+	_key(KEY_2)
+	assert_false(menu.visible)
+	assert_eq(w.order_of(w.members[0]), LedWings.Order.ATTACK)
+	assert_eq(w.given_to(w.members[0]).target_id, enemy.ship_id)
+
+
+func test_cover_is_for_a_friend_selected_or_else_oneself() -> void:
+	var w := _summon()
+	var texts := func() -> String: return WingOrders.options_for(roster, 0, me, galaxy.hud.targets.target())[3].text
+	assert_eq(texts.call(), "Cover me")
+	galaxy.hud.targets.select(_enemy())
+	assert_eq(texts.call(), "Cover me", "in a fight an enemy is selected")
+	_key(KEY_G)
+	_key(KEY_4)
+	assert_eq(w.given_to(w.members[0]).kind, LedWings.Order.COVER)
+	assert_eq(w.given_to(w.members[0]).target_id, 0)
+	galaxy.hud.targets.select(base)
+	assert_eq(texts.call(), "Cover my target")
+	_key(KEY_G)
+	_key(KEY_4)
+	assert_eq(w.given_to(w.members[0]).target_id, base.ship_id)
+
+
+func test_the_other_orders_by_key_and_by_wheel() -> void:
+	var w := _summon()
+	_key(KEY_G)
+	_key(KEY_3)
+	assert_eq(w.order_of(w.members[0]), LedWings.Order.ENGAGE_AT_WILL)
+	_wing_page(Vector2(-1, 1))
+	assert_eq(w.order_of(w.members[0]), LedWings.Order.HOLD_HERE)
+	_wing_page(Vector2.DOWN, 2)
+	assert_eq(w.order_of(w.members[1]), LedWings.Order.COVER, "the second alone")
+	assert_eq(w.order_of(w.members[0]), LedWings.Order.HOLD_HERE)
+	galaxy.hud.targets.select(_enemy())
+	_wing_page(Vector2(1, -1))
+	assert_eq(w.order_of(w.members[1]), LedWings.Order.ATTACK, "everybody again")
 
 
 func test_keys_count_while_thrusting() -> void:
@@ -320,7 +372,7 @@ func test_a_member_is_told_who_is_in_it_until_they_leave() -> void:
 func test_it_says_names_and_orders_and_nothing_of_where_they_are() -> void:
 	var w := _summon()
 	var before := roster.roster_of(me)
-	assert_eq(before.members[0], [w.members[0], _pilot(w.members[0]).titled_name(), LedWings.Order.FORM_UP])
+	assert_eq(before.members[0], [w.members[0], _pilot(w.members[0]).titled_name(), LedWings.Order.FORM_UP, ""])
 	var out := _put_out(_pilot(w.members[0]), Vector3(0, 0, 90_000))
 	out.current_ship.health = 10
 	assert_eq(roster.roster_of(me), before)
@@ -382,6 +434,28 @@ func test_the_list_has_name_hull_order_and_distance() -> void:
 	assert_eq(rows[0].order, "Form up")
 	assert_eq(rows[1].place, "aboard", "still in the hangar")
 	assert_eq(rows[1].hull, -1.0, "not the station's hull")
+
+
+func test_the_list_says_whom_an_order_is_about() -> void:
+	var w := _summon()
+	var enemy := _enemy()
+	galaxy.led_wings.give_order(me, LedWings.Order.ATTACK, 0, enemy.ship_id)
+	galaxy.led_wings.give_order(me, LedWings.Order.COVER, w.members[1])
+	roster.update()
+	var rows := WingList.rows_for(roster, me)
+	assert_eq(rows[0].order, "Attack Raider 1")
+	assert_eq(rows[1].order, "Cover you")
+	assert_eq(WingOrders.short(roster.members[1], false), "Cover leader")
+	me.current_ship.detected_ships.clear()
+	roster.update()
+	assert_eq(WingList.rows_for(roster, me)[0].order, "Attack a contact", "their side doesn't see it now")
+
+
+func test_a_long_target_name_is_cut_short() -> void:
+	var font := ThemeDB.fallback_font
+	assert_eq(WingList.fitted("Hold", font, 130.0), "Hold")
+	var cut := WingList.fitted("Attack Interplanetary Expeditions Shuttle 12", font, 130.0)
+	assert_true(cut.begins_with("Attack ") and cut.ends_with("..."), cut)
 
 
 func test_a_wingman_out_of_sight_is_no_contact() -> void:

@@ -337,7 +337,7 @@ func test_populate_makes_a_ship_invulnerable() -> void:
 func test_populate_spawns_crew_in_their_factions() -> void:
 	var s := _scenario()
 	var ship := _ship("Picket", "Aircrew")
-	ship.crew.assign([_crew("Karren Waffer")])
+	ship.crew.assign([_crew("Warren Keffer")])
 	s.ships.assign([ship])
 	var registry := ScenarioLoader.build_factions(s)
 	var ids := WorldIds.new()
@@ -346,7 +346,7 @@ func test_populate_spawns_crew_in_their_factions() -> void:
 
 	var crew := placed[0].get_crew()
 	assert_eq(crew.size(), 1)
-	assert_eq(String(crew[0].name), "Karren Waffer")
+	assert_eq(String(crew[0].name), "Warren Keffer")
 	var aircrew := registry.find_by_name("Aircrew")
 	assert_eq(crew[0].faction_id, aircrew.faction_id, "no crew faction: the ship's")
 	assert_has(aircrew.member_ids, crew[0].pilot_id)
@@ -358,7 +358,7 @@ func test_populate_puts_crew_with_a_wing_in_their_carriers_air_group() -> void:
 	# aboard (owner, 2026-12-14).
 	var s := _scenario()
 	var station := _ship("Babylon 5", "Babylon 5", &"b5:babylon_5")
-	var pilot := _crew("Karren Waffer")
+	var pilot := _crew("Warren Keffer")
 	pilot.wing = "Zeta Wing"
 	station.crew.assign([pilot, _crew("Ivanova")])
 	s.ships.assign([station])
@@ -380,7 +380,7 @@ func test_populate_names_a_ships_empty_wings_first() -> void:
 	var s := _scenario()
 	var station := _ship("Babylon 5", "Babylon 5", &"b5:babylon_5")
 	station.wings = PackedStringArray(["Alpha Wing", "Zeta Wing"])
-	var pilot := _crew("Karren Waffer")
+	var pilot := _crew("Warren Keffer")
 	pilot.wing = "Delta Wing"
 	station.crew.assign([pilot])
 	s.ships.assign([station])
@@ -573,7 +573,7 @@ func test_sandbox_babylon_5s_air_group_is_four_wings() -> void:
 		"Alpha Wing": ["Rhys Calder", "Anya Petrova"],
 		"Beta Wing": ["Kwame Osei", "Lena Marsh"],
 		"Delta Wing": ["Tomas Reyes", "Hana Sato"],
-		"Zeta Wing": ["Karren Waffer", "Doe John", "Susan B. Anntonny"]})
+		"Zeta Wing": ["Warren Keffer", "Doe John", "Susan B. Anntonny"]})
 
 
 func test_sandbox_raiders_are_hostile_and_have_one_carrier() -> void:

@@ -149,6 +149,12 @@ static func strength_at(off: float, sensitivity: float, reach := REACH_M) -> flo
 	return 1.0 / (1.0 + (d * d) / (HALF_M * HALF_M)) if d <= reach else 0.0
 
 
+## How far off a beam's middle, m, a sensor of [param sensitivity] reads a signal of
+## [param strength] (strength_at), between its beacons.
+static func off_at(strength: float, sensitivity: float) -> float:
+	return minf(HALF_M * sqrt(1.0 / strength - 1.0), REACH_M) * sqrt(sensitivity)
+
+
 ## The beam [param sensor] receives at [param from]: {strength: 0 to 1, toward:
 ## the world direction to its nearest point (zero right on it)}. Empty when it
 ## receives none. The strongest, but where only the wide ends of beams are

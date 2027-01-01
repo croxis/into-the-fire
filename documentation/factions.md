@@ -177,10 +177,11 @@ they respawn (owner, 2026-12-15). A player who spawns again after dying is a new
   that wing of the ship they start aboard (`ScenarioLoader.spawn_crew`). The Sandbox's Babylon 5 has
   four wings (owner, 2026-12-15), all in Babylon 5's faction: Alpha (Rhys Calder, Anya Petrova),
   Beta (Kwame Osei, Lena Marsh), Delta (Tomas Reyes, Hana Sato), the same pilots as PvE's,
-  and Zeta (Karren Waffer, Doe John, Susan B. Anntonny). PvE's Babylon 5 has the same four wings of two
+  and Zeta (Warren Keffer, Doe John, Susan B. Anntonny). PvE's Babylon 5 has the same four wings of two
   (Zeta: Iris Novak, Dev Kapoor), all in Babylon 5's faction.
 - **Wing commanders** (owner, 2026-12-30): in the Sandbox and Testbox, the first pilot of each fighter wing is a
-  Lieutenant with `ScenarioCrew.wing_commander`, the rest are Ensigns and Petty Officers (the Raiders': rank Raider).
+  Lieutenant with `ScenarioCrew.wing_commander` (but for the Sandbox's Zeta, where Warren Keffer starts as an
+  Ensign and Doe John leads), the rest are Ensigns and Petty Officers (the Raiders': rank Raider).
   The flag stays with the pilot and is saved. Nothing reads it yet (`wing_leaders.md`).
 - **Wings with no pilots yet**: a scenario may name a ship's wings outright (`ScenarioShip.wings`,
   `AirGroups.add_wing`), named before any crew's, so they exist empty for players to join. Testbox's

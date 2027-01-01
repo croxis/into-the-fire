@@ -7,6 +7,7 @@ extends Node
 ##
 ## - Only the wing's own leader and members are sent it, each when it changes: anyone in it may be a
 ##   Raider under cover.
+## - The name of a target only while that player's own side sees it: "a contact" otherwise.
 ## - It says names and orders, never where anyone is or what is left of their hull. Those the HUD
 ##   takes from the ships this machine knows (ship_of), so fog of war decides them: a wingman out of
 ##   sight is "no contact".
@@ -28,7 +29,8 @@ var pilots := 0
 var needs := ""
 ## [pilot ID, name with title] of its leader.
 var leader: Array = [0, ""]
-## Everyone else in it, in its own order: [pilot ID, name with title, LedWings.Order].
+## Everyone else in it, in its own order: [pilot ID, name with title, LedWings.Order, the name of the ship it
+## is about, "" for none].
 var members: Array = []
 
 var _galaxy: Galaxy
@@ -88,9 +90,18 @@ func roster_of(c: Character) -> Dictionary:
 	out.in_wing = true
 	out.leading = led != null
 	out.leader = [w.leader_pilot_id, _name_of(w.leader_pilot_id)]
+	var names := {}  # Ship ID -> what they may read of it: the whole wing often has one target.
 	for id in w.members:
-		out.members.append([id, _name_of(id), w.order_of(id)])
+		var given := w.given_to(id)
+		if given.has_target() and not names.has(given.target_id):
+			names[given.target_id] = _target_name(c, given)
+		out.members.append([id, _name_of(id), given.kind, names[given.target_id] if given.has_target() else ""])
 	return out
+
+
+func _target_name(c: Character, given: WingOrder) -> String:
+	var ship := CrewOrders.ship_by_id(_galaxy, given.system, given.target_id)
+	return String(ship.name) if ship and _galaxy.led_wings.knows(c, ship) else "a contact"
 
 
 func _name_of(pilot_id: int) -> String:

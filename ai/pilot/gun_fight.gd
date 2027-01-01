@@ -21,12 +21,21 @@ const FIRE_MISS := 15.0
 ## held a Raider fighter's nose 5 to 10 degrees wide for the next 20 s.
 const AIM_INTEGRAL_MAX := 0.25
 const AIM_INTEGRAL_WITHIN := 0.2
+## Keeping apart from other small craft in a fight (owner, 2026-12-31: "a little more spacing"):
+## the room between hulls it makes, m; how fast it moves aside for it at most, m/s; and how often
+## it looks who is near (ticks), and how far (m).
+const SPACING := 120.0
+const SPACING_PUSH := 40.0
+const NEAR_TICKS := 30
+const NEAR_RANGE := 600.0
 
 ## Whether its aim was good enough to fire when it last steered.
 var fires := false
 
 var _target: WeakRef
 var _aim_integral := Vector3.ZERO  # Aim error over time (ship-local turn axes).
+var _near: Array[WeakRef] = []  # The small craft near it when it last looked, and the ticks to its next look.
+var _near_in := 0
 
 
 func _init(target_ship: Ship) -> void:
@@ -63,6 +72,7 @@ func _steer_at(ship: Ship, enemy: Ship, ticks: int) -> Array[Vector3]:
 	if gap > 0.0:
 		closing = minf(closing, sqrt(2.0 * a.reverse * Steering.BRAKE_MARGIN * gap))
 	var wanted := enemy.linear_velocity + (to_enemy / maxf(distance, 0.01)) * closing
+	wanted += _aside(ship, enemy, to_enemy / maxf(distance, 0.01), ticks)
 	var change := wanted - ship.linear_velocity
 	var to_local := ship.global_basis.orthonormalized().transposed()
 	var guns := GunAim.gun_axis(ship)
@@ -94,5 +104,36 @@ func _steer_at(ship: Ship, enemy: Ship, ticks: int) -> Array[Vector3]:
 	if guns.speed > 0.0 and distance <= FIRE_RANGE + reach and lead.length() > 0.01:
 		var miss: float = lead.length() * sin(guns.axis.angle_to(lead))
 		fires = guns.axis.dot(lead) > 0.0 and miss <= FIRE_MISS \
-				and GunAim.line_clear(ship, enemy, guns.axis, distance)
+				and GunAim.guns_clear(ship, enemy, distance)
 	return [Steering.throttle_toward(to_local * change, a, Steering.RESPONSE), rotation]
+
+
+## The velocity (m/s) that keeps [param ship] SPACING from other small craft while it fights
+## [param enemy], which is [param way] from it: those after one ship all head for the same place.
+## Only across its line to the enemy, as its distance from it is already kept, and aside is where one
+## in its line of fire is out of it. Other enemies too: nobody is better off 20 m from one.
+func _aside(ship: Ship, enemy: Ship, way: Vector3, ticks: int) -> Vector3:
+	_near_in -= ticks
+	if _near_in <= 0:
+		_near_in = NEAR_TICKS
+		_near.clear()
+		for other in System.find_for(ship).get_ships():
+			if other != ship and other != enemy and not other.is_station and not other.is_capital \
+					and other.global_position.distance_to(ship.global_position) < NEAR_RANGE:
+				_near.append(weakref(other))
+	var push := Vector3.ZERO
+	for near in _near:
+		var other: Ship = near.get_ref()
+		if other == null or not other.is_inside_tree():
+			continue
+		var from := ship.global_position - other.global_position
+		var room := from.length() - ship.visual_radius() - other.visual_radius()
+		if room >= SPACING:
+			continue
+		var side := from.slide(way)
+		if side.length() < 1.0:  # One behind the other: one goes each way.
+			side = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT)
+			if ship.ship_id > other.ship_id:
+				side = -side
+		push += side.normalized() * SPACING_PUSH * (1.0 - maxf(room, 0.0) / SPACING)
+	return push.limit_length(SPACING_PUSH)

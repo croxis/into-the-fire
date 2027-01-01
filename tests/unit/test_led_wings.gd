@@ -369,17 +369,15 @@ func test_they_fly_beside_the_leader() -> void:
 	assert_not_null(_wing())
 
 
-func test_they_hold_formation_and_dont_fight() -> void:
+func test_formed_up_they_dont_fight() -> void:
 	var pilot := _put_out(_pilots(1)[0])
 	var enemy := Build.starfury(galaxy, system, raiders, pilot.current_ship.global_position + Vector3(0, 0, -2000))
 	Build.npc(galaxy, enemy, "Raider")
 	pilot.current_ship.detected_ships.append(enemy)
-	assert_false(LedWings.holds_fire(pilot, galaxy))
 	assert_eq(Engagement.pick_target(pilot, enemy), enemy, "with no wing it would")
 	var order := galaxy.state.objectives.post(Objective.Type.LED_WING, 0, ef.faction_id, 1,
 			{"anchor_ship_id": base.ship_id}, "Fly")
 	EscortDuty.give_to(galaxy, order, [pilot] as Array[Character])
-	assert_true(LedWings.holds_fire(pilot, galaxy))
 	assert_null(Engagement.pick_target(pilot, enemy))
 
 
