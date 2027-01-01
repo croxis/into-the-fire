@@ -22,15 +22,15 @@ static func given_to(character: Character, galaxy: Galaxy) -> WingOrder:
 
 
 ## The ship [param character] was told to attack if it may shoot at it now: in its system, seen by its
-## side and hostile to it. Null: none.
+## side and hostile to it, or to the leader for having shot them. Null: none.
 static func target_for(character: Character, galaxy: Galaxy, given: WingOrder) -> Ship:
 	if given.kind != LedWings.Order.ATTACK:
 		return null
 	var system := System.find_for(character.current_ship)
 	for ship in Engagement.seen_by_side(character, galaxy):
 		if ship.ship_id == given.target_id:
-			return ship if System.find_for(ship) == system \
-					and Hostility.hostile_to(character, ship, system.arena) else null
+			return ship if System.find_for(ship) == system and (Hostility.hostile_to(character, ship, system.arena) \
+					or Hostility.hit_first(character, EscortDuty.guards(character, galaxy), ship)) else null
 	return null
 
 

@@ -18,7 +18,8 @@ var total := 0.0
 var parts: Dictionary[String, Part] = {}
 ## Everyone's damage, friend or foe, for the server's log (report): who, in words -> how much.
 var by: Dictionary[String, float] = {}
-## Ships of another side that hit it, by ID -> the tick of the last hit (struck).
+## Ships of another side that hit it, by ID -> the tick of the last hit (struck). A client has those
+## it is told of (Guns.announce_attacker), until its ship jumps.
 var _hits: Dictionary[int, int] = {}
 
 ## How long a ship may fight back at one that hit it (a minute).
@@ -26,14 +27,20 @@ const FIGHTS_BACK_TICKS := 3600
 
 
 ## [param shot] hit [param target], hurt or not: its crew may fight back (Hostility.hostile_to).
-## A stray shot of its own side starts no fight.
-func struck(shot: Shot, target: Ship) -> void:
+## A stray shot of its own side starts no fight: false.
+func struck(shot: Shot, target: Ship) -> bool:
 	if shot.shooter_id == 0 or (shot.side and target.faction and shot.side.top_faction == target.faction.top_faction):
-		return
+		return false
+	hit_by(shot.shooter_id)
+	return true
+
+
+## The ship with [param shooter_id] hit it now.
+func hit_by(shooter_id: int) -> void:
 	for id: int in _hits.keys():
 		if not was_hit_by(id):
 			_hits.erase(id)
-	_hits[shot.shooter_id] = NetworkTime.tick
+	_hits[shooter_id] = NetworkTime.tick
 
 
 ## Whether the ship with [param id] hit it within FIGHTS_BACK_TICKS.

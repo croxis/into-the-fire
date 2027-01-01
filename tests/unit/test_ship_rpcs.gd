@@ -48,6 +48,7 @@ const RPCS := {
 		&"set_capital_ui": [SERVER, true, SURE],
 	},
 	"Guns": {
+		&"_hit_by": [SERVER, false, SURE],
 		&"_shot_fired": [SERVER, false, LOSSY],
 		&"_shot_hit": [SERVER, false, LOSSY],
 		&"_struck": [SERVER, false, LOSSY],
