@@ -21,6 +21,7 @@ extends SpaceObjectComponent
 ##
 ## The cover is blown, for everybody at once, when the ship is
 ## - seen leaving or docking with a ship of its own side (left, docked),
+## - seen collecting dumped cargo, anyone's (collected; owner, 2026-12-31),
 ## - caught attacking (attacked), or
 ## - scanned close by: the hack leaks (leak_output), and a sensor with a
 ##   leak_sensitive picks that up (scanned). Stations have none.
@@ -121,6 +122,19 @@ static func docked(ship: Ship, carrier: Ship) -> void:
 		t.blown = false
 
 
+## Server: [param ship] picks up cargo from [param container] (DumpedCargo). Returns what to
+## tell its crew along with what they got; "" when nobody saw, or it has no cover to lose.
+static func collected(ship: Ship, container: SpaceObject) -> String:
+	if ship.transponder == null or ship.transponder.cover() == NOBODY:
+		return ""
+	var witness := _witness(ship, container)
+	if witness == null:
+		return ""
+	var why := "%s saw you take the cargo" % witness.name
+	ship.transponder.blow(why)
+	return "Cover blown: %s" % why
+
+
 ## Server: [param ship] leaves [param carrier]. Call it before anyone is shown
 ## the ship, so a client is never sent a cover that didn't hold. Returns what
 ## to tell its pilot, who isn't aboard yet; "" when nobody saw.
@@ -175,13 +189,13 @@ static func _outsider(other: SpaceObject, covered: SpaceObject) -> bool:
 	return other.faction != null and covered.faction != null and not _same_side(other.faction, covered.faction)
 
 
-## A ship of another side that senses both [param ship] and [param carrier]
+## A ship of another side that senses both [param ship] and [param beside], a carrier or a container,
 ## now, or null. Asked of its sensors, not of detected_ships: a ship just
 ## launched is in nobody's yet.
-static func _witness(ship: Ship, carrier: Ship) -> Ship:
-	var system := System.find_for(carrier)
+static func _witness(ship: Ship, beside: SpaceObject) -> Ship:
+	var system := System.find_for(beside)
 	for other in system.get_ships() if system else []:
 		if not other.is_queued_for_deletion() and _outsider(other, ship) \
-				and other.can_sense(ship) and other.can_sense(carrier):
+				and other.can_sense(ship) and other.can_sense(beside):
 			return other
 	return null

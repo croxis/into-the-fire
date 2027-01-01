@@ -24,6 +24,7 @@ const LASTS_SECONDS := 1800.0
 ## Server: the tick it is gone. -1: LASTS_SECONDS from when it enters the world.
 var expires_tick := -1
 var _seen: Dictionary[StringName, int] = {}  # Client: what the server says is in it.
+var _cover_blown := ""  # Server: what the last pick-up cost the ship that did it (Transponder.collected).
 
 
 ## Before it enters [param system]: [param container], where its position is,
@@ -73,9 +74,10 @@ func refusal_for(ship: Ship) -> String:
 
 ## Server: [param ship] takes all that fits, what is worth most for its room
 ## first; once empty it is gone. Returns what it took (good ID -> units), empty
-## if refused.
+## if refused. Whoever sees it done sees through a hacked transponder (Transponder.collected).
 func pick_up(ship: Ship) -> Dictionary[StringName, int]:
 	var taken: Dictionary[StringName, int] = {}
+	_cover_blown = ""
 	if refusal_for(ship) != "":
 		return taken
 	var ids := object.cargo.goods()
@@ -93,6 +95,7 @@ func pick_up(ship: Ship) -> Dictionary[StringName, int]:
 		for lot in object.cargo.take(id, units):
 			ship.cargo.put(lot if CargoPayers.may_sell(lot, pilot) else finder.with(id, lot.units, 0))
 	Log.log([ship.name, " picked up ", describe(taken)], Log.MessageType.INFO)
+	_cover_blown = Transponder.collected(ship, object)
 	if object.cargo.goods().is_empty():
 		object.leave()
 	return taken
@@ -109,6 +112,8 @@ func request_from(ship: Ship) -> void:
 			for id in left:
 				units[id] = object.cargo.units(id)
 			why += ". Hold full, left behind: " + describe(units)
+		if _cover_blown != "":
+			why = _cover_blown + ". " + why  # One line shows at a time.
 	ship.comms.tell(why)
 
 
