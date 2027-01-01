@@ -71,6 +71,8 @@ func label() -> String:
 	var s := get_parent()
 	if s and s.has_method(&"find_free_spawner"):
 		return "Launch bays"
+	if s is GravimetricDrive:
+		return "Gravimetric drive"
 	var ship := s.get_parent()
 	while ship and not ship is Ship:
 		ship = ship.get_parent()

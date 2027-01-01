@@ -623,7 +623,7 @@ func replay_thrust(inputs: Variant, s: FlightIntegrator.FlightState, tick := -1)
 	return thrust(s.transform.basis * flight.center_of_mass_local, s.transform.basis)
 
 
-## [force, torque] from all thrusters this tick, in world space; torque is about
+## [force, torque] from all engines this tick, in world space; torque is about
 ## the centre of mass ([param center_of_mass]: offset from the ship's origin, in
 ## world axes), with the ship turned to [param basis]. The same sums Jolt made
 ## from apply_force at each thruster.
@@ -644,6 +644,10 @@ func thrust(center_of_mass: Vector3, basis: Basis) -> Array[Vector3]:
 		# every lever arm, so each turn came out reversed (2026-11-29).
 		var at: Vector3 = engines_in_ship * thruster.position
 		torque += (basis * at - center_of_mass).cross(f)
+	var drive: GravimetricDrive = engines.gravimetric
+	if drive:  # At the centre of mass: its push turns nothing, its turn pushes nothing.
+		force += basis * drive.force_vector
+		torque += basis * drive.torque_vector
 	return [force, torque]
 
 

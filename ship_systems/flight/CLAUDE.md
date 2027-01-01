@@ -19,6 +19,12 @@ The Hyperion can't roll, but nothing can knock it. `test_roll_control.gd`.
 A thruster with `steers` off never fires to turn the ship; `color` tints its plume (an instance
 parameter of `sfx/Thruster.tres`). Raider fighter's balance: `ships/raiders/CLAUDE.md`.
 
+Gravimetric drives (`GravimetricDrive`, Centauri and Minbari; owner, 2026-12-31): a node under `Engines` beside any
+thrusters; no visuals, pushes at the centre of mass, turns as a pure couple. Only `Engines.thrusters` are thrusters.
+Where chemical engines push the same way, the drive is at full by `chemical_from` of the throttle and they light above
+it (lower as it is damaged). The threshold is for pushing only: chemical jets that turn fire at any input. Planned, not built: a gravimetric sensor signature (today only chemical thrust counts, `ShipSensors.thrust_now`),
+fins as damage targets, and inertial damping on the cockpit G readout.
+
 Ships have no CCD (owner, 2026-12-09; `docs/adr/0006-no-ship-ccd.md`): Jolt sweeps a CCD body against others where they are after the step,
 so beside B5 (37.6 m a tick) a ship was swept into a hull moving with it. Hull bodies below a flying ship
 move with it (`CarriedHull`); a railed one's, `OrbitRails`. Place ships with `place()`, not `global_transform`.
