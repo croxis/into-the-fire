@@ -750,3 +750,23 @@ func _keep_formation() -> BehaviorTree:
 	var tree := BehaviorTree.new()
 	tree.root_task = (load("res://ai/tasks/escort/keep_formation.gd") as GDScript).new()
 	return tree
+
+
+func test_the_panel_counts_the_npcs_flying_too() -> void:
+	_led()
+	var ben := _player("Ben", 0)
+	var mission := _missions(WingMissions.PATROL)[0]
+	assert_string_contains(_panel_text(ben), "(4 flying)")
+	missions.take(ben, mission)
+	_go_by(0.5)
+	assert_string_contains(_panel_text(ben), "(5 flying)")
+	_who(_wing().members[0]).current_ship.health = 0
+	_go_by(0.5)
+	assert_string_contains(_panel_text(ben), "(4 flying)")
+
+
+func _panel_text(who: Character) -> String:
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	panel.refresh(board, who, galaxy.factions)
+	return " ".join(panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))

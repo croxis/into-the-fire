@@ -146,7 +146,7 @@ func _text(o: Objective, into: Control, needs := "needs a leader") -> void:
 				else "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
 		if o.type == Objective.Type.WING_MISSION:
 			label.text = "%s (%s)" % [o.description, needs] if not o.is_led() else "%s, led by %s (%d flying)%s" % [
-					o.description, o.params.leader, o.claims.size(), ", %d min left" % left if left >= 0 else ""]
+					o.description, o.params.leader, int(o.params.get("pilots", o.claims.size())), ", %d min left" % left if left >= 0 else ""]
 			if can_draw(WING, get_theme_font(&"font", &"Label")):
 				label.text = "%s %s" % [WING, label.text]
 		if o.reward > 0:

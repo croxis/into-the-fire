@@ -380,6 +380,7 @@ func check(w: LedWing, seconds: float) -> String:
 	var why := _keep_led(w, seconds)
 	if why:
 		return why
+	_count_pilots(w, mission)
 	var leader := _wings._who(w.leader_pilot_id)
 	if not LedWings.is_away(leader):
 		if not mission.params.has("started"):
@@ -633,6 +634,15 @@ func _ladder(w: LedWing) -> PackedStringArray:
 ## Everyone of the side reads who leads, and any rank may join now.
 func _set_leader(mission: Objective, c: Character) -> void:
 	_galaxy.state.objectives.set_params(mission.id, {"leader": c.titled_name(), "min_rank": ""})
+	_count_pilots(wing_on(mission), mission)
+
+
+## Keeps how many are in [param w], its leader and NPCs too, for the objectives panel: of the wing itself a client
+## outside it knows nothing, and the mission's claims are only the players'.
+func _count_pilots(w: LedWing, mission: Objective) -> void:
+	var count := w.members.size() + 1
+	if mission.params.get("pilots") != count:
+		_galaxy.state.objectives.set_params(mission.id, {"pilots": count})
 
 
 func _players_in(w: LedWing) -> Array[Character]:

@@ -108,7 +108,7 @@ var claims: Array[int] = []
 ## station or carrier they are aboard), and "paid" (the pilots who had their first wages); LedWings.
 ## WING_MISSION (claimed by players; WingMissions) has "kind" ("patrol" or "escort"), "anchor_ship_id" (the
 ## base) and "system", a patrol "route" and "minutes" and an escort "charge_id" (the cargo ship); "min_rank"
-## until somebody leads it, then "leader" (their name with title, is_led), "players" and "since" (who is in
+## until somebody leads it, then "leader" (their name with title, is_led), "pilots" (how many are in the wing, NPCs too), "players" and "since" (who is in
 ## it, and the tick each joined), and once under way "started" and "ends" (ticks) and "paid_for" (how often
 ## its players were paid).
 ## TRADE with units (a goods contract, ObjectiveBoard.post_delivery) has "good"
