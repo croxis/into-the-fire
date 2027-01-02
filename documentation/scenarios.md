@@ -153,7 +153,8 @@ join any of the three, the Jovian Colonies, Interplanetary Expeditions (a tradin
 (Io, Europa, Ganymede and Callisto's stations) are as in the Testbox. Babylon 5 carries the show's cast (owner, 2026-12-31): Commander Jeffrey Sinclair, Susan Ivanova, Michael Garibaldi,
 Dr. Stephen Franklin and David Corwin at deck control, and, as passengers in their own governments' factions, the
 ambassadors Delenn, Londo Mollari and G'Kar. Ambassador is to be a special rank, with mechanics not yet
-defined; until then they are shown by name only. Kosh comes when Vorlon space does. There are no wing factions: Babylon 5's air group has Alpha, Beta, Delta and Zeta
+defined; until then they are shown by name only. Kosh comes when Vorlon space does, and Captain John
+Sheridan with the Omega capital ships. There are no wing factions: Babylon 5's air group has Alpha, Beta, Delta and Zeta
 Wing (owner, 2026-12-15), nine NPC pilots in Babylon 5's faction (`ScenarioCrew.wing`;
 `documentation/factions.md`, Carrier air groups), and three of them fly its commander's patrol of 3
 (`test_sandbox_launches_babylon_5s_air_group_on_patrol`). Babylon 5 can be destroyed, and losing it doesn't end the
