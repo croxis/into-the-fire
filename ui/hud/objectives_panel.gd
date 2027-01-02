@@ -12,6 +12,8 @@ signal drop_requested(id: int)
 
 ## How often it looks for changes, in seconds.
 const INTERVAL := 0.5
+## In front of a wing mission, to tell it from the rest at a glance (owner, 2027-01-01): U+1FABD, a wing.
+const WING := "\U01FABD"
 
 var _galaxy: Galaxy
 var _since := 0.0
@@ -61,13 +63,13 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 	if mine.is_empty() and character.faction:
 		open = board.open_for(character.faction, registry, character.wing_carrier_id,
 				character.cover_faction(), true).filter(
-				func(o: Objective) -> bool: return not o.is_contract() and o.rank_allows(character))
+				func(o: Objective) -> bool: return not o.is_contract() and o.is_shown_to(character))
 	var contracts: Array[Objective] = []
 	if character.faction:
 		contracts = board.open_for(character.faction, registry, character.wing_carrier_id,
 				character.cover_faction(), true).filter(
 				func(o: Objective) -> bool: return o.is_contract())
-	var h := var_to_str([must_dock, (mine + open).map(_minutes_left), mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
+	var h := var_to_str([must_dock, open.map(func(o: Objective) -> bool: return o.rank_allows(character)), (mine + open).map(_minutes_left), mine.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			orders.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			open.map(func(o: Objective) -> Dictionary: return o.to_data()),
 			contracts.map(func(o: Objective) -> Dictionary: return o.to_data())]).hash()
@@ -86,7 +88,10 @@ func refresh(board: ObjectiveBoard, character: Character, registry: FactionRegis
 	if not open.is_empty():
 		_title("Open for your side")
 		for o in open:
-			_offer(o, must_dock)
+			if o.rank_allows(character):
+				_offer(o, must_dock)
+			else:
+				_text(o, self, "needs a %s" % o.params.min_rank)
 	if not contracts.is_empty():
 		_title("Deliveries wanted")
 		for o in contracts:
@@ -129,8 +134,8 @@ func _row(o: Objective, action: String, requested: Signal, text := action) -> vo
 
 
 ## [param o] in words, into [param into]: a contract's units delivered and
-## what each pays, else its claims and what it pays in all.
-func _text(o: Objective, into: Control) -> void:
+## what each pays, else its claims and what it pays in all. [param needs]: what a wing mission nobody leads waits for.
+func _text(o: Objective, into: Control, needs := "needs a leader") -> void:
 	var label := Label.new()
 	if o.is_contract():
 		label.text = "%s (%d/%d), +%s each" % [o.description, o.delivered, o.units, BalanceLabel.credits(o.reward)]
@@ -140,13 +145,24 @@ func _text(o: Objective, into: Control) -> void:
 		label.text = "%s (%d flying)" % [o.description, o.claims.size()] if o.is_for_players() \
 				else "%s (%d/%d)" % [o.description, o.claims.size(), o.slots]
 		if o.type == Objective.Type.WING_MISSION:
-			label.text = "%s (needs a leader)" % o.description if not o.is_led() else "%s, led by %s (%d flying)%s" % [
+			label.text = "%s (%s)" % [o.description, needs] if not o.is_led() else "%s, led by %s (%d flying)%s" % [
 					o.description, o.params.leader, o.claims.size(), ", %d min left" % left if left >= 0 else ""]
+			if can_draw(WING, get_theme_font(&"font", &"Label")):
+				label.text = "%s %s" % [WING, label.text]
 		if o.reward > 0:
 			label.text += ", pays %s" % BalanceLabel.credits(o.reward)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(label)
+
+
+## Whether [param text] shows as more than an empty box in [param font]: an emoji comes from the player's own
+## system, and an older one doesn't have them all.
+static func can_draw(text: String, font: Font) -> bool:
+	var line := TextLine.new()
+	line.add_string(text, font, 16)
+	var glyphs := TextServerManager.get_primary_interface().shaped_text_get_glyphs(line.get_rid())
+	return not glyphs.is_empty() and glyphs.all(func(g: Dictionary) -> bool: return g.font_rid.is_valid() and g.index != 0)
 
 
 ## The minutes a wing mission still takes, rounded up, or -1. In whole ones, as the panel is built anew when

@@ -190,6 +190,12 @@ func rank_allows(c: Character) -> bool:
 	return at >= 0 and c.rank >= at
 
 
+## Whether player [param c] is shown this at all: what their rank lets them take, and a wing mission nobody
+## leads yet, so they learn of it before they can join (owner, 2027-01-01).
+func is_shown_to(c: Character) -> bool:
+	return rank_allows(c) or (type == Type.WING_MISSION and not is_led())
+
+
 ## Whether only players may claim it (ObjectiveBoard.claim). In params, which saves and
 ## clients get whole.
 func is_for_players() -> bool:

@@ -265,10 +265,10 @@ func wings_pilot() -> int:
 	return 0
 
 
-func test_too_low_a_rank_is_neither_offered_it_nor_let_take_it() -> void:
+func test_too_low_a_rank_sees_it_but_cant_take_it() -> void:
 	var me := _me(ENSIGN)
 	var mission := WingMissions.offer_patrol(galaxy, base)
-	assert_does_not_have(galaxy.replicator.relevant_for(me), mission)
+	assert_has(galaxy.replicator.relevant_for(me), mission)
 	assert_ne(galaxy.replicator.claim_for_peer(1, mission.id), "")
 	assert_string_contains(missions.take(me, mission), "Lieutenant")
 	assert_null(_wing())
@@ -823,3 +823,44 @@ func _button(panel: Node) -> String:
 
 func _text_of(panel: Node) -> String:
 	return " ".join(panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+
+
+func test_the_panel_marks_wing_missions_only() -> void:
+	var anna := _other("Anna", LIEUTENANT)
+	WingMissions.offer_patrol(galaxy, base)
+	board.post(Objective.Type.PATROL, 0, ef.faction_id, 16,
+			{"players_only": true, "anchor_ship_id": base.ship_id, "system": "Here"}, "Patrol within 20 km")
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	panel.refresh(board, anna, galaxy.factions)
+	var texts := panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	# A machine without such an emoji (some CI images) shows none, not an empty box.
+	var mark := ObjectivesPanel.WING + " " if ObjectivesPanel.can_draw(ObjectivesPanel.WING, panel.get_theme_font(&"font", &"Label")) else ""
+	assert_has(texts, mark + "Wing patrol round Base (needs a leader)")
+	assert_has(texts, "Patrol within 20 km (0 flying)")
+
+
+func test_an_emoji_no_font_has_cant_be_drawn() -> void:
+	assert_true(ObjectivesPanel.can_draw("W", ThemeDB.fallback_font))
+	assert_false(ObjectivesPanel.can_draw(String.chr(0x10FFFD), ThemeDB.fallback_font), "a private character")
+
+
+func test_the_panel_shows_every_rank_what_needs_a_leader() -> void:
+	var ben := _other("Ben", ENSIGN)
+	var mission := WingMissions.offer_patrol(galaxy, base)
+	var panel := ObjectivesPanel.new()
+	add_child_autofree(panel)
+	panel.refresh(board, ben, galaxy.factions)
+	assert_string_contains(_text_of(panel), "Wing patrol round Base (needs a Lieutenant)")
+	assert_eq(panel.find_children("*", "Button", true, false).size(), 0, "he can't lead it")
+	assert_has(galaxy.replicator.relevant_for(ben), mission, "the server sends it to him too")
+	ben.rank = LIEUTENANT
+	panel.refresh(board, ben, galaxy.factions)
+	assert_eq(_button(panel), "Lead", "promoted with the panel open")
+	ben.rank = ENSIGN
+	panel.refresh(board, ben, galaxy.factions)
+	assert_eq(panel.find_children("*", "Button", true, false).size(), 0)
+	assert_ne(missions.take(ben, mission), "", "nor by asking the server himself")
+	missions.take(_other("Anna", LIEUTENANT), mission)
+	panel.refresh(board, ben, galaxy.factions)
+	assert_eq(_button(panel), "Join")

@@ -176,7 +176,7 @@ func relevant_for(character: Character) -> Array[Objective]:
 	if character.faction:
 		for o in board.open_for(character.faction, _galaxy.factions, character.wing_carrier_id,
 				character.cover_faction(), true):
-			if not o in out and o.rank_allows(character):
+			if not o in out and o.is_shown_to(character):
 				out.append(o)
 	return out
 

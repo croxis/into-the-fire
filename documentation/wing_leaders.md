@@ -229,6 +229,7 @@ Patrol and escort. Points marked *(chosen)* were settled while building it.
 
 - "Lead" is for a player of Lieutenant or higher who is based there, in the ready room or within 50 km. Then it reads "Join", for
   players of any rank on that side.
+- Below that rank the panel shows an offer without a button, "needs a Lieutenant" (owner, 2027-01-01).
 - Another side hears nothing back, as for a mission that isn't there.
 - It is refused if the treasury can't pay everybody's first 5 minutes *(chosen)*. With no free NPCs it can be flown alone *(chosen)*.
 - The wing is an ordinary one: all six orders work. "Return to base" to the whole wing calls the mission off *(chosen)*.
@@ -331,7 +332,8 @@ for the launch bay isn't counted as lost; a pilot who is out leads until then.
 **Trying it** (Testbox, in the host's console):
 
 1. As a Crewman, who can't take the lead, launch from Babylon 5. `npc_raiders 2 12` brings Raiders 12 km ahead.
-2. The commander offers a patrol. Leave it for 25 seconds: "Lead" turns to "Join", with Lt Rhys Calder's name.
+2. The commander offers a patrol: "needs a Lieutenant". After 25 seconds it gets a "Join" button and Lt Rhys Calder's name, unless
+   he took an escort first: then that does. In the Sandbox more than one can lead.
 3. Join, and read the orders on the HUD as the wing meets the Raiders.
 4. `player_rank <your name> Lieutenant`, then join: the lead is yours.
 5. An escort: with Raiders about, `npc_cargo Babylon Io machined_parts 20`. Cargo ships that leave by themselves may get the wing first.
