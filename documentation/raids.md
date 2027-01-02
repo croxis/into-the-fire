@@ -96,8 +96,8 @@ standing HOLD_STATION order, which a player there sees too and an NPC flies (`Ke
 - **Raiding places**: 50 km from a beacon, two a beam (`CommanderRaid.routes`), but none on a beam under 66 km, and none
   where a hostile station, or a hostile armed capital ship they have seen, is within 200 km of the gate (`CommanderRaid.gate_is_guarded`;
   owner, 2026-12-31, for raids that follow the prey out of its gate). Stations are on everyone's charts. A warship counts only if Raiders'
-  own sensors saw it there, for 20 minutes (`ThreatMemory`; owner, 2027-01-01: they know only what they can see, like everyone else). In the Sandbox that leaves Proxima, whose station is 300 km from its gate; further carriers
-  wait where they came in. A carrier that learns of a guard at its gate calls its scout home and goes elsewhere, if it can. The carrier
+  own sensors saw it there, for 20 minutes (`ThreatMemory`; owner, 2027-01-01: they know only what they can see, like everyone else). In the Sandbox that leaves Proxima and Immolan, whose stations are 300 and 250 km from their
+  gates; further carriers wait where they came in. A carrier that learns of a guard at its gate calls its scout home and goes elsewhere, if it can. The carrier
   waits right beside, 3.3 km off the beam. Holding its place against the currents, its main engine shows from up to 37 km,
   at full burn from 48 (`SensorMedium.fades_from_m`; until 2026-12-28 90 and 151 km: seen from Sol's gate). It must: on the 127 km beam from Sol to Proxima a shuttle passes 75 s after the
   scout sees it.

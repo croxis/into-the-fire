@@ -18,6 +18,7 @@ A value that is missing or unknown is left empty. Add columns as new things are 
 | 82 Eridani | Narn | 82 G. Eri |
 | Iota Centauri | Centauri Prime | Kulou |
 | Epsilon Indi | Ragesh | bayer:Eps Ind |
+| Beta Hydri | Immolan | bayer:Bet Hyi |
 
 The catalogue name is an ID `StarCatalog.find` accepts: a `proper` name from `addons/star_field/databases/`, or
 a prefixed `bayer:`, `hip:`, `hyg:` or `gaia:` ID. Epsilon Indi has no proper name.
@@ -76,3 +77,10 @@ radius in Earth radii, semimajor axis in AU, orbital period in days and inclinat
 - A jump gate and, later, a Centauri trade station share one orbit, 100 km apart, about 2,000 km up. The station is built
   (`b5:centauri_trade_station`); it is in no scenario until the system exists.
 - In the fiction Ragesh III is protected by mines. Mines are a later game feature.
+
+## Immolan (built 2027-01-01, Sandbox only)
+
+- A Centauri colony at Beta Hydri (G2 IV). Only fan sources give the star
+  ([star_name_sources.md](star_name_sources.md)). Details: [star_systems.md](star_systems.md), Immolan.
+- 14.4 light years from Ragesh and 15.2 from Narn. On a map with the other candidate stars it also brings Ragesh
+  to two jumps from Narn.

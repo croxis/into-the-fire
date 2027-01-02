@@ -359,3 +359,20 @@ Jupiter, Io, and the Sol jump gate. Only these four so far.
   the tick (`ShotField._rewound_pair`).
 - **Checking the numbers.** Speed of a circular orbit = √(G·M / r); B5 at 22,000 km round Epsilon III
   (0.421875 M⊕) does 2,765 m/s, one orbit per 13.89 h. The tests are the quickest place to try values.
+
+## Immolan
+
+Beta Hydri (`b5:beta_hydri`, zone `b5:immolan`, `star_name` "bayer:Bet Hyi"; owner, 2027-01-01), in the Sandbox
+only. Claimed by the Centauri.
+
+- **The star:** 1.107 solar masses, 1.831 solar radii, 3.45 solar luminosities
+  ([Wikipedia](https://en.wikipedia.org/wiki/Beta_Hydri)). It is leaving the main sequence, so its habitable zone
+  has moved out; about 1.7 to 3.1 AU today is our estimate.
+- **Immolan V**, the one planet built: Earth's mass and radius at 2.1 AU (a year of 2.9), held on its orbit.
+  Its look is made up.
+- **Station and gate:** each has its own orbit 1,000 km up (105 minutes), the gate 1.94 degrees ahead: always
+  250 km apart. Not a fixed `offset` as at Proxima, which would swing the gate between 750 and 1,250 km up. So
+  the two differ by 250 m/s in the zone, and a ship between them takes the nearer one's frame (200 and 150 km).
+- **The colony:** 84 million, tag `temple_to_gon`, which nothing reads yet (tourism comes later). It covers its
+  own water, food and luxury foods (`unmodelled`), as Proxima III does.
+- Tests: `test_immolan_system.gd`.

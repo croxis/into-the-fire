@@ -44,6 +44,11 @@ three shuttle pilots. It makes Machined Parts from Io's Common Ore
 and its station crew's needs are `unmodelled`: at 130 million the population formula would buy any amount of anything, and nobody would run out of
 trade. A world saved before Proxima was added has its zone but no station or gate there, so nobody can fly in: start a new world.
 
+**Immolan** (owner 2027-01-01; Sandbox only): a Centauri trade station and gate over Immolan V (`star_systems.md`,
+Immolan), 84 million people. Both are faction "Centauri", closed to players, who may still dock and trade. The
+station has no crew, shuttles or production, and starts with its market full. A world saved before Immolan was
+added has its zone but no station or gate there.
+
 ## Routes through hyperspace (owner, 2026-12-12 and 2026-12-13)
 
 Each system's jump gate leads to its star's place in hyperspace (`System.hyperspace_point`, server only;

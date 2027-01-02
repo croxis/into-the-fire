@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://cy4r54qm7m0td"]
+
+[ext_resource type="PackedScene" uid="uid://dnx0pyfaqlkqi" path="res://systems/system_template.tscn" id="1_tmpl"]
+[ext_resource type="Script" uid="uid://po22jo1evwsh" path="res://systems/system_sky.gd" id="2_sky"]
+[ext_resource type="PackedScene" uid="uid://b3q7lv82kjlcg" path="res://systems/immolan/bodies/beta_hydri_star.tscn" id="3_star"]
+[ext_resource type="Script" uid="uid://c4342yi2igwww" path="res://systems/body_look.gd" id="4_look"]
+[ext_resource type="Resource" uid="uid://dkwtvhfa3062n" path="res://systems/immolan/immolan_v_look.tres" id="5_v"]
+
+[node name="Immolan" unique_id=1182640973 instance=ExtResource("1_tmpl")]
+celestial_system_id = &"b5:beta_hydri"
+display_name = "Immolan"
+star_name = "bayer:Bet Hyi"
+
+[node name="StarField" parent="." index="4" unique_id=780805089]
+celestial_coords = Vector3(1.64, 0.185, -7.294)
+anchor_star = "bayer:Bet Hyi"
+anchor_offset_au = Vector3(0, 0, 0)
+
+[node name="SystemSky" type="Node3D" parent="." index="5" unique_id=1556093482]
+script = ExtResource("2_sky")
+body_scenes = Dictionary[StringName, PackedScene]({
+&"beta_hydri": ExtResource("3_star")
+})
+body_looks = Dictionary[StringName, ExtResource("4_look")]({
+&"immolan_v": ExtResource("5_v")
+})
+sun_color = Color(1, 0.96, 0.9, 1)

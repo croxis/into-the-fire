@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="CelestialSystem" format=3 uid="uid://i3c3yxno1k6d"]
+
+[ext_resource type="Script" uid="uid://psh704va0rga" path="res://addons/kepler/celestial_body.gd" id="1_body"]
+[ext_resource type="Script" uid="uid://bjt04i04g0xte" path="res://addons/kepler/orbit_elements.gd" id="2_orbit"]
+[ext_resource type="Script" uid="uid://cb53li22qtsvc" path="res://addons/kepler/celestial_system.gd" id="3_system"]
+
+[sub_resource type="Resource" id="Resource_beta_hydri"]
+script = ExtResource("1_body")
+id = &"beta_hydri"
+mass = 1.107
+mass_unit = 1
+radius_km = 1273800.0
+pulls_ships = false
+
+[sub_resource type="Resource" id="Resource_immolan_v_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 2.1
+
+[sub_resource type="Resource" id="Resource_immolan_v"]
+script = ExtResource("1_body")
+id = &"immolan_v"
+parent_id = &"beta_hydri"
+mass = 1.0
+mass_unit = 2
+radius_km = 6371.0
+time_scale = 0.0
+day_hours = 26.0
+axial_tilt_degrees = 18.0
+orbit = SubResource("Resource_immolan_v_orbit")
+
+[sub_resource type="Resource" id="Resource_immolan_station_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 7371.0
+distance_unit = 1
+mean_anomaly_deg = 170.0
+
+[sub_resource type="Resource" id="Resource_immolan_station"]
+script = ExtResource("1_body")
+id = &"immolan_station"
+parent_id = &"immolan_v"
+radius_km = 0.5
+reference_radius_km = 200.0
+orbit = SubResource("Resource_immolan_station_orbit")
+
+[sub_resource type="Resource" id="Resource_jump_gate_orbit"]
+script = ExtResource("2_orbit")
+semi_major_axis = 7371.0
+distance_unit = 1
+mean_anomaly_deg = 171.94338
+
+[sub_resource type="Resource" id="Resource_jump_gate"]
+script = ExtResource("1_body")
+id = &"jump_gate"
+parent_id = &"immolan_v"
+radius_km = 0.5
+reference_radius_km = 150.0
+orbit = SubResource("Resource_jump_gate_orbit")
+
+[resource]
+script = ExtResource("3_system")
+bodies = Array[ExtResource("1_body")]([SubResource("Resource_beta_hydri"), SubResource("Resource_immolan_v"), SubResource("Resource_immolan_station"), SubResource("Resource_jump_gate")])
