@@ -425,6 +425,11 @@ static func _update_state(o: Objective) -> void:
 	o.state = Objective.State.FILLED if o.open_slots() == 0 else Objective.State.OPEN
 
 
+## Whether a pilot of [param faction] may have [param o] now, as when they claimed it; one given to them, always.
+func is_for(o: Objective, faction: Faction, registry: FactionRegistry, carrier_id := 0) -> bool:
+	return o.audience == Objective.Audience.ASSIGNED or _in_scope(o, faction, registry, carrier_id)
+
+
 ## Whether [param faction] is the objective's side or below it; for one open to
 ## outsiders, whether they aren't at war (short of that, the station itself refuses whom it
 ## would attack where it is). A patrol or intercept a

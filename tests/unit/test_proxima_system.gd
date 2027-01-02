@@ -190,5 +190,6 @@ func test_a_raider_at_the_station_is_remembered() -> void:
 	raider.ship_id = galaxy.ids.next_ship()
 	raider.position = station.global_position + Vector3(0, 0, 5000)
 	proxima.add_object(raider)
+	raider.faction_id = galaxy.factions.find_by_name("Raiders").faction_id
 	ThreatMemory.remember(station.faction, raider, proxima, 0.0)
 	assert_true(ThreatMemory.threats_in(station.faction, String(proxima.name)).has(raider.ship_id))

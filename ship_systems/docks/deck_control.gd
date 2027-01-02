@@ -281,6 +281,7 @@ func update(tick: int) -> void:
 		for k in d.keys():
 			if d[k] <= tick:
 				d.erase(k)
+	_turn_away_hostiles()
 	_grant_docking()
 	_launch_waiting()
 	tell_pilots()
@@ -288,6 +289,23 @@ func update(tick: int) -> void:
 		var shown := view()
 		for console in deck_consoles():
 			(console.get_capability(DeckControlCapability) as DeckControlCapability).send_view(shown)
+
+
+## Ships whose side became an enemy since they asked (FactionScores) lose their clearance or their
+## place in the queue, and their players are told why: their bay would stay shut until it lapsed.
+func _turn_away_hostiles() -> void:
+	_prune(_dock_queue)
+	var asked: Array[Ship] = []
+	asked.assign(_dock_queue.map(func(w: WeakRef) -> Ship: return w.get_ref()))
+	for lane in _all():
+		if lane.cleared_ship():
+			asked.append(lane.cleared_ship())
+	for ship in asked:
+		var why := DockingPolicy.side_refusal(_carrier, ship)
+		if why:
+			release(ship)
+			forget(ship)  # Or tell_pilots would say at once that there is nothing to say.
+			tell(ship, {"state": "refused", "carrier": _carrier.ship_id, "reason": why})
 
 
 func _grant_docking() -> void:

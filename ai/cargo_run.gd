@@ -189,7 +189,7 @@ static func destination(galaxy: Galaxy, run: Objective) -> Ship:
 
 
 ## Where [param run] goes next: the station of its step. HOME with
-## home gone, or out of reach (find_way_home), is the run's other station, unless
+## home gone, hostile, or out of reach (find_way_home), is the run's other station, unless
 ## hostile. Null when that is gone.
 static func next_station(galaxy: Galaxy, run: Objective) -> Ship:
 	match int(run.params.step):
@@ -201,7 +201,7 @@ static func next_station(galaxy: Galaxy, run: Objective) -> Ship:
 	if _takes_us(galaxy, run, shelter):
 		return shelter
 	var home := _station(galaxy, run, "anchor_ship_id")
-	if home:
+	if _takes_us(galaxy, run, home):
 		return home
 	for key: String in ["from_id", "to_id"]:
 		if _takes_us(galaxy, run, _station(galaxy, run, key)):

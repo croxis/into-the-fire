@@ -26,7 +26,7 @@ static func now() -> float:
 
 
 ## Remembers the hostile ships [param commander_ship]'s side sees at [param now]
-## (seconds), and forgets those past MEMORY_SECONDS or no longer in the world.
+## (seconds), and forgets those past MEMORY_SECONDS, no longer in the world or no longer its enemies.
 static func observe(commander_ship: Ship, now: float) -> void:
 	var side := commander_ship.faction
 	if side == null:
@@ -47,16 +47,26 @@ static func observe(commander_ship: Ship, now: float) -> void:
 			if Hostility.attacks(side, seen.faction_to(side), seen):
 				var where := System.find_for(seen)
 				var body := where.body_at(seen.global_position) if where else &""
-				side.contact_memory[seen.ship_id] = {"seen": now, "body": body,
+				side.contact_memory[seen.ship_id] = {"seen": now, "body": body, "faction": seen.faction_to(side).faction_id,
 						"position": seen.global_position - (where.body_position(body) if where else Vector3.ZERO),
 						"system": String(where.name) if where else ""}
 				ThreatMemory.remember(side, seen, where, now)
+	var galaxy := Galaxy.find_for(commander_ship)
 	var alive: Variant = _ship_ids_in_world(commander_ship)  # A set, or null outside a Galaxy.
 	for id: int in side.contact_memory.keys():
 		if now - side.contact_memory[id]["seen"] > MEMORY_SECONDS \
-				or (alive != null and not alive.has(id)):
+				or (alive != null and not alive.has(id)) or _is_at_peace(side, side.contact_memory[id], galaxy):
 			side.contact_memory.erase(id)
 	ThreatMemory.forget_old(side, now, alive)
+	ThreatMemory.forget_peaceful(side, galaxy)
+
+
+## Whether [param side] would no longer attack the ship of [param sighting] (a contact memory) where it
+## saw it, as the one it took it for: their score rose (FactionScores), or the system changed hands.
+static func _is_at_peace(side: Faction, sighting: Dictionary, galaxy: Galaxy) -> bool:
+	var where := galaxy.zones.get_system(sighting["system"]) if galaxy and sighting.has("faction") else null
+	return where != null and not Hostility.attacks_at(side, galaxy.factions.get_by_id(sighting["faction"]), where,
+			place_of(where, sighting))
 
 
 ## Where [param sighting] in [param where] (a contact memory, or an INTERCEPT's

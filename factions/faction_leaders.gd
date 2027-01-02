@@ -23,10 +23,7 @@ const MAX_CARGO_LIMIT := 50_000
 static func appoint(galaxy: Galaxy, faction_name: String, player_name := "") -> String:
 	if not galaxy.has_world():  # Or one half built, where nobody is aboard yet.
 		return "No world is running."
-	var found := galaxy.factions.all().filter(func(f: Faction) -> bool: return f.resource_name == faction_name)
-	if found.is_empty():
-		found = galaxy.factions.all().filter(func(f: Faction) -> bool:
-			return f.resource_name.to_lower() == faction_name.to_lower())
+	var found := galaxy.factions.names_like(faction_name)
 	if found.is_empty():
 		return "No faction called \"%s\"." % faction_name
 	if found.size() > 1:

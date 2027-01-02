@@ -136,7 +136,43 @@ More rules:
 - **Clients** get the scores with the faction data, and who claims a system and which sides share a border in the snapshot's
   `system_rules`. Beams are the server's alone (fog of war), so from -20 their HUD marks the other side red all over hyperspace.
 
-Nothing changes scores during play yet (#122): whoever does must ask `is_locked` first and tell the clients.
+### Changing a score during play (#122)
+
+`FactionScores.change_to(galaxy, a, b, score)` is the one way to, on the server; for a change by some points, pass
+`Hostility.score(a, b)` plus them. `FactionRegistry.set_score` is for building a world only: it asks nothing and tells nobody.
+
+- It refuses a locked pair, the factions below it, and a change that would move a locked pair from above. Scores stay within
+  -100 to 100. It returns why not, or "".
+- It stays where it is left: nothing drifts back (owner). It is saved with the factions, by the next autosave.
+- `Galaxy.happenings.standing_changed(faction_id, other_id, before, now)` announces it, once, for the pair it was set on, the lower
+  ID first. The factions below are covered without a signal of their own. Setting a score it already has is no news.
+- Clients are told at once (`WorldReplicator.send_score`), so their HUD marks follow; who joins later has it from the snapshot.
+
+Nearly everything asks `Hostility` anew each time, so fights, trade, docking and orders follow by themselves. What remembers:
+
+- **A truce.** When a score rises past a step, ships forget who hit them in that war. Shots fired up to 3 s after it start no fight
+  either (`TRUCE_TICKS`): NPCs look whom they fight twice a second. Without this, fighting back kept every dogfight going for
+  good (`test_score_changes_flight.gd`). Clients do the same for their own player's ship.
+- **Orders.** A pilot loses an order that war puts out of their reach, such as an Earthforce pilot's patrol for the
+  Jovian station they are based at. Players are told.
+- **Commanders** forget, within a second, the ships they would no longer attack where they saw them, so they call off intercepts
+  and send no help against them.
+- **A raid** ends when its prey is no enemy any more.
+- **Docking.** A ship whose side becomes an enemy loses its clearance or its place in the queue, and its players are told. A visitor
+  aboard by then can't trade or buy ships, but may still use the ready room to leave.
+
+The host's console (the ` key) shows and sets scores. Names with spaces go in quotes:
+
+```
+faction_score
+faction_score "Babylon 5"
+faction_score "Babylon 5" "Narn Regime"
+faction_score "Earth Alliance" "Narn Regime" -20
+```
+
+Without a number it only shows: every score that is set, all of one faction's, or one pair's, and which pair it comes from if
+not their own. After a change it lists the pairs below that moved too, and those that did not, as they have a score of their own. A joined player's
+console refuses. A dedicated server has no console, and its Discord bot has no such command yet.
 
 ## Ranks and names
 

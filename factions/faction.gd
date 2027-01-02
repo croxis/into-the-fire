@@ -81,16 +81,16 @@ var detected_ships: Array[Ship] = []:   # Make sure to include ships owned by th
 # For now just hold owned ships in the top level faction
 # TODO: Have better ownership tracking
 ## Server only: the ships hostile to this faction its side last saw
-## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "body": StringName,
+## (ThreatAssessment.observe), by ship ID: {"seen": seconds, "faction": ID it was taken for, "body": StringName,
 ## "position": Vector3 from that body (ThreatAssessment.place_of), "system": name}. This faction's own, not the top faction's:
 ## scores can differ within a side.
 var contact_memory := {}
 ## Server only: the hostiles this faction remembers in each system, long after
-## contact_memory lets them go: system name -> ship ID -> {"seen", "local", "warship"}
+## contact_memory lets them go: system name -> ship ID -> {"seen", "faction", "local", "warship"}
 ## (ThreatMemory, which alone changes it).
 var system_threats := {}
 ## Server only: the hostile small craft this faction remembers in hyperspace: ship ID ->
-## when it was last seen, seconds (ThreatMemory, which alone changes it).
+## {"seen": seconds, "faction"} (ThreatMemory, which alone changes it).
 var hyperspace_threats := {}
 ## Server, a top faction that raids: when it last saw a cargo ship on its way to each raiding
 ## place, and when a carrier of its own last was there (CommanderProwl), ticks by the place's key. Not saved.

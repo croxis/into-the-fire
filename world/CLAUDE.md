@@ -32,7 +32,7 @@ A world's ships, stations and gates pass through plain records on their way to n
   reapplies on every boot (`keep_in_stock`, market targets) finds an arrived ship by its scene and faction
   (`is_like`), as it has no place in `Scenario.ships`.
 - `WorldHappenings` (`Galaxy.happenings`, #120): signals for ships destroyed, attacked, docked, launched and arrived, gates
-  opened and objectives closed. Server only, IDs not nodes, each emitted once by the code where it happens: a new way to
+  opened, objectives closed and scores changed (`FactionScores`, #122). Server only, IDs not nodes, each emitted once by the code where it happens: a new way to
   dock, launch or arrive must emit it too. Loading a world is no news (`test_world_happenings.gd`).
 - No tick may be skipped on the server: stations on rails are placed by the tick, ships only by being stepped,
   so a skipped tick parts them (46 m at Babylon 5). `EmptyPause`, `FreezeGuard` (the machine froze) and

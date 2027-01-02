@@ -20,6 +20,8 @@ var _next_id := 1
 var _scores: Dictionary[Vector2i, int] = {}
 ## The pairs whose score never moves (lock), as keys. The scenario's on every boot: not saved, not sent.
 var _locked: Dictionary[Vector2i, bool] = {}
+## The pairs that stopped fighting somewhere, and the tick they did (FactionScores). Not saved, not sent.
+var truces: Dictionary[Vector2i, int] = {}
 
 
 ## Creates a faction with the next free ID.
@@ -49,6 +51,14 @@ func find_by_name(faction_name: String) -> Faction:
 	return null
 
 
+## Those named [param faction_name]: exactly so, or if none is, whatever their capitals.
+func names_like(faction_name: String) -> Array[Faction]:
+	var found: Array[Faction] = all().filter(func(f: Faction) -> bool: return f.resource_name == faction_name)
+	if found.is_empty():
+		found = all().filter(func(f: Faction) -> bool: return f.resource_name.to_lower() == faction_name.to_lower())
+	return found
+
+
 func has_id(id: int) -> bool:
 	return _factions.has(id)
 
@@ -73,7 +83,8 @@ static func pair(a: int, b: int) -> Vector2i:
 
 
 ## Sets the score [param a] and [param b] share, theirs and that of the factions below them
-## without one of their own (Hostility). Locks are the caller's to ask about (is_locked).
+## without one of their own (Hostility). Only for building a world: during play,
+## FactionScores.change_to, which asks about locks and tells the clients.
 func set_score(a: Faction, b: Faction, score: int) -> void:
 	if a and b and a != b:
 		_scores[pair(a.faction_id, b.faction_id)] = score
@@ -82,6 +93,34 @@ func set_score(a: Faction, b: Faction, score: int) -> void:
 ## The score set for just these two, or null: none.
 func own_score(a: int, b: int) -> Variant:
 	return _scores.get(pair(a, b)) if a != b else null
+
+
+## The pairs, in ID order, whose score (Hostility.score) would be another if [param a] and
+## [param b] had [param score]: theirs, and those below them that have none of their own.
+func moved_by(a: Faction, b: Faction, score: int) -> Array[Vector2i]:
+	var before := _all_scores()
+	var key := pair(a.faction_id, b.faction_id)
+	var own: Variant = _scores.get(key)
+	_scores[key] = score
+	var after := _all_scores()
+	if own == null:
+		_scores.erase(key)
+	else:
+		_scores[key] = own
+	var out: Array[Vector2i] = []
+	for p: Vector2i in before:
+		if before[p] != after[p]:
+			out.append(p)
+	return out
+
+
+func _all_scores() -> Dictionary[Vector2i, int]:
+	var out: Dictionary[Vector2i, int] = {}
+	var sides := all()
+	for i in sides.size():
+		for j in range(i + 1, sides.size()):
+			out[pair(sides[i].faction_id, sides[j].faction_id)] = Hostility.score(sides[i], sides[j])
+	return out
 
 
 ## Forgets every score: all neutral.

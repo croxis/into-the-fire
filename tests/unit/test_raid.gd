@@ -833,3 +833,12 @@ func test_no_raid_on_one_already_too_fast_to_catch() -> void:
 	assert_eq(CommanderRaid.choose_prey(galaxy, carrier, route, 1), shuttle)
 	shuttle.linear_velocity = -way * 1370.0
 	assert_null(CommanderRaid.choose_prey(galaxy, carrier, route, 1))
+
+
+func test_a_raid_is_over_when_the_score_with_its_prey_rises() -> void:
+	# #122: the prey is picked once, so peace has to end the raid, not only the next one.
+	var raid: Objective = _raid_out()[0]
+	assert_eq(RaidDuty.why_over(galaxy, raid), "")
+	assert_eq(FactionScores.change_to(galaxy, raiders, ea, -29), "")
+	assert_eq(RaidDuty.why_over(galaxy, raid), "prey is no enemy now")
+	assert_null(Engagement.pick_target(_pilot(raid.claims[0])))

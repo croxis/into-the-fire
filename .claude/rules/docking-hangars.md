@@ -30,6 +30,8 @@ How each class works is in its doc comment; making bays and docks: `documentatio
   gives its bay up to a nearer one, unless a player controls the deck); the bay rests 3 s
   after a ship leaves; launches wait for a free one (`queue_launch`). A player at a deck console decides
   (`ship_systems/workstations/CLAUDE.md`).
+- **A side that turns hostile** (#122) loses its clearances and queue places at the next deck check. Its people already
+  aboard may still use the ready room to leave (`Console`), nothing else.
 - **Players** ask by comms (C: `Ship.comms.request_docking`, `cancel_docking`; answer `_receive_dock_status`; HUD
   `ui/hud/comms_menu.gd`).
 - **AI pilots** ask on a DOCK order and, while queued, hold on rings round the bay's `Approach*` marker, each at its

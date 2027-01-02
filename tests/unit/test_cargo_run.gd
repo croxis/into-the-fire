@@ -545,3 +545,31 @@ func test_a_save_keeps_a_run_as_it_stands() -> void:
 		assert_eq(back[0].claims, run.claims)
 		assert_eq_deep(back[0].params, run.params)
 	store.close()
+
+
+func test_a_shuttle_out_when_war_comes_turns_back_and_sells_nothing_there() -> void:
+	# #122: the other station's side becomes an enemy with the shuttle under way, or in its hangar.
+	var narn := galaxy.factions.create("Narn Regime", true)
+	other.faction_id = narn.faction_id
+	var run := _run()
+	_think()
+	var ship := _launch()
+	assert_eq(CargoRun.trouble(ship, run, galaxy), "")
+	assert_eq(FactionScores.change_to(galaxy, ea, narn, -30), "")
+	assert_ne(CargoRun.trouble(ship, run, galaxy), "")
+	CargoRun.turn_back(galaxy, run, "war")
+	assert_eq(CargoRun.next_station(galaxy, run), home)
+	assert_eq(FactionScores.change_to(galaxy, ea, narn, 0), "")
+	assert_eq(CargoRun.refusal(galaxy, home, null, home, other, WATER, 1), "no pilot of the station's own aboard",
+			"peace: the other station is no reason not to go")
+
+
+func test_a_home_that_became_an_enemy_is_no_place_to_end() -> void:
+	# A company's ship based there (#122): its station would never let it in.
+	var narn := galaxy.factions.create("Narn Regime", true)
+	var run := _run()
+	galaxy.state.objectives.set_params(run.id, {"step": CargoRun.Step.HOME})
+	home.faction_id = narn.faction_id
+	assert_eq(CargoRun.next_station(galaxy, run), home)
+	FactionScores.change_to(galaxy, ea, narn, -30)
+	assert_eq(CargoRun.next_station(galaxy, run), other)
