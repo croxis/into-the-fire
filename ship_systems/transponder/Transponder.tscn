@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dgxu8qdso30ku"]
+
+[ext_resource type="Script" uid="uid://ccwrafjqi3ali" path="res://ship_systems/transponder/transponder.gd" id="1_wdbmo"]
+
+[node name="Transponder" type="Node3D" unique_id=1726313926]
+script = ExtResource("1_wdbmo")

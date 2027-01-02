@@ -94,13 +94,13 @@ Sandbox only; PvE's Raiders stay closed to players. `tests/unit/test_raider_join
 - They may start under cover at any station with a market, carrier or not (`UndercoverStart`): the station's faction
   is their cover, and a lent fighter in its hangar is hacked to match. It stays the Raiders' and there is one per
   player (owner). Warships near the stations can still scan it (owner: keep the risk).
-- So every Raider fighter's scene has a `Transponder`, unfitted, as the shuttles do.
+- Every ship has a `Transponder`, unfitted, from `Ship.tscn` (see `ship_systems/transponder/transponder.gd`).
 
 ## Hacked transponder (`ship_systems/transponder/transponder.gd`, #61)
 
 - `faction` is the truth, on the server. Judging another side's ship or pilot (hostility, docking, trade, HUD), ask
   `faction_to(viewer)`. Never send a ship's or pilot's `faction_id` to every client: `shown_faction_id`.
-- Every EA cargo shuttle's scene has the node, unfitted: a scene of its own would tell a client which are hacked.
+- Every ship's scene has the node, unfitted, inherited from `Ship.tscn`: a scene of its own would tell a client which are hacked.
 - Read within 500 m by sensors with `leak_sensitive` (fighters, warships; a placeholder). Stations have none
   (owner: docking queues would catch players through no fault of theirs); shuttles have their own suite without it.
 - Seen docking with a Raider ship blows the cover; only a docking nobody saw restores it (owner, 2026-12-22).

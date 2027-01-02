@@ -12,7 +12,6 @@
 [ext_resource type="Script" uid="uid://dd2r64u2pov0l" path="res://ship_systems/sensors/sensor.gd" id="6_sensor"]
 [ext_resource type="AudioStream" uid="uid://bk2mc4i3b3wmq" path="res://sfx/starfurybolt.wav" id="7_bolt"]
 [ext_resource type="PackedScene" uid="uid://bhelmhud0cap1" path="res://ui/hud/helm_hud.tscn" id="8_jb54c"]
-[ext_resource type="Script" uid="uid://ccwrafjqi3ali" path="res://ship_systems/transponder/transponder.gd" id="8_transponder"]
 
 [sub_resource type="Resource" id="Resource_sensor"]
 script = ExtResource("6_sensor")
@@ -170,9 +169,6 @@ far = 30000.0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." index="11" unique_id=1018806218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13899999999557622, -2.959000000002561)
 shape = SubResource("BoxShape3D_5ebqf")
-
-[node name="Transponder" type="Node3D" parent="." index="12" unique_id=1339490894]
-script = ExtResource("8_transponder")
 
 [node name="Camera3D" type="Camera3D" parent="." index="13" unique_id=1102870570]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.482529500510915, -3.421618284341766)

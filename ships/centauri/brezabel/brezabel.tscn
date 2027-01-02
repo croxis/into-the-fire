@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://b202macfxvvaj"]
+
+[ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_qxj4m"]
+[ext_resource type="Resource" uid="uid://bk1b6ikbwg57l" path="res://ship_systems/sensors/centauri_shuttle_sensor.tres" id="2_hee2p"]
+[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="2_q16i3"]
+[ext_resource type="PackedScene" uid="uid://bsqmibq0gkrm2" path="res://ships/centauri/brezabel/brezabel_TS.glb" id="3_q16i3"]
+[ext_resource type="PackedScene" uid="uid://dwivpko3v43nd" path="res://ship_systems/flight/GravimetricDrive.tscn" id="4_56414"]
+[ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="4_eue5v"]
+[ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_ej180"]
+[ext_resource type="PackedScene" path="res://ship_systems/workstations/console_helm.tscn" id="6_eue5v"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4ds65"]
+size = Vector3(90, 40, 199.681)
+
+[node name="Brezabel" unique_id=2038804726 instance=ExtResource("1_qxj4m")]
+mass = 1440000.0
+camera_path = NodePath("Camera3D")
+ship_class = "transport"
+is_station = false
+is_capital = false
+has_spawn_points = false
+launch_ship_id = &""
+min_pilot_rank = 0
+sells_ships = false
+hull_price = 4000
+sensor = ExtResource("2_hee2p")
+never_lost = false
+drive = ExtResource("2_q16i3")
+local_angular_velocity = Vector3(0, 0, 0)
+accepts_docking = true
+max_docking_speed = 30.0
+small_craft_bays = Array[NodePath]([])
+
+[node name="CargoHold" parent="." index="1" unique_id=1061981619]
+capacity_m3 = 7000.0
+
+[node name="Thruster" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="0" unique_id=351779100 instance=ExtResource("4_eue5v")]
+transform = Transform3D(-1.5, 0, -1.8369701987210294e-16, 0, 1.5, 0, 1.8369701987210294e-16, 0, -1.5, 0, 0, 97)
+max_force = 8202400.0
+steers = false
+
+[node name="Thruster2" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="1" unique_id=1261158464 instance=ExtResource("4_eue5v")]
+transform = Transform3D(-0.8, 0, 9.797174393178824e-17, 0, 0.8, 0, -9.797174393178824e-17, 0, -0.8, -9.567585424244736, 0, 97)
+max_force = 8202400.0
+steers = false
+
+[node name="Thruster3" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="2" unique_id=2038531099 instance=ExtResource("4_eue5v")]
+transform = Transform3D(-0.8, 0, 9.797174393178824e-17, 0, 0.8, 0, -9.797174393178824e-17, 0, -0.8, 9.567999999999302, 0, 97)
+max_force = 8202400.0
+steers = false
+
+[node name="GravimetricDrive" parent="Engines" parent_id_path=PackedInt32Array(1588031376) index="3" unique_id=176787562 instance=ExtResource("4_56414")]
+forward_force = 11298000.0
+reverse_force = 8472000.0
+lateral_force = 1112000.0
+vertical_force = 1112000.0
+torque = Vector3(337810000, 344790000, 127160000)
+chemical_from = 0.7999999999999999
+
+[node name="Crew" parent="." index="5" unique_id=1064126352]
+max_crew = 40
+
+[node name="ConsoleCommand" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="0" unique_id=1280124941 instance=ExtResource("5_ej180")]
+camera_path = NodePath("../../Camera3D")
+
+[node name="ConsoleHelm" parent="Consoles" parent_id_path=PackedInt32Array(1724205824) index="1" unique_id=1304704129 instance=ExtResource("6_eue5v")]
+camera_path = NodePath("../../Camera3D")
+
+[node name="brezabel_TS2" parent="." index="13" unique_id=282872129 instance=ExtResource("3_q16i3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9369603757816236, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." index="14" unique_id=988062954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5792389)
+shape = SubResource("BoxShape3D_4ds65")
+
+[node name="Camera3D" type="Camera3D" parent="." index="15" unique_id=383099869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.577573364526684, -90.85562212149176)

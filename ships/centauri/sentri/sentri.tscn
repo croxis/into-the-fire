@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" uid="uid://conx3swfmfa04" path="res://ship_systems/workstations/cockpit.tscn" id="8_fed62"]
 [ext_resource type="AudioStream" uid="uid://bk2mc4i3b3wmq" path="res://sfx/starfurybolt.wav" id="9_bolt"]
 [ext_resource type="PackedScene" uid="uid://bhelmhud0cap1" path="res://ui/hud/helm_hud.tscn" id="10_hud"]
-[ext_resource type="Script" uid="uid://ccwrafjqi3ali" path="res://ship_systems/transponder/transponder.gd" id="11_transponder"]
 [ext_resource type="Script" uid="uid://dd2r64u2pov0l" path="res://ship_systems/sensors/sensor.gd" id="12_sensor"]
 
 [sub_resource type="Resource" id="Resource_sensor"]
@@ -162,9 +161,6 @@ shape = SubResource("Hull_StarboardWing")
 
 [node name="HullStarboardTip" type="CollisionShape3D" parent="." index="20" unique_id=1900001007]
 shape = SubResource("Hull_StarboardTip")
-
-[node name="Transponder" type="Node3D" parent="." index="21" unique_id=1900001010]
-script = ExtResource("11_transponder")
 
 [editable path="Guns/Gun"]
 [editable path="Guns/Gun2"]
