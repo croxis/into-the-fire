@@ -247,7 +247,7 @@ func _ready() -> void:
 	if collision_mask != 0:  # Planets, moons and stars are solid, but not to dumped cargo.
 		collision_mask |= BodySurfaces.LAYER
 	# What it gives off to others' sensors (fog of war); power use will vary it.
-	_set_emissions(emissions_for(0.0))
+	_set_emissions(emissions_for())
 	galaxy = Galaxy.find_for(self)
 	if galaxy:
 		hull_lost.connect(galaxy.status.object_lost)  # Only a loses_game object emits it.
@@ -357,10 +357,10 @@ static func owning(node: Node) -> SpaceObject:
 	return n as SpaceObject
 
 
-## What this object gives off with [param thrust_newtons] of thrust, as (EM,
-## neutrino, gravimetric). See ShipSensors. Without a drive, thrust adds nothing.
-func emissions_for(thrust_newtons: float) -> Vector3:
-	return ShipSensors.emissions(em_output_base, neutron_output_base, null, thrust_newtons)
+## What this object gives off with [param thrust_by_drive] (ShipSensors.thrust_by_drive), as
+## (EM, neutrino, gravimetric). See ShipSensors. Without engines, thrust adds nothing.
+func emissions_for(thrust_by_drive: Dictionary = {}) -> Vector3:
+	return ShipSensors.emissions(em_output_base, neutron_output_base, thrust_by_drive)
 
 
 func _set_emissions(e: Vector3) -> void:

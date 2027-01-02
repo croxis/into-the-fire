@@ -799,7 +799,8 @@ func test_the_sandboxs_carrier_waits_where_the_ore_arrives() -> void:
 func test_the_carrier_sees_a_burning_shuttle_at_15_km() -> void:
 	var shuttle := _shuttle(60_000.0, 0.0, false)
 	var burn: float = Steering.accelerations(shuttle).forward * shuttle.mass
-	shuttle.em_output = shuttle.emissions_for(burn).x
+	var chemical: DriveProfile = load("res://ship_systems/drives/chemical.tres")
+	shuttle.em_output = shuttle.emissions_for({chemical: burn}).x
 	for km: float in [14.0, 16.0]:
 		assert_eq(ShipSensors.detects(carrier.sensor, shuttle.global_position + Vector3(0, km * 1000.0, 0), shuttle,
 				hyperspace.sensor_medium), km < 15.0, "%s km, output %s" % [km, shuttle.em_output])

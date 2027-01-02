@@ -5,27 +5,41 @@ extends RefCounted
 ## visual radius and its detected_ships, and calls these.
 
 
-## What a ship gives off with [param thrust_newtons] of thrust: its base plus
-## its drive's share, as (EM, neutrino, gravimetric).
-static func emissions(em_base: float, neutrino_base: float, drive: DriveProfile,
-		thrust_newtons: float) -> Vector3:
+## What a ship gives off with [param thrust_by_drive] (DriveProfile to newtons, see
+## thrust_by_drive): its base plus each drive's share, as (EM, neutrino, gravimetric).
+static func emissions(em_base: float, neutrino_base: float, thrust_by_drive: Dictionary) -> Vector3:
 	var out := Vector3(em_base, neutrino_base, 0.0)
-	if drive:
-		var mn := thrust_newtons / 1e6
+	for drive: DriveProfile in thrust_by_drive:
+		var mn: float = thrust_by_drive[drive] / 1e6
 		out += Vector3(drive.em_per_meganewton, drive.neutrino_per_meganewton,
 				drive.gravimetric_per_meganewton) * mn
 	return out
 
 
-## The thrust all of [param ship]'s thrusters are putting out now, in newtons:
-## every one that is firing burns, whichever way it pushes.
-static func thrust_now(ship: Node3D) -> float:
+## The thrust each drive is giving now: DriveProfile to newtons, summed over the engines
+## of [param ship] that push. Each engine (thruster, gravimetric drive) counts under its
+## own drive, so a ship mixing chemical and gravimetric engines gives off both.
+static func thrust_by_drive(ship: Node3D) -> Dictionary:
+	var out := {}
 	if not ship.has_node("Engines"):
-		return 0.0
+		return out
+	var engines: Node = ship.get_node("Engines")
+	var all: Array = engines.thrusters.duplicate()
+	if engines.gravimetric:
+		all.append(engines.gravimetric)
+	for engine in all:
+		var newtons := (engine.force_vector as Vector3).length()
+		if newtons > 0.0 and engine.drive:
+			out[engine.drive] = out.get(engine.drive, 0.0) + newtons
+	return out
+
+
+## The thrust all of [param ship]'s engines are putting out now, in newtons (the sum of
+## thrust_by_drive).
+static func thrust_now(ship: Node3D) -> float:
 	var total := 0.0
-	for thruster in ship.get_node("Engines").thrusters:
-		if thruster.power != 0.0:
-			total += (thruster.force_vector as Vector3).length()
+	for newtons: float in thrust_by_drive(ship).values():
+		total += newtons
 	return total
 
 

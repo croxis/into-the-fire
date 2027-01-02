@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://dn1yd8ir5ii8c"]
 
 [ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_74b3o"]
-[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="2_hxsn2"]
 [ext_resource type="PackedScene" uid="uid://dcr1msyc1ukuq" path="res://ships/centauri/centauri_trade_station/ce_outpost.glb" id="3_hxsn2"]
 [ext_resource type="PackedScene" uid="uid://eo2m7y5ei4nq" path="res://ship_systems/docks/capital_dock.tscn" id="4_mnuvo"]
 [ext_resource type="Resource" uid="uid://0v5lrvm0a3gk" path="res://ship_systems/sensors/centauri_station_suite.tres" id="sensor"]
@@ -59,7 +58,6 @@ ship_class = "Centauri Trade Station"
 is_station = true
 has_spawn_points = true
 sensor = ExtResource("sensor")
-drive = ExtResource("2_hxsn2")
 accepts_docking = true
 max_docking_speed = 30.0
 small_craft_bays = Array[NodePath]([NodePath("Spawner/Bay1"), NodePath("Spawner/Bay2")])

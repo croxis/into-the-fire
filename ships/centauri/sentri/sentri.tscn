@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://clutkarfrejcg"]
 
 [ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_d4mn4"]
-[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="2_dh4y8"]
 [ext_resource type="PackedScene" uid="uid://dawqaw2iprys8" path="res://ships/centauri/sentri/ce_sentri.glb" id="3_modlr"]
 [ext_resource type="PackedScene" uid="uid://bs6kr6ux6kvrv" path="res://ship_systems/weapons/Gun.tscn" id="4_0wv37"]
 [ext_resource type="PackedScene" uid="uid://yw5s3jdg5lfg" path="res://ship_systems/weapons/effects/bolt/Bolt.tscn" id="5_8kotl"]
@@ -55,7 +54,6 @@ sells_ships = false
 hull_price = 4000
 sensor = SubResource("Resource_sensor")
 never_lost = false
-drive = ExtResource("2_dh4y8")
 local_angular_velocity = Vector3(0, 0, 0)
 accepts_docking = true
 max_docking_speed = 30.0

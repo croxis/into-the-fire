@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_67dh1"]
 [ext_resource type="PackedScene" uid="uid://d051d4v3tuwr8" path="res://ships/earth alliance/ea_shuttle_cargo/ea_shuttle.glb" id="2_d2wbe"]
 [ext_resource type="Resource" path="res://ship_systems/sensors/ea_shuttle_sensor.tres" id="2_q8cd4"]
-[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="3_0i1k0"]
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_dqn6s"]
 [ext_resource type="PackedScene" path="res://ship_systems/workstations/console_virtual_helm.tscn" id="4_4nrnv"]
 [ext_resource type="PackedScene" uid="uid://e3r8bdttgfch" path="res://ship_systems/workstations/console_command.tscn" id="5_4nrnv"]
@@ -29,7 +28,6 @@ sells_ships = false
 hull_price = 4000
 sensor = ExtResource("2_q8cd4")
 never_lost = false
-drive = ExtResource("3_0i1k0")
 local_angular_velocity = Vector3(0, 0, 0)
 accepts_docking = true
 max_docking_speed = 30.0

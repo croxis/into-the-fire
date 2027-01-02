@@ -25,7 +25,7 @@ Where chemical engines push the same way, the drive is at full by `chemical_from
 it (lower as it is damaged). The threshold is for pushing only: chemical jets that turn fire at any input.
 The drive trims the turn of chemical engines with `steers` off (owner, 2026-12-31), up to its own torque
 (`Engines.trimmed`); set `steers` off on a drive ship's main engines. Destroyed, it still gives `residual` (5%) of its push and turn (owner, 2026-12-31): no backup jets.
-Sentri: `test_sentri.gd`; Centauri military only, so no station stocks or sells it (owner, 2026-12-31). Planned, not built: a gravimetric sensor signature (today only chemical thrust counts, `ShipSensors.thrust_now`),
+Each engine carries its own `drive` (`DriveProfile`: chemical on thrusters, gravimetric on `GravimetricDrive`), so a mixed ship gives off what each pushes with (`ShipSensors.thrust_by_drive`). Sentri: `test_sentri.gd`; Centauri military only, so no station stocks or sells it (owner, 2026-12-31). Planned, not built:
 fins as damage targets, and inertial damping on the cockpit G readout.
 
 Ships have no CCD (owner, 2026-12-09; `docs/adr/0006-no-ship-ccd.md`): Jolt sweeps a CCD body against others where they are after the step,

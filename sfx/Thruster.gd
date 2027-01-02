@@ -31,6 +31,9 @@ var max_torque_vector: Vector3:
 ## freighter's engine sits 10 m off its centre of mass). For engines that can't
 ## be placed on the axis; reaction-wheel style, no sideways force.
 @export var trimmed := false
+## What this engine gives off to sensors while it thrusts (ShipSensors.thrust_by_drive). Chemical
+## unless the engine says otherwise.
+@export var drive: DriveProfile = preload("res://ship_systems/drives/chemical.tres")
 ## Its plume's colour (and its light's, when set away from the default):
 ## Earth Alliance blue unless a ship sets its own (Raiders burn red).
 @export var color := DEFAULT_COLOR:

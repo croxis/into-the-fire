@@ -9,6 +9,10 @@ extends Node3D
 ## Emitted when its health changes: Engines works out a held throttle again.
 signal health_changed
 
+## What it gives off to sensors while it pushes (ShipSensors.thrust_by_drive): a gravimetric
+## signature, unlike chemical engines' EM.
+@export var drive: DriveProfile = preload("res://ship_systems/drives/gravimetric.tres")
+
 ## In newtons, at full power, each way.
 @export var forward_force := 0.0
 @export var reverse_force := 0.0

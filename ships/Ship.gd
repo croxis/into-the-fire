@@ -72,8 +72,6 @@ var keep_in_stock: Dictionary[StringName, int] = {}
 @onready var guns: Guns = $Guns
 @onready var comms: Comms = $Comms
 
-## Its engines: what thrust gives off. Chemical unless the ship says otherwise.
-@export var drive: DriveProfile = preload("res://ship_systems/drives/chemical.tres")
 ## What its sensors pick up now (sensor_check): ships, and other objects (a jump point).
 var detected_ships: Array[SpaceObject] = []
 var engine_length = 7.5
@@ -484,7 +482,7 @@ func _rollback_tick(dt, tick, is_fresh):
 	if custom_integrator and not freeze:  # Frozen: held by a launch arm or a dock, or riding.
 		_fly(dt, tick)
 	_carry_hull(dt)
-	_set_emissions(emissions_for(ShipSensors.thrust_now(self)))
+	_set_emissions(emissions_for(ShipSensors.thrust_by_drive(self)))
 	acceleraction = (linear_velocity - start_velocity) / dt
 	start_velocity = linear_velocity
 
@@ -757,10 +755,10 @@ func _sender_character() -> Character:
 	return galaxy.zones.player_character(player.player_id) if player else null
 
 
-## What this ship gives off with [param thrust_newtons] of thrust, as (EM,
-## neutrino, gravimetric). See ShipSensors.
-func emissions_for(thrust_newtons: float) -> Vector3:
-	return ShipSensors.emissions(em_output_base, neutron_output_base, drive, thrust_newtons)
+## What this ship gives off with [param thrust_by_drive] (ShipSensors.thrust_by_drive), as
+## (EM, neutrino, gravimetric). See ShipSensors.
+func emissions_for(thrust_by_drive: Dictionary = {}) -> Vector3:
+	return ShipSensors.emissions(em_output_base, neutron_output_base, thrust_by_drive)
 
 
 ## Server: whether this ship's sensors pick up [param other_ship] now

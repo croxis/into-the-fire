@@ -2,7 +2,6 @@
 
 [ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_qxj4m"]
 [ext_resource type="Resource" uid="uid://bk1b6ikbwg57l" path="res://ship_systems/sensors/centauri_shuttle_sensor.tres" id="2_hee2p"]
-[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="2_q16i3"]
 [ext_resource type="PackedScene" uid="uid://bsqmibq0gkrm2" path="res://ships/centauri/brezabel/brezabel_TS.glb" id="3_q16i3"]
 [ext_resource type="PackedScene" uid="uid://dwivpko3v43nd" path="res://ship_systems/flight/GravimetricDrive.tscn" id="4_56414"]
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="4_eue5v"]
@@ -25,7 +24,6 @@ sells_ships = false
 hull_price = 4000
 sensor = ExtResource("2_hee2p")
 never_lost = false
-drive = ExtResource("2_q16i3")
 local_angular_velocity = Vector3(0, 0, 0)
 accepts_docking = true
 max_docking_speed = 30.0

@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" uid="uid://bhhs2v02syo8j" path="res://ships/Ship.tscn" id="1_27lks"]
 [ext_resource type="PackedScene" uid="uid://dt0dhv3bu035e" path="res://ships/raiders/raider_figher/ra_fighter.glb" id="2_aolgk"]
 [ext_resource type="PackedScene" uid="uid://bs6kr6ux6kvrv" path="res://ship_systems/weapons/Gun.tscn" id="2_o5ah2"]
-[ext_resource type="Resource" path="res://ship_systems/drives/chemical.tres" id="3_4lygm"]
 [ext_resource type="Script" uid="uid://ge70v8wdc5r4" path="res://ship_systems/workstations/console.gd" id="3_brq2s"]
 [ext_resource type="PackedScene" uid="uid://d00avtjmpu3sv" path="res://sfx/Thruster_Cold.tscn" id="3_fl5p5"]
 [ext_resource type="PackedScene" uid="uid://r1x0fqeuxk04" path="res://sfx/Thruster.tscn" id="3_jb54c"]
@@ -39,7 +38,6 @@ sells_ships = false
 hull_price = 4000
 sensor = SubResource("Resource_sensor")
 never_lost = false
-drive = ExtResource("3_4lygm")
 local_angular_velocity = Vector3(0, 0, 0)
 accepts_docking = true
 max_docking_speed = 30.0
