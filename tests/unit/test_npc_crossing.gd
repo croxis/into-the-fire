@@ -94,8 +94,7 @@ func _travel(pilot: Character) -> Objective:
 
 
 ## Runs [param count] ticks from [param tick], keeping NetworkTime.tick in step.
-func _run(count: int, tick: int, per_frame := 4) -> int:
-	var batch := 20
+func _run(count: int, tick: int, per_frame := 4, batch := 20) -> int:
 	var done := 0
 	while done < count:
 		NetworkTime._tick = tick + done
@@ -365,3 +364,87 @@ func test_stopping_short_of_the_exit_holds_where_it_is() -> void:
 	pilot.ai_pilot.stop_threading(pilot.current_ship)
 	assert_lt(pilot.ai_pilot.current_target().distance_to(pilot.current_ship.global_position), 1.0,
 			"holds where it is")
+
+
+## A raid follows its prey out of the gate (AiPilot.charge_vortex): hidden where no gate opens for it,
+## off to the side of the beam, three fighters set off as the exit is open for the prey.
+func test_raiders_charge_out_by_the_exit_their_prey_opened() -> void:
+	var range_m := NpcTravel.beacon_route(galaxy, "Destination").arrival_range
+	var prey: Ship = Content.instantiate(&"b5:ea_shuttle_cargo")
+	prey.ship_id = galaxy.ids.next_ship()
+	prey.faction_id = b5.faction_id
+	hyperspace.add_ship(prey)
+	prey.place(Transform3D(Basis.looking_at(_way()), DESTINATION_POINT - _way() * (range_m + 4000.0)))
+	prey.linear_velocity = _way() * 350.0
+	var trader := prey.spawn_crew(Character.pilot_data("Trader", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	(prey.get_node("Consoles/ConsoleHelm") as Console).occupy(trader)
+	_travel(trader)
+	var ids: Array[int] = [prey.ship_id]
+	var raiders: Array[Ship] = []
+	var aside := _way().cross(Vector3.UP).normalized()
+	prey.destroyed.connect(func(_o: SpaceObject) -> void: _lost.append("prey"))
+	for i in 3:
+		var ship: Ship = Content.instantiate(&"b5:raider_fighter")
+		ship.ship_id = galaxy.ids.next_ship()
+		ship.faction_id = b5.faction_id
+		hyperspace.add_ship(ship)
+		var out := (-_way() * 2.0 + aside * 2.0 + Vector3.UP * 0.1 * i).normalized() * (range_m + 1000.0)
+		ship.place(Transform3D(Basis.looking_at(-out), DESTINATION_POINT + out))
+		ship.destroyed.connect(func(_o: SpaceObject) -> void: _lost.append("raider"))
+		var pilot := ship.spawn_crew(Character.pilot_data("Raider", b5.faction_id, 1, galaxy.ids.next_pilot()))
+		(ship.get_node("Consoles/Cockpit") as Console).occupy(pilot)
+		raiders.append(ship)
+		ids.append(ship.ship_id)
+	var tick := 100
+	var open_at := -1
+	var crossed := {}
+	var nearest := INF
+	while tick < 60 * 120 and not ids.all(func(id: int) -> bool: return _ship_in(destination, id) != null) and _lost.is_empty():
+		tick = await _run(2, tick, 2, 2)
+		var exit := NpcTravel.exit_vortex(galaxy, "Destination")
+		if open_at < 0 and NpcTravel.point_open(exit, tick) == true:
+			open_at = tick
+			for ship in raiders:
+				(ship.get_crew()[0] as Character).ai_pilot.charge_vortex(exit)
+		var there := ids.map(func(id: int) -> Ship: return _ship_in(hyperspace, id))
+		for i in there.size():
+			var ship: Ship = there[i]
+			if ship and ship.rides.entry and not crossed.has(i):
+				crossed[i] = true
+				gut.p("MEAS %s crosses %.1f s after it opened, %.0f m/s" % ["prey" if i == 0 else "raider %d" % i,
+						(tick - open_at) / 60.0, ship.rides.entry.entry_speed()])
+				if i > 0:
+					assert_gt(ship.rides.entry.entry_speed(), 500.0, "raider %d at speed" % i)
+			for j in i:
+				if ship and there[j]:
+					nearest = minf(nearest, ship.global_position.distance_to(there[j].global_position))
+	gut.p("MEAS nearest two came: %.0f m" % nearest)
+	assert_eq(_lost, [])
+	for id in ids:
+		assert_not_null(_ship_in(destination, id), "through, by the one opening")
+
+
+## Nobody holds the exit open for a raider whose prey has gone: coming from further out than gates open
+## for, it does so itself once it is in that range.
+func test_an_exit_stays_open_for_a_raider_charging_after_its_prey_has_gone() -> void:
+	var route := NpcTravel.beacon_route(galaxy, "Destination")
+	var ship: Ship = Content.instantiate(&"b5:raider_fighter")
+	ship.ship_id = galaxy.ids.next_ship()
+	ship.faction_id = b5.faction_id
+	hyperspace.add_ship(ship)
+	var out := -_way() * (route.arrival_range + 1000.0)
+	ship.place(Transform3D(Basis.looking_at(-out), DESTINATION_POINT + out))
+	ship.destroyed.connect(func(_o: SpaceObject) -> void: _lost.append("raider"))
+	var pilot := ship.spawn_crew(Character.pilot_data("Raider", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	(ship.get_node("Consoles/Cockpit") as Console).occupy(pilot)
+	var id := ship.ship_id
+	assert_true(drive.open_from_hyperspace(100, Transform3D(JumpDrive.upright_mouth(-out), DESTINATION_POINT)))
+	var tick := 100
+	while tick < 60 * 20 and NpcTravel.point_open(NpcTravel.exit_vortex(galaxy, "Destination"), tick) != true:
+		tick = await _run(2, tick, 2, 2)
+	tick = await _run(60 * 10, tick)  # Ten of the thirty seconds it waits for nobody are gone.
+	pilot.ai_pilot.charge_vortex(NpcTravel.exit_vortex(galaxy, "Destination"))
+	while tick < 60 * 90 and _ship_in(destination, id) == null and _lost.is_empty():
+		tick = await _run(20, tick)
+	assert_eq(_lost, [])
+	assert_not_null(_ship_in(destination, id), "through")

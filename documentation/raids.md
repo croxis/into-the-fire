@@ -68,6 +68,25 @@ way back works (2027-01-01, `test_raid_way_home.gd`), so that nobody will be str
 Flown in tests: 1.5 to 2.5 minutes to get out from some 10 km off with the gate ready, then four to six to the carrier, 50 km
 along the beam, one after another into its one bay. At the Sandbox's own Proxima gate, two minutes of recharge included: out after 2.5 minutes, aboard after 6 to 8.
 
+## Out through the gate at a run
+
+Built for raids that follow their prey out (2027-01-01); no raid uses it yet. From a hiding place 11 km out, just
+beyond where a gate opens for an arriving ship, the ordinary way in (`npc_travel.md`) takes a fighter 38 to 56 s, as it slows to 200 m/s.
+`AiPilot.charge_vortex` (`VortexCharge`) doesn't slow down.
+
+- **All in the aim.** From 650 m/s a fighter needs some 11 km to stop, turned right about, and it has no side jets. So it burns all the way, and each time it
+  steers it works out the quickest burn to its place in the mouth from how it moves now. That goes by its real thrust.
+- **The wall still kills.** It charges only if the whole way is clear of it, its turn counted in, and if it will be through 3 s before the gate
+  closes. Otherwise it goes in as everyone does, or waits outside. An exit in hyperspace says no time, but doesn't close on a fighter
+  coming from beyond 10 km: inside that it counts as arriving, prey or none, and before that it is slow enough to stop.
+- **A gate that closes ahead of it**, destroyed say: it flies on through where the vortex was and comes back. Within some 600 m
+  of the mouth it is lost, as the collapse takes 0.9 s (at 200 m/s: 180 m).
+- **It looks out for no other ship**, its prey included.
+
+Flown in tests, from rest at 11 km, up to 80 degrees to the side of the mouth's axis: through 32 to 34 s after it set off, at 625 to 675 m/s,
+380 m or more from the wall. Three fighters set off as the gate was open for a cargo shuttle 10 km out: they crossed at 33.4 s, the
+shuttle at 34.7. So whoever sends them must let the prey go first. At 1.5 g: 37 to 39 s, at 550 to 590 m/s.
+
 ## Where the carrier waits
 
 The owner's design, 2026-12-25: the carrier prowls the beams with scouts out, hides from a larger force, raids when its

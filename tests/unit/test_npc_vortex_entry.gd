@@ -66,8 +66,7 @@ func _npc(local: Vector3, velocity := Vector3.ZERO) -> Character:
 
 
 ## Runs [param count] ticks from [param tick], keeping NetworkTime.tick in step.
-func _run(count: int, tick: int, per_frame := 4) -> int:
-	var batch := 20
+func _run(count: int, tick: int, per_frame := 4, batch := 20) -> int:
 	var done := 0
 	while done < count:
 		NetworkTime._tick = tick + done
@@ -607,3 +606,136 @@ func test_an_order_cancelled_while_it_goes_in_stops_it() -> void:
 	assert_eq(_lost, [])
 	assert_null(_in_hyperspace(ship.ship_id), "did not go on in")
 	assert_gt((_mouth().affine_inverse() * ship.global_position).z, 500.0, "held outside")
+
+
+# A raid's charge (AiPilot.charge_vortex) -----------------------------------------------
+
+## Just outside where a gate opens for a ship arriving: where a raid hides.
+func _hiding_range() -> float:
+	return (autofree(BeaconRoute.new()) as BeaconRoute).arrival_range + 1000.0
+
+
+## A Raider fighter's pilot at [param local] (the mouth's frame), nose on the mouth.
+func _raider(local: Vector3, velocity := Vector3.ZERO) -> Character:
+	var mouth := _mouth()
+	var fighter: Ship = Content.instantiate(&"b5:raider_fighter")
+	fighter.ship_id = galaxy.ids.next_ship()
+	fighter.name = "Raider %d" % fighter.ship_id
+	fighter.faction_id = b5.faction_id
+	system.add_ship(fighter)
+	fighter.place(Transform3D(mouth.basis * Basis.looking_at(-local), mouth * local))
+	fighter.linear_velocity = mouth.basis * velocity
+	fighter.destroyed.connect(func(o: SpaceObject) -> void: _lost.append(o.name))
+	var pilot := fighter.spawn_crew(Character.pilot_data("Raider", b5.faction_id, 1, galaxy.ids.next_pilot()))
+	assert_true((fighter.get_node("Consoles/Cockpit") as Console).occupy(pilot), "at the helm")
+	return pilot
+
+
+## Sends [param pilots] in by charge_vortex from [param tick], up to [param seconds]: for each
+## {"at": s until it crossed the mouth (INF: never), "speed": then, "room": least to the wall, m}.
+func _charge(pilots: Array[Character], tick: int, seconds: float) -> Array[Dictionary]:
+	var hazard := drive.jump_point().get_component(VortexHazard) as VortexHazard
+	var out: Array[Dictionary] = []
+	var ships: Array[Ship] = []
+	for pilot in pilots:
+		ships.append(pilot.current_ship)
+		out.append({"at": INF, "speed": 0.0, "room": INF})
+		pilot.ai_pilot.charge_vortex(drive.jump_point())
+	var start := tick
+	while tick < start + roundi(seconds * 60.0) and _lost.is_empty() \
+			and out.any(func(o: Dictionary) -> bool: return o.at == INF):
+		tick = await _run(2, tick, 2, 2)
+		for i in ships.size():
+			if out[i].at < INF or not is_instance_valid(ships[i]):
+				continue
+			var ride := ships[i].rides.entry
+			var place := ride.start.origin if ride else ships[i].global_position
+			if not is_instance_valid(hazard):
+				break  # Closed, and gone.
+			out[i].room = minf(out[i].room, hazard.wall_distance(_mouth().affine_inverse() * place) - ships[i].visual_radius())
+			if ride:
+				out[i].at = (tick - start) / 60.0
+				out[i].speed = ride.entry_speed()
+	return out
+
+
+## From rest, by the angle off the mouth's axis and the way round it, degrees.
+func test_a_raider_charges_through_the_mouth_from_its_hiding_place(
+		p: Array = use_parameters([[0, 0], [30, 0], [30, 90], [60, 180], [60, 270], [75, 45], [80, 0]])) -> void:
+	var out := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(p[0])).rotated(Vector3.BACK, deg_to_rad(p[1]))
+	var pilot := _raider(out * _hiding_range())
+	_hold_open()
+	var tick := await _open_gate(100)
+	var id := pilot.current_ship.ship_id
+	var went := (await _charge([pilot], tick, 60.0))[0]
+	gut.p("%d deg off, %d round: %.1f s, %.0f m/s, %.0f m from the wall" % [p[0], p[1], went.at, went.speed, went.room])
+	assert_eq(_lost, [], "never touched the vortex")
+	assert_gt(went.speed, 500.0, "fast")
+	assert_gt(went.room, VortexApproach.MARGIN, "clear of the wall")
+	await _run(60 * 3, NetworkTime.tick)
+	assert_not_null(_in_hyperspace(id), "and through")
+	assert_eq(_lost, [], "the ride in too")
+
+
+## Fast and near, there is an answer for a fraction of a second only: looked for second by second,
+## it found none, and began to brake a kilometre before the mouth (2027-01-01).
+func test_on_course_it_burns_all_the_way_to_the_mouth() -> void:
+	var h := _hazard()
+	for push: float in [17.6, 13.2]:  # 2 g and 1.5 g, as it plans with them.
+		for d in range(50, 11000, 50):
+			var speed := sqrt(2.0 * push * (11000.0 - d))
+			var way := VortexCharge.burn(h, Vector3(300, -200, d), Vector3(0, 0, -speed), RADIUS, push)
+			if way.is_empty():
+				fail_test("no way at %d m, %.0f m/s" % [d, speed])
+				return
+			assert_lt((way.along as Vector3).angle_to(Vector3.FORWARD), 0.01, "straight on")
+			assert_almost_eq(speed * way.seconds + 0.5 * push * way.seconds ** 2, float(d), 2.0, "there by then")
+
+
+func test_everyone_else_still_slows_down_to_go_in() -> void:
+	var pilot := _raider(Vector3(0, 0, _hiding_range()))
+	var ship := pilot.current_ship
+	_hold_open()
+	var tick := await _open_gate(100)
+	pilot.ai_pilot.thread_vortex(drive.jump_point())
+	while tick < 60 * 100 and ship.rides.entry == null:
+		tick = await _run(4, tick)
+	assert_not_null(ship.rides.entry, "in")
+	assert_lt(ship.rides.entry.entry_speed(), 300.0, "slowly")
+
+
+## 11 km takes it over 30 s, and a gate closes its unused vortex after 30.
+func test_a_raider_does_not_charge_at_a_gate_that_closes_first() -> void:
+	var pilot := _raider(Vector3(0, 0, _hiding_range()))
+	var ship := pilot.current_ship
+	var tick := await _open_gate(100)
+	var went := (await _charge([pilot], tick, 45.0))[0]
+	assert_eq(went.at, INF, "stayed out")
+	assert_eq(drive.target, TimedEffect.Target.CLOSED, "closed, unused")
+	assert_eq(_lost, [])
+	assert_gt((_mouth().affine_inverse() * ship.global_position).z, 1000.0, "well outside")
+
+
+## At this speed it can't stop: it flies on through where the vortex was, between the gate's
+## pylons, and comes back.
+func test_a_gate_closing_ahead_of_a_charging_raider_is_survived(
+		p: Array = use_parameters([[6000, 0], [3000, 0], [1000, 0], [3000, 60], [1000, 60]])) -> void:
+	var pilot := _raider(Vector3.BACK.rotated(Vector3.UP, deg_to_rad(p[1])) * _hiding_range())
+	var ship := pilot.current_ship
+	_hold_open()
+	var tick := await _open_gate(100)
+	pilot.ai_pilot.charge_vortex(drive.jump_point())
+	while tick < 60 * 60 and ship.global_position.distance_to(_mouth().origin) > p[0]:
+		tick = await _run(2, tick, 2, 2)
+	var speed := ship.linear_velocity.length()
+	assert_gt(speed, 300.0, "charging")
+	assert_true(drive.close(tick))
+	var hull: int = ship.health
+	tick = await _run(60 * 60, tick)
+	assert_eq(_lost, [], "kept out of the collapse")
+	assert_true(is_instance_valid(ship) and ship.rides.entry == null, "not taken in")
+	assert_eq(ship.health, hull, "touched nothing")
+	var back := _mouth().origin - ship.global_position
+	assert_true(back.length() < 3000.0 or ship.linear_velocity.dot(back) > 0.0, "back, or on its way")
+	gut.p("MEAS closed at %d m, %d deg, %.0f m/s: a minute on %.0f m from the mouth at %.0f m/s" % [p[0], p[1], speed,
+			ship.global_position.distance_to(_mouth().origin), ship.linear_velocity.length()])

@@ -79,6 +79,7 @@ because gates ride rails.
 - **Waiting:** it waits while the vortex is not fully open. If the vortex goes, it holds at its stage point,
   moving with the gate.
 - Tests: `test_npc_vortex_entry.gd`.
+- **Raids charge** (`AiPilot.charge_vortex`, `VortexCharge`; owner, 2026-12-31), nobody else: `raids.md`.
 
 - **Not too late:** a gate closes its vortex after 30 s with nobody in it (10 s after the last ship, when no other could
   still make it: `JumpGateControl.is_anyone_coming`), and that destroys a ship partway in. The

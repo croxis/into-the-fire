@@ -93,7 +93,7 @@ doesn't tick while it fights. Keep that branch first, in its `BTAlwaysFail`: `do
 ## AI pilot
 
 `AiPilot` (`Character.ai_pilot`, `InputSource.AI`) is an NPC's helm input: `fly_to`, `follow`, `halt`, `dock`,
-`keep_station`, `hold_off`, `engage`, `escort`, `thread_vortex`, `follow_beam`. Steering only: what to do is the trees' (owner 2026-12-14).
+`keep_station`, `hold_off`, `engage`, `escort`, `thread_vortex`, `charge_vortex`, `follow_beam`. Steering only: trees decide (owner 2026-12-14).
 Each manoeuvre is a class in `pilot/` with its own state (#86); `AiPilot` keeps the orders, which one it flies, plain
 routes and `halt`. Reactions within a tick or two (a vortex closing) stay in code, not in trees.
 

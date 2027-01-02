@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## It holds the orders, flies the plain routes and brakes to a stop (halt). Each
 ## other way of flying is a Manoeuvre of its own (ai/pilot/): StationKeeping, BeamFlight, EscortFlight,
-## VortexEntry, BayDocking. A new order drops the last one's. A fight (engage,
+## VortexEntry, VortexCharge, BayDocking. A new order drops the last one's. A fight (engage,
 ## GunFight) comes before either, which goes on once it is over.
 ##
 ## Newtonian, like the players' ships: it chooses the velocity it wants (toward
@@ -246,6 +246,16 @@ func thread_vortex(point: SpaceObject, beside: Ship = null, place := 0) -> void:
 	if beside == null and has_route():
 		lane = VortexEntry.lane_ahead(point, current_target())
 	_start(VortexEntry.new(point, beside, place, lane))
+
+
+## Into the open vortex of [param point] at a run, its engine on all the way (VortexCharge):
+## for a raid that must be through behind its prey before the gate closes (owner, 2026-12-31). Everyone else
+## enters by thread_vortex. Still clear of the wall; where it can't charge, it goes in as that does.
+func charge_vortex(point: SpaceObject) -> void:
+	if point == null:
+		stop()
+		return
+	_start(VortexCharge.new(point))
 
 
 ## Stop threading the vortex without coasting on into it: hold at its STAGE
