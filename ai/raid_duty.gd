@@ -386,6 +386,8 @@ static func why_over(galaxy: Galaxy, order: Objective) -> String:
 	var prey := prey_of(order, side)
 	if not (prey and is_spared(prey)) and _all_turned_back(order):
 		return "gate is too near"
+	if prey and not Hostility.attacks(side, prey.faction_to(side), prey):
+		return "prey is no enemy now"  # Their score rose (FactionScores).
 	if prey and _flies_past(order, prey):
 		return TOO_FAST_ENDS
 	if prey:

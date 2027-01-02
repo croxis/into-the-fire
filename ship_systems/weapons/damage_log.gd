@@ -27,9 +27,11 @@ const FIGHTS_BACK_TICKS := 3600
 
 
 ## [param shot] hit [param target], hurt or not: its crew may fight back (Hostility.hostile_to).
-## A stray shot of its own side starts no fight: false.
+## A stray shot of its own side starts no fight, nor one fired before peace was known (FactionScores): false.
 func struck(shot: Shot, target: Ship) -> bool:
 	if shot.shooter_id == 0 or (shot.side and target.faction and shot.side.top_faction == target.faction.top_faction):
+		return false
+	if FactionScores.is_of_old_war(shot.side, target.faction, shot.fire_tick):
 		return false
 	hit_by(shot.shooter_id)
 	return true
@@ -46,6 +48,11 @@ func hit_by(shooter_id: int) -> void:
 ## Whether the ship with [param id] hit it within FIGHTS_BACK_TICKS.
 func was_hit_by(id: int) -> bool:
 	return _hits.has(id) and NetworkTime.tick - _hits[id] <= FIGHTS_BACK_TICKS
+
+
+## The tick the ship with [param id] last hit it, one it has (was_hit_by).
+func tick_of_hit(id: int) -> int:
+	return _hits[id]
 
 
 ## [param shot] is about to hit [param target] for [param damage]. Only the hull it

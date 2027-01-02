@@ -6,9 +6,9 @@ extends Node
 ## whole; it is never patched from client data. A child of Galaxy on server and
 ## clients alike, since an RPC needs the same node path on both.
 ##
-## After the snapshot, factions send no events: nothing clients read from them
-## changes once the world is built (members and leaders change, but only the
-## server reads them). Objectives do change: once a second each player's
+## After the snapshot, factions send one thing: a pair's new score, at once (send_score), as
+## HUDs tell friend from foe by it. Nothing else clients read from them changes once the
+## world is built (members and leaders change, but only the server reads them). Objectives do change: once a second each player's
 ## client is sent those that concern it (relevant_for: open postings for its
 ## side, its claims and assignments) when new or changed, and told to forget
 ## those that no longer do. Clients keep them in their own board, a mirror the
@@ -139,6 +139,21 @@ func _apply_rules(system: System) -> void:
 	system.players_use_any_console = rules.get("any_console", false)
 	system.claimed_by_id = rules.get("claimed_by", FactionRegistry.NO_FACTION)
 	system.borders.assign(rules.get("borders", []))
+
+
+## Server: every client hears the score [param a] and [param b] share now. Who joins later
+## has it from the snapshot; on one connection the snapshot always comes first.
+func send_score(a: Faction, b: Faction, score: int) -> void:
+	_receive_score.rpc(a.faction_id, b.faction_id, score)
+
+
+## Client: the pair's new score, into the copy the snapshot made.
+@rpc("authority", "call_remote", "reliable")
+func _receive_score(a_id: int, b_id: int, score: int) -> void:
+	var a := _galaxy.factions.get_by_id(a_id)
+	var b := _galaxy.factions.get_by_id(b_id)
+	if _synced and a and b:
+		FactionScores.apply(_galaxy, a, b, score)
 
 
 # Objectives ------------------------------------------------------------------

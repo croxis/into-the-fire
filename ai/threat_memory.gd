@@ -7,7 +7,8 @@ extends RefCounted
 ## Apart from a contact's own memory (Faction.contact_memory, 60 s, the HUD
 ## ghost's), because help from another system takes minutes to arrive (owner,
 ## 2026-12-16). A hostile is remembered until it is seen elsewhere, seen
-## destroyed, looked for and not found (HuntSearch), or FORGET_SECONDS pass.
+## destroyed, looked for and not found (HuntSearch), its side is an enemy there no more
+## (forget_peaceful), or FORGET_SECONDS pass.
 ##
 ## Where it was is kept relative to the system's jump gate: Sol's gate and
 ## stations ride rails round Io at kilometres a second, so a point in the
@@ -28,7 +29,7 @@ static func remember(side: Faction, contact: Ship, where: System, now: float) ->
 	var galaxy := Galaxy.find_for(contact)
 	if where and galaxy and where == galaxy.zones.hyperspace():
 		if not contact.is_capital:
-			side.hyperspace_threats[contact.ship_id] = now
+			side.hyperspace_threats[contact.ship_id] = {"seen": now, "faction": contact.faction_to(side).faction_id}
 		return
 	var gate := gate_of(where) if where else null
 	if gate == null:
@@ -36,6 +37,7 @@ static func remember(side: Faction, contact: Ship, where: System, now: float) ->
 	var local := PatrolRoute.anchor_frame(gate).affine_inverse() * contact.global_position
 	if local.length() <= REACH:
 		side.system_threats.get_or_add(String(where.name), {})[contact.ship_id] = {"seen": now, "local": local,
+				"faction": contact.faction_to(side).faction_id,
 				"warship": contact.is_capital and not contact.is_station and CargoAlarm.is_armed(contact)}
 
 
@@ -54,8 +56,32 @@ static func forget_old(side: Faction, now: float, alive: Variant) -> void:
 		if threats.is_empty():
 			side.system_threats.erase(system)
 	for id: int in side.hyperspace_threats.keys():
-		var age: float = now - side.hyperspace_threats[id]
+		var age: float = now - side.hyperspace_threats[id]["seen"]
 		if age > FORGET_SECONDS or (alive != null and not alive.has(id) and age <= ThreatAssessment.MEMORY_SECONDS):
+			side.hyperspace_threats.erase(id)
+
+
+## Forgets those that [param side] would no longer attack where they were, as the factions it took
+## them for: their score rose (FactionScores), or the system changed hands. In hyperspace it
+## keeps no places, so at a score for borders (Hostility.BORDER) they still count if the two share one.
+static func forget_peaceful(side: Faction, galaxy: Galaxy) -> void:
+	if galaxy == null:
+		return
+	for title: String in side.system_threats.keys():
+		var where := galaxy.zones.get_system(title)
+		var threats: Dictionary = side.system_threats[title]
+		for id: int in threats.keys():
+			if where and threats[id].has("faction") and not Hostility.attacks_at(side,
+					galaxy.factions.get_by_id(threats[id]["faction"]), where, Vector3.ZERO):
+				threats.erase(id)
+		if threats.is_empty():
+			side.system_threats.erase(title)
+	for id: int in side.hyperspace_threats.keys():
+		var theirs := galaxy.factions.get_by_id(side.hyperspace_threats[id]["faction"])
+		var score := Hostility.score(side, theirs)
+		var hyperspace := galaxy.zones.hyperspace()
+		if score > Hostility.BORDER or (score > Hostility.WAR and hyperspace
+				and not Borders.are_neighbours(hyperspace, side, theirs)):
 			side.hyperspace_threats.erase(id)
 
 

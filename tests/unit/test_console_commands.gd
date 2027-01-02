@@ -5,7 +5,7 @@ extends GutTest
 ## ("Cannot call method 'get_method_list' on a null value").
 
 const NAMES: Array[String] = ["jump_open", "jump_close", "jump_exit", "npc_travel", "game_over",
-		"faction_leader", "npc_raiders"]
+		"faction_leader", "faction_score", "npc_raiders"]
 
 var _entry: Node
 var _before: Array

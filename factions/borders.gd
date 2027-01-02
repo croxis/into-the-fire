@@ -27,6 +27,11 @@ static func is_disputed(system: System, at: Vector3, a: Faction, b: Faction) -> 
 	return false
 
 
+## Whether the sides of [param a] and [param b] share a border in [param hyperspace].
+static func are_neighbours(hyperspace: System, a: Faction, b: Faction) -> bool:
+	return _pair(a, b) in pairs(hyperspace)
+
+
 ## Every pair of sides that share a border in [param hyperspace], as their IDs, lower first.
 static func pairs(hyperspace: System) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []

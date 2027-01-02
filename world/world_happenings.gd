@@ -38,6 +38,11 @@ signal gate_opened(gate_id: int, direction: JumpVortex.Direction)
 ## has left the board (ObjectiveBoard).
 signal objective_closed(objective_id: int, state: Objective.State)
 
+## The score two factions share went from [param before] to [param now] (FactionScores.change_to),
+## the lower ID first. One signal for the pair it was set on: it also covers the factions below
+## both that have none of their own.
+signal standing_changed(faction_id: int, other_id: int, before: int, now: int)
+
 
 func _init() -> void:
 	name = "WorldHappenings"

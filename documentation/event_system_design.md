@@ -1,6 +1,6 @@
 # Story events: design proposal
 
-Status: approved by the owner on 2026-12-30; the signals (#120) and the shared score with its war steps (#121) are built. Issues #120-#129 (Groundwork).
+Status: approved by the owner on 2026-12-30; the signals (#120) and the shared score with its war steps (#121) are built, and scores can change during play (#122). Issues #120-#129 (Groundwork).
 
 Goal: a second Sandbox with the same starting situation, where events from the series start from triggers in the
 world, can end differently than on the show, and leave marks that change later events and the simulation.
@@ -133,8 +133,8 @@ Game systems --signals--> WorldHappenings --> StoryDirector --actions--> arrival
 ### WorldHappenings (`Galaxy.happenings`)
 
 One server-only object with typed signals: `ship_destroyed`, `ship_attacked`, `ship_docked`, `ship_launched`,
-`ship_arrived`, `gate_opened`, `objective_closed`, `standing_changed`, `station_captured`. Built (#120) but for the last
-two, which come with their features.
+`ship_arrived`, `gate_opened`, `objective_closed`, `standing_changed`, `station_captured`. Built (#120, #122) but for the
+last, which comes with its feature.
 
 - A child of `Galaxy`, not an autoload: state belongs to a world, and tests build their own.
 - It passes **IDs, not nodes**. A small ship's node is freed when it docks, but its `ship_id` lives on.
@@ -292,7 +292,7 @@ arrive, since players get no second chance.
 | Event | Exists today | Missing |
 | --- | --- | --- |
 | The Gathering | Arrivals through gates, travel and dock orders, saved ship IDs | Vorlons and their space; "stay 2 minutes, then leave"; noticing an attack by a side that isn't at war; hostility limited to launched ships |
-| Midnight on the Firing Line | Raids on cargo, a standing per faction | Narn, Centauri, Ragesh 3; capturing a station; changing relations in play; moving where raids happen |
+| Midnight on the Firing Line | Raids on cargo, a standing per faction, changing it in play | Narn, Centauri, Ragesh 3; capturing a station; moving where raids happen |
 | Soul Hunter | Arrivals, docking, trade | Drifting ships that arrive tumbling; matching and towing; collision damage; station damage and paid repair; trade avoidance; Minbari |
 
 ## Writing events (owner, 2026-12-30: text first, code later)
@@ -375,7 +375,7 @@ doing anything in the game.
 - (Fixed by #121.) **Any standing below 0 is war today.** `Hostility.hostile` tests for less than 0 and an unset standing is 0, so
   "Minbari relations drop a little" would mean war with Earth at once. The steps under Decided replace this rule, and
   must be built before any event touches relations.
-- **Relations are fixed after start.** Nothing sets them in play. They are saved, but clients only get them on joining,
+- (Fixed by #122.) **Relations are fixed after start.** Nothing sets them in play. They are saved, but clients only get them on joining,
   so a HUD would keep showing the old friend or foe.
 - **Attacks on neutrals are only words.** `DamageLog.note` keeps who fired as data only when the sides are hostile. A
   Starfury firing on the Vorlons is just a line of text for the server's log, and nothing is told of it.
