@@ -786,9 +786,12 @@ func test_the_sandboxs_carrier_waits_where_the_ore_arrives() -> void:
 			theirs = ship
 	var route := CommanderRaid.route_for(world, theirs)
 	assert_eq(route.key, "Proxima Beacon from Sol Beacon")
-	# Owner, 2026-12-31: Proxima alone for now, its station being 300 km from its gate.
-	assert_eq(CommanderRaid.routes_for(world, theirs.faction).map(func(r: Dictionary) -> String: return r.key),
-			["Proxima Beacon from Sol Beacon"])
+	# Owner, 2026-12-31: only gates with no station within 200 km. Proxima's is 300 km
+	# out, Immolan's 250 km.
+	var keys := CommanderRaid.routes_for(world, theirs.faction).map(func(r: Dictionary) -> String: return r.key)
+	keys.sort()
+	assert_eq(keys, ["Immolan Beacon from Epsilon Eridani Beacon", "Immolan Beacon from Proxima Beacon",
+			"Proxima Beacon from Immolan Beacon", "Proxima Beacon from Sol Beacon"])
 	var prey := CommanderRaid.seconds_left(route.far - route.out * 6000, -route.out * 800, route)
 	assert_gt(prey, CommanderRaid.seconds_to_wait(theirs, route, 3), "in time once a scout sees it come out of Sol's gate")
 
