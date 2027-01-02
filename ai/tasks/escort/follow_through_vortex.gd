@@ -27,7 +27,7 @@ func _tick(_delta: float) -> Status:
 	if NpcTravel.point_open(point, NetworkTime.tick) != true:
 		return RUNNING if pilot.threading_beside() == point else FAILURE  # It brakes clear of it as it closes.
 	if pilot.threading_beside() != point:
-		pilot.thread_vortex(point, charge, EscortDuty.place_of(order, character.pilot_id))
+		pilot.thread_vortex(point, charge, EscortDuty.place_beside(galaxy, order, character.pilot_id))
 		Log.log([character.name, " goes in beside ", charge.name], Log.MessageType.INFO)
 	return RUNNING
 

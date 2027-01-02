@@ -298,6 +298,8 @@ building it.
   home and at the gate for its wing. Seen in the Testbox: 6 km behind as it launched, in its place a minute later.
 - The pair, at once, if no commander is free or the treasury can't pay. Also for a second cargo ship while one offer is open, and
   once a wing was called off.
+- Both only if a player takes the offer after the pair has gone: that wing keeps beside the player. Should an NPC lead it later, it
+  keeps beside the cargo ship, outside the pair's places.
 
 **What the leader orders**, looking twice a second. It obeys its own orders to the whole wing.
 
@@ -313,7 +315,9 @@ building it.
 - "Near" is within the doctrine's `intercept_range` (5 km) of any ship of the wing, and for one they are after already 7.5 km
   *(chosen)*. On a patrol never further than 50 km from the base *(chosen)*.
 - They form up once nothing has been near for 3 seconds *(chosen)*: sensors lose a ship now and then for a moment.
-- A player flying with them makes up for one pilot lost *(chosen)*.
+- A player flying with them makes up for one pilot lost *(chosen)*. Pilots a player who led before sent home aren't lost.
+- A ship of a side they aren't at war with counts as hostile once it has hit one of them. If it hit the leader, all attack it; if only a
+  wingman, the order is engage at will, and that wingman fights back.
 - On an escort nobody covers the leader in particular *(chosen)*, and no player is told to cover anybody.
 - Hold here is never given: nothing in these rules needs it.
 - An order is given only when it changes, as players in the wing read each one.
@@ -339,8 +343,11 @@ rules take 0.3 to 0.4 ms twice a second.
 
 **Known gaps**
 
-- Each Testbox base has one wing commander. An escort through the gates keeps them for a quarter of an hour, and what comes up
-  meanwhile gets no NPC's wing.
+- In the Testbox only Babylon 5's wing commander (one) can lead. In the Sandbox all can but those of Io and Proxima Station. The
+  others are of factions without `wing_rules` of their own (the Jovian Colonies, Proxima Colony; in the Testbox Europa's, Ganymede's and
+  Callisto's too). Their bases still offer missions, to players, and their cargo ships get the ordinary pair.
+- An escort through the gates keeps a commander for a quarter of an hour, and what comes up meanwhile gets no NPC's wing if there is no
+  other.
 - The threat is over once the last attacker is destroyed, so a patrol nobody took yet is withdrawn.
 
 Code: `ai/wing_leader.gd` (`WingLeader`, the orders), `ai/trees/lead_wing.tres` and `ai/tasks/wing/`; `WingMissions.take_as_npc` and

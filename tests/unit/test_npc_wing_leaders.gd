@@ -458,6 +458,42 @@ func test_it_isnt_led_away_from_the_base() -> void:
 	assert_eq(_told(), LedWings.Order.FORM_UP)
 
 
+## A neutral side's ship, 2 km off the wing and seen by all of it.
+func _neutral() -> Ship:
+	var side := _faction("Strangers")
+	var ship := Build.starfury(galaxy, system, side, Vector3(400, 0, 11_000))
+	ship.spawn_crew(Character.pilot_data("Stranger", side.faction_id, 1, galaxy.ids.next_pilot()))
+	for id: int in [_wing().leader_pilot_id] + _wing().members:
+		_who(id).current_ship.detected_ships.append(ship)
+	return ship
+
+
+func test_a_wingman_shot_by_a_neutral_may_fight_back() -> void:
+	var calder := _led()
+	_think(calder)
+	var stranger := _neutral()
+	_brain.tick()
+	assert_eq(_told(), LedWings.Order.FORM_UP, "it has done nothing")
+	var mate := _who(_wing().members[0])
+	mate.current_ship.damage_log.hit_by(stranger.ship_id)
+	_brain.tick()
+	assert_eq(_told(), LedWings.Order.ENGAGE_AT_WILL, "the leader wasn't hit, so it can't order an attack on it")
+	assert_eq(Engagement.nearest_hostile(mate), stranger)
+	var given := _wing().given_to(0)
+	_brain.tick()
+	assert_same(_wing().given_to(0), given, "told once")
+
+
+func test_a_neutral_that_shot_the_leader_is_attacked_by_all() -> void:
+	var calder := _led()
+	_think(calder)
+	var stranger := _neutral()
+	calder.current_ship.damage_log.hit_by(stranger.ship_id)
+	_brain.tick()
+	assert_eq(_told(), LedWings.Order.ATTACK)
+	assert_eq(Engagement.nearest_hostile(_who(_wing().members[0])), stranger)
+
+
 func test_half_the_wing_lost_goes_home() -> void:
 	var calder := _led()
 	var mission := _missions(WingMissions.PATROL)[0]
@@ -484,6 +520,40 @@ func test_a_player_with_them_makes_up_for_one_lost() -> void:
 	_go_by(1.0)
 	_think(calder)
 	assert_not_null(_wing())
+
+
+## Anna's patrol with three pilots, two of whom she sends home before she is shot down: an NPC leads the last.
+func test_pilots_a_player_sent_home_arent_lost() -> void:
+	_pilots(3)
+	var anna := _player("Anna", LIEUTENANT)
+	assert_eq(missions.take(anna, WingMissions.offer_patrol(galaxy, base)), "")
+	for id: int in _wing().members.duplicate():
+		_put_out(_who(id), Vector3(400.0 * id, 0, 9000))
+	_go_by(1.0)
+	for id: int in _wing().members.slice(0, 2):
+		wings.give_order(anna, LedWings.Order.RETURN_TO_BASE, id)
+	anna.current_ship.health = 0
+	_go_by(1.0)
+	var last := _who(_wing().leader_pilot_id)
+	assert_false(last.is_player())
+	_think(last)
+	assert_not_null(_wing(), "nobody of those who stayed is lost")
+
+
+func test_pilots_lost_after_others_were_sent_home_count() -> void:
+	_pilots(3)
+	var anna := _player("Anna", LIEUTENANT)
+	assert_eq(missions.take(anna, WingMissions.offer_patrol(galaxy, base)), "")
+	for id: int in _wing().members.duplicate():
+		_put_out(_who(id), Vector3(400.0 * id, 0, 9000))
+	_go_by(1.0)
+	var mates := _wing().members.duplicate()
+	wings.give_order(anna, LedWings.Order.RETURN_TO_BASE, mates[0])
+	assert_false(WingLeader.half_is_lost(galaxy, _wing()))
+	anna.current_ship.health = 0
+	_who(mates[1]).current_ship.health = 0
+	_go_by(1.0)
+	assert_true(WingLeader.half_is_lost(galaxy, _wing()), "one of the two who stayed")
 
 
 func _hurt(id: int, part: float) -> Ship:
@@ -648,3 +718,35 @@ func test_a_wing_doesnt_join_the_pair() -> void:
 	_pilots(3)
 	_later(26)
 	assert_false(missions.take_as_npc(calder))
+
+
+## The pair went, then a player took the offer, and an NPC leads after her: both keep beside the cargo ship.
+func test_a_wing_keeps_out_of_the_pairs_places() -> void:
+	_remember()
+	_pilots(6)
+	var run := _cargo_ship()
+	WingMissions.keep_offered(galaxy, base)
+	var pair := CommanderEscort.send(galaxy, base)[0]
+	var anna := _player("Anna", LIEUTENANT)
+	assert_eq(missions.take(anna, _missions(WingMissions.ESCORT)[0]), "")
+	for id: int in _wing().members + pair.claims:
+		_put_out(_who(id), Vector3(400.0 * id, 0, 9000))
+	_go_by(1.0)
+	anna.current_ship.health = 0
+	_go_by(1.0)
+	var order := wings.order_of(_wing())
+	assert_eq(int(order.params.charge_id), int(run.params.craft_id))
+	var taken := {}
+	for id: int in order.claims + pair.claims:
+		var pilot := _who(id)
+		TreeRunner.of(_keep_formation(), pilot).tick()
+		assert_eq(pilot.ai_pilot.escorting().ship_id, int(run.params.craft_id))
+		assert_false(taken.has(pilot.ai_pilot.escort_place()), "place %d is taken" % pilot.ai_pilot.escort_place())
+		taken[pilot.ai_pilot.escort_place()] = true
+	assert_eq(taken.size(), 5)
+
+
+func _keep_formation() -> BehaviorTree:
+	var tree := BehaviorTree.new()
+	tree.root_task = (load("res://ai/tasks/escort/keep_formation.gd") as GDScript).new()
+	return tree

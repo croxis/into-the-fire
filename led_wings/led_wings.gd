@@ -258,6 +258,7 @@ func give_order(c: Character, order: int, pilot_id := 0, target_id := 0) -> Stri
 		var held := order_of(w)
 		if held and pilot_id in held.claims:
 			w.remove(pilot_id)
+			_galaxy.state.objectives.set_params(held.id, {"sent_home": int(held.params.get("sent_home", 0)) + 1})  # Not lost (WingLeader).
 			EscortDuty.drop(_galaxy, held, pilot_id)
 			return "%s returns to base" % who
 	var where := System.find_for(c.current_ship) if c.current_ship else null

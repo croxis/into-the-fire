@@ -33,7 +33,7 @@ static func wing_of(c: Character, galaxy: Galaxy) -> LedWing:
 
 
 ## Whether half of [param w] or more is lost: of the NPC pilots it set out with, those shot down or gone home
-## damaged, less the players out flying with it, who fight as well.
+## damaged, less the players out flying with it, who fight as well. Those a leader sent home aren't lost.
 static func half_is_lost(galaxy: Galaxy, w: LedWing) -> bool:
 	var order := galaxy.led_wings.order_of(w)
 	if order == null:
@@ -43,12 +43,12 @@ static func half_is_lost(galaxy: Galaxy, w: LedWing) -> bool:
 		var c := galaxy.zones.character_by_pilot_id(id)
 		if c and c.is_player() and not LedWings.is_away(c):
 			left += 1
-	return left * 2 <= (order.params.get("places", []) as Array).size()
+	return left * 2 <= (order.params.get("places", []) as Array).size() - int(order.params.get("sent_home", 0))
 
 
 ## The hostiles near [param w], nearest first: seen by [param c]'s side in their system, within the
 ## doctrine's intercept_range of any of its ships, and on a patrol no further from the base than the patrol
-## may be flown (LedWings.RANGE), so nobody is led away from it.
+## may be flown (LedWings.RANGE), so nobody is led away from it. A neutral one counts once it has hit any of them.
 static func hostiles_near(c: Character, galaxy: Galaxy, w: LedWing) -> Array[Ship]:
 	var out: Array[Ship] = []
 	var doctrine := c.faction.get_doctrine() if c.faction else null
@@ -68,7 +68,8 @@ static func hostiles_near(c: Character, galaxy: Galaxy, w: LedWing) -> Array[Shi
 		var nearest := INF
 		for ship in ours:
 			nearest = minf(nearest, ship.global_position.distance_to(seen.global_position))
-		if nearest > near or not Hostility.hostile_to(c, seen, system.arena) \
+		if nearest > near or not (Hostility.hostile_to(c, seen, system.arena)
+				or ours.any(func(ship: Ship) -> bool: return Hostility.hit_first(c, ship, seen))) \
 				or (base and base.global_position.distance_to(seen.global_position) > LedWings.RANGE):
 			continue
 		away[seen] = nearest
@@ -83,9 +84,11 @@ static func is_attacking(w: LedWing) -> bool:
 
 
 ## Tells the whole wing to fight [param hostiles]: all of them attack the only one; with several each takes
-## their own, and goes on so when one is left.
+## their own, and goes on so when one is left. So too with one that is hostile only to a wingman it hit: the
+## leader can't have it attacked (LedWings._cant_target), but whoever it hit fights back.
 static func attack(c: Character, galaxy: Galaxy, w: LedWing, hostiles: Array[Ship]) -> void:
-	if hostiles.size() == 1 and w.order_of(0) != LedWings.Order.ENGAGE_AT_WILL:
+	if hostiles.size() == 1 and w.order_of(0) != LedWings.Order.ENGAGE_AT_WILL \
+			and Hostility.hostile_to(c, hostiles[0], System.find_for(hostiles[0]).arena):
 		tell(c, galaxy, w, LedWings.Order.ATTACK, 0, hostiles[0])
 	else:
 		tell(c, galaxy, w, LedWings.Order.ENGAGE_AT_WILL)

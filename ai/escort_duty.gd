@@ -344,6 +344,15 @@ static func place_of(order: Objective, pilot_id: int) -> int:
 	return maxi(0, (order.params.get("places", []) as Array).find(pilot_id))
 
 
+## Its place beside [param order]'s charge: place_of, but a wing's are outside those of an ordinary escort the
+## ship has too (one sent before a player took the mission, whose wing an NPC leads now). Not above them: into a
+## vortex only the way out to the side counts.
+static func place_beside(galaxy: Galaxy, order: Objective, pilot_id: int) -> int:
+	var place := place_of(order, pilot_id)
+	var others := order_for(galaxy, int(order.params.get("charge_id", 0))) if order.type == Objective.Type.LED_WING else null
+	return place + (others.params.get("places", []) as Array).size() if others else place
+
+
 ## The spot [param pilot_id] holds at outside a station (AiPilot.hold_off): in the
 ## second ring, two escorts' pilots side by side only by chance.
 static func hold_spot(order: Objective, pilot_id: int) -> int:

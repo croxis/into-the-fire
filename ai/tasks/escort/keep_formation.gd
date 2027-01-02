@@ -19,7 +19,7 @@ func _tick(_delta: float) -> Status:
 		if not character.ai_pilot.has_orders():
 			character.ai_pilot.halt()  # Through a vortex before it: wait. Hyperspace has no autobreak.
 		return RUNNING
-	var place := EscortDuty.place_of(order, character.pilot_id)
+	var place := EscortDuty.place_beside(galaxy, order, character.pilot_id)
 	if character.ai_pilot.escorting() != charge or character.ai_pilot.escort_place() != place:
 		character.ai_pilot.escort(charge, place)
 		Log.log([character.name, " escorting ", charge.name], Log.MessageType.INFO)
